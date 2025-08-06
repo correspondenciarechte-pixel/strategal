@@ -1,0 +1,214 @@
+// ✅ Jarabesoft Standard: kebab-case CSS classes
+.toast-container {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    z-index: 9999;
+    max-width: 400px;
+    width: 100%;
+    pointer-events: none;
+
+    @media (max-width: 576px) {
+        top: 10px;
+        right: 10px;
+        left: 10px;
+        max-width: none;
+    }
+}
+
+.toast-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.toast-item {
+    background: #fff;
+    border-radius: 8px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    border-left: 4px solid;
+    pointer-events: auto;
+    cursor: pointer;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    overflow: hidden;
+    position: relative;
+
+    &:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
+    }
+
+    // ✅ Toast type specific styling
+    &.toast-success {
+        border-left-color: #198754;
+
+        .toast-icon {
+            color: #198754;
+        }
+    }
+
+    &.toast-error {
+        border-left-color: #dc3545;
+
+        .toast-icon {
+            color: #dc3545;
+        }
+    }
+
+    &.toast-warning {
+        border-left-color: #ffc107;
+
+        .toast-icon {
+            color: #ffc107;
+        }
+    }
+
+    &.toast-info {
+        border-left-color: #0dcaf0;
+
+        .toast-icon {
+            color: #0dcaf0;
+        }
+    }
+}
+
+.toast-header {
+    display: flex;
+    align-items: flex-start;
+    padding: 16px;
+    gap: 12px;
+}
+
+.toast-icon {
+    font-size: 20px;
+    margin-top: 2px;
+    flex-shrink: 0;
+}
+
+.toast-content {
+    flex: 1;
+    min-width: 0;
+}
+
+.toast-title {
+    font-weight: 600;
+    font-size: 14px;
+    color: #212529;
+    margin-bottom: 4px;
+    line-height: 1.4;
+}
+
+.toast-message {
+    font-size: 14px;
+    color: #6c757d;
+    line-height: 1.4;
+    word-wrap: break-word;
+}
+
+.toast-timestamp {
+    font-size: 12px;
+    color: #adb5bd;
+    margin-top: 4px;
+}
+
+.toast-close-button {
+    background: none;
+    border: none;
+    padding: 0;
+    width: 24px;
+    height: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 4px;
+    color: #6c757d;
+    cursor: pointer;
+    transition: background-color 0.2s ease, color 0.2s ease;
+    flex-shrink: 0;
+
+    &:hover {
+        background-color: #f8f9fa;
+        color: #495057;
+    }
+
+    &:focus {
+        outline: 2px solid #0d6efd;
+        outline-offset: 2px;
+    }
+
+    i {
+        font-size: 16px;
+    }
+}
+
+.toast-progress-bar {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background-color: rgba(0, 0, 0, 0.1);
+}
+
+.toast-progress-fill {
+    height: 100%;
+    background-color: currentColor;
+    opacity: 0.3;
+    animation: toast-progress linear forwards;
+    transform-origin: left;
+}
+
+// ✅ Progress bar animation
+@keyframes toast-progress {
+    from {
+        transform: scaleX(1);
+    }
+
+    to {
+        transform: scaleX(0);
+    }
+}
+
+// ✅ Dark mode support
+@media (prefers-color-scheme: dark) {
+    .toast-item {
+        background: #343a40;
+        color: #f8f9fa;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+
+        .toast-title {
+            color: #f8f9fa;
+        }
+
+        .toast-message {
+            color: #adb5bd;
+        }
+
+        .toast-close-button {
+            color: #adb5bd;
+
+            &:hover {
+                background-color: #495057;
+                color: #f8f9fa;
+            }
+        }
+    }
+}
+
+// ✅ Accessibility improvements
+@media (prefers-reduced-motion: reduce) {
+    .toast-item {
+        transition: none;
+    }
+
+    .toast-progress-fill {
+        animation: none;
+    }
+}
+
+// ✅ High contrast mode support
+@media (prefers-contrast: high) {
+    .toast-item {
+        border: 2px solid;
+    }
+}

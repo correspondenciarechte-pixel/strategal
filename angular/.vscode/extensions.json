@@ -1,0 +1,13 @@
+{
+    "recommendations": [
+        "angular.ng-template",
+        "ms-vscode.typescript-hero",
+        "bradlc.vscode-tailwindcss",
+        "esbenp.prettier-vscode",
+        "ms-vscode.vscode-typescript-next",
+        "formulahendry.auto-rename-tag",
+        "christian-kohler.path-intellisense",
+        "ms-vscode.vscode-json",
+        "streetsidesoftware.code-spell-checker"
+    ]
+}

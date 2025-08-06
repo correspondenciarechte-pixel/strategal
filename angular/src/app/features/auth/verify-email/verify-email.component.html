@@ -1,0 +1,110 @@
+<div class="auth-container">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-md-6 col-lg-4">
+                <div class="card auth-card">
+                    <div class="card-body p-4">
+                        <div class="text-center mb-4">
+                            <div class="verify-icon mb-3">
+                                <i class="bi bi-envelope-check text-primary" style="font-size: 3rem;"></i>
+                            </div>
+                            <h2 class="h4 text-dark fw-bold">Verificar Email</h2>
+                            <p class="text-muted">Ingresa el código que enviamos a tu correo</p>
+                            @if (currentUserEmail()) {
+                            <p class="text-info small">
+                                <i class="bi bi-info-circle me-1"></i>
+                                Código enviado a: <strong>{{ currentUserEmail() }}</strong>
+                            </p>
+                            }
+                        </div>
+
+                        <form [formGroup]="verifyEmailForm" (ngSubmit)="OnSubmit()">
+                            <div class="mb-3">
+                                <label for="email" class="form-label">Correo Electrónico</label>
+                                <input type="email" id="email" class="form-control form-control-custom"
+                                    formControlName="email" placeholder="tu@email.com"
+                                    [class.is-invalid]="IsFieldInvalid('email')">
+                                @if (IsFieldInvalid('email')) {
+                                <div class="invalid-feedback">
+                                    @if (verifyEmailForm.get('email')?.errors?.['required']) {
+                                    <small>El correo electrónico es requerido</small>
+                                    }
+                                    @if (verifyEmailForm.get('email')?.errors?.['email']) {
+                                    <small>Ingresa un correo electrónico válido</small>
+                                    }
+                                </div>
+                                }
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="verificationCode" class="form-label">Código de Verificación</label>
+                                <input type="text" id="verificationCode"
+                                    class="form-control form-control-custom text-center"
+                                    formControlName="verificationCode" placeholder="123456" maxlength="6"
+                                    [class.is-invalid]="IsFieldInvalid('verificationCode')"
+                                    style="letter-spacing: 0.5rem; font-size: 1.2rem;">
+                                @if (IsFieldInvalid('verificationCode')) {
+                                <div class="invalid-feedback">
+                                    @if (verifyEmailForm.get('verificationCode')?.errors?.['required']) {
+                                    <small>El código de verificación es requerido</small>
+                                    }
+                                    @if (verifyEmailForm.get('verificationCode')?.errors?.['minlength'] ||
+                                    verifyEmailForm.get('verificationCode')?.errors?.['maxlength']) {
+                                    <small>El código debe tener 6 dígitos</small>
+                                    }
+                                </div>
+                                }
+                            </div>
+
+                            <div class="d-grid mb-3">
+                                <button type="submit" class="btn btn-primary-custom"
+                                    [disabled]="verifyEmailForm.invalid || isLoading()">
+                                    @if (isLoading()) {
+                                    <span class="spinner-border spinner-border-sm me-2"></span>
+                                    Verificando...
+                                    } @else {
+                                    <i class="bi bi-check-circle me-2"></i>
+                                    Verificar Email
+                                    }
+                                </button>
+                            </div>
+
+                            <div class="text-center mb-3">
+                                <button type="button" class="btn btn-link text-decoration-none p-0"
+                                    (click)="ResendVerificationCode()" [disabled]="isLoading()">
+                                    <i class="bi bi-arrow-clockwise me-1"></i>
+                                    Reenviar código
+                                </button>
+                            </div>
+
+                            <hr class="my-4">
+
+                            <div class="text-center">
+                                <p class="mb-0">
+                                    <a routerLink="/auth/login" class="text-decoration-none">
+                                        <i class="bi bi-arrow-left me-1"></i>
+                                        Volver al Login
+                                    </a>
+                                </p>
+                            </div>
+                        </form>
+
+                        @if (successMessage()) {
+                        <div class="alert alert-success alert-custom mt-3">
+                            <i class="bi bi-check-circle me-2"></i>
+                            {{ successMessage() }}
+                        </div>
+                        }
+
+                        @if (errorMessage()) {
+                        <div class="alert alert-danger alert-custom mt-3">
+                            <i class="bi bi-exclamation-circle me-2"></i>
+                            {{ errorMessage() }}
+                        </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

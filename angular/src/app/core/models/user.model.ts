@@ -1,0 +1,83 @@
+export interface User {
+  id: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  role: UserRole;
+  permissions: UserPermission[];
+  isEmailVerified: boolean;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+  lastLoginAt?: string;
+  avatar?: string;
+  phone?: string;
+  department?: string;
+  jobTitle?: string;
+}
+
+export type UserRole = 'SuperAdmin' | 'Admin' | 'User';
+
+export interface UserPermission {
+  resource: string;
+  actions: PermissionAction[];
+}
+
+export type PermissionAction = 'create' | 'read' | 'update' | 'delete' | 'manage';
+
+export interface RoleConfiguration {
+  name: UserRole;
+  displayName: string;
+  permissions: UserPermission[];
+  level: number; // Higher number = more permissions
+  color: string; // For UI display
+  icon: string; // Bootstrap icon
+}
+
+export interface LoginRequest {
+  email: string;
+  password: string;
+}
+
+export interface RegisterRequest {
+  username: string;
+  name: string;
+  email: string;
+  password: string;
+  role?: UserRole; // Optional, defaults to User
+}
+
+export interface AuthResponse {
+  user: User;
+  token: string;
+  refreshToken: string;
+  expiresIn: number;
+}
+
+export interface ForgotPasswordRequest {
+  email: string;
+}
+
+export interface ResetPasswordRequest {
+  token: string;
+  newPassword: string;
+}
+
+export interface VerifyEmailRequest {
+  email: string;
+  verificationCode: string;
+}
+
+export interface ChangePasswordRequest {
+  currentPassword: string;
+  newPassword: string;
+}
+
+export interface UpdateProfileRequest {
+  firstName?: string;
+  lastName?: string;
+  phone?: string;
+  avatar?: string;
+  department?: string;
+  jobTitle?: string;
+} 

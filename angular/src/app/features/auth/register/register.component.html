@@ -1,0 +1,227 @@
+<!-- ✅ Jarabesoft Standard: Professional Register Design -->
+<div class="auth-wrapper">
+    <div class="auth-container">
+        <div class="container-fluid">
+            <div class="row justify-content-center">
+                <div class="col-12 col-sm-11 col-md-10 col-lg-8 col-xl-7">
+                    <div class="auth-card slide-in-up">
+                        <div class="card-body">
+                            <!-- Header Section -->
+                            <div class="auth-header">
+                                <h1>Crear Cuenta</h1>
+                                <p>Únete a nuestra plataforma</p>
+                            </div>
+
+                            <!-- Register Form -->
+                            <form [formGroup]="registerForm" (ngSubmit)="OnSubmit()" novalidate>
+                                <!-- Username Field -->
+                                <div class="form-group">
+                                    <label for="username" class="form-label">
+                                        <i class="bi bi-at me-2"></i>
+                                        Nombre de Usuario
+                                    </label>
+                                    <input type="text" id="username" class="form-control" formControlName="username"
+                                        placeholder="Tu nombre de usuario" autocomplete="username"
+                                        [class.is-invalid]="IsFieldInvalid('username')"
+                                        [class.is-valid]="registerForm.get('username')?.valid && registerForm.get('username')?.touched">
+
+                                    @if (IsFieldInvalid('username')) {
+                                    <div class="invalid-feedback">
+                                        @if (registerForm.get('username')?.errors?.['required']) {
+                                        El nombre de usuario es requerido
+                                        }
+                                        @if (registerForm.get('username')?.errors?.['minlength']) {
+                                        El nombre de usuario debe tener al menos 3 caracteres
+                                        }
+                                        @if (registerForm.get('username')?.errors?.['maxlength']) {
+                                        El nombre de usuario no puede exceder 50 caracteres
+                                        }
+                                        @if (registerForm.get('username')?.errors?.['pattern']) {
+                                        Solo se permiten letras, números, guiones y guiones bajos
+                                        }
+                                    </div>
+                                    }
+                                </div>
+
+                                <!-- Full Name Field -->
+                                <div class="form-group">
+                                    <label for="name" class="form-label">
+                                        <i class="bi bi-person me-2"></i>
+                                        Nombre Completo
+                                    </label>
+                                    <input type="text" id="name" class="form-control" formControlName="name"
+                                        placeholder="Tu nombre completo" autocomplete="name"
+                                        [class.is-invalid]="IsFieldInvalid('name')"
+                                        [class.is-valid]="registerForm.get('name')?.valid && registerForm.get('name')?.touched">
+
+                                    @if (IsFieldInvalid('name')) {
+                                    <div class="invalid-feedback">
+                                        @if (registerForm.get('name')?.errors?.['required']) {
+                                        El nombre completo es requerido
+                                        }
+                                        @if (registerForm.get('name')?.errors?.['minlength']) {
+                                        El nombre debe tener al menos 2 caracteres
+                                        }
+                                        @if (registerForm.get('name')?.errors?.['maxlength']) {
+                                        El nombre no puede exceder 100 caracteres
+                                        }
+                                        @if (registerForm.get('name')?.errors?.['pattern']) {
+                                        Solo se permiten letras y espacios
+                                        }
+                                    </div>
+                                    }
+                                </div>
+
+                                <!-- Email Field -->
+                                <div class="form-group">
+                                    <label for="email" class="form-label">
+                                        <i class="bi bi-envelope me-2"></i>
+                                        Correo Electrónico
+                                    </label>
+                                    <input type="email" id="email" class="form-control" formControlName="email"
+                                        placeholder="tu@email.com" autocomplete="email"
+                                        [class.is-invalid]="IsFieldInvalid('email')"
+                                        [class.is-valid]="registerForm.get('email')?.valid && registerForm.get('email')?.touched">
+
+                                    @if (IsFieldInvalid('email')) {
+                                    <div class="invalid-feedback">
+                                        @if (registerForm.get('email')?.errors?.['required']) {
+                                        El correo electrónico es requerido
+                                        }
+                                        @if (registerForm.get('email')?.errors?.['email'] ||
+                                        registerForm.get('email')?.errors?.['pattern']) {
+                                        Ingresa un correo electrónico válido
+                                        }
+                                    </div>
+                                    }
+                                </div>
+
+                                <!-- Password Field -->
+                                <div class="form-group">
+                                    <label for="password" class="form-label">
+                                        <i class="bi bi-lock me-2"></i>
+                                        Contraseña
+                                    </label>
+                                    <div class="position-relative">
+                                        <input [type]="showPassword() ? 'text' : 'password'" id="password"
+                                            class="form-control" formControlName="password"
+                                            placeholder="Crea una contraseña segura" autocomplete="new-password"
+                                            [class.is-invalid]="IsFieldInvalid('password')"
+                                            [class.is-valid]="registerForm.get('password')?.valid && registerForm.get('password')?.touched">
+                                        <button type="button"
+                                            class="password-toggle-btn position-absolute top-50 end-0 translate-middle-y me-3"
+                                            (click)="TogglePasswordVisibility()"
+                                            [attr.aria-label]="showPassword() ? 'Ocultar contraseña' : 'Mostrar contraseña'">
+                                            <i [class]="showPassword() ? 'bi bi-eye-slash' : 'bi bi-eye'"></i>
+                                        </button>
+                                    </div>
+
+                                    @if (IsFieldInvalid('password')) {
+                                    <div class="invalid-feedback">
+                                        @if (registerForm.get('password')?.errors?.['required']) {
+                                        La contraseña es requerida
+                                        }
+                                        @if (registerForm.get('password')?.errors?.['minlength']) {
+                                        La contraseña debe tener al menos 8 caracteres
+                                        }
+                                        @if (registerForm.get('password')?.errors?.['pattern']) {
+                                        La contraseña debe incluir mayúsculas, minúsculas, números y símbolos
+                                        }
+                                    </div>
+                                    }
+                                </div>
+
+                                <!-- Confirm Password Field -->
+                                <div class="form-group">
+                                    <label for="confirmPassword" class="form-label">
+                                        <i class="bi bi-lock-fill me-2"></i>
+                                        Confirmar Contraseña
+                                    </label>
+                                    <div class="position-relative">
+                                        <input [type]="showConfirmPassword() ? 'text' : 'password'" id="confirmPassword"
+                                            class="form-control" formControlName="confirmPassword"
+                                            placeholder="Confirma tu contraseña" autocomplete="new-password"
+                                            [class.is-invalid]="IsFieldInvalid('confirmPassword') || registerForm.errors?.['passwordMismatch']"
+                                            [class.is-valid]="registerForm.get('confirmPassword')?.valid && registerForm.get('confirmPassword')?.touched && !registerForm.errors?.['passwordMismatch']">
+                                        <button type="button"
+                                            class="password-toggle-btn position-absolute top-50 end-0 translate-middle-y me-3"
+                                            (click)="ToggleConfirmPasswordVisibility()"
+                                            [attr.aria-label]="showConfirmPassword() ? 'Ocultar contraseña' : 'Mostrar contraseña'">
+                                            <i [class]="showConfirmPassword() ? 'bi bi-eye-slash' : 'bi bi-eye'"></i>
+                                        </button>
+                                    </div>
+
+                                    @if (IsFieldInvalid('confirmPassword') || registerForm.errors?.['passwordMismatch'])
+                                    {
+                                    <div class="invalid-feedback">
+                                        @if (registerForm.get('confirmPassword')?.errors?.['required']) {
+                                        Confirma tu contraseña
+                                        }
+                                        @if (registerForm.errors?.['passwordMismatch']) {
+                                        Las contraseñas no coinciden
+                                        }
+                                    </div>
+                                    }
+                                </div>
+
+                                <!-- Terms and Conditions -->
+                                <div class="form-check">
+                                    <input type="checkbox" id="acceptTerms" class="form-check-input"
+                                        formControlName="acceptTerms">
+                                    <label for="acceptTerms" class="form-check-label">
+                                        Acepto los <a routerLink="/terms" class="text-decoration-none">términos y
+                                            condiciones</a>
+                                        y la <a routerLink="/privacy-policy" class="text-decoration-none">política de
+                                            privacidad</a>
+                                    </label>
+                                </div>
+
+                                <!-- Error Message -->
+                                @if (errorMessage()) {
+                                <div class="alert alert-danger fade-in" role="alert">
+                                    {{ errorMessage() }}
+                                </div>
+                                }
+
+                                <!-- Success Message -->
+                                @if (successMessage()) {
+                                <div class="alert alert-success fade-in" role="alert">
+                                    {{ successMessage() }}
+                                </div>
+                                }
+
+                                <!-- Submit Button -->
+                                <button type="submit" class="btn btn-primary btn-lg w-100" [disabled]="isLoading()">
+                                    @if (isLoading()) {
+                                    <span class="spinner-border spinner-border-sm me-2" role="status"
+                                        aria-hidden="true"></span>
+                                    Creando cuenta...
+                                    } @else {
+                                    <i class="bi bi-person-plus me-2"></i>
+                                    Crear Cuenta
+                                    }
+                                </button>
+                            </form>
+
+                            <!-- Divider -->
+                            <div class="d-flex align-items-center my-4">
+                                <hr class="flex-grow-1">
+                                <span class="px-3 text-muted small">o</span>
+                                <hr class="flex-grow-1">
+                            </div>
+
+                            <!-- Login Link -->
+                            <div class="text-center">
+                                <p class="mb-0">¿Ya tienes una cuenta?
+                                    <a routerLink="/auth/login" class="text-decoration-none ms-1">
+                                        Iniciar sesión
+                                    </a>
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

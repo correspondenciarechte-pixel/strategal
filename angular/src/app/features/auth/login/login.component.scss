@@ -1,0 +1,89 @@
+// ✅ Jarabesoft Standard: Component-specific styles only
+// Global styles are handled in src/styles.scss
+
+// ✅ Enhanced password toggle positioning to prevent overlaps
+.password-toggle-btn {
+    background: none !important;
+    border: none !important;
+    padding: 0;
+    cursor: pointer;
+    color: var(--gray-500);
+    transition: var(--transition-base);
+    position: absolute !important;
+    right: 12px !important;
+    top: 50% !important;
+    transform: translateY(-50%) !important;
+    width: 20px;
+    height: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 15;
+
+    &:hover {
+        color: var(--primary-600) !important;
+        background: none !important;
+    }
+
+    &:focus {
+        outline: none;
+        color: var(--primary-500) !important;
+        background: none !important;
+    }
+
+    i {
+        font-size: 0.9rem;
+    }
+}
+
+// ✅ Ensure password input has enough padding to avoid overlap
+#password,
+#confirmPassword {
+    padding-right: 2.5rem !important;
+
+    &.is-invalid {
+        padding-right: 2.5rem !important;
+        border: 2px solid var(--error) !important;
+    }
+
+    &.is-valid {
+        padding-right: 2.5rem !important;
+    }
+}
+
+// Enhanced loading state
+.btn:disabled {
+    .spinner-border {
+        width: 1rem;
+        height: 1rem;
+    }
+}
+
+// Responsive adjustments specific to login
+@media (max-width: 575.98px) {
+    .auth-header {
+        margin-bottom: var(--space-6);
+
+        h1 {
+            font-size: 1.5rem;
+        }
+
+        p {
+            font-size: 0.9rem;
+        }
+    }
+
+    .form-label {
+        font-size: 0.8rem;
+    }
+
+    .password-toggle-btn {
+        right: 10px !important;
+        width: 18px;
+        height: 18px;
+
+        i {
+            font-size: 0.8rem;
+        }
+    }
+}
