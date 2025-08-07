@@ -1,0 +1,301 @@
+// ✅ Jarabesoft Standard: Dashboard-specific styles
+// Extends global design system from src/styles.scss
+
+// Dashboard wrapper override for better spacing
+.dashboard-wrapper {
+    background: var(--gray-50);
+    min-height: calc(100vh - var(--navbar-height));
+    padding: 0;
+    margin: 0;
+}
+
+// ================================
+// CARD COMPONENTS
+// ================================
+.welcome-card,
+.actions-card,
+.tools-card,
+.info-card,
+.demo-card {
+    background: white;
+    border-radius: var(--radius-xl);
+    box-shadow: var(--shadow-md);
+    border: none;
+    transition: var(--transition-base);
+
+    &:hover {
+        box-shadow: var(--shadow-lg);
+        transform: translateY(-2px);
+    }
+
+    .card-header {
+        background: white !important;
+        border-bottom: 1px solid var(--gray-200);
+        border-radius: var(--radius-xl) var(--radius-xl) 0 0 !important;
+    }
+
+    .card-title {
+        color: var(--gray-800);
+        font-weight: 700;
+    }
+}
+
+.welcome-card {
+    background: linear-gradient(135deg, var(--primary-50) 0%, white 100%);
+    border-left: 4px solid var(--primary-500);
+
+    .welcome-avatar {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+
+        i {
+            filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.1));
+        }
+    }
+}
+
+// ================================
+// STATS CARDS
+// ================================
+.stats-card {
+    background: white;
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm);
+    border: none;
+    transition: var(--transition-base);
+    height: 100%;
+
+    &:hover {
+        box-shadow: var(--shadow-md);
+        transform: translateY(-4px);
+    }
+
+    .stats-icon {
+        i {
+            font-size: 2.5rem;
+            opacity: 0.8;
+        }
+    }
+
+    .card-title {
+        font-size: 0.875rem;
+        font-weight: 600;
+        color: var(--gray-600);
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        margin-bottom: var(--space-2);
+    }
+}
+
+// ================================
+// ACTION CARDS
+// ================================
+.action-card {
+    background: white;
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm);
+    border: 2px solid transparent;
+    transition: var(--transition-base);
+    cursor: pointer;
+
+    &:hover {
+        box-shadow: var(--shadow-md);
+        transform: translateY(-4px);
+
+        .action-icon i {
+            transform: scale(1.1);
+        }
+    }
+
+    &.border-primary:hover {
+        border-color: var(--primary-300) !important;
+        background: linear-gradient(135deg, var(--primary-50), white);
+    }
+
+    &.border-info:hover {
+        border-color: var(--info) !important;
+        background: linear-gradient(135deg, rgba(59, 130, 246, 0.05), white);
+    }
+
+    &.border-warning:hover {
+        border-color: var(--warning) !important;
+        background: linear-gradient(135deg, rgba(245, 158, 11, 0.05), white);
+    }
+
+    &.border-secondary:hover {
+        border-color: var(--gray-400) !important;
+        background: linear-gradient(135deg, var(--gray-50), white);
+    }
+
+    &.border-success:hover {
+        border-color: var(--success) !important;
+        background: linear-gradient(135deg, rgba(16, 185, 129, 0.05), white);
+    }
+
+    .action-icon {
+        i {
+            font-size: 2rem;
+            transition: var(--transition-base);
+        }
+    }
+
+    .card-title {
+        font-size: 1rem;
+        font-weight: 600;
+        color: var(--gray-800);
+        margin-bottom: var(--space-2);
+    }
+}
+
+// ================================
+// TOOL BUTTONS
+// ================================
+.tool-btn {
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-lg);
+    font-weight: 600;
+    transition: var(--transition-base);
+
+    &:hover {
+        transform: translateY(-2px);
+        box-shadow: var(--shadow-md);
+    }
+
+    i {
+        font-size: 1rem;
+    }
+}
+
+// ================================
+// RESPONSIVE ADJUSTMENTS
+// ================================
+@media (max-width: 575.98px) {
+    .welcome-card {
+        .welcome-avatar i {
+            font-size: 3rem;
+        }
+    }
+
+    .stats-card {
+        .stats-icon i {
+            font-size: 2rem;
+        }
+
+        .card-title {
+            font-size: 0.8rem;
+        }
+    }
+
+    .action-card {
+        .action-icon i {
+            font-size: 1.5rem;
+        }
+
+        .card-title {
+            font-size: 0.9rem;
+        }
+
+        .card-text {
+            font-size: 0.8rem;
+        }
+    }
+}
+
+@media (min-width: 576px) and (max-width: 767.98px) {
+
+    .actions-card,
+    .tools-card {
+        .card-body {
+            padding: var(--space-6) !important;
+        }
+    }
+}
+
+@media (min-width: 768px) {
+    .welcome-card {
+        .card-body {
+            padding: var(--space-8) !important;
+        }
+    }
+}
+
+// ================================
+// ANIMATION ENHANCEMENTS
+// ================================
+.slide-in-up {
+    animation: slideInUp 0.6s ease-out;
+}
+
+.fade-in {
+    animation: fadeIn 0.5s ease-out;
+}
+
+// Staggered animations for multiple cards
+.stats-card:nth-child(1) {
+    animation-delay: 0.1s;
+}
+
+.stats-card:nth-child(2) {
+    animation-delay: 0.2s;
+}
+
+.stats-card:nth-child(3) {
+    animation-delay: 0.3s;
+}
+
+.stats-card:nth-child(4) {
+    animation-delay: 0.4s;
+}
+
+.action-card:nth-child(1) {
+    animation-delay: 0.1s;
+}
+
+.action-card:nth-child(2) {
+    animation-delay: 0.2s;
+}
+
+.action-card:nth-child(3) {
+    animation-delay: 0.3s;
+}
+
+.action-card:nth-child(4) {
+    animation-delay: 0.4s;
+}
+
+.action-card:nth-child(5) {
+    animation-delay: 0.5s;
+}
+
+// ================================
+// DARK MODE PREPARATION
+// ================================
+@media (prefers-color-scheme: dark) {
+
+    // Future dark mode styles
+    .dashboard-wrapper {
+        // background: var(--gray-900);
+    }
+}
+
+// ================================
+// PRINT STYLES
+// ================================
+@media print {
+    .dashboard-wrapper {
+        background: white !important;
+    }
+
+    .action-card,
+    .tool-btn {
+        display: none !important;
+    }
+
+    .welcome-card,
+    .stats-card,
+    .info-card {
+        box-shadow: none !important;
+        border: 1px solid var(--gray-300) !important;
+    }
+}

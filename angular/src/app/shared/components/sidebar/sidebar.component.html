@@ -1,0 +1,114 @@
+<!-- ✅ Jarabesoft Standard: Professional Sidebar with Folder Structure -->
+<div class="sidebar-container" 
+     [class.sidebar-collapsed]="isCollapsed()"
+     [class.sidebar-mobile-open]="isMobileMenuOpen()">
+    <!-- Sidebar Header - User Info + Collapse Button (Hidden on mobile) -->
+    <div class="sidebar-header d-sm-block d-none">
+        <div class="d-flex align-items-center justify-content-between">
+            <!-- User Info in Header -->
+            @if (!isCollapsed()) {
+            <div class="header-user-info d-flex align-items-center">
+                <div class="user-avatar me-2">
+                    <i [class]="'bi ' + (isSuperAdmin() ? 'bi-shield-fill-exclamation text-danger' : 
+                                         isAdmin() ? 'bi-shield-fill-check text-warning' : 
+                                         'bi-person-circle text-primary')"></i>
+                </div>
+                <div class="user-details">
+                    <div class="user-name">{{ userFullName() }}</div>
+                    <div class="user-role">{{ userRole() }}</div>
+                </div>
+            </div>
+            }
+            
+            <!-- Collapse Button -->
+            <button type="button" 
+                    class="btn btn-link btn-sm text-muted sidebar-toggle" 
+                    (click)="ToggleSidebar()"
+                    [attr.aria-label]="isCollapsed() ? 'Expandir sidebar' : 'Contraer sidebar'">
+                <i [class]="isCollapsed() ? 'bi bi-chevron-right' : 'bi bi-chevron-left'"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- Navigation -->
+    <nav class="sidebar-nav">
+        @for (folder of visibleFolders(); track folder.id) {
+        <div class="nav-folder" 
+             [class.nav-folder-expanded]="folder.expanded"
+             [class.nav-folder-collapsed]="isCollapsed()">
+            
+            <!-- Folder Header - Solo visible cuando NO está colapsado -->
+            @if (!isCollapsed()) {
+                <button type="button" 
+                        class="nav-folder-header" 
+                        (click)="ToggleFolder(folder.id)"
+                        [attr.aria-expanded]="folder.expanded"
+                        [attr.aria-label]="folder.expanded ? 'Contraer ' + folder.name : 'Expandir ' + folder.name">
+                    <div class="nav-folder-icon">
+                        <i [class]="'bi ' + folder.icon"></i>
+                    </div>
+                    <span class="nav-folder-name">{{ folder.name }}</span>
+                    <i class="nav-folder-arrow bi bi-chevron-down ms-auto"></i>
+                </button>
+            }
+
+            <!-- Folder Items -->
+            @if (folder.expanded && !isCollapsed()) {
+            <!-- Normal expanded view -->
+            <div class="nav-folder-items">
+                @for (item of folder.items; track item.id) {
+                <a [routerLink]="item.route" 
+                   routerLinkActive="nav-item-active"
+                   [routerLinkActiveOptions]="{exact: item.route === '/dashboard'}"
+                   class="nav-item" 
+                   (click)="NavigateTo(item.route); CloseMobileMenu()">
+                    <div class="nav-item-icon">
+                        <i [class]="'bi ' + item.icon"></i>
+                    </div>
+                    <span class="nav-item-name">{{ item.name }}</span>
+                    @if (item.badge) {
+                    <span [class]="GetBadgeClasses(item.badgeColor)" class="nav-item-badge">
+                        {{ item.badge }}
+                    </span>
+                    }
+                </a>
+                }
+            </div>
+            }
+            
+            <!-- ✅ Sub-items con tooltips simples en modo colapsado -->
+            @if (isCollapsed()) {
+                <div class="nav-folder-items-simple">
+                    @for (item of folder.items; track item.id) {
+                        <a [routerLink]="item.route" 
+                           routerLinkActive="nav-item-active"
+                           class="nav-item-collapsed" 
+                           [title]="item.name"
+                           data-bs-toggle="tooltip"
+                           data-bs-placement="right"
+                           (click)="NavigateTo(item.route); CloseMobileMenu()">
+                            <i [class]="'bi ' + item.icon" class="nav-item-icon-collapsed"></i>
+                        </a>
+                    }
+                </div>
+            }
+        </div>
+        }
+    </nav>
+
+    <!-- User Actions Removed - Available only in navbar dropdown for desktop -->
+
+    <!-- Sidebar Footer -->
+    <div class="sidebar-footer">
+        @if (!isCollapsed()) {
+        <div class="sidebar-footer-content">
+            <small class="text-muted">v1.0.0 | Jarabesoft</small>
+        </div>
+        }
+    </div>
+</div>
+
+<!-- Overlay for mobile -->
+@if (isMobileMenuOpen()) {
+<div class="sidebar-overlay d-sm-none" (click)="CloseMobileMenu()"></div>
+}

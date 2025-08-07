@@ -1,0 +1,125 @@
+// ✅ Jarabesoft Standard: Layout-specific styles
+// Main layout structure with sidebar integration
+
+// ================================
+// LAYOUT STRUCTURE
+// ================================
+.app-layout {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    background: var(--gray-50);
+}
+
+.layout-body {
+    flex: 1;
+    display: flex;
+    position: relative;
+    
+    // Permitir que el contenido se ajuste naturalmente
+    overflow: visible;
+    
+    // En móviles, controlar el overflow
+    @media (max-width: 575.98px) {
+        overflow: hidden;
+    }
+}
+
+// Adjust layout height based on authentication status
+.app-layout {
+    &.layout-authenticated {
+        .layout-body {
+            min-height: calc(100vh - var(--navbar-height));
+        }
+    }
+    
+    &:not(.layout-authenticated) {
+        .layout-body {
+            min-height: calc(100vh - var(--navbar-height) - var(--footer-height));
+        }
+    }
+}
+
+// ================================
+// MAIN CONTENT AREA
+// ================================
+.layout-content {
+    flex: 1;
+    transition: var(--transition-base);
+    position: relative;
+    overflow: auto; // Permitir scroll solo en el contenido
+    background: var(--gray-50);
+    
+    // Asegurar que el contenido no se superponga
+    min-width: 0; // Importante para flexbox
+    
+    // Eliminando cálculos complejos - dejamos que flexbox maneje el layout
+    
+    &.layout-content-with-sidebar {
+        /* flex: 1 hace que ocupe el espacio restante automáticamente */
+        /* No necesitamos calc() con flexbox */
+    }
+
+    &.layout-content-full {
+        /* Ocupar todo el ancho cuando no hay sidebar */
+    }
+}
+
+// ================================
+// LOADING OVERLAY
+// ================================
+.loading-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(255, 255, 255, 0.9);
+    backdrop-filter: blur(4px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 2000;
+    
+    .loading-spinner {
+        text-align: center;
+        
+        .spinner-border {
+            width: 3rem;
+            height: 3rem;
+            border-width: 0.25rem;
+        }
+        
+        .loading-text {
+            color: var(--gray-600);
+            font-weight: 500;
+            font-size: 0.875rem;
+        }
+    }
+}
+
+// ================================
+// RESPONSIVE ADJUSTMENTS
+// ================================
+@media (max-width: 991.98px) {
+    .layout-body {
+        flex-direction: row; /* Mantener flexbox horizontal */
+    }
+    
+    .layout-content {
+        &.layout-content-with-sidebar {
+            /* En móvil, el sidebar es overlay, así que el contenido ocupa todo */
+            flex: 1;
+        }
+    }
+}
+
+// ================================
+// CSS VARIABLES
+// ================================
+:root {
+    --navbar-height: 70px;
+    --footer-height: 60px; // Only used for unauthenticated pages
+    --sidebar-width: 280px;
+    --sidebar-collapsed-width: 70px;
+}

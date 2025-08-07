@@ -1,0 +1,133 @@
+<!-- ✅ Jarabesoft Standard: Professional Login Design -->
+<div class="auth-wrapper">
+    <div class="auth-container">
+        <div class="container-fluid">
+            <div class="row justify-content-center">
+                <div class="col-12 col-sm-11 col-md-9 col-lg-7 col-xl-6">
+                    <div class="auth-card slide-in-up">
+                        <div class="card-body">
+                            <!-- Header Section -->
+                            <div class="auth-header">
+                                <h1>Iniciar Sesión</h1>
+                                <p>Accede a tu cuenta</p>
+                            </div>
+
+                            <!-- Login Form -->
+                            <form [formGroup]="loginForm" (ngSubmit)="OnSubmit()" novalidate>
+                                <!-- Email Field -->
+                                <div class="form-group">
+                                    <label for="email" class="form-label">
+                                        <i class="bi bi-envelope me-2"></i>
+                                        Correo Electrónico
+                                    </label>
+                                    <input type="email" id="email" class="form-control" formControlName="email"
+                                        placeholder="tu@email.com" autocomplete="email"
+                                        [class.is-invalid]="IsFieldInvalid('email')"
+                                        [class.is-valid]="loginForm.get('email')?.valid && loginForm.get('email')?.touched"
+                                        (focus)="OnFocusEmail()">
+
+                                    @if (IsFieldInvalid('email')) {
+                                    <div class="invalid-feedback">
+                                        @if (loginForm.get('email')?.errors?.['required']) {
+                                        El correo electrónico es requerido
+                                        }
+                                        @if (loginForm.get('email')?.errors?.['email'] ||
+                                        loginForm.get('email')?.errors?.['pattern']) {
+                                        Ingresa un correo electrónico válido
+                                        }
+                                    </div>
+                                    }
+                                </div>
+
+                                <!-- Password Field -->
+                                <div class="form-group">
+                                    <label for="password" class="form-label">
+                                        <i class="bi bi-lock me-2"></i>
+                                        Contraseña
+                                    </label>
+                                    <div class="position-relative">
+                                        <input [type]="showPassword() ? 'text' : 'password'" id="password"
+                                            class="form-control" formControlName="password" placeholder="Tu contraseña"
+                                            autocomplete="current-password"
+                                            [class.is-invalid]="IsFieldInvalid('password')"
+                                            [class.is-valid]="loginForm.get('password')?.valid && loginForm.get('password')?.touched"
+                                            (focus)="OnFocusPassword()">
+                                        <button type="button"
+                                            class="password-toggle-btn position-absolute top-50 end-0 translate-middle-y me-3"
+                                            (click)="TogglePasswordVisibility()"
+                                            [attr.aria-label]="showPassword() ? 'Ocultar contraseña' : 'Mostrar contraseña'">
+                                            <i [class]="showPassword() ? 'bi bi-eye-slash' : 'bi bi-eye'"></i>
+                                        </button>
+                                    </div>
+
+                                    @if (IsFieldInvalid('password')) {
+                                    <div class="invalid-feedback">
+                                        @if (loginForm.get('password')?.errors?.['required']) {
+                                        La contraseña es requerida
+                                        }
+                                        @if (loginForm.get('password')?.errors?.['minlength']) {
+                                        La contraseña debe tener al menos 6 caracteres
+                                        }
+                                    </div>
+                                    }
+                                </div>
+
+                                <!-- Remember Me -->
+                                <div class="form-check">
+                                    <input type="checkbox" id="rememberMe" class="form-check-input"
+                                        formControlName="rememberMe">
+                                    <label for="rememberMe" class="form-check-label">
+                                        Recordarme por 30 días
+                                    </label>
+                                </div>
+
+                                <!-- Error Message -->
+                                @if (errorMessage()) {
+                                <div class="alert alert-danger fade-in" role="alert">
+                                    {{ errorMessage() }}
+                                </div>
+                                }
+
+                                <!-- Submit Button -->
+                                <button type="submit" class="btn btn-primary btn-lg w-100" [disabled]="isLoading()">
+                                    @if (isLoading()) {
+                                    <span class="spinner-border spinner-border-sm me-2" role="status"
+                                        aria-hidden="true"></span>
+                                    Iniciando sesión...
+                                    } @else {
+                                    <i class="bi bi-box-arrow-in-right me-2"></i>
+                                    Iniciar Sesión
+                                    }
+                                </button>
+                            </form>
+
+                            <!-- Forgot Password Link -->
+                            <div class="text-center mt-4">
+                                <a routerLink="/auth/forgot-password" class="text-decoration-none">
+                                    <i class="bi bi-question-circle me-1"></i>
+                                    ¿Olvidaste tu contraseña?
+                                </a>
+                            </div>
+
+                            <!-- Divider -->
+                            <div class="d-flex align-items-center my-4">
+                                <hr class="flex-grow-1">
+                                <span class="px-3 text-muted small">o</span>
+                                <hr class="flex-grow-1">
+                            </div>
+
+                            <!-- Register Link -->
+                            <div class="text-center">
+                                <p class="mb-0">¿No tienes cuenta?
+                                    <a routerLink="/auth/register" class="text-decoration-none ms-1">
+                                        Crear cuenta gratuita
+                                    </a>
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

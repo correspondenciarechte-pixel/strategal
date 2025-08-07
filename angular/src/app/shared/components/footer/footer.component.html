@@ -1,0 +1,98 @@
+<footer class="footer-custom">
+    <div class="container">
+        <div class="row">
+            <div class="col-md-6">
+                <div class="d-flex align-items-center mb-3 mb-md-0">
+                    <i class="bi bi-shield-lock me-2 fs-4"></i>
+                    <span class="fw-bold fs-5">{{ appName }}</span>
+                </div>
+                <p class="text-muted mb-0">
+                    <i class="bi bi-code-slash me-2"></i>
+                    Plantilla segura de autenticación construida con Angular {{ GetAngularVersion() }}
+                </p>
+            </div>
+
+            <div class="col-md-6">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6 class="fw-bold mb-3">
+                            <i class="bi bi-link-45deg me-2"></i>
+                            Enlaces
+                        </h6>
+                        <ul class="list-unstyled">
+                            <li class="mb-2">
+                                <a routerLink="/privacy-policy" class="text-light text-decoration-none footer-link">
+                                    <i class="bi bi-shield-check me-2"></i>
+                                    Política de Privacidad
+                                </a>
+                            </li>
+                            <li class="mb-2">
+                                <a routerLink="/terms" class="text-light text-decoration-none footer-link">
+                                    <i class="bi bi-file-text me-2"></i>
+                                    Términos de Uso
+                                </a>
+                            </li>
+                            <li class="mb-2">
+                                <a href="#" class="text-light text-decoration-none footer-link">
+                                    <i class="bi bi-question-circle me-2"></i>
+                                    Soporte
+                                </a>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <div class="col-md-6">
+                        <h6 class="fw-bold mb-3">
+                            <i class="bi bi-info-circle me-2"></i>
+                            Información
+                        </h6>
+                        <ul class="list-unstyled">
+                            <li class="mb-2">
+                                <span class="text-light">
+                                    <i class="bi bi-tag me-2"></i>
+                                    Versión: {{ version }}
+                                </span>
+                            </li>
+                            <li class="mb-2">
+                                <span class="text-light">
+                                    <i class="bi bi-calendar me-2"></i>
+                                    {{ GetCopyrightText() }}
+                                </span>
+                            </li>
+                            <li class="mb-2">
+                                <span class="text-muted small">
+                                    <i class="bi bi-security me-2"></i>
+                                    {{ appDescription }}
+                                </span>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bottom section -->
+        <hr class="my-4 border-light opacity-25">
+        <div class="row align-items-center">
+            <div class="col-md-8">
+                <p class="text-muted small mb-0">
+                    <i class="bi bi-heart-fill text-danger me-1"></i>
+                    Construido con Angular {{ GetAngularVersion() }} y las mejores prácticas de seguridad
+                </p>
+            </div>
+            <div class="col-md-4 text-md-end">
+                <div class="d-flex justify-content-md-end gap-3">
+                    <a href="#" class="text-light text-decoration-none" title="GitHub">
+                        <i class="bi bi-github fs-5"></i>
+                    </a>
+                    <a href="#" class="text-light text-decoration-none" title="Documentación">
+                        <i class="bi bi-book fs-5"></i>
+                    </a>
+                    <a href="#" class="text-light text-decoration-none" title="Soporte">
+                        <i class="bi bi-life-preserver fs-5"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</footer>

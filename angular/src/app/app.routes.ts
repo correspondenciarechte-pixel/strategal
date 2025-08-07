@@ -1,0 +1,49 @@
+import { Routes } from '@angular/router';
+import { authGuard } from './core/guards/auth.guard';
+import { guestGuard } from './core/guards/guest.guard';
+
+export const routes: Routes = [
+    {
+        path: '',
+        redirectTo: '/dashboard',
+        pathMatch: 'full'
+    },
+    {
+        path: 'auth',
+        canActivate: [guestGuard],
+        loadChildren: () => import('./features/auth/auth.routes').then(m => m.AUTH_ROUTES)
+    },
+    {
+        path: 'dashboard',
+        canActivate: [authGuard],
+        loadChildren: () => import('./features/dashboard/dashboard.routes').then(m => m.DASHBOARD_ROUTES)
+    },
+    {
+        path: 'users',
+        canActivate: [authGuard],
+        loadChildren: () => import('./features/users/users.routes').then(m => m.USERS_ROUTES)
+    },
+    {
+        path: 'reports',
+        canActivate: [authGuard],
+        loadChildren: () => import('./features/reports/reports.routes').then(m => m.REPORTS_ROUTES)
+    },
+    {
+        path: 'settings',
+        canActivate: [authGuard],
+        loadChildren: () => import('./features/settings/settings.routes').then(m => m.SETTINGS_ROUTES)
+    },
+    {
+        path: 'tools',
+        canActivate: [authGuard],
+        loadChildren: () => import('./features/tools/tools.routes').then(m => m.TOOLS_ROUTES)
+    },
+    {
+        path: 'privacy-policy',
+        loadComponent: () => import('./features/privacy-policy/privacy-policy.component').then(m => m.PrivacyPolicyComponent)
+    },
+    {
+        path: '**',
+        loadComponent: () => import('./features/not-found/not-found.component').then(m => m.NotFoundComponent)
+    }
+]; 
