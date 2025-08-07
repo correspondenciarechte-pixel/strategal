@@ -104,11 +104,11 @@ async function seed() {
                 
                 const savedUser = await usersRepository.save(user);
                 
-                // ✅ 3. Create Role Mapping
+                // ✅ 3. Create Role Mapping with correct principalType
                 const role = createdRoles.find(r => r.name === roleName);
                 if (role) {
                     const roleMapping = rolesMappingRepository.create({
-                        principalType: 'USER',
+                        principalType: role.name, // ✅ Use actual role name, not hardcoded "USER"
                         user: savedUser,
                         role: role
                     });

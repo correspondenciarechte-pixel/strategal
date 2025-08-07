@@ -1,0 +1,39 @@
+<!-- ✅ Jarabesoft Standard: Layout with Sidebar Integration -->
+<div class="app-layout" [class.layout-authenticated]="isAuthenticated()">
+    <!-- Navigation Bar -->
+    <app-navbar></app-navbar>
+
+    <!-- Main Content Area -->
+    <div class="layout-body">
+        <!-- Sidebar (only for authenticated users) -->
+        @if (isAuthenticated()) {
+        <app-sidebar></app-sidebar>
+        }
+
+        <!-- Main Content -->
+        <main class="layout-content" 
+              [class.layout-content-with-sidebar]="isAuthenticated()"
+              [class.layout-content-full]="!isAuthenticated()">
+            
+            <!-- Loading Overlay -->
+            @if (isLoading()) {
+            <div class="loading-overlay">
+                <div class="loading-spinner">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">Cargando...</span>
+                    </div>
+                    <div class="loading-text mt-2">Cargando...</div>
+                </div>
+            </div>
+            }
+
+            <!-- Router Outlet for Page Content -->
+            <router-outlet></router-outlet>
+        </main>
+    </div>
+
+    <!-- Footer (only for unauthenticated users) -->
+    @if (!isAuthenticated()) {
+    <app-footer></app-footer>
+    }
+</div>

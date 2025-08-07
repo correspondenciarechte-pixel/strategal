@@ -1,18 +1,20 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { ApiResponse } from '../models/api-response.model';
+import { CacheService } from './cache.service';
 
 @Injectable({
   providedIn: 'root'
 })
 export class ApiService {
+  private readonly http = inject(HttpClient);
+  private readonly cacheService = inject(CacheService);
   private readonly baseUrl = environment.apiUrl;
 
-  constructor(private http: HttpClient) { }
-
-  Get<T>(endpoint: string, params?: any): Observable<ApiResponse<T>> {
+  // ✅ Cached GET method
+  Get<T>(endpoint: string, params?: any, cacheTtlMs?: number): Observable<ApiResponse<T>> {
     let httpParams = new HttpParams();
 
     if (params) {
@@ -23,7 +25,15 @@ export class ApiService {
       });
     }
 
-    return this.http.get<ApiResponse<T>>(`${this.baseUrl}/${endpoint}`, { params: httpParams });
+    const cacheKey = `GET_${endpoint}_${httpParams.toString()}`;
+    const request = this.http.get<ApiResponse<T>>(`${this.baseUrl}/${endpoint}`, { params: httpParams });
+
+    // ✅ Use cache if TTL is specified
+    if (cacheTtlMs !== undefined) {
+      return this.cacheService.GetOrSet(cacheKey, request, cacheTtlMs);
+    }
+
+    return request;
   }
 
   Post<T>(endpoint: string, data?: any): Observable<ApiResponse<T>> {

@@ -14,27 +14,14 @@ export class RolesMappingService {
         private readonly rolesService: RolesService
     ) {}
 
-    // ✅ Jarabesoft Standard: Enhanced role mapping with TTL and scopes
-    async NewRoleMapping(
-        user: User, 
-        roleName: string, 
-        options?: {
-            ttl?: number; // TTL in seconds
-            scopes?: string[];
-            assignedBy?: number;
-        }
-    ): Promise<RolesMapping> {
+    // ✅ Jarabesoft Standard: Simple role mapping
+    async NewRoleMapping(user: User, roleName: string): Promise<RolesMapping> {
         try {
             const roleInfo = await this.rolesService.FindRole(roleName);
             
             if (!roleInfo) {
                 throw new BadRequestException(`Role '${roleName}' not found`);
             }
-
-            // ✅ Calculate expiration date if TTL is provided
-            const expiresAt = options?.ttl 
-                ? new Date(Date.now() + (options.ttl * 1000))
-                : null;
 
             // ✅ Check if user already has a role mapping
             const existingMapping = await this.rolesMappingRepository.findOne({
@@ -45,75 +32,41 @@ export class RolesMappingService {
                 // Update existing mapping
                 existingMapping.principalType = roleInfo.name;
                 existingMapping.role = roleInfo;
-                existingMapping.ttl = options?.ttl || null;
-                existingMapping.scopes = options?.scopes || null;
-                existingMapping.assignedBy = options?.assignedBy || null;
-                existingMapping.expiresAt = expiresAt;
-                existingMapping.isActive = true;
-                existingMapping.updatedAt = new Date();
-
+                
                 return await this.rolesMappingRepository.save(existingMapping);
+            } else {
+                // Create new mapping
+                const newRoleMapping = this.rolesMappingRepository.create({
+                    principalType: roleInfo.name, // ✅ Store actual role name
+                    role: roleInfo,
+                    user: user
+                });
+
+                return await this.rolesMappingRepository.save(newRoleMapping);
             }
-
-            // Create new mapping
-            const newRoleMapping = this.rolesMappingRepository.create({
-                principalType: roleInfo.name, // ✅ Store actual role name
-                role: roleInfo,
-                user: user,
-                ttl: options?.ttl || null,
-                scopes: options?.scopes || null,
-                assignedBy: options?.assignedBy || null,
-                expiresAt: expiresAt,
-                isActive: true
-            });
-
-            return await this.rolesMappingRepository.save(newRoleMapping);
 
         } catch (error) {
             throw new BadRequestException(`Error creating role mapping: ${error.message}`);
         }
     }
 
-    // ✅ Check if role mapping is still valid (not expired)
-    async IsRoleMappingValid(userId: number): Promise<boolean> {
-        const mapping = await this.rolesMappingRepository.findOne({
-            where: { user: { id: userId }, isActive: true }
-        });
-
-        if (!mapping) return false;
-
-        // Check TTL expiration
-        if (mapping.expiresAt && mapping.expiresAt < new Date()) {
-            // Mark as inactive if expired
-            mapping.isActive = false;
-            await this.rolesMappingRepository.save(mapping);
-            return false;
-        }
-
-        return true;
-    }
-
-    // ✅ Get user's current active role mapping
+    // ✅ Get user's current role mapping
     async GetUserRoleMapping(userId: number): Promise<RolesMapping | null> {
         return await this.rolesMappingRepository.findOne({
-            where: { user: { id: userId }, isActive: true },
+            where: { user: { id: userId } },
             relations: ['role', 'user']
         });
     }
 
-    // ✅ Revoke user role (deactivate)
-    async RevokeUserRole(userId: number, revokedBy?: number): Promise<boolean> {
+    // ✅ Remove user role mapping
+    async RevokeUserRole(userId: number): Promise<boolean> {
         const mapping = await this.rolesMappingRepository.findOne({
-            where: { user: { id: userId }, isActive: true }
+            where: { user: { id: userId } }
         });
 
         if (!mapping) return false;
 
-        mapping.isActive = false;
-        mapping.assignedBy = revokedBy || mapping.assignedBy;
-        mapping.updatedAt = new Date();
-
-        await this.rolesMappingRepository.save(mapping);
+        await this.rolesMappingRepository.remove(mapping);
         return true;
     }
 }

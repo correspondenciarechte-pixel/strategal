@@ -16,7 +16,27 @@ export const routes: Routes = [
     {
         path: 'dashboard',
         canActivate: [authGuard],
-        loadComponent: () => import('./features/dashboard/dashboard.component').then(m => m.DashboardComponent)
+        loadChildren: () => import('./features/dashboard/dashboard.routes').then(m => m.DASHBOARD_ROUTES)
+    },
+    {
+        path: 'users',
+        canActivate: [authGuard],
+        loadChildren: () => import('./features/users/users.routes').then(m => m.USERS_ROUTES)
+    },
+    {
+        path: 'reports',
+        canActivate: [authGuard],
+        loadChildren: () => import('./features/reports/reports.routes').then(m => m.REPORTS_ROUTES)
+    },
+    {
+        path: 'settings',
+        canActivate: [authGuard],
+        loadChildren: () => import('./features/settings/settings.routes').then(m => m.SETTINGS_ROUTES)
+    },
+    {
+        path: 'tools',
+        canActivate: [authGuard],
+        loadChildren: () => import('./features/tools/tools.routes').then(m => m.TOOLS_ROUTES)
     },
     {
         path: 'privacy-policy',

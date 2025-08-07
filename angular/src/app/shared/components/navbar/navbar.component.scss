@@ -11,6 +11,39 @@
     &:hover {
         color: #f8f9fa !important;
     }
+
+    // ✅ Brand button styling (when brand is a button)
+    &.btn {
+        background: none !important;
+        border: none !important;
+        text-decoration: none !important;
+        box-shadow: none !important;
+
+        &:hover {
+            background: rgba(255, 255, 255, 0.1) !important;
+            border-radius: 0.375rem !important;
+        }
+
+        &:focus {
+            box-shadow: 0 0 0 0.2rem rgba(255, 255, 255, 0.25) !important;
+        }
+    }
+}
+
+.sidebar-toggle-btn {
+    border: none !important;
+    padding: 0.375rem !important;
+    border-radius: 0.375rem !important;
+    transition: background-color 0.3s ease !important;
+
+    &:hover {
+        background-color: rgba(255, 255, 255, 0.1) !important;
+        color: #fff !important;
+    }
+
+    &:focus {
+        box-shadow: 0 0 0 0.2rem rgba(255, 255, 255, 0.25) !important;
+    }
 }
 
 .nav-link {

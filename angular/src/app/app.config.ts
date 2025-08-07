@@ -6,6 +6,7 @@ import { provideRouter } from '@angular/router';
 import { routes } from './app.routes';
 import { authInterceptor } from './core/interceptors/auth.interceptor';
 import { loadingInterceptor } from './core/interceptors/loading.interceptor';
+import { performanceInterceptor } from './core/interceptors/performance.interceptor';
 
 export const appConfig: ApplicationConfig = {
     providers: [
@@ -18,6 +19,7 @@ export const appConfig: ApplicationConfig = {
         // HTTP Client con interceptors funcionales
         provideHttpClient(
             withInterceptors([
+                performanceInterceptor, // ⚠️ Temporalmente deshabilitado por error de Performance.measure
                 loadingInterceptor,
                 authInterceptor
             ])

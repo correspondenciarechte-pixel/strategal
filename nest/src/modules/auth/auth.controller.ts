@@ -110,7 +110,7 @@ export class AuthController {
     @ApiResponse({ status: 401, description: 'Invalid refresh token' })
     async RefreshToken(@Body() data: AuthRefreshTokenDto) {
         try {
-            return await this.authService.RefreshToken(data.refreshToken);
+            return await this.authService.RefreshToken({ refreshToken: data.refreshToken });
         } catch (error) {
             throw new BadRequestException('Invalid or expired refresh token');
         }

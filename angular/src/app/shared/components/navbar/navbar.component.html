@@ -1,182 +1,137 @@
 <nav class="navbar navbar-expand-lg navbar-dark navbar-custom">
     <div class="container-fluid">
-        <!-- Brand -->
-        <a class="navbar-brand fw-bold" href="/">
+        <!-- Mobile ONLY Sidebar Toggle (STRICTLY < 576px) -->
+        @if (isAuthenticated()) {
+        <button type="button" 
+                class="btn btn-link text-white sidebar-toggle-mobile d-sm-none p-2" 
+                (click)="ToggleSidebar()"
+                [attr.aria-label]="'Abrir menú'">
+            <i class="bi bi-list fs-3"></i>
+        </button>
+        }
+
+        <!-- Brand Logic by Authentication Status -->
+        @if (isAuthenticated()) {
+        <!-- Authenticated: Logo on tablet+, minimal on mobile -->
+        <button type="button" class="navbar-brand fw-bold d-none d-md-flex btn btn-link text-white p-0" (click)="NavigateToHome()">
             <i class="bi bi-shield-check me-2"></i>
             Auth Template
-        </a>
-
-        <!-- Mobile Toggle -->
-        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
-            <span class="navbar-toggler-icon"></span>
         </button>
+        <!-- Small tablets: Show text -->
+        <button type="button" class="navbar-brand fw-bold d-none d-sm-block d-md-none flex-grow-1 text-center btn btn-link text-white p-0" (click)="NavigateToHome()">
+            <i class="bi bi-shield-check me-2"></i>
+            Auth Template
+        </button>
+        <!-- Mobile phones -->
+        <span class="navbar-brand fw-bold d-sm-none flex-grow-1 text-center">
+        </span>
+        } @else {
+        <!-- Unauthenticated: Always show clickable logo -->
+        <button type="button" class="navbar-brand fw-bold btn btn-link text-white p-0" (click)="NavigateToHome()">
+            <i class="bi bi-shield-check me-2"></i>
+            Auth Template
+        </button>
+        }
 
-        <!-- Navbar Content -->
-        <div class="collapse navbar-collapse" id="navbarNav">
-            <!-- Left Navigation -->
+        <!-- Right Navigation - Responsive User Menu -->
+        <div class="navbar-nav ms-auto">
             @if (isAuthenticated()) {
-            <ul class="navbar-nav me-auto">
-                <li class="nav-item">
-                    <a class="nav-link" routerLink="/dashboard" routerLinkActive="active">
-                        <i class="bi bi-speedometer2 me-1"></i>
-                        Dashboard
-                    </a>
-                </li>
-
-                <!-- Admin Menu -->
-                @if (isAdminOrHigher()) {
-                <li class="nav-item dropdown">
-                    <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">
-                        <i class="bi bi-tools me-1"></i>
-                        Administration
-                        @if (isSuperAdmin()) {
-                        <i class="bi bi-shield-fill-exclamation text-warning ms-1" title="Super Admin"></i>
-                        } @else {
-                        <i class="bi bi-shield-fill-check text-info ms-1" title="Admin"></i>
-                        }
-                    </a>
-                    <ul class="dropdown-menu">
-                        @if (canManageUsers()) {
-                        <li>
-                            <a class="dropdown-item" href="#" (click)="NavigateToUserManagement()">
-                                <i class="bi bi-people me-2"></i>
-                                User Management
-                            </a>
-                        </li>
-                        }
-
-                        @if (canViewReports()) {
-                        <li>
-                            <a class="dropdown-item" href="#" (click)="NavigateToReports()">
-                                <i class="bi bi-graph-up me-2"></i>
-                                Reports
-                            </a>
-                        </li>
-                        }
-
-                        @if (canManageSystem()) {
-                        <li>
-                            <hr class="dropdown-divider">
-                        </li>
-                        <li>
-                            <a class="dropdown-item" href="#" (click)="NavigateToSystemSettings()">
-                                <i class="bi bi-gear me-2"></i>
-                                System Settings
-                            </a>
-                        </li>
-                        }
-
-                        @if (canAccessAuditLogs()) {
-                        <li>
-                            <a class="dropdown-item" href="#" (click)="NavigateToAuditLogs()">
-                                <i class="bi bi-file-earmark-text me-2"></i>
-                                Audit Logs
-                            </a>
-                        </li>
-                        }
-                    </ul>
-                </li>
-                }
-
-                <!-- Reports Menu (for users who can view reports but aren't admin) -->
-                @if (canViewReports() && !isAdminOrHigher()) {
-                <li class="nav-item">
-                    <a class="nav-link" href="#" (click)="NavigateToReports()">
-                        <i class="bi bi-graph-up me-1"></i>
-                        Reports
-                    </a>
-                </li>
-                }
-            </ul>
+            <!-- Laptops+: Full dropdown menu (≥992px) -->
+            <div class="nav-item dropdown d-none d-lg-block">
+                <a class="nav-link dropdown-toggle text-white d-flex align-items-center" 
+                   href="#" 
+                   id="userDropdown" 
+                   role="button" 
+                   data-bs-toggle="dropdown" 
+                   aria-expanded="false">
+                    <i [class]="'bi ' + userRoleIcon() + ' me-2'" style="font-size: 1.5rem;"></i>
+                    <span class="fw-medium">{{ userFullName() }}</span>
+                </a>
+                <ul class="dropdown-menu dropdown-menu-end shadow-lg border-0" aria-labelledby="userDropdown">
+                    <li>
+                        <h6 class="dropdown-header d-flex align-items-center">
+                            <i [class]="'bi ' + userRoleIcon() + ' me-2'"></i>
+                            {{ userFullName() }}
+                            <span class="badge bg-primary ms-2">{{ userRole() }}</span>
+                        </h6>
+                    </li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li>
+                        <button class="dropdown-item d-flex align-items-center" (click)="ViewProfile()">
+                            <i class="bi bi-person-circle me-2"></i>
+                            Mi Perfil
+                        </button>
+                    </li>
+                    <li>
+                        <button class="dropdown-item d-flex align-items-center" (click)="ViewEmailVerification()">
+                            <i class="bi bi-envelope-check me-2"></i>
+                            Verificación Email
+                        </button>
+                    </li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li>
+                        <button class="dropdown-item text-danger d-flex align-items-center" (click)="Logout()">
+                            <i class="bi bi-box-arrow-right me-2"></i>
+                            Cerrar Sesión
+                        </button>
+                    </li>
+                </ul>
+            </div>
+            
+            <!-- Tablets/Mobile: Compact dropdown (< 992px) -->
+            <div class="nav-item dropdown d-lg-none">
+                <a class="nav-link dropdown-toggle text-white d-flex align-items-center" 
+                   href="#" 
+                   id="userDropdownMobile" 
+                   role="button" 
+                   data-bs-toggle="dropdown" 
+                   aria-expanded="false">
+                    <i [class]="'bi ' + userRoleIcon()" style="font-size: 1.5rem;"></i>
+                    <span class="d-none d-sm-inline ms-2">{{ userFullName() }}</span>
+                </a>
+                <ul class="dropdown-menu dropdown-menu-end shadow-lg border-0" aria-labelledby="userDropdownMobile">
+                    <li>
+                        <h6 class="dropdown-header d-flex align-items-center">
+                            <i [class]="'bi ' + userRoleIcon() + ' me-2'"></i>
+                            {{ userFullName() }}
+                            <span class="badge bg-primary ms-2">{{ userRole() }}</span>
+                        </h6>
+                    </li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li>
+                        <button class="dropdown-item d-flex align-items-center" (click)="ViewProfile()">
+                            <i class="bi bi-person-circle me-2"></i>
+                            Mi Perfil
+                        </button>
+                    </li>
+                    <li>
+                        <button class="dropdown-item d-flex align-items-center" (click)="ViewEmailVerification()">
+                            <i class="bi bi-envelope-check me-2"></i>
+                            Verificación Email
+                        </button>
+                    </li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li>
+                        <button class="dropdown-item text-danger d-flex align-items-center" (click)="Logout()">
+                            <i class="bi bi-box-arrow-right me-2"></i>
+                            Cerrar Sesión
+                        </button>
+                    </li>
+                </ul>
+            </div>
+            } @else {
+            <!-- Guest Menu - Keep login/register buttons -->
+            <div class="d-flex gap-2">
+                <a class="btn btn-outline-light rounded-pill px-3 navbar-btn" routerLink="/auth/login">
+                    <i class="bi bi-box-arrow-in-right me-1"></i>
+                    Login
+                </a>
+                <a class="btn btn-light text-dark rounded-pill px-3 navbar-btn" routerLink="/auth/register">
+                    <i class="bi bi-person-plus me-1"></i>
+                    Register
+                </a>
+            </div>
             }
-
-            <!-- Right Navigation -->
-            <ul class="navbar-nav ms-auto">
-                @if (isAuthenticated()) {
-                <!-- User Menu -->
-                <li class="nav-item dropdown">
-                    <a class="nav-link dropdown-toggle d-flex align-items-center" href="#" role="button"
-                        data-bs-toggle="dropdown">
-                        <div class="d-flex align-items-center">
-                            <i [class]="'bi ' + userRoleIcon() + ' me-2'" style="font-size: 1.2rem;"></i>
-                            <div class="d-flex flex-column align-items-start">
-                                <span class="navbar-user-name">{{ userFullName() }}</span>
-                                <small class="navbar-user-role text-muted">{{ userRoleDisplay() }}</small>
-                            </div>
-                        </div>
-                    </a>
-                    <ul class="dropdown-menu dropdown-menu-end">
-                      
-                        <!-- Profile Options -->
-                        <li>
-                            <a class="dropdown-item" href="#" (click)="ViewProfile()">
-                                <i class="bi bi-person me-2"></i>
-                                My Profile
-                            </a>
-                        </li>
-
-                        <li>
-                            <a class="dropdown-item" routerLink="/auth/verify-email">
-                                <i class="bi bi-envelope-check me-2"></i>
-                                Email Verification
-                                @if (currentUser() && !currentUser()?.isEmailVerified) {
-                                <span class="badge bg-warning ms-2">Required</span>
-                                }
-                            </a>
-                        </li>
-
-                        <!-- Role Information -->
-                        <li>
-                            <hr class="dropdown-divider">
-                        </li>
-                        <li class="dropdown-header">
-                            <small class="text-muted">
-                                Access Level: {{ roleService.roleLevel() }}
-                            </small>
-                        </li>
-
-                        <!-- Super Admin Only Options -->
-                        @if (isSuperAdmin()) {
-                        <li>
-                            <hr class="dropdown-divider">
-                        </li>
-                        <li>
-                            <a class="dropdown-item text-danger" href="#" (click)="SwitchRole()">
-                                <i class="bi bi-arrow-repeat me-2"></i>
-                                Switch Role
-                                <small class="text-muted d-block">Super Admin Only</small>
-                            </a>
-                        </li>
-                        }
-
-                        <!-- Logout -->
-                        <li>
-                            <hr class="dropdown-divider">
-                        </li>
-                        <li>
-                            <a class="dropdown-item text-danger" href="#" (click)="Logout()">
-                                <i class="bi bi-box-arrow-right me-2"></i>
-                                Sign Out
-                            </a>
-                        </li>
-                    </ul>
-                </li>
-                } @else {
-                <!-- Guest Menu - Right aligned buttons -->
-                <li class="nav-item me-2">
-                    <a class="btn btn-outline-light rounded-pill px-3 navbar-btn" routerLink="/auth/login">
-                        <i class="bi bi-box-arrow-in-right me-1"></i>
-                        Login
-                    </a>
-                </li>
-                <li class="nav-item">
-                    <a class="btn btn-light text-dark rounded-pill px-3 navbar-btn" routerLink="/auth/register">
-                        <i class="bi bi-person-plus me-1"></i>
-                        Register
-                    </a>
-                </li>
-                }
-            </ul>
         </div>
     </div>
 </nav>
