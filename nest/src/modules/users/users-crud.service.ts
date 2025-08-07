@@ -15,7 +15,7 @@ export class UsersCrudService {
         try {
             const users = await this.userRepository.find({
                 relations: ['rolesMapping', 'rolesMapping.role'],
-                select: ['id', 'username', 'name', 'email', 'emailVerified', 'active']
+                select: ['id', 'username', 'firstName', 'lastName', 'email', 'emailVerified', 'active']
             });
 
             return {
@@ -37,7 +37,7 @@ export class UsersCrudService {
             const user = await this.userRepository.findOne({
                 where: { id },
                 relations: ['rolesMapping', 'rolesMapping.role'],
-                select: ['id', 'username', 'name', 'email', 'emailVerified', 'active']
+                select: ['id', 'username', 'firstName', 'lastName', 'email', 'emailVerified', 'active']
             });
 
             if (!user) {

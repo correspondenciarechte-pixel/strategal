@@ -52,9 +52,7 @@ export class AuthService {
                 username: user.username 
             });
 
-            // ✅ Jarabesoft Standard: Format response to match frontend interface
-            const [firstName, ...lastNameParts] = user.name.split(' ');
-            const lastName = lastNameParts.join(' ') || '';
+            // ✅ Jarabesoft Standard: Use firstName and lastName directly from entity
 
             return {
                 success: true,
@@ -62,8 +60,8 @@ export class AuthService {
                 data: {
                     user: {
                         id: user.id.toString(),
-                        firstName: firstName,
-                        lastName: lastName,
+                        firstName: user.firstName,
+                        lastName: user.lastName,
                         email: user.email,
                         role: user.rolesMapping?.role?.name || 'User',
                         permissions: [], // TODO: Implement permissions system
@@ -84,9 +82,9 @@ export class AuthService {
         }
     }
 
-    async Register(userData: { username: string; name: string; email: string; password: string }, role: string = 'User') {
+    async Register(userData: { username: string; firstName: string; lastName: string; email: string; password: string }, role: string = 'User') {
         try {
-            const { username, name, email, password } = userData;
+            const { username, firstName, lastName, email, password } = userData;
 
             // Check if user already exists
             const existingUser = await this.userRepository.findOne({ where: { email } });
@@ -100,7 +98,8 @@ export class AuthService {
             // Create user
             const user = this.userRepository.create({
                 username,
-                name,
+                firstName,
+                lastName,
                 email,
                 password: hashedPassword,
                 emailVerified: false,
@@ -118,9 +117,7 @@ export class AuthService {
                 username: savedUser.username 
             });
 
-            // ✅ Jarabesoft Standard: Format response to match frontend interface
-            const [firstName, ...lastNameParts] = savedUser.name.split(' ');
-            const lastName = lastNameParts.join(' ') || '';
+            // ✅ Jarabesoft Standard: Use firstName and lastName directly from entity
 
             return {
                 success: true,
@@ -128,8 +125,8 @@ export class AuthService {
                 data: {
                     user: {
                         id: savedUser.id.toString(),
-                        firstName: firstName,
-                        lastName: lastName,
+                        firstName: savedUser.firstName,
+                        lastName: savedUser.lastName,
                         email: savedUser.email,
                         role: role,
                         permissions: [],

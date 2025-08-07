@@ -9,8 +9,13 @@ export class CreateUserDto {
 
     @IsString()
     @MinLength(2)
-    @MaxLength(100)
-    readonly name: string;
+    @MaxLength(50)
+    readonly firstName: string;
+
+    @IsString()
+    @MinLength(2)
+    @MaxLength(50)
+    readonly lastName: string;
 
     @IsEmail()
     readonly email: string;

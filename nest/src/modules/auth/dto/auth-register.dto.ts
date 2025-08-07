@@ -14,15 +14,26 @@ export class AuthRegisterDto {
     username: string;
 
     @ApiProperty({
-        description: 'Full name',
-        example: 'John Doe',
+        description: 'First name',
+        example: 'John',
         minLength: 2,
-        maxLength: 100
+        maxLength: 50
     })
     @IsString()
-    @MinLength(2, { message: 'Name must be at least 2 characters long' })
-    @MaxLength(100, { message: 'Name cannot exceed 100 characters' })
-    name: string;
+    @MinLength(2, { message: 'First name must be at least 2 characters long' })
+    @MaxLength(50, { message: 'First name cannot exceed 50 characters' })
+    firstName: string;
+
+    @ApiProperty({
+        description: 'Last name',
+        example: 'Doe',
+        minLength: 2,
+        maxLength: 50
+    })
+    @IsString()
+    @MinLength(2, { message: 'Last name must be at least 2 characters long' })
+    @MaxLength(50, { message: 'Last name cannot exceed 50 characters' })
+    lastName: string;
 
     @ApiProperty({
         description: 'Email address (unique)',

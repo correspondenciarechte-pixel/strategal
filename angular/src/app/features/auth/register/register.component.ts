@@ -38,10 +38,16 @@ export class RegisterComponent {
             Validators.maxLength(50),
             Validators.pattern(/^[a-zA-Z0-9_-]+$/)
         ]],
-        name: ['', [
+        firstName: ['', [
             Validators.required,
             Validators.minLength(2),
-            Validators.maxLength(100),
+            Validators.maxLength(50),
+            Validators.pattern(/^[a-zA-ZÀ-ÿ\s]+$/)
+        ]],
+        lastName: ['', [
+            Validators.required,
+            Validators.minLength(2),
+            Validators.maxLength(50),
             Validators.pattern(/^[a-zA-ZÀ-ÿ\s]+$/)
         ]],
         email: ['', [
@@ -93,7 +99,8 @@ export class RegisterComponent {
 
         const userData: RegisterRequest = {
             username: this.registerForm.value.username.trim(),
-            name: this.registerForm.value.name.trim(),
+            firstName: this.registerForm.value.firstName.trim(),
+            lastName: this.registerForm.value.lastName.trim(),
             email: this.registerForm.value.email.trim().toLowerCase(),
             password: this.registerForm.value.password
         };

@@ -46,7 +46,8 @@ async function seed() {
         const users = [
             {
                 username: 'superadmin',
-                name: 'Super Administrator',
+                firstName: 'Super',
+                lastName: 'Administrator',
                 email: 'superadmin@authtemplate.com',
                 password: 'SuperAdmin123!',
                 emailVerified: true,
@@ -55,7 +56,8 @@ async function seed() {
             },
             {
                 username: 'admin',
-                name: 'System Administrator',
+                firstName: 'System',
+                lastName: 'Administrator',
                 email: 'admin@authtemplate.com',
                 password: 'Admin123!',
                 emailVerified: true,
@@ -64,7 +66,8 @@ async function seed() {
             },
             {
                 username: 'moderator',
-                name: 'Content Moderator',
+                firstName: 'Content',
+                lastName: 'Moderator',
                 email: 'moderator@authtemplate.com',
                 password: 'Moderator123!',
                 emailVerified: true,
@@ -73,7 +76,8 @@ async function seed() {
             },
             {
                 username: 'user1',
-                name: 'John Doe',
+                firstName: 'John',
+                lastName: 'Doe',
                 email: 'john.doe@authtemplate.com',
                 password: 'User123!',
                 emailVerified: true,
@@ -82,7 +86,8 @@ async function seed() {
             },
             {
                 username: 'user2',
-                name: 'Jane Smith',
+                firstName: 'Jane',
+                lastName: 'Smith',
                 email: 'jane.smith@authtemplate.com',
                 password: 'User123!',
                 emailVerified: false,
@@ -93,9 +98,12 @@ async function seed() {
 
         for (const userData of users) {
             const existingUser = await usersRepository.findOne({ where: { email: userData.email } });
+            const { roleName, ...userDataWithoutRole } = userData;
+            const role = createdRoles.find(r => r.name === roleName);
+            
             if (!existingUser) {
+                // ✅ Create new user
                 const hashedPassword = await bcrypt.hash(userData.password, 13);
-                const { roleName, ...userDataWithoutRole } = userData;
                 
                 const user = usersRepository.create({
                     ...userDataWithoutRole,
@@ -104,11 +112,10 @@ async function seed() {
                 
                 const savedUser = await usersRepository.save(user);
                 
-                // ✅ 3. Create Role Mapping with correct principalType
-                const role = createdRoles.find(r => r.name === roleName);
+                // ✅ Create Role Mapping with correct principalType
                 if (role) {
                     const roleMapping = rolesMappingRepository.create({
-                        principalType: role.name, // ✅ Use actual role name, not hardcoded "USER"
+                        principalType: role.name, // ✅ Store actual role name
                         user: savedUser,
                         role: role
                     });
@@ -117,7 +124,35 @@ async function seed() {
                 
                 console.log(`   ✅ Created user: ${userData.username} (${userData.email}) with role: ${roleName}`);
             } else {
+                // ✅ User exists, but ensure role mapping is correct
                 console.log(`   ⚠️ User already exists: ${userData.email}`);
+                
+                if (role) {
+                    // Check if role mapping exists
+                    let roleMapping = await rolesMappingRepository.findOne({
+                        where: { user: { id: existingUser.id } },
+                        relations: ['user', 'role']
+                    });
+                    
+                    if (!roleMapping) {
+                        // Create missing role mapping
+                        roleMapping = rolesMappingRepository.create({
+                            principalType: role.name,
+                            user: existingUser,
+                            role: role
+                        });
+                        await rolesMappingRepository.save(roleMapping);
+                        console.log(`   🔧 Created missing role mapping: ${userData.email} → ${roleName}`);
+                    } else if (roleMapping.principalType !== role.name || roleMapping.role.id !== role.id) {
+                        // Update incorrect role mapping
+                        roleMapping.principalType = role.name;
+                        roleMapping.role = role;
+                        await rolesMappingRepository.save(roleMapping);
+                        console.log(`   🔄 Updated role mapping: ${userData.email} → ${roleName}`);
+                    } else {
+                        console.log(`   ✅ Role mapping correct: ${userData.email} → ${roleName}`);
+                    }
+                }
             }
         }
 

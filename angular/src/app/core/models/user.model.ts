@@ -41,7 +41,8 @@ export interface LoginRequest {
 
 export interface RegisterRequest {
   username: string;
-  name: string;
+  firstName: string;
+  lastName: string;
   email: string;
   password: string;
   role?: UserRole; // Optional, defaults to User

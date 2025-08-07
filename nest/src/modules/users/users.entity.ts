@@ -10,8 +10,11 @@ export class User extends BaseEntity {
     @Column({ nullable: false })
     username: string;
   
-    @Column({ nullable: false })
-    name: string;
+    @Column({ nullable: false, comment: 'User first name' })
+    firstName: string;
+
+    @Column({ nullable: false, comment: 'User last name' })
+    lastName: string;
 
     @Column({ nullable: false })
     email: string;

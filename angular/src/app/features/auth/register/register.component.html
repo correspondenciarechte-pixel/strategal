@@ -43,29 +43,58 @@
                                     }
                                 </div>
 
-                                <!-- Full Name Field -->
+                                <!-- First Name Field -->
                                 <div class="form-group">
-                                    <label for="name" class="form-label">
+                                    <label for="firstName" class="form-label">
                                         <i class="bi bi-person me-2"></i>
-                                        Nombre Completo
+                                        Nombre
                                     </label>
-                                    <input type="text" id="name" class="form-control" formControlName="name"
-                                        placeholder="Tu nombre completo" autocomplete="name"
-                                        [class.is-invalid]="IsFieldInvalid('name')"
-                                        [class.is-valid]="registerForm.get('name')?.valid && registerForm.get('name')?.touched">
+                                    <input type="text" id="firstName" class="form-control" formControlName="firstName"
+                                        placeholder="Tu nombre" autocomplete="given-name"
+                                        [class.is-invalid]="IsFieldInvalid('firstName')"
+                                        [class.is-valid]="registerForm.get('firstName')?.valid && registerForm.get('firstName')?.touched">
 
-                                    @if (IsFieldInvalid('name')) {
+                                    @if (IsFieldInvalid('firstName')) {
                                     <div class="invalid-feedback">
-                                        @if (registerForm.get('name')?.errors?.['required']) {
-                                        El nombre completo es requerido
+                                        @if (registerForm.get('firstName')?.errors?.['required']) {
+                                        El nombre es requerido
                                         }
-                                        @if (registerForm.get('name')?.errors?.['minlength']) {
+                                        @if (registerForm.get('firstName')?.errors?.['minlength']) {
                                         El nombre debe tener al menos 2 caracteres
                                         }
-                                        @if (registerForm.get('name')?.errors?.['maxlength']) {
-                                        El nombre no puede exceder 100 caracteres
+                                        @if (registerForm.get('firstName')?.errors?.['maxlength']) {
+                                        El nombre no puede exceder 50 caracteres
                                         }
-                                        @if (registerForm.get('name')?.errors?.['pattern']) {
+                                        @if (registerForm.get('firstName')?.errors?.['pattern']) {
+                                        Solo se permiten letras y espacios
+                                        }
+                                    </div>
+                                    }
+                                </div>
+
+                                <!-- Last Name Field -->
+                                <div class="form-group">
+                                    <label for="lastName" class="form-label">
+                                        <i class="bi bi-person-fill me-2"></i>
+                                        Apellido
+                                    </label>
+                                    <input type="text" id="lastName" class="form-control" formControlName="lastName"
+                                        placeholder="Tu apellido" autocomplete="family-name"
+                                        [class.is-invalid]="IsFieldInvalid('lastName')"
+                                        [class.is-valid]="registerForm.get('lastName')?.valid && registerForm.get('lastName')?.touched">
+
+                                    @if (IsFieldInvalid('lastName')) {
+                                    <div class="invalid-feedback">
+                                        @if (registerForm.get('lastName')?.errors?.['required']) {
+                                        El apellido es requerido
+                                        }
+                                        @if (registerForm.get('lastName')?.errors?.['minlength']) {
+                                        El apellido debe tener al menos 2 caracteres
+                                        }
+                                        @if (registerForm.get('lastName')?.errors?.['maxlength']) {
+                                        El apellido no puede exceder 50 caracteres
+                                        }
+                                        @if (registerForm.get('lastName')?.errors?.['pattern']) {
                                         Solo se permiten letras y espacios
                                         }
                                     </div>
