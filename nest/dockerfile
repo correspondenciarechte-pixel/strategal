@@ -1,0 +1,11 @@
+FROM node:20-alpine
+WORKDIR /usr/src/app
+
+# ✅ Copia los archivos de configuración desde la carpeta local a la carpeta de trabajo del contenedor
+COPY package*.json ./
+
+RUN npm install
+COPY . .
+RUN npm run build
+EXPOSE 3000
+CMD ["npm", "run", "start:prod"]
