@@ -9,6 +9,7 @@ import { UserAccessTokensModule } from './modules/user-access-tokens/user-access
 import { PasswordResetPinModule } from './modules/password-reset-pin/password-reset-pin.module';
 import { RolesModule } from './modules/roles/roles.module';
 import { RolesMappingModule } from './modules/roles-mapping/roles-mapping.module';
+import { MailModule } from './modules/mail/mail.module';
 
 @Module({
   imports: [
@@ -42,6 +43,7 @@ import { RolesMappingModule } from './modules/roles-mapping/roles-mapping.module
     PasswordResetPinModule,
     RolesModule,
     RolesMappingModule,
+    MailModule
   ],
   controllers: [AppController],
   providers: [AppService],
