@@ -6,7 +6,7 @@ import { Role } from '../roles/roles.entity';
 import { User } from './users.entity';
 import { RolesMapping } from '../roles-mapping/roles-mapping.entity';
 import { getRepositoryToken } from '@nestjs/typeorm';
-import * as bcrypt from 'bcrypt';
+import * as bcrypt from 'bcryptjs';
 
 async function seed() {
     try {

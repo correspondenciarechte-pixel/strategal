@@ -24,15 +24,18 @@ import { RolesMappingModule } from './modules/roles-mapping/roles-mapping.module
       imports: [ConfigModule],
       useFactory: (configService: ConfigService) => ({
         type: 'mysql',
-        host: configService.get('DB_HOST') || 'localhost',
+        host: configService.get('DB_HOST') || 'mysql_db',
         port: parseInt(configService.get('DB_PORT')) || 3306,
         username: configService.get('DB_USERNAME') || 'root',
-        password: configService.get('DB_PASSWORD') || '',
+        password: configService.get('DB_PASSWORD') || '12345',
         database: configService.get('DB_DATABASE') || 'template',
         entities: [__dirname + '/**/*.entity{.ts,.js}'],
         synchronize: configService.get('DB_SYNCHRONIZE') === 'true' || true,
         logging: configService.get('DB_LOGGING') === 'true' || false,
-      }),
+        extra: {
+          connectionLimit: 10,
+      }
+    }),
       inject: [ConfigService],
     }),
     

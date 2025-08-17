@@ -1,25 +1,54 @@
 services:
+  mysql_db:
+    image: mysql:8.0.43
+    container_name: mysql_db
+    restart: always
+    ports:
+      - "3306:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: ***REMOVED***
+      MYSQL_DATABASE: template
+      MYSQL_ROOT_HOST: '%'  # Permite conexiones desde cualquier host
+      MYSQL_INITDB_SKIP_TZINFO: 1  # Evita advertencias de zonas horarias
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-p12345"]
+      interval: 5s
+      retries: 10
+
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./mysql-init:/docker-entrypoint-initdb.d
+
   backend:
     build:
       context: ./nest
-      dockerfile: Dockerfile
+      dockerfile: dockerfile
     ports:
       - "3000:3000"
-    volumes:
-      - ./nest:/usr/src/app
     environment:
-      # Aquí se pueden agregar variables de entorno para la conexión a la base de datos
-      - DATABASE_HOST=localhost
-      - DATABASE_PORT=3306
-      - DATABASE_USER=root
-      - DATABASE_PASSWORD=***REMOVED***
-      - DATABASE_NAME=template
+      DB_HOST: mysql_db
+      DB_PORT: 3306
+      DB_USERNAME: root
+      DB_PASSWORD: ***REMOVED***
+      DB_NAME: template
+    depends_on:
+      mysql_db:
+        condition: service_healthy
+
+    # se agregó un comando para esperar a que la base de datos esté lista antes de iniciar la aplicación
+    command: >
+      sh -c "
+        ./wait-for-it.sh mysql_db:3306 -t 60 -- node dist/modules/users/seed.js && npm run start:prod
+      "
 
   frontend:
     build:
       context: ./angular
-      dockerfile: Dockerfile
+      dockerfile: dockerfile
     ports:
       - "80:80"
     volumes:
       - ./angular:/app
+
+volumes:
+  mysql-data:
