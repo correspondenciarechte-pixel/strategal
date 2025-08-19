@@ -70,8 +70,8 @@ RUN npx tsc --project tsconfig.json --outDir dist
 COPY ./wait-for-it.sh .
 RUN chmod +x ./wait-for-it.sh
 
-COPY ./wait-for-mysql.sh .
-RUN chmod +x ./wait-for-mysql.sh
+# COPY ./wait-for-mysql.sh .
+# RUN chmod +x ./wait-for-mysql.sh
 
 EXPOSE 3000
 
