@@ -1,9 +1,8 @@
 import { CommonModule } from '@angular/common';
-import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { Component, DestroyRef, inject, signal, OnInit } from '@angular/core';
+import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { RouterLink, Router, ActivatedRoute } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { AbstractControl, FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { ResetPasswordRequest } from '@app/core/models/user.model';
 import { AuthService } from '@app/core/services/auth.service';
 
 @Component({
@@ -14,71 +13,40 @@ import { AuthService } from '@app/core/services/auth.service';
   styleUrls: ['./reset-password.component.scss']
 })
 export class ResetPasswordComponent implements OnInit {
-  // Dependency Injection using inject() - Angular 19 best practice
   private readonly formBuilder = inject(FormBuilder);
   private readonly authService = inject(AuthService);
-  private readonly router = inject(Router);
-  private readonly activatedRoute = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
 
-  // Signals for reactive state - Jarabesoft Standard: descriptive names
   protected readonly errorMessage = signal<string>('');
   protected readonly successMessage = signal<string>('');
   protected readonly isLoading = this.authService.isLoading;
-  protected readonly resetToken = signal<string>('');
-  protected readonly showPassword = signal<boolean>(false);
-  protected readonly showConfirmPassword = signal<boolean>(false);
+  protected readonly email = signal<string>(''); // ✅ Added email signal
 
-  // Reactive form with validators
-  protected readonly resetPasswordForm: FormGroup = this.formBuilder.group({
-    token: ['', [Validators.required]],
-    newPassword: ['', [
-      Validators.required,
-      Validators.minLength(8),
-      this.PasswordStrengthValidator
-    ]],
+  protected resetPasswordForm: FormGroup = this.formBuilder.group({
+    email: ['', [Validators.required, Validators.email]], // ✅ Added email field
+    pin: ['', [Validators.required, Validators.pattern(/^\d{4}$/)]],
+    newPassword: ['', [Validators.required, Validators.minLength(8)]],
     confirmPassword: ['', [Validators.required]]
-  }, {
-    validators: this.PasswordMatchValidator
-  });
+  }, { validators: this.PasswordMatchValidator });
+
+  protected showPasswordSignal = signal(false);
+  protected showConfirmPasswordSignal = signal(false);
 
   ngOnInit(): void {
-    this.ExtractTokenFromRoute();
-  }
+    this.route.queryParams.subscribe(params => {
+      if (params['email']) {
+        this.email.set(params['email']);
+        this.resetPasswordForm.patchValue({ email: params['email'] });
+      }
+    });
 
-  // Jarabesoft Standard: PascalCase for functions, descriptive names
-  private ExtractTokenFromRoute(): void {
-    const tokenFromRoute = this.activatedRoute.snapshot.queryParams['token'];
-    if (tokenFromRoute) {
-      this.resetToken.set(tokenFromRoute);
-      this.resetPasswordForm.patchValue({ token: tokenFromRoute });
-    } else {
-      this.errorMessage.set('Invalid or expired recovery token');
+    const navigation = this.router.getCurrentNavigation();
+    if (navigation?.extras.state?.['email']) {
+      this.email.set(navigation.extras.state['email']);
+      this.resetPasswordForm.patchValue({ email: navigation.extras.state['email'] });
     }
-  }
-
-  // Custom Validator - Jarabesoft Standard: specific responsibility
-  private PasswordStrengthValidator(control: AbstractControl): { [key: string]: any } | null {
-    const password = control.value;
-    if (!password) return null;
-
-    const hasNumber = /[0-9]/.test(password);
-    const hasUpper = /[A-Z]/.test(password);
-    const hasLower = /[a-z]/.test(password);
-    const hasSpecial = /[#?!@$%^&*-]/.test(password);
-
-    const isValid = hasNumber && hasUpper && hasLower && hasSpecial;
-    return isValid ? null : { 'passwordStrength': true };
-  }
-
-  // Custom Validator for password matching
-  private PasswordMatchValidator(group: AbstractControl): { [key: string]: any } | null {
-    const password = group.get('newPassword');
-    const confirmPassword = group.get('confirmPassword');
-
-    if (!password || !confirmPassword) return null;
-
-    return password.value === confirmPassword.value ? null : { 'passwordMismatch': true };
   }
 
   protected IsFieldInvalid(fieldName: string): boolean {
@@ -86,61 +54,56 @@ export class ResetPasswordComponent implements OnInit {
     return !!(field && field.invalid && (field.dirty || field.touched));
   }
 
-  protected IsFormInvalid(): boolean {
-    return this.resetPasswordForm.invalid && (this.resetPasswordForm.dirty || this.resetPasswordForm.touched);
-  }
-
-  protected GetPasswordErrors(): string[] {
-    const passwordControl = this.resetPasswordForm.get('newPassword');
-    const errors: string[] = [];
-
-    if (passwordControl?.errors && (passwordControl.dirty || passwordControl.touched)) {
-      if (passwordControl.errors['required']) {
-        errors.push('Password is required');
-      }
-      if (passwordControl.errors['minlength']) {
-        errors.push('Minimum 8 characters');
-      }
-      if (passwordControl.errors['passwordStrength']) {
-        errors.push('Must contain: uppercase, lowercase, number and symbol');
-      }
-    }
-
-    return errors;
-  }
-
   protected TogglePasswordVisibility(): void {
-    this.showPassword.set(!this.showPassword());
+    this.showPasswordSignal.update(v => !v);
   }
 
   protected ToggleConfirmPasswordVisibility(): void {
-    this.showConfirmPassword.set(!this.showConfirmPassword());
+    this.showConfirmPasswordSignal.update(v => !v);
+  }
+
+  protected showPassword(): boolean {
+    return this.showPasswordSignal();
+  }
+
+  protected showConfirmPassword(): boolean {
+    return this.showConfirmPasswordSignal();
+  }
+
+  protected GetPasswordErrors(): string[] {
+    const errors = this.resetPasswordForm.get('newPassword')?.errors;
+    const messages: string[] = [];
+    if (!errors) return messages;
+    if (errors['required']) messages.push('La contraseña es requerida');
+    if (errors['minlength']) messages.push('Debe tener al menos 8 caracteres');
+    return messages;
+  }
+
+  protected PasswordMatchValidator(group: FormGroup) {
+    const newPassword = group.get('newPassword')?.value;
+    const confirmPassword = group.get('confirmPassword')?.value;
+    return newPassword === confirmPassword ? null : { passwordMismatch: true };
   }
 
   protected OnSubmit(): void {
     if (this.resetPasswordForm.valid) {
       this.ClearMessages();
-
-      const resetData: ResetPasswordRequest = {
-        token: this.resetPasswordForm.value.token,
+      
+      const data = {
+        email: this.resetPasswordForm.value.email,
+        pin: this.resetPasswordForm.value.pin,
         newPassword: this.resetPasswordForm.value.newPassword
       };
 
-      this.authService.ResetPassword(resetData)
+      this.authService.ResetPassword(data)
         .pipe(takeUntilDestroyed(this.destroyRef))
         .subscribe({
           next: (response) => {
-            if (response.success) {
-              this.successMessage.set('Password reset successfully. Redirecting to login...');
-              setTimeout(() => {
-                this.router.navigate(['/auth/login']);
-              }, 3000);
-            } else {
-              this.errorMessage.set(response.message || 'Error resetting password');
-            }
+            this.successMessage.set('¡Contraseña restablecida correctamente!');
+            setTimeout(() => this.router.navigate(['/auth/login']), 2000);
           },
-          error: (error) => {
-            this.errorMessage.set(error.error?.message || 'Server connection error');
+          error: (err) => {
+            this.errorMessage.set(err.error?.message || 'Error al restablecer contraseña');
           }
         });
     } else {
@@ -148,15 +111,14 @@ export class ResetPasswordComponent implements OnInit {
     }
   }
 
-  // Jarabesoft Standard: Functions with specific responsibility
-  private ClearMessages(): void {
+  protected ClearMessages(): void {
     this.errorMessage.set('');
     this.successMessage.set('');
   }
 
-  private MarkAllFieldsAsTouched(): void {
+  protected MarkAllFieldsAsTouched(): void {
     Object.keys(this.resetPasswordForm.controls).forEach(key => {
       this.resetPasswordForm.get(key)?.markAsTouched();
     });
   }
-} 
+}
