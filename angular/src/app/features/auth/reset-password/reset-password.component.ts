@@ -22,10 +22,10 @@ export class ResetPasswordComponent implements OnInit {
   protected readonly errorMessage = signal<string>('');
   protected readonly successMessage = signal<string>('');
   protected readonly isLoading = this.authService.isLoading;
-  protected readonly email = signal<string>(''); // ✅ Added email signal
+  protected readonly email = signal<string>(''); 
 
   protected resetPasswordForm: FormGroup = this.formBuilder.group({
-    email: ['', [Validators.required, Validators.email]], // ✅ Added email field
+    email: ['', [Validators.required, Validators.email]], 
     pin: ['', [Validators.required, Validators.pattern(/^\d{4}$/)]],
     newPassword: ['', [Validators.required, Validators.minLength(8)]],
     confirmPassword: ['', [Validators.required]]

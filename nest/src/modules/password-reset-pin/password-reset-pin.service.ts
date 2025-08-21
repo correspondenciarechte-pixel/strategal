@@ -4,7 +4,7 @@ import { PasswordResetPin } from './password-reset-pin.entity';
 import { Repository } from 'typeorm';
 import { PinDto } from './dto/pin.dto';
 import * as moment from 'moment-timezone';
-import { MailService } from '../mail/mail.service'; // Importar el MailService
+import { MailService } from '../mail/mail.service'; 
 
 
 @Injectable()
