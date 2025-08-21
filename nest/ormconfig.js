@@ -7,7 +7,7 @@ module.exports = {
     port: parseInt(process.env.DB_PORT) || 3306,
     username: process.env.DB_USERNAME || 'root',
     password: process.env.DB_PASSWORD || '12345',
-    database: process.env.DB_DATABASE || 'template',
+    database: process.env.DB_NAME || 'strategal',
     entities: ['dist/**/*.entity.js'],
     synchronize: process.env.DB_SYNCHRONIZE === 'true' || true,
     logging: process.env.DB_LOGGING === 'true' || false,

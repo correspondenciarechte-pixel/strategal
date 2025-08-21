@@ -2,7 +2,7 @@ import { Controller, Get, Post, Body, Patch, Param, Delete, HttpCode, HttpStatus
 import { StateCtCivilCommercialStagesService } from './state-ct-civil-commercial-stage.service';
 import { StateCtCivilCommercialStage } from './state-ct-civil-commercial-stage.entity';
 
-@Controller('cd-state-civil-commercial-stages')
+@Controller('state-ct-civil-commercial-stages')
 export class StateCtCivilCommercialStagesController {
   constructor(private readonly stagesService: StateCtCivilCommercialStagesService) {}
 

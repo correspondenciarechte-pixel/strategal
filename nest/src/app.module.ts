@@ -14,30 +14,27 @@ import { ImpiAlertsModule } from './modules/impi-alerts/impi-alerts.module';
 
 @Module({
   imports: [
-    // ✅ Configure environment variables
     ConfigModule.forRoot({
       isGlobal: true,
-      envFilePath: ['.env.local', '.env'],
-      ignoreEnvFile: false,
+      ignoreEnvFile: true,
     }),
     
-    // ✅ Configure TypeORM with environment variables
     TypeOrmModule.forRootAsync({
       imports: [ConfigModule],
       useFactory: (configService: ConfigService) => ({
-        type: 'mysql',
-        host: configService.get('DB_HOST') || 'mysql_db',
-        port: parseInt(configService.get('DB_PORT')) || 3306,
-        username: configService.get('DB_USERNAME') || 'root',
-        password: configService.get('DB_PASSWORD') || '12345',
-        database: configService.get('DB_DATABASE') || 'template',
+        type: 'mysql' as const,
+        host: configService.get<string>('DB_HOST'),
+        port: parseInt(configService.get<string>('DB_PORT')),
+        username: configService.get<string>('DB_USERNAME'),
+        password: configService.get<string>('DB_PASSWORD'),
+        database: configService.get<string>('DB_NAME'),
         entities: [__dirname + '/**/*.entity{.ts,.js}'],
-        synchronize: configService.get('DB_SYNCHRONIZE') === 'true' || true,
-        logging: configService.get('DB_LOGGING') === 'true' || false,
+        synchronize: configService.get<string>('DB_SYNCHRONIZE') === 'true',
+        logging: configService.get<string>('DB_LOGGING') === 'true',
         extra: {
           connectionLimit: 10,
-      }
-    }),
+        }
+      }),
       inject: [ConfigService],
     }),
     

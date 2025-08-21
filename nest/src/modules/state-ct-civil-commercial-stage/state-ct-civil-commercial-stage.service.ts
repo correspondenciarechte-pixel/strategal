@@ -16,11 +16,11 @@ export class StateCtCivilCommercialStagesService {
   }
 
   async findAll(): Promise<StateCtCivilCommercialStage[]> {
-    return this.stagesRepository.find({ relations: ['cdState', 'createdBy'] });
+    return this.stagesRepository.find({ relations: ['stateCt', 'createdBy'] });
   }
 
   async findOne(id: number): Promise<StateCtCivilCommercialStage> {
-    const stage = await this.stagesRepository.findOne({ where: { id }, relations: ['cdState', 'createdBy'] });
+    const stage = await this.stagesRepository.findOne({ where: { id }, relations: ['stateCt', 'createdBy'] });
     if (!stage) {
       throw new NotFoundException(`StateCtCivilCommercialStage with ID ${id} not found`);
     }

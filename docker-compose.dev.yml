@@ -1,0 +1,49 @@
+version: '3.8'
+
+# Development Override Configuration
+# Usage: docker-compose -f docker-compose.yml -f docker-compose.dev.yml up
+
+services:
+  mysql_db:
+    environment:
+      MYSQL_DATABASE: strategal
+      MYSQL_ROOT_PASSWORD: ***REMOVED***
+    volumes:
+      - mysql-data-dev:/var/lib/mysql
+      - ./mysql-init:/docker-entrypoint-initdb.d
+      - ./mysql-data-dev:/var/lib/mysql
+
+  backend:
+    build:
+      target: development
+    environment:
+      NODE_ENV: development
+      DB_NAME: strategal
+      DB_SYNCHRONIZE: "true"
+      DB_LOGGING: "true"
+      LOG_LEVEL: debug
+    volumes:
+      - ./nest:/usr/src/app
+      - /usr/src/app/node_modules
+      - ./nest/logs:/usr/src/app/logs
+    command: npm run dev
+    ports:
+      - "3000:3000"
+      - "9229:9229"  # Debug port
+
+  frontend:
+    build:
+      target: development
+    environment:
+      NODE_ENV: development
+    volumes:
+      - ./angular:/usr/src/app
+      - /usr/src/app/node_modules
+      - ./angular/logs:/var/log/nginx
+    command: npm start
+    ports:
+      - "4200:4200"  # Angular dev server port
+
+volumes:
+  mysql-data-dev:
+    driver: local

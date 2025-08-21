@@ -1,0 +1,87 @@
+@echo off
+echo Strategal Deployment Script
+echo ==========================
+echo.
+
+if "%1"=="" (
+    echo Usage: deploy-simple.bat [dev^|stg^|prod^|stop^|help]
+    echo.
+    echo Commands:
+    echo   dev     - Start development environment
+    echo   stg     - Start staging environment
+    echo   prod    - Start production environment
+    echo   stop    - Stop all services
+    echo   help    - Show this help message
+    goto :end
+)
+
+if "%1"=="help" (
+    echo Usage: deploy-simple.bat [dev^|stg^|prod^|stop^|help]
+    echo.
+    echo Commands:
+    echo   dev     - Start development environment
+    echo   stg     - Start staging environment
+    echo   prod    - Start production environment
+    echo   stop    - Stop all services
+    echo   help    - Show this help message
+    goto :end
+)
+
+if "%1"=="dev" (
+    echo Starting development environment...
+    if exist "env.dev" (
+        copy env.dev .env >nul
+        echo Environment variables loaded from env.dev
+    )
+    docker-compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build
+    echo.
+    echo Development environment started!
+    echo Frontend: http://localhost:4200
+    echo Backend:  http://localhost:3000
+    echo Database: localhost:3306
+    goto :end
+)
+
+if "%1"=="stg" (
+    echo Starting staging environment...
+    if exist "env.stg" (
+        copy env.stg .env >nul
+        echo Environment variables loaded from env.stg
+    )
+    docker-compose -f docker-compose.yml -f docker-compose.stg.yml up -d --build
+    echo.
+    echo Staging environment started!
+    echo Frontend: http://localhost:4000
+    echo Backend:  http://localhost:3000
+    echo Database: localhost:3306
+    goto :end
+)
+
+if "%1"=="prod" (
+    echo Starting production environment...
+    if exist "env.prod" (
+        copy env.prod .env >nul
+        echo Environment variables loaded from env.prod
+    )
+    docker-compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+    echo.
+    echo Production environment started!
+    echo Frontend: http://localhost:4000
+    echo Backend:  http://localhost:3000
+    echo Database: localhost:3306
+    goto :end
+)
+
+if "%1"=="stop" (
+    echo Stopping all services...
+    docker-compose down
+    echo All services stopped
+    goto :end
+)
+
+echo Unknown command: %1
+echo Use 'deploy-simple.bat help' for usage information
+
+:end
+echo.
+pause
