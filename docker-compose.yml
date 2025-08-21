@@ -46,7 +46,7 @@ services:
       context: ./angular
       dockerfile: dockerfile
     ports:
-      - "80:80"
+      - "4000:80"
     volumes:
       - ./angular:/app
 

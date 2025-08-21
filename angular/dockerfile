@@ -8,7 +8,6 @@ RUN npm install
 
 COPY . .
 
-# Compila la aplicación Angular para producción
 # El flag --output-path es importante para saber dónde se guardará el build
 RUN npm run build -- --output-path=./dist/browser
 

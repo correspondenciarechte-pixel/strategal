@@ -20,3 +20,5 @@ import { RolesMappingModule } from '../roles-mapping/roles-mapping.module';
   exports: [UsersService] // ✅ Exportar UsersService para que otros módulos lo usen
 })
 export class UsersModule {}
+
+export { User };

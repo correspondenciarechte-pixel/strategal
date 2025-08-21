@@ -45,7 +45,7 @@
   },
   "include": [
     "src/**/*"                  // Incluye todos los archivos en src
-  ],
+, "src/modules/state-ct-civil-commercial-stage/state-ct-civil-commercial-stage.entity.ts", "src/modules/impi-case-file/impi-case-file.entity.ts", "src/modules/appeal/appeal.entity.ts", "src/modules/role/role.service.ts"  ],
   "exclude": [
     "node_modules",
     "dist",
