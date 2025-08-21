@@ -1,7 +1,7 @@
 version: '3.8'
 
 # Production Override Configuration
-# Usage: docker-compose -f docker-compose.yml -f docker-compose.prod.yml up
+# Usage: docker-compose -f docker-compose.yml -f docker-compose.prod.yml --env-file .env.prod up
 
 services:
   mysql_db:

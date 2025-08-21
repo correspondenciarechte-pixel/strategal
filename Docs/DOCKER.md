@@ -60,19 +60,19 @@ docker-compose -f docker-compose.yml -f docker-compose.prod.yml up -d
 ## Environment Variables
 
 ### Development (`env.dev`)
-- Database: `strategal_dev`
+- Database: `strategl`
 - Logging: Enabled
 - Hot reload: Enabled
 - Debug ports: Exposed
 
 ### Staging (`env.stg`)
-- Database: `strategal_stg`
+- Database: `strategal`
 - Logging: Disabled
 - Production build
 - Health checks enabled
 
 ### Production (`env.prod`)
-- Database: `strategal_prod`
+- Database: `strategal`
 - Logging: Minimal
 - Production build
 - Resource limits

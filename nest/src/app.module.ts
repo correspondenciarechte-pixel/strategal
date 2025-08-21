@@ -33,7 +33,8 @@ import { ImpiAlertsModule } from './modules/impi-alerts/impi-alerts.module';
         logging: configService.get<string>('DB_LOGGING') === 'true',
         extra: {
           connectionLimit: 10,
-        }
+        },
+        driver: require('mysql2')
       }),
       inject: [ConfigService],
     }),

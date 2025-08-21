@@ -1,7 +1,7 @@
 version: '3.8'
 
 # Development Override Configuration
-# Usage: docker-compose -f docker-compose.yml -f docker-compose.dev.yml up
+# Usage: docker-compose -f docker-compose.yml -f docker-compose.dev.yml --env-file .env.dev up
 
 services:
   mysql_db:
@@ -12,6 +12,16 @@ services:
       - mysql-data-dev:/var/lib/mysql
       - ./mysql-init:/docker-entrypoint-initdb.d
       - ./mysql-data-dev:/var/lib/mysql
+
+  phpmyadmin:
+    environment:
+      PMA_HOST: mysql_db
+      PMA_PORT: 3306
+      PMA_USER: root
+      PMA_PASSWORD: ***REMOVED***
+      MYSQL_ROOT_PASSWORD: ***REMOVED***
+    ports:
+      - "8080:80"
 
   backend:
     build:
