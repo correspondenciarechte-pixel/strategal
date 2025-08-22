@@ -51,7 +51,7 @@ services:
       - ./angular/logs:/var/log/nginx
     command: npm start
     ports:
-      - "4200:4200"  # Angular dev server port
+      - "4201:4200"  # Angular dev server port
 
 volumes:
   mysql-data-dev:

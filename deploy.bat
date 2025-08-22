@@ -36,8 +36,8 @@ if "%1"=="dev" (
     docker-compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build
     echo.
     echo Development environment started!
-    echo Frontend: http://localhost:4200
-    echo Backend:  http://localhost:3000
+    echo Frontend: http://localhost:4201
+    echo Backend:  http://localhost:3000/api
     echo Database: localhost:3306
     echo phpMyAdmin: http://localhost:8080
     goto :end
@@ -53,7 +53,7 @@ if "%1"=="stg" (
     echo.
     echo Staging environment started!
     echo Frontend: http://localhost:4000
-    echo Backend:  http://localhost:3000
+    echo Backend:  http://localhost:3000/api
     echo Database: localhost:3306
     echo phpMyAdmin: http://localhost:8080
     goto :end
@@ -69,7 +69,7 @@ if "%1"=="prod" (
     echo.
     echo Production environment started!
     echo Frontend: http://localhost:4000
-    echo Backend:  http://localhost:3000
+    echo Backend:  http://localhost:3000/api
     echo Database: localhost:3306
     echo phpMyAdmin: http://localhost:8080
     goto :end
