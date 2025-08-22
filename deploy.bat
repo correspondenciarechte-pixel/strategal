@@ -39,6 +39,7 @@ if "%1"=="dev" (
     echo Frontend: http://localhost:4200
     echo Backend:  http://localhost:3000
     echo Database: localhost:3306
+    echo phpMyAdmin: http://localhost:8080
     goto :end
 )
 
@@ -54,6 +55,7 @@ if "%1"=="stg" (
     echo Frontend: http://localhost:4000
     echo Backend:  http://localhost:3000
     echo Database: localhost:3306
+    echo phpMyAdmin: http://localhost:8080
     goto :end
 )
 
@@ -69,6 +71,7 @@ if "%1"=="prod" (
     echo Frontend: http://localhost:4000
     echo Backend:  http://localhost:3000
     echo Database: localhost:3306
+    echo phpMyAdmin: http://localhost:8080
     goto :end
 )
 

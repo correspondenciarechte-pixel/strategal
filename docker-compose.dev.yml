@@ -9,9 +9,8 @@ services:
       MYSQL_DATABASE: strategal
       MYSQL_ROOT_PASSWORD: ***REMOVED***
     volumes:
-      - mysql-data-dev:/var/lib/mysql
       - ./mysql-init:/docker-entrypoint-initdb.d
-      - ./mysql-data-dev:/var/lib/mysql
+      - mysql-data-dev:/var/lib/mysql
 
   phpmyadmin:
     environment:
