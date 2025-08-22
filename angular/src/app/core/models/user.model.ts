@@ -60,9 +60,11 @@ export interface ForgotPasswordRequest {
 }
 
 export interface ResetPasswordRequest {
-  token: string;
-  newPassword: string;
+  email: string;      
+  pin: string;       
+  newPassword: string; 
 }
+
 
 export interface VerifyEmailRequest {
   email: string;
