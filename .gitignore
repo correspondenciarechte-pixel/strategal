@@ -111,6 +111,7 @@ public/
 docker-compose.override.yml
 mysql-data*/
 *.sql
+!mysql-init/*.sql
 
 # ===========================================
 # DOCUMENTATION & MISC

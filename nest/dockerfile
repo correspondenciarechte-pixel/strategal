@@ -16,6 +16,9 @@ COPY tsconfig*.json ./
 # Install dependencies (using npm install for development to avoid lock file issues)
 RUN npm install
 
+# Install MySQL client for health checks
+RUN apk add --no-cache mysql-client
+
 # Copy source code
 COPY . .
 
