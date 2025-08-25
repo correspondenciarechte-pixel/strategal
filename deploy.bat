@@ -30,10 +30,16 @@ if "%1"=="help" (
 if "%1"=="dev" (
     echo Starting development environment...
     if exist ".env.dev" (
-        copy .env.dev .env >nul
+        echo Removing existing .env file...
+        if exist ".env" del ".env"
+        echo Copying .env.dev to .env...
+        copy ".env.dev" ".env"
         echo Environment variables loaded from .env.dev
+    ) else (
+        echo Error: .env.dev file not found!
+        goto :end
     )
-    docker-compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build
+    docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build
     echo.
     echo Development environment started!
     echo Frontend: http://localhost:4201
@@ -53,10 +59,16 @@ if "%1"=="dev" (
 if "%1"=="stg" (
     echo Starting staging environment...
     if exist ".env.stg" (
-        copy .env.stg .env >nul
+        echo Removing existing .env file...
+        if exist ".env" del ".env"
+        echo Copying .env.stg to .env...
+        copy ".env.stg" ".env"
         echo Environment variables loaded from .env.stg
+    ) else (
+        echo Error: .env.stg file not found!
+        goto :end
     )
-    docker-compose -f docker-compose.yml -f docker-compose.stg.yml up -d --build
+    docker compose -f docker-compose.yml -f docker-compose.stg.yml up -d --build
     echo.
     echo Staging environment started!
     echo Frontend: http://localhost:4000
@@ -76,10 +88,16 @@ if "%1"=="stg" (
 if "%1"=="prod" (
     echo Starting production environment...
     if exist ".env.prod" (
-        copy .env.prod .env >nul
+        echo Removing existing .env file...
+        if exist ".env" del ".env"
+        echo Copying .env.prod to .env...
+        copy ".env.prod" ".env"
         echo Environment variables loaded from .env.prod
+    ) else (
+        echo Error: .env.prod file not found!
+        goto :end
     )
-    docker-compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+    docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
     echo.
     echo Production environment started!
     echo Frontend: http://localhost:4000

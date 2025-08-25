@@ -73,13 +73,13 @@ deploy.bat help
 
 ```bash
 # Development
-docker-compose -f docker-compose.yml -f docker-compose.dev.yml up -d
+docker-compose -f docker-compose.yml -f docker-compose.dev.yml --env-file .env.dev up -d
 
 # Staging
-docker-compose -f docker-compose.yml -f docker-compose.stg.yml up -d
+docker-compose -f docker-compose.yml -f docker-compose.stg.yml --env-file .env.stg up -d
 
 # Production
-docker-compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+docker-compose -f docker-compose.yml -f docker-compose.prod.yml --env-file .env.prod up -d
 ```
 
 ## 🔄 Hot Reload and Quick Restart
@@ -254,9 +254,8 @@ restart-dev.bat
 
 ### 1. Configure Environment Variables
 ```bash
-# Copy production configuration
-cp .env.prod .env
-# Edit .env with production values
+# Edit .env.prod with production values
+# No need to copy to .env - scripts use --env-file directly
 ```
 
 ### 2. Start Production Environment

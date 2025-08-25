@@ -16,7 +16,7 @@ import { ImpiAlertsModule } from './modules/impi-alerts/impi-alerts.module';
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
-      ignoreEnvFile: true,
+      ignoreEnvFile: false,
     }),
     
     TypeOrmModule.forRootAsync({

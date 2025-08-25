@@ -63,6 +63,11 @@ services:
       JWT_SECRET: ${JWT_SECRET}
       JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-24h}
       LOG_LEVEL: ${LOG_LEVEL:-info}
+      SEED_ENABLED: ${SEED_ENABLED:-false}
+      SEED_AUTO_STARTUP: ${SEED_AUTO_STARTUP:-false}
+      SEED_ONLY_IF_EMPTY: ${SEED_ONLY_IF_EMPTY:-true}
+      SEED_DELAY: ${SEED_DELAY:-5000}
+      SEED_LOG_LEVEL: ${SEED_LOG_LEVEL:-info}
     depends_on:
       mysql_db:
         condition: service_healthy
@@ -79,7 +84,7 @@ services:
     container_name: strategal_frontend
     restart: unless-stopped
     ports:
-      - "${FRONTEND_PORT:-4000}:80"
+      - "${FRONTEND_PORT:-4200}:80"
     depends_on:
       - backend
     networks:

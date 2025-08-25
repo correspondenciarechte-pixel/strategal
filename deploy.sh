@@ -59,12 +59,17 @@ start_environment() {
         exit 1
     fi
     
-    # Copy environment file to .env
-    cp "$env_file" .env
     print_status "Environment variables loaded from $env_file"
     
-    # Start services
-    docker-compose -f docker-compose.yml -f "$compose_file" up -d --build
+    # Remove existing .env and copy selected environment
+    echo "Removing existing .env file..."
+    rm -f .env
+    echo "Copying $env_file to .env..."
+    cp "$env_file" .env
+    echo "Environment variables loaded from $env_file"
+    
+    # Start services (no need for --env-file since .env is now present)
+    docker compose -f docker-compose.yml -f "$compose_file" up -d --build
     
     if [ $? -eq 0 ]; then
         print_status "${env_type} environment started successfully!"
@@ -92,7 +97,7 @@ start_environment() {
         echo
         echo -e "${YELLOW}Mostrando logs en tiempo real...${NC}"
         echo -e "${YELLOW}Presiona Ctrl+C para salir${NC}"
-        docker-compose -f docker-compose.yml -f "$compose_file" logs -f
+        docker compose -f docker-compose.yml -f "$compose_file" logs -f
     else
         print_error "Failed to start ${env_type} environment!"
         exit 1
@@ -102,7 +107,7 @@ start_environment() {
 # Function to stop all services
 stop_services() {
     print_header "Stopping all services..."
-    docker-compose down
+    docker compose down
     print_status "All services stopped"
 }
 

@@ -10,6 +10,9 @@ A complete legal management system built with **Angular 19** (Frontend) and **Ne
 - Docker Compose available
 - Minimum 8GB RAM available
 
+### Environment Configuration
+The project uses environment-specific files (`.env.dev`, `.env.stg`, `.env.prod`) that are automatically loaded by the deployment scripts using `--env-file`. No manual copying to `.env` is required.
+
 ### Quick Commands (Windows)
 ```bash
 # Start development environment
@@ -192,9 +195,8 @@ deploy.bat dev
 
 ### 1. Configure Environment Variables
 ```bash
-# Copy production environment
-copy .env.prod .env
-# Edit .env with production values
+# Edit .env.prod with production values
+# No need to copy to .env - scripts use --env-file directly
 ```
 
 ### 2. Deploy Production
