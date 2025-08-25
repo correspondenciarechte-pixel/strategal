@@ -40,6 +40,13 @@ if "%1"=="dev" (
     echo Backend:  http://localhost:3000/api
     echo Database: localhost:3306
     echo phpMyAdmin: http://localhost:8080
+    echo.
+    echo Presiona cualquier tecla para ver los logs...
+    pause >nul
+    echo.
+    echo Mostrando logs en tiempo real...
+    echo Presiona Ctrl+C para salir
+    docker-compose -f docker-compose.yml -f docker-compose.dev.yml logs -f
     goto :end
 )
 
@@ -56,6 +63,13 @@ if "%1"=="stg" (
     echo Backend:  http://localhost:3000/api
     echo Database: localhost:3306
     echo phpMyAdmin: http://localhost:8080
+    echo.
+    echo Presiona cualquier tecla para ver los logs...
+    pause >nul
+    echo.
+    echo Mostrando logs en tiempo real...
+    echo Presiona Ctrl+C para salir
+    docker-compose -f docker-compose.yml -f docker-compose.stg.yml logs -f
     goto :end
 )
 
@@ -72,6 +86,13 @@ if "%1"=="prod" (
     echo Backend:  http://localhost:3000/api
     echo Database: localhost:3306
     echo phpMyAdmin: http://localhost:8080
+    echo.
+    echo Presiona cualquier tecla para ver los logs...
+    pause >nul
+    echo.
+    echo Mostrando logs en tiempo real...
+    echo Presiona Ctrl+C para salir
+    docker-compose -f docker-compose.yml -f docker-compose.prod.yml logs -f
     goto :end
 )
 

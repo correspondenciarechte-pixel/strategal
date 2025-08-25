@@ -12,6 +12,7 @@ WORKDIR /usr/src/app
 # Copy package files
 COPY package*.json ./
 
+# Install dependencies
 RUN npm install
 
 # Copy source code
@@ -20,8 +21,8 @@ COPY . .
 # Expose Angular dev server port
 EXPOSE 4200
 
-# Start development server
-CMD ["npm", "start"]
+# Start development server with better hot reload configuration
+CMD ["npm", "start", "--", "--poll=2000", "--watch"]
 
 # ===========================================
 # Build Stage

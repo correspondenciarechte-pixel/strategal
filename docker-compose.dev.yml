@@ -31,6 +31,8 @@ services:
       DB_SYNCHRONIZE: "true"
       DB_LOGGING: "true"
       LOG_LEVEL: debug
+      CHOKIDAR_USEPOLLING: "true"
+      CHOKIDAR_INTERVAL: "1000"
     volumes:
       - ./nest:/usr/src/app
       - /usr/src/app/node_modules
@@ -39,19 +41,25 @@ services:
     ports:
       - "3000:3000"
       - "9229:9229"  # Debug port
+    stdin_open: true
+    tty: true
 
   frontend:
     build:
       target: development
     environment:
       NODE_ENV: development
+      CHOKIDAR_USEPOLLING: "true"
+      CHOKIDAR_INTERVAL: "1000"
     volumes:
       - ./angular:/usr/src/app
       - /usr/src/app/node_modules
       - ./angular/logs:/var/log/nginx
-    command: npm start
+    command: npm start -- --poll=2000 --watch
     ports:
       - "4201:4200"  # Angular dev server port
+    stdin_open: true
+    tty: true
 
 volumes:
   mysql-data-dev:
