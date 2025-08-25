@@ -7,11 +7,11 @@ export interface SeedConfig {
 }
 
 export const defaultSeedConfig: SeedConfig = {
-    enabled: process.env.SEED_ENABLED === 'true' || true,
-    delayBeforeSeeding: parseInt(process.env.SEED_DELAY) || 5000,
-    autoSeedOnStartup: process.env.SEED_AUTO_STARTUP === 'true' || true,
-    seedOnlyIfEmpty: process.env.SEED_ONLY_IF_EMPTY === 'true' || true,
-    logLevel: (process.env.SEED_LOG_LEVEL as any) || 'info'
+    enabled: process.env.SEED_ENABLED === 'true',
+    delayBeforeSeeding: parseInt(process.env.SEED_DELAY),
+    autoSeedOnStartup: process.env.SEED_AUTO_STARTUP === 'true',
+    seedOnlyIfEmpty: process.env.SEED_ONLY_IF_EMPTY === 'true',
+    logLevel: (process.env.SEED_LOG_LEVEL as any)
 };
 
 export const getSeedConfig = (): SeedConfig => {

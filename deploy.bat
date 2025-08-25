@@ -29,9 +29,9 @@ if "%1"=="help" (
 
 if "%1"=="dev" (
     echo Starting development environment...
-    if exist "env.dev" (
-        copy env.dev .env >nul
-        echo Environment variables loaded from env.dev
+    if exist ".env.dev" (
+        copy .env.dev .env >nul
+        echo Environment variables loaded from .env.dev
     )
     docker-compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build
     echo.
@@ -52,9 +52,9 @@ if "%1"=="dev" (
 
 if "%1"=="stg" (
     echo Starting staging environment...
-    if exist "env.stg" (
-        copy env.stg .env >nul
-        echo Environment variables loaded from env.stg
+    if exist ".env.stg" (
+        copy .env.stg .env >nul
+        echo Environment variables loaded from .env.stg
     )
     docker-compose -f docker-compose.yml -f docker-compose.stg.yml up -d --build
     echo.
@@ -75,9 +75,9 @@ if "%1"=="stg" (
 
 if "%1"=="prod" (
     echo Starting production environment...
-    if exist "env.prod" (
-        copy env.prod .env >nul
-        echo Environment variables loaded from env.prod
+    if exist ".env.prod" (
+        copy .env.prod .env >nul
+        echo Environment variables loaded from .env.prod
     )
     docker-compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
     echo.

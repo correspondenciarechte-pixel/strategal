@@ -3,13 +3,14 @@
 /**
  * Simple health check script for NestJS backend
  * This script checks if the application is running and responding
+ * Used by Docker health checks
  */
 
 const http = require('http');
 
 const options = {
-  hostname: 'localhost',
-  port: process.env.BACKEND_PORT || 3000,
+  hostname: '0.0.0.0', 
+  port: process.env.BACKEND_PORT,
   path: '/health',
   method: 'GET',
   timeout: 5000
@@ -17,21 +18,21 @@ const options = {
 
 const req = http.request(options, (res) => {
   if (res.statusCode === 200) {
-    console.log('Health check passed');
+    console.log('✅ Health check passed');
     process.exit(0);
   } else {
-    console.error(`Health check failed with status: ${res.statusCode}`);
+    console.error(`❌ Health check failed with status: ${res.statusCode}`);
     process.exit(1);
   }
 });
 
 req.on('error', (err) => {
-  console.error('Health check error:', err.message);
+  console.error('❌ Health check error:', err.message);
   process.exit(1);
 });
 
 req.on('timeout', () => {
-  console.error('Health check timeout');
+  console.error('❌ Health check timeout');
   req.destroy();
   process.exit(1);
 });

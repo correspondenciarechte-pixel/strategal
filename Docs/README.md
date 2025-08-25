@@ -1,13 +1,14 @@
 
-# Strategal Project
+# Strategal - Comprehensive Legal Management System
 
-A comprehensive legal management system built with Angular (Frontend) and NestJS (Backend).
+A complete legal management system built with **Angular 19** (Frontend) and **NestJS** (Backend), designed to handle all aspects of legal practice.
 
 ## 🚀 Quick Start with Docker
 
 ### Prerequisites
 - Docker Desktop installed and running
 - Docker Compose available
+- Minimum 8GB RAM available
 
 ### Quick Commands (Windows)
 ```bash
@@ -30,65 +31,100 @@ deploy.bat help
 ### Quick Commands (Linux/Mac)
 ```bash
 # Start development environment
-make dev
+./deploy.sh dev
 
 # Start staging environment
-make stg
+./deploy.sh stg
 
 # Start production environment
-make prod
+./deploy.sh prod
 
 # Stop all services
-make stop
+./deploy.sh stop
 
 # Show help
-make help
+./deploy.sh help
 ```
 
-## 🏗️ Project Structure
+## 🏗️ System Architecture
 
-```
-strategal/
-├── angular/                    # Frontend (Angular)
-│   ├── src/                   # Source code
-│   ├── dockerfile            # Frontend Dockerfile
-│   └── .dockerignore         # Frontend ignore file
-├── nest/                      # Backend (NestJS)
-│   ├── src/                  # Source code
-│   ├── dockerfile            # Backend Dockerfile
-│   └── .dockerignore         # Backend ignore file
-├── docker-compose.yml         # Base Docker configuration
-├── docker-compose.dev.yml     # Development overrides
-├── docker-compose.stg.yml     # Staging overrides
-├── docker-compose.prod.yml    # Production overrides
-├── env.dev                    # Development environment variables
-├── env.stg                    # Staging environment variables
-├── env.prod                   # Production environment variables
-├── Makefile                   # Docker operations helper (Linux/Mac)
-├── deploy.bat                 # Deployment script (Windows)
-├── deploy.sh                  # Deployment script (Linux/Mac)
-└── DOCKER.md                  # Comprehensive Docker documentation
-```
+### Frontend (Angular 19)
+- **Framework**: Angular 19 with Signals and modern Control Flow
+- **Architecture**: Feature-based with lazy loading
+- **State Management**: Angular Signals for reactive state
+- **UI**: Bootstrap 5.3.3 + custom SCSS
+- **Components**: Standalone components with OnPush strategy
+
+### Backend (NestJS)
+- **Framework**: NestJS with TypeScript
+- **Database**: MySQL 8.0 with TypeORM
+- **Authentication**: JWT with refresh tokens
+- **Architecture**: Modular with decorators
+- **Validation**: Class-validator and class-transformer
+
+### Database
+- **Engine**: MySQL 8.0.43
+- **ORM**: TypeORM with automatic migrations
+- **Synchronization**: Configurable per environment
+- **Backup**: Docker persistent volumes
+
+## 📊 System Modules
+
+### 🔐 Authentication and Users
+- **Auth Module**: Login, registration, email verification
+- **Users Module**: User management and profiles
+- **Roles Module**: Role and permission system
+- **User Access Tokens**: Session management
+
+### 📋 Case Management
+- **Case File**: Main case files
+- **Case File Stage**: Case stages and tracking
+- **Client**: Client management
+- **Document**: Document system
+
+### ⚖️ Specialized Legal Areas
+- **IMPI**: Trademarks and intellectual property
+- **Judicial CT**: Judicial courts
+- **State CT**: State courts
+- **Notarial**: Notarial acts
+- **Corporate**: Corporate control
+
+### 📈 Tracking and Compliance
+- **Amparo Compliance**: Amparo compliance
+- **Authority Compliance**: Authority compliance
+- **TJajal Compliance**: TJajal compliance
+- **Six Month Follow-up**: Semi-annual tracking
+
+### 💰 Financial Management
+- **Treasury**: Treasury and payments
+- **Corporate Payment**: Corporate payments
+- **Promotion**: Promotions and discounts
+
+### 🔔 Notifications and Alerts
+- **Alert**: Alert system
+- **Communication**: Communications
+- **Mail**: Email service
 
 ## 🌍 Environment Configuration
 
-### Development (`env.dev`)
+### Development (`.env.dev`)
 - **Database**: `strategal_dev`
-- **Frontend Port**: 4200 (Angular dev server)
-- **Backend Port**: 3000
-- **Features**: Hot reload, debugging, verbose logging
+- **Frontend**: Port 4201 (Angular dev server)
+- **Backend**: Port 3000
+- **Features**: Hot reload, debugging, detailed logging
+- **Volumes**: Real-time synchronization
 
-### Staging (`env.stg`)
+### Staging (`.env.stg`)
 - **Database**: `strategal_stg`
-- **Frontend Port**: 4000 (Nginx)
-- **Backend Port**: 3000
+- **Frontend**: Port 4000 (Nginx)
+- **Backend**: Port 3000
 - **Features**: Production build, health checks
 
-### Production (`env.prod`)
+### Production (`.env.prod`)
 - **Database**: `strategal_prod`
-- **Frontend Port**: 4000 (Nginx)
-- **Backend Port**: 3000
-- **Features**: Production build, resource limits, security
+- **Frontend**: Port 4000 (Nginx)
+- **Backend**: Port 3000
+- **Features**: Optimized build, resource limits, security
 
 ## 🐳 Docker Features
 
@@ -108,80 +144,85 @@ strategal/
 - Optimized production images
 - Separate data volumes per environment
 
-## 📱 Services
+## 📱 Services and Ports
 
 | Service | Port | Description |
 |---------|------|-------------|
-| Frontend | 4200 (dev), 4000 (stg/prod) | Angular application served by Nginx |
+| Frontend | 4201 (dev), 4000 (stg/prod) | Angular application served by Nginx |
 | Backend | 3000 | NestJS API server |
-| Database | 3306 | MySQL 8.0 database |
+| Database | 3306 | MySQL 8.0 |
+| phpMyAdmin | 8080 | Database administration |
+| Backend Debug | 9229 | Debug port (dev only) |
 
 ## 🛠️ Development Workflow
 
-1. **Start Development Environment**:
-   ```bash
-   # Windows
-   deploy.bat dev
-   
-   # Linux/Mac
-   make dev
-   ```
+### 1. Start Development Environment
+```bash
+# Windows
+deploy.bat dev
 
-2. **Make Changes**: Edit code in your IDE
-   - Backend: Hot reload enabled
-   - Frontend: Hot reload enabled
+# Linux/Mac
+./deploy.sh dev
+```
 
-3. **View Logs**:
-   ```bash
-   # Windows
-   deploy.bat logs
-   
-   # Linux/Mac
-   make logs
-   ```
+### 2. Make Changes
+- **Backend**: Hot reload enabled with `nest start --watch`
+- **Frontend**: Hot reload enabled with optimized polling
+- **Database**: Changes reflect automatically
 
-4. **Rebuild if Needed**:
-   ```bash
-   # Windows
-   deploy.bat dev
-   
-   # Linux/Mac
-   make dev-rebuild
-   ```
+### 3. View Logs
+```bash
+# Windows
+deploy.bat logs
+
+# Linux/Mac
+./deploy.sh logs
+```
+
+### 4. Rebuild if Needed
+```bash
+# Windows
+deploy.bat dev
+
+# Linux/Mac
+./deploy.sh dev
+```
 
 ## 🚀 Production Deployment
 
-1. **Set Environment Variables**:
-   ```bash
-   # Copy production environment
-   copy env.prod .env
-   # Edit .env with production values
-   ```
+### 1. Configure Environment Variables
+```bash
+# Copy production environment
+copy .env.prod .env
+# Edit .env with production values
+```
 
-2. **Deploy Production**:
-   ```bash
-   # Windows
-   deploy.bat prod
-   
-   # Linux/Mac
-   make prod
-   ```
+### 2. Deploy Production
+```bash
+# Windows
+deploy.bat prod
 
-3. **Monitor Health**:
-   ```bash
-   # Windows
-   deploy.bat status
-   
-   # Linux/Mac
-   make status
-   ```
+# Linux/Mac
+./deploy.sh prod
+```
+
+### 3. Monitor Status
+```bash
+# Windows
+deploy.bat status
+
+# Linux/Mac
+./deploy.sh status
+```
 
 ## 📚 Documentation
 
 - **[DOCKER.md](DOCKER.md)** - Comprehensive Docker documentation
-- **[API Reference](angular/docs/api-reference.md)** - Backend API documentation
-- **[Architecture](angular/docs/architecture.md)** - System architecture overview
+- **[API Reference](angular/docs/api-reference.md)** - API documentation
+- **[Architecture](angular/docs/architecture.md)** - System architecture
 - **[Coding Standards](angular/docs/coding-standards.md)** - Development guidelines
+- **[Development Guide](angular/docs/development.md)** - Development guide
+- **[Component Guide](angular/docs/components.md)** - Component documentation
 
 ## 🔧 Troubleshooting
 
@@ -192,7 +233,7 @@ strategal/
    # Stop conflicting services
    deploy.bat stop
    # or
-   make stop
+   ./deploy.sh stop
    ```
 
 2. **Database Connection Issues**:
@@ -207,13 +248,13 @@ strategal/
    deploy.bat clean
    deploy.bat dev
    # or
-   make clean
-   make dev
+   ./deploy.sh clean
+   ./deploy.sh dev
    ```
 
 ### Getting Help
 
-- Check logs: `deploy.bat logs` or `make logs`
+- Check logs: `deploy.bat logs` or `./deploy.sh logs`
 - Verify environment variables
 - Check port conflicts
 - Review [DOCKER.md](DOCKER.md) for detailed information
@@ -221,10 +262,10 @@ strategal/
 ## 🤝 Contributing
 
 1. Fork the repository
-2. Create a feature branch
-3. Make your changes
-4. Test with Docker: `deploy.bat dev` or `make dev`
-5. Submit a pull request
+2. Create feature branch
+3. Make changes
+4. Test with Docker: `deploy.bat dev` or `./deploy.sh dev`
+5. Submit pull request
 
 ## 📄 License
 
@@ -233,8 +274,14 @@ This project is proprietary software. All rights reserved.
 ## 🆘 Support
 
 For technical support:
-1. Check the documentation
-2. Review logs: `deploy.bat logs` or `make logs`
+1. Review the documentation
+2. Check logs: `deploy.bat logs` or `./deploy.sh logs`
 3. Verify Docker is running
 4. Check environment configuration
+
+---
+
+**Developed by**: Jarabesoft Development Team  
+**Version**: 2.0.0  
+**Last Updated**: January 2025
 

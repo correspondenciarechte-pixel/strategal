@@ -1,9 +1,7 @@
 #!/bin/bash
 
 # Strategal Deployment Script
-# Usage: ./deploy.sh [dev|stg|prod]
-
-set -e
+# Usage: ./deploy.sh [dev|stg|prod|stop|help]
 
 # Colors for output
 RED='\033[0;31m'
@@ -14,11 +12,7 @@ NC='\033[0m' # No Color
 
 # Function to print colored output
 print_status() {
-    echo -e "${BLUE}[INFO]${NC} $1"
-}
-
-print_success() {
-    echo -e "${GREEN}[SUCCESS]${NC} $1"
+    echo -e "${GREEN}[INFO]${NC} $1"
 }
 
 print_warning() {
@@ -29,7 +23,13 @@ print_error() {
     echo -e "${RED}[ERROR]${NC} $1"
 }
 
-# Function to check if Docker is running
+print_header() {
+    echo -e "${BLUE}========================================${NC}"
+    echo -e "${BLUE}$1${NC}"
+    echo -e "${BLUE}========================================${NC}"
+}
+
+# Check if Docker is running
 check_docker() {
     if ! docker info > /dev/null 2>&1; then
         print_error "Docker is not running. Please start Docker and try again."
@@ -37,129 +37,91 @@ check_docker() {
     fi
 }
 
-# Function to check if Docker Compose is available
+# Check if Docker Compose is available
 check_docker_compose() {
     if ! command -v docker-compose &> /dev/null; then
-        print_error "Docker Compose is not installed. Please install it and try again."
+        print_error "Docker Compose is not installed or not in PATH."
+        exit 1
+    fi
+}
+
+# Function to start environment
+start_environment() {
+    local env_type=$1
+    local env_file=".env.${env_type}"
+    local compose_file="docker-compose.${env_type}.yml"
+    
+    print_header "Starting ${env_type} environment..."
+    
+    # Check if environment file exists
+    if [ ! -f "$env_file" ]; then
+        print_error "Environment file $env_file not found!"
+        exit 1
+    fi
+    
+    # Copy environment file to .env
+    cp "$env_file" .env
+    print_status "Environment variables loaded from $env_file"
+    
+    # Start services
+    docker-compose -f docker-compose.yml -f "$compose_file" up -d --build
+    
+    if [ $? -eq 0 ]; then
+        print_status "${env_type} environment started successfully!"
+        
+        # Show service URLs based on environment
+        case $env_type in
+            "dev")
+                echo -e "${GREEN}Frontend:${NC} http://localhost:4201"
+                echo -e "${GREEN}Backend:${NC}  http://localhost:3000/api"
+                echo -e "${GREEN}Database:${NC} localhost:3306"
+                echo -e "${GREEN}phpMyAdmin:${NC} http://localhost:8080"
+                ;;
+            "stg"|"prod")
+                echo -e "${GREEN}Frontend:${NC} http://localhost:4000"
+                echo -e "${GREEN}Backend:${NC}  http://localhost:3000/api"
+                echo -e "${GREEN}Database:${NC} localhost:3306"
+                echo -e "${GREEN}phpMyAdmin:${NC} http://localhost:8080"
+                ;;
+        esac
+        
+        echo
+        echo -e "${YELLOW}Presiona Enter para ver los logs...${NC}"
+        read
+        
+        echo
+        echo -e "${YELLOW}Mostrando logs en tiempo real...${NC}"
+        echo -e "${YELLOW}Presiona Ctrl+C para salir${NC}"
+        docker-compose -f docker-compose.yml -f "$compose_file" logs -f
+    else
+        print_error "Failed to start ${env_type} environment!"
         exit 1
     fi
 }
 
 # Function to stop all services
 stop_services() {
-    print_status "Stopping all services..."
+    print_header "Stopping all services..."
     docker-compose down
-    print_success "All services stopped"
-}
-
-# Function to clean up
-cleanup() {
-    print_status "Cleaning up..."
-    docker-compose down -v
-    docker system prune -f
-    print_success "Cleanup completed"
-}
-
-# Function to deploy development environment
-deploy_dev() {
-    print_status "Deploying development environment..."
-    
-    # Copy environment variables
-    if [ -f "env.dev" ]; then
-        cp env.dev .env
-        print_success "Environment variables loaded from env.dev"
-    else
-        print_warning "env.dev not found, using default values"
-    fi
-    
-    # Start services
-    docker-compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build
-    
-    print_success "Development environment deployed!"
-    print_status "Services available at:"
-    echo "  Frontend: http://localhost:4200"
-    echo "  Backend:  http://localhost:3000"
-    echo "  Database: localhost:3306"
-}
-
-# Function to deploy staging environment
-deploy_stg() {
-    print_status "Deploying staging environment..."
-    
-    # Copy environment variables
-    if [ -f "env.stg" ]; then
-        cp env.stg .env
-        print_success "Environment variables loaded from env.stg"
-    else
-        print_warning "env.stg not found, using default values"
-    fi
-    
-    # Start services
-    docker-compose -f docker-compose.yml -f docker-compose.stg.yml up -d --build
-    
-    print_success "Staging environment deployed!"
-    print_status "Services available at:"
-    echo "  Frontend: http://localhost:4000"
-    echo "  Backend:  http://localhost:3000"
-    echo "  Database: localhost:3306"
-}
-
-# Function to deploy production environment
-deploy_prod() {
-    print_status "Deploying production environment..."
-    
-    # Copy environment variables
-    if [ -f "env.prod" ]; then
-        cp env.prod .env
-        print_success "Environment variables loaded from env.prod"
-    else
-        print_warning "env.prod not found, using default values"
-    fi
-    
-    # Start services
-    docker-compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
-    
-    print_success "Production environment deployed!"
-    print_status "Services available at:"
-    echo "  Frontend: http://localhost:4000"
-    echo "  Backend:  http://localhost:3000"
-    echo "  Database: localhost:3306"
-}
-
-# Function to show status
-show_status() {
-    print_status "Current service status:"
-    docker-compose ps
-}
-
-# Function to show logs
-show_logs() {
-    print_status "Showing logs (Ctrl+C to exit):"
-    docker-compose logs -f
+    print_status "All services stopped"
 }
 
 # Function to show help
 show_help() {
-    echo "Strategal Deployment Script"
-    echo "=========================="
-    echo ""
-    echo "Usage: $0 [COMMAND]"
-    echo ""
+    print_header "Strategal Deployment Script"
+    echo "Usage: ./deploy.sh [dev|stg|prod|stop|help]"
+    echo
     echo "Commands:"
-    echo "  dev     - Deploy development environment"
-    echo "  stg     - Deploy staging environment"
-    echo "  prod    - Deploy production environment"
+    echo "  dev     - Start development environment"
+    echo "  stg     - Start staging environment"
+    echo "  prod    - Start production environment"
     echo "  stop    - Stop all services"
-    echo "  clean   - Stop and clean up all services and volumes"
-    echo "  status  - Show current service status"
-    echo "  logs    - Show logs for all services"
     echo "  help    - Show this help message"
-    echo ""
+    echo
     echo "Examples:"
-    echo "  $0 dev      # Deploy development environment"
-    echo "  $0 stg      # Deploy staging environment"
-    echo "  $0 prod     # Deploy production environment"
-    echo "  $0 stop     # Stop all services"
+    echo "  ./deploy.sh dev      # Start development"
+    echo "  ./deploy.sh prod     # Start production"
+    echo "  ./deploy.sh stop     # Stop all services"
 }
 
 # Main script logic
@@ -170,35 +132,20 @@ main() {
     
     # Parse command line arguments
     case "${1:-help}" in
-        dev)
-            deploy_dev
+        "dev")
+            start_environment "dev"
             ;;
-        stg)
-            deploy_stg
+        "stg")
+            start_environment "stg"
             ;;
-        prod)
-            deploy_prod
+        "prod")
+            start_environment "prod"
             ;;
-        stop)
+        "stop")
             stop_services
             ;;
-        clean)
-            cleanup
-            ;;
-        status)
-            show_status
-            ;;
-        logs)
-            show_logs
-            ;;
-        help|--help|-h)
+        "help"|*)
             show_help
-            ;;
-        *)
-            print_error "Unknown command: $1"
-            echo ""
-            show_help
-            exit 1
             ;;
     esac
 }
