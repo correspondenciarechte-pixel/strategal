@@ -5,12 +5,8 @@ import { HttpClient, HttpClientModule } from '@angular/common/http';
 @Component({
   selector: 'app-upload',
   imports: [CommonModule, HttpClientModule],
-//   luego paso el template a un archivo HTML
-  template: `
-    <h2>Subir Archivo</h2>
-    <input type="file" (change)="onFileSelected($event)" />
-    <button (click)="onUpload()">Subir</button>
-  `,
+  templateUrl: './upload.component.html'
+
 })
 export class UploadComponent {
   selectedFile: File | null = null;
@@ -26,7 +22,6 @@ export class UploadComponent {
     if (this.selectedFile) {
       const formData = new FormData();
       formData.append('file', this.selectedFile, this.selectedFile.name);
-    //   cambiar el URL
       this.http.post('http://localhost:3000/files/upload', formData).subscribe({
         next: (response) => console.log('Archivo subido con éxito:', response),
         error: (error) => console.error('Error al subir el archivo:', error)
