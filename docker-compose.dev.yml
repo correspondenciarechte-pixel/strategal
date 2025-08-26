@@ -43,6 +43,7 @@ services:
       - "${BACKEND_DEBUG_PORT:-9229}:9229"  # Debug port
     stdin_open: true
     tty: true
+    restart: unless-stopped
 
   frontend:
     build:
