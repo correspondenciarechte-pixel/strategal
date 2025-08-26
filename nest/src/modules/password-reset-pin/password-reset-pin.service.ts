@@ -3,9 +3,8 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { PasswordResetPin } from './password-reset-pin.entity';
 import { Repository } from 'typeorm';
 import { PinDto } from './dto/pin.dto';
-import * as moment from 'moment-timezone';
+import moment from 'moment-timezone';
 import { MailService } from '../mail/mail.service'; 
-
 
 @Injectable()
 export class PasswordResetPinService {

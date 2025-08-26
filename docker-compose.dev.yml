@@ -1,0 +1,67 @@
+version: '3.8'
+
+# Development Override Configuration
+# Usage: docker-compose -f docker-compose.yml -f docker-compose.dev.yml --env-file .env.dev up
+
+services:
+  mysql_db:
+    environment:
+      MYSQL_DATABASE: strategal
+      MYSQL_ROOT_PASSWORD: ***REMOVED***
+    volumes:
+      - ./mysql-init:/docker-entrypoint-initdb.d
+      - mysql-data-dev:/var/lib/mysql
+
+  phpmyadmin:
+    environment:
+      PMA_HOST: mysql_db
+      PMA_PORT: 3306
+      PMA_USER: root
+      PMA_PASSWORD: ***REMOVED***
+      MYSQL_ROOT_PASSWORD: ***REMOVED***
+    ports:
+      - "${PHPMYADMIN_PORT:-8080}:80"
+
+  backend:
+    build:
+      target: development
+    environment:
+      NODE_ENV: development
+      DB_NAME: strategal
+      DB_SYNCHRONIZE: "true"
+      DB_LOGGING: "true"
+      LOG_LEVEL: debug
+      CHOKIDAR_USEPOLLING: "true"
+      CHOKIDAR_INTERVAL: "1000"
+    volumes:
+      - ./nest:/usr/src/app
+      - /usr/src/app/node_modules
+      - ./nest/logs:/usr/src/app/logs
+    command: npm run dev
+    ports:
+      - "${BACKEND_PORT:-3000}:3000"
+      - "${BACKEND_DEBUG_PORT:-9229}:9229"  # Debug port
+    stdin_open: true
+    tty: true
+    restart: unless-stopped
+
+  frontend:
+    build:
+      target: development
+    environment:
+      NODE_ENV: development
+      CHOKIDAR_USEPOLLING: "true"
+      CHOKIDAR_INTERVAL: "1000"
+    volumes:
+      - ./angular:/usr/src/app
+      - /usr/src/app/node_modules
+      - ./angular/logs:/var/log/nginx
+    command: npm start -- --poll=2000 --watch --port 4200
+    ports:
+      - "${FRONTEND_PORT:-4205}:4200"  # Angular dev server port (development)
+    stdin_open: true
+    tty: true
+
+volumes:
+  mysql-data-dev:
+    driver: local
