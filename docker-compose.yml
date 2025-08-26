@@ -29,10 +29,10 @@ services:
     container_name: strategal_phpmyadmin
     restart: unless-stopped
     ports:
-      - "8080:80"
+      - "${PHPMYADMIN_PORT:-8080}:80"
     environment:
       PMA_HOST: mysql_db
-      PMA_PORT: 3306
+      PMA_PORT: ${DB_PORT:-3306}
       PMA_USER: root
       PMA_PASSWORD: ${MYSQL_ROOT_PASSWORD}
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
@@ -84,7 +84,7 @@ services:
     container_name: strategal_frontend
     restart: unless-stopped
     ports:
-      - "${FRONTEND_PORT:-4200}:80"
+      - "${FRONTEND_PORT:-4200}:4200"
     depends_on:
       - backend
     networks:

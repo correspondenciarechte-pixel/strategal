@@ -20,7 +20,7 @@ services:
       PMA_PASSWORD: ***REMOVED***
       MYSQL_ROOT_PASSWORD: ***REMOVED***
     ports:
-      - "8080:80"
+      - "${PHPMYADMIN_PORT:-8080}:80"
 
   backend:
     build:
@@ -39,8 +39,8 @@ services:
       - ./nest/logs:/usr/src/app/logs
     command: npm run dev
     ports:
-      - "3000:3000"
-      - "9229:9229"  # Debug port
+      - "${BACKEND_PORT:-3000}:3000"
+      - "${BACKEND_DEBUG_PORT:-9229}:9229"  # Debug port
     stdin_open: true
     tty: true
 
@@ -55,9 +55,9 @@ services:
       - ./angular:/usr/src/app
       - /usr/src/app/node_modules
       - ./angular/logs:/var/log/nginx
-    command: npm start -- --poll=2000 --watch
+    command: npm start -- --poll=2000 --watch --port 4200
     ports:
-      - "4201:4200"  # Angular dev server port
+      - "${FRONTEND_PORT:-4205}:4200"  # Angular dev server port (development)
     stdin_open: true
     tty: true
 
