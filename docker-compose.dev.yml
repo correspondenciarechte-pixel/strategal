@@ -23,6 +23,8 @@ services:
       - "${PHPMYADMIN_PORT:-8080}:80"
 
   backend:
+    env_file:
+      - .env
     build:
       target: development
     environment:

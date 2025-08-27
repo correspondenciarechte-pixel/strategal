@@ -21,6 +21,8 @@ services:
       DB_SYNCHRONIZE: "false"
       DB_LOGGING: "false"
       LOG_LEVEL: info
+      SENDGRID_API_KEY: "***REMOVED***"
+      SENDGRID_EMAIL_FROM: "esteban.cardenas@jarabesoft.com"
     restart: unless-stopped
 
   frontend:
