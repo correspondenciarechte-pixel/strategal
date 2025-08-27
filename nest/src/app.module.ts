@@ -10,6 +10,8 @@ import { PasswordResetPinModule } from './modules/password-reset-pin/password-re
 import { RolesModule } from './modules/roles/roles.module';
 import { RolesMappingModule } from './modules/roles-mapping/roles-mapping.module';
 import { MailModule } from './modules/mail/mail.module';
+import { FilesController } from './modules/files/files.controller';
+import { FilesModule } from './modules/files/files.module';
 
 @Module({
   imports: [
@@ -43,7 +45,8 @@ import { MailModule } from './modules/mail/mail.module';
     PasswordResetPinModule,
     RolesModule,
     RolesMappingModule,
-    MailModule
+    MailModule,
+    FilesModule
   ],
   controllers: [AppController],
   providers: [AppService],
