@@ -4,10 +4,10 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { User } from './users.entity';
 import { Repository } from 'typeorm';
 import { UserAccessTokensService } from '../user-access-tokens/user-access-tokens.service';
-import * as bcrypt from 'bcrypt';
+import * as bcrypt from 'bcryptjs';
 import { customAlphabet } from 'nanoid';
 import { PasswordResetPinService } from '../password-reset-pin/password-reset-pin.service';
-import * as moment from 'moment-timezone';
+import moment from 'moment-timezone';
 import { RolesMappingService } from '../roles-mapping/roles-mapping.service';
 
 @Injectable()
