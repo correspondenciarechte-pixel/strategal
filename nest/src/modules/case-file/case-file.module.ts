@@ -1,0 +1,43 @@
+import { Module } from '@nestjs/common';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { CaseFilesService } from './case-file.service';
+import { CaseFilesController } from './case-file.controller';
+import { CaseFile } from './case-file.entity';
+import { CaseFileStage } from '../case-file-stage/case-file-stage.entity';
+import { Promotion } from '../promotion/promotion.entity';
+import { Appeal } from '../appeal/appeal.entity';
+import { Suspension } from '../suspension/suspension.entity';
+import { Document } from '../document/document.entity';
+import { Task } from '../task/task.entity';
+import { LegalTerm } from '../legal-term/legal-term.entity';
+import { Alert } from '../alert/alert.entity';
+import { Communication } from '../communication/communication.entity';
+import { TjajalCompliance } from '../tjajal-compliance/tjajal-compliance.entity';
+import { ImpiCaseFile } from '../impi-case-file/impi-case-file.entity';
+import { CorporateControl } from '../corporate-control/corporate-control.entity';
+
+@Module({
+  imports: [
+    TypeOrmModule.forFeature([
+      CaseFile,
+      CaseFileStage,
+      Promotion,
+      Appeal,
+      Suspension,
+      Document,
+      Task,
+      LegalTerm,
+      Alert,
+      Communication,
+      TjajalCompliance,
+      ImpiCaseFile,
+      CorporateControl,
+    ]),
+  ],
+  controllers: [CaseFilesController],
+  providers: [CaseFilesService],
+  exports: [CaseFilesService],
+})
+export class CaseFilesModule {}
+
+export { CaseFile };
