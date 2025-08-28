@@ -5,9 +5,9 @@ import { User } from '../users/users.entity';
 import { RolesMappingService } from '../roles-mapping/roles-mapping.service';
 import { UserAccessTokensService } from '../user-access-tokens/user-access-tokens.service';
 import { PasswordResetPinService } from '../password-reset-pin/password-reset-pin.service';
-import * as bcrypt from 'bcrypt';
+import * as bcrypt from 'bcryptjs';
 import { customAlphabet } from 'nanoid';
-import * as moment from 'moment-timezone';
+import moment from 'moment-timezone';
 
 @Injectable()
 export class AuthService {
