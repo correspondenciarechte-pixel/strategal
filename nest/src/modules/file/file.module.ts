@@ -3,9 +3,10 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { FilesService } from './file.service';
 import { FilesController } from './file.controller';
 import { File } from './file.entity';
+import { User } from '../users/users.entity'; 
 
 @Module({
-  imports: [TypeOrmModule.forFeature([File])],
+  imports: [TypeOrmModule.forFeature([File, User])],
   controllers: [FilesController],
   providers: [FilesService],
   exports: [FilesService]

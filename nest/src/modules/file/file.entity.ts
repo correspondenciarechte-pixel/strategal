@@ -27,4 +27,26 @@ export class File {
 
   @CreateDateColumn()
   createdAt: Date;
+
+
+
+  @Column({ nullable: true })
+  titulo: string;
+
+  @Column({ nullable: true })
+  descripcion: string;
+
+  @Column({ nullable: true })
+  cliente: string;
+
+  @Column({ nullable: true })
+  materia: string;
+
+  @Column({ nullable: true, type: 'date' })
+  fechaVencimiento: string;
+
+  @Column({ nullable: true })
+  prioridad: string;
+
+
 }
