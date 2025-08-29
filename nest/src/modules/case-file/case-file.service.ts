@@ -1,7 +1,10 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { ForbiddenException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { CaseFile } from './case-file.entity';
+import { CreateCaseFileDto } from './dto/case-file.dto';
+import { User } from '../users/users.entity';
+import { PayloadDto } from '../user-access-tokens/dto/payload.dto';
 
 @Injectable()
 export class CaseFilesService {
@@ -10,10 +13,11 @@ export class CaseFilesService {
     private caseFilesRepository: Repository<CaseFile>,
   ) {}
 
-  async create(data: Partial<CaseFile>): Promise<CaseFile> {
-    const newCaseFile = this.caseFilesRepository.create(data);
-    return this.caseFilesRepository.save(newCaseFile);
-  }
+  async create(data: CreateCaseFileDto): Promise<CaseFile> {
+  const newCaseFile = this.caseFilesRepository.create(data);
+  return this.caseFilesRepository.save(newCaseFile);
+}
+
 
   async findAll(): Promise<CaseFile[]> {
     return this.caseFilesRepository.find({
@@ -74,4 +78,36 @@ export class CaseFilesService {
       throw new NotFoundException(`CaseFile with ID ${id} not found`);
     }
   }
+
+
+    async createExpediente(
+    expedienteData: CreateCaseFileDto,
+    userPayload: PayloadDto, 
+    usersRepository: Repository<User> 
+  ): Promise<CaseFile> {
+
+    const user = await usersRepository.findOne({
+      where: { id: userPayload.id },
+      relations: ['role', 'rolesMapping'],
+    });
+
+    if (!user) {
+      throw new UnauthorizedException(`Usuario con ID ${userPayload.id} no encontrado`);
+    }
+
+    const rolesAutorizados = ['Gerente', 'Socio', 'SuperAdmin', 'Admin'];
+    const userRoleName = user.role?.name || user.rolesMapping?.principalType;
+
+    if (!rolesAutorizados.includes(userRoleName)) {
+      throw new ForbiddenException('No tienes autorización para crear expedientes.');
+    }
+
+    const newCaseFile = this.caseFilesRepository.create(expedienteData);
+
+    if (!newCaseFile.caseStatus) newCaseFile.caseStatus = 'activo';
+    if (!newCaseFile.statusColor) newCaseFile.statusColor = 'green';
+
+    return this.caseFilesRepository.save(newCaseFile);
+  }
+
 }

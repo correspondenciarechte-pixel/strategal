@@ -1,14 +1,44 @@
 import { Controller, Get, Post, Body, Patch, Param, Delete, HttpCode, HttpStatus } from '@nestjs/common';
 import { CaseFilesService } from './case-file.service';
 import { CaseFile } from './case-file.entity';
+import { CreateCaseFileDto } from './dto/case-file.dto';
+import { ApiBearerAuth, ApiOperation, ApiResponse } from '@nestjs/swagger';
 
 @Controller('case-files')
 export class CaseFilesController {
   constructor(private readonly caseFilesService: CaseFilesService) {}
 
   @Post()
-  @HttpCode(HttpStatus.CREATED)
-  create(@Body() data: Partial<CaseFile>): Promise<CaseFile> {
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Crear nuevo expediente' })
+  @ApiResponse({
+    status: 201,
+    description: 'Expediente creado exitosamente',
+    schema: {
+      type: 'object',
+      properties: {
+        success: { type: 'boolean', example: true },
+        message: { type: 'string', example: 'Expediente creado exitosamente' },
+        data: {
+          type: 'object',
+          properties: {
+            module: { type: 'string', example: 'TJAJAL' },
+            caseNumber: { type: 'string', example: 'EXP-2025-001' },
+            courtroom: { type: 'string', nullable: true, example: 'Sala 2' },
+            location: { type: 'string', nullable: true, example: 'Ciudad de México' },
+            currentStage: { type: 'string', nullable: true, example: 'Audiencia inicial' },
+            caseStatus: { type: 'string', example: 'activo' },
+            statusColor: { type: 'string', example: 'green' },
+            filingDate: { type: 'string', example: '2025-08-27' },
+            lastUpdateDate: { type: 'string', example: '2025-08-27' },
+            observations: { type: 'string', nullable: true, example: 'Observaciones del caso' },
+          }
+        }
+      }
+    }
+  })
+
+  create(@Body() data: CreateCaseFileDto): Promise<CaseFile> {
     return this.caseFilesService.create(data);
   }
 
