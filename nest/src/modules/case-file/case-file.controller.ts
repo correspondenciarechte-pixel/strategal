@@ -1,12 +1,20 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, HttpCode, HttpStatus } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, HttpCode, HttpStatus, Request } from '@nestjs/common';
 import { CaseFilesService } from './case-file.service';
 import { CaseFile } from './case-file.entity';
 import { CreateCaseFileDto } from './dto/case-file.dto';
 import { ApiBearerAuth, ApiOperation, ApiResponse } from '@nestjs/swagger';
+import { Repository } from 'typeorm';
+import { User } from '../users/users.entity';
+import { InjectRepository } from '@nestjs/typeorm';
+
 
 @Controller('case-files')
 export class CaseFilesController {
-  constructor(private readonly caseFilesService: CaseFilesService) {}
+  constructor(
+    private readonly caseFilesService: CaseFilesService,
+    @InjectRepository(User)
+    private readonly usersRepository: Repository<User>, 
+  ) {}
 
   @Post()
   @ApiBearerAuth()
@@ -19,6 +27,7 @@ export class CaseFilesController {
       properties: {
         success: { type: 'boolean', example: true },
         message: { type: 'string', example: 'Expediente creado exitosamente' },
+        created: { type: 'boolean', example: true },
         data: {
           type: 'object',
           properties: {
@@ -38,10 +47,27 @@ export class CaseFilesController {
     }
   })
 
-  create(@Body() data: CreateCaseFileDto): Promise<CaseFile> {
-    return this.caseFilesService.create(data);
-  }
+   async create(
+    @Body() data: CreateCaseFileDto,
+    @Request() req: any 
+  ) {
+    const result = await this.caseFilesService.findOrCreateCasefile(
+      data, 
+      req.user, 
+      this.usersRepository
+    );
 
+    return {
+      success: true,
+      statusCode: 201,
+      message: result.created 
+        ? 'expediente creado exitosamente' 
+        : 'Expediente existente',
+      created: result.created,
+      data: result.caseFile,
+      timestamp: new Date().toISOString()
+    };
+  }
   @Get()
   findAll(): Promise<CaseFile[]> {
     return this.caseFilesService.findAll();

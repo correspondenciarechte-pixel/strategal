@@ -80,12 +80,11 @@ export class CaseFilesService {
   }
 
 
-    async createExpediente(
-    expedienteData: CreateCaseFileDto,
-    userPayload: PayloadDto, 
-    usersRepository: Repository<User> 
+    async createCasefile(
+    caseFileData: CreateCaseFileDto,
+    userPayload: PayloadDto,
+    usersRepository: Repository<User>
   ): Promise<CaseFile> {
-
     const user = await usersRepository.findOne({
       where: { id: userPayload.id },
       relations: ['role', 'rolesMapping'],
@@ -102,7 +101,18 @@ export class CaseFilesService {
       throw new ForbiddenException('No tienes autorización para crear expedientes.');
     }
 
-    const newCaseFile = this.caseFilesRepository.create(expedienteData);
+    const existingCaseFile = await this.caseFilesRepository.findOne({
+      where: {
+        caseNumber: caseFileData.caseNumber,
+        module: caseFileData.module,
+      },
+    });
+
+    if (existingCaseFile) {
+      return existingCaseFile;
+    }
+
+    const newCaseFile = this.caseFilesRepository.create(caseFileData);
 
     if (!newCaseFile.caseStatus) newCaseFile.caseStatus = 'activo';
     if (!newCaseFile.statusColor) newCaseFile.statusColor = 'green';
@@ -110,4 +120,44 @@ export class CaseFilesService {
     return this.caseFilesRepository.save(newCaseFile);
   }
 
+  async findOrCreateCasefile(
+    caseFileData: CreateCaseFileDto,
+    userPayload: PayloadDto,
+    usersRepository: Repository<User>
+  ): Promise<{ caseFile: CaseFile; created: boolean }> {
+    const user = await usersRepository.findOne({
+      where: { id: userPayload.id },
+      relations: ['role', 'rolesMapping'],
+    });
+
+    if (!user) {
+      throw new UnauthorizedException(`Usuario con ID ${userPayload.id} no encontrado`);
+    }
+
+    const rolesAutorizados = ['Gerente', 'Socio', 'SuperAdmin', 'Admin'];
+    const userRoleName = user.role?.name || user.rolesMapping?.principalType;
+
+    if (!rolesAutorizados.includes(userRoleName)) {
+      throw new ForbiddenException('No tienes autorización para crear expedientes.');
+    }
+
+    const existingCaseFile = await this.caseFilesRepository.findOne({
+      where: {
+        caseNumber: caseFileData.caseNumber,
+        module: caseFileData.module,
+      },
+    });
+
+    if (existingCaseFile) {
+      return { caseFile: existingCaseFile, created: false };
+    }
+
+    const newCaseFile = this.caseFilesRepository.create(caseFileData);
+        
+    if (!newCaseFile.caseStatus) newCaseFile.caseStatus = 'activo';
+    if (!newCaseFile.statusColor) newCaseFile.statusColor = 'green';
+
+    const savedCaseFile = await this.caseFilesRepository.save(newCaseFile);
+    return { caseFile: savedCaseFile, created: true };
+  }
 }
