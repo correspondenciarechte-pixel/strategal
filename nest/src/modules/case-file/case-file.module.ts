@@ -15,6 +15,8 @@ import { Communication } from '../communication/communication.entity';
 import { TjajalCompliance } from '../tjajal-compliance/tjajal-compliance.entity';
 import { ImpiCaseFile } from '../impi-case-file/impi-case-file.entity';
 import { CorporateControl } from '../corporate-control/corporate-control.entity';
+import { User } from '../users/users.entity';
+import { RolesModule } from '../role/role.module';
 
 @Module({
   imports: [
@@ -32,7 +34,9 @@ import { CorporateControl } from '../corporate-control/corporate-control.entity'
       TjajalCompliance,
       ImpiCaseFile,
       CorporateControl,
+      User,
     ]),
+    RolesModule
   ],
   controllers: [CaseFilesController],
   providers: [CaseFilesService],

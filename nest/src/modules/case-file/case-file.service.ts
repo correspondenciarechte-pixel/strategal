@@ -1,13 +1,18 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException, ForbiddenException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { CaseFile } from './case-file.entity';
+import { User } from '../users/users.entity';
+import { RolesService } from '../role/role.service';
 
 @Injectable()
 export class CaseFilesService {
   constructor(
     @InjectRepository(CaseFile)
     private caseFilesRepository: Repository<CaseFile>,
+    @InjectRepository(User)
+    private userRepository: Repository<User>,
+    private rolesService: RolesService,
   ) {}
 
   async create(data: Partial<CaseFile>): Promise<CaseFile> {
@@ -19,7 +24,7 @@ export class CaseFilesService {
     return this.caseFilesRepository.find({
       relations: [
         'client',
-        'lawyer',
+        'user', 
         'stages',
         'promotions',
         'appeals',
@@ -41,7 +46,7 @@ export class CaseFilesService {
       where: { id },
       relations: [
         'client',
-        'lawyer',
+        'user', 
         'stages',
         'promotions',
         'appeals',
@@ -73,5 +78,36 @@ export class CaseFilesService {
     if (result.affected === 0) {
       throw new NotFoundException(`CaseFile with ID ${id} not found`);
     }
+  }
+
+  async assignCaseFile(id: number, assignerId: number, assigneeId: number): Promise<CaseFile> {
+    const caseFile = await this.findOne(id);
+    if (!caseFile) {
+      throw new NotFoundException(`Expediente con ID ${id} no encontrado.`);
+    }
+
+    const assignerUser = await this.userRepository.findOne({
+      where: { id: assignerId },
+      relations: ['role']
+    });
+
+    const assigneeUser = await this.userRepository.findOne({
+      where: { id: assigneeId },
+      relations: ['role']
+    });
+
+    if (!assignerUser || !assigneeUser) {
+      throw new NotFoundException('Uno de los usuarios no fue encontrado.');
+    }
+
+    // Validación de permisos. El nivel de acceso del asignador debe ser mayor que el del asignado.
+    if (assignerUser.role.accessLevel < assigneeUser.role.accessLevel) {
+      throw new ForbiddenException('No tiene los permisos suficientes para asignar este expediente a este usuario.');
+    }
+
+    // Asignar el expediente y guardar
+    caseFile.user = assigneeUser;
+    caseFile.lastUpdateDate = new Date();
+    return this.caseFilesRepository.save(caseFile);
   }
 }

@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, HttpCode, HttpStatus } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, HttpCode, HttpStatus, ParseIntPipe } from '@nestjs/common';
 import { CaseFilesService } from './case-file.service';
 import { CaseFile } from './case-file.entity';
 
@@ -18,18 +18,29 @@ export class CaseFilesController {
   }
 
   @Get(':id')
-  findOne(@Param('id') id: string): Promise<CaseFile> {
-    return this.caseFilesService.findOne(+id);
+  // Se utilizo el ParseIntPipe para asegurar que el id es un número
+  findOne(@Param('id', ParseIntPipe) id: number): Promise<CaseFile> {
+    return this.caseFilesService.findOne(id);
   }
 
   @Patch(':id')
-  update(@Param('id') id: string, @Body() data: Partial<CaseFile>): Promise<CaseFile> {
-    return this.caseFilesService.update(+id, data);
+  update(@Param('id', ParseIntPipe) id: number, @Body() data: Partial<CaseFile>): Promise<CaseFile> {
+    return this.caseFilesService.update(id, data);
   }
 
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
-  remove(@Param('id') id: string): Promise<void> {
-    return this.caseFilesService.remove(+id);
+  remove(@Param('id', ParseIntPipe) id: number): Promise<void> {
+    return this.caseFilesService.remove(id);
+  }
+
+  @Patch(':id/assign')
+  assignCaseFile(
+    @Param('id', ParseIntPipe) id: number,
+    @Body('assigneeId', ParseIntPipe) assigneeId: number,
+    // El assignerId deberia venir del token de autenticacion?
+    @Body('assignerId', ParseIntPipe) assignerId: number,
+  ): Promise<CaseFile> {
+    return this.caseFilesService.assignCaseFile(id, assignerId, assigneeId);
   }
 }
