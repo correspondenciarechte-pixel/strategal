@@ -1,5 +1,3 @@
-version: '3.8'
-
 # Staging Override Configuration
 # Usage: docker-compose -f docker-compose.yml -f docker-compose.stg.yml --env-file .env.stg up
 
