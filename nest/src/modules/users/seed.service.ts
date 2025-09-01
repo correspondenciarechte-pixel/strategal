@@ -2,7 +2,7 @@ import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { getSeedConfig } from '../../config/seed.config';
-import bcrypt from 'bcrypt';
+import * as bcrypt from 'bcryptjs';
 import { Role } from '../role/role.entity';
 import { RolesService } from '../role/role.service';
 import { User } from '../users/users.entity'; 
