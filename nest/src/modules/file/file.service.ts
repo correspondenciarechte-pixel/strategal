@@ -1,13 +1,15 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, ForbiddenException, UnauthorizedException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { File } from './file.entity';
-
+import { User } from '../users/users.entity'; 
 @Injectable()
 export class FilesService {
   constructor(
     @InjectRepository(File)
     private filesRepository: Repository<File>,
+    @InjectRepository(User)
+    private usersRepository: Repository<User>,
   ) {}
 
   async create(data: Partial<File>): Promise<File> {
