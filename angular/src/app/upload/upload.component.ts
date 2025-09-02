@@ -22,7 +22,7 @@ export class UploadComponent {
     if (this.selectedFile) {
       const formData = new FormData();
       formData.append('file', this.selectedFile, this.selectedFile.name);
-      this.http.post('http://localhost:3000/files/upload', formData).subscribe({
+      this.http.post('http://localhost:3000/files/Upload', formData).subscribe({
         next: (response) => console.log('Archivo subido con éxito:', response),
         error: (error) => console.error('Error al subir el archivo:', error)
       });

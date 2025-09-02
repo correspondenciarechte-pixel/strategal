@@ -1,10 +1,24 @@
 import { Controller, Post, UseInterceptors, UploadedFile, HttpException, HttpStatus } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { diskStorage } from 'multer';
+import { ApiConsumes, ApiBody } from '@nestjs/swagger';
 
 @Controller('files')
 export class FilesController {
-  @Post('upload')
+  @Post('Upload')
+  @ApiConsumes('multipart/form-data') 
+  @ApiBody({ 
+    schema: {
+      type: 'object',
+      properties: {
+        file: {
+          type: 'string',
+          format: 'binary',
+        },
+      },
+    },
+  })
+
   @UseInterceptors(FileInterceptor('file', {
     storage: diskStorage({
       destination: './uploads', // Directorio donde se guardarán los archivos
@@ -26,7 +40,6 @@ export class FilesController {
     },
   }))
   uploadFile(@UploadedFile() file: Express.Multer.File) {
-    console.log(file);
     return {
       message: 'Archivo subido con éxito',
       filename: file.filename,
