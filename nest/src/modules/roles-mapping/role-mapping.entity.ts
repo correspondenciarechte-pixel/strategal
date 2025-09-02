@@ -1,9 +1,9 @@
 import { Entity, BaseEntity, PrimaryGeneratedColumn, Column, OneToOne, ManyToOne, JoinColumn } from 'typeorm';
-import { Role } from '../roles/roles.entity';
+import { Role } from '../role/role.entity';
 import { User } from '../users/users.entity';
 
-@Entity('roles_mapping')
-export class RolesMapping extends BaseEntity {
+@Entity('role_mapping')
+export class RoleMapping extends BaseEntity {
     @PrimaryGeneratedColumn('increment')
     id: number;
 

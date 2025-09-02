@@ -1,8 +1,11 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, HttpCode, HttpStatus, ParseIntPipe } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, HttpCode, HttpStatus, ParseIntPipe, Req, UseGuards } from '@nestjs/common';
 import { CaseFilesService } from './case-file.service';
 import { CaseFile } from './case-file.entity';
+import { CustomRequest } from '../../common/interfaces/custom-request.interface';
+import { AuthGuard } from '../user-access-tokens/jwt.guard';
 
 @Controller('case-files')
+@UseGuards(AuthGuard)
 export class CaseFilesController {
   constructor(private readonly caseFilesService: CaseFilesService) {}
 
@@ -18,7 +21,6 @@ export class CaseFilesController {
   }
 
   @Get(':id')
-  // Se utilizo el ParseIntPipe para asegurar que el id es un número
   findOne(@Param('id', ParseIntPipe) id: number): Promise<CaseFile> {
     return this.caseFilesService.findOne(id);
   }
@@ -34,13 +36,13 @@ export class CaseFilesController {
     return this.caseFilesService.remove(id);
   }
 
-  @Patch(':id/assign')
-  assignCaseFile(
+  @Patch(':id/AssignCaseFile')
+  AssignCaseFile(
     @Param('id', ParseIntPipe) id: number,
     @Body('assigneeId', ParseIntPipe) assigneeId: number,
-    // El assignerId deberia venir del token de autenticacion?
-    @Body('assignerId', ParseIntPipe) assignerId: number,
+    @Req() req: CustomRequest,
   ): Promise<CaseFile> {
-    return this.caseFilesService.assignCaseFile(id, assignerId, assigneeId);
+    const assignerId = req.user.id;
+    return this.caseFilesService.AssignCaseFile(id, assignerId, assigneeId);
   }
 }

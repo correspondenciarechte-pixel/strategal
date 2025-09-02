@@ -3,7 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { CaseFile } from './case-file.entity';
 import { User } from '../users/users.entity';
-import { RolesService } from '../role/role.service';
+import { RoleService } from '../role/role.service';
 
 @Injectable()
 export class CaseFilesService {
@@ -12,7 +12,7 @@ export class CaseFilesService {
     private caseFilesRepository: Repository<CaseFile>,
     @InjectRepository(User)
     private userRepository: Repository<User>,
-    private rolesService: RolesService,
+    private rolesService: RoleService,
   ) {}
 
   async create(data: Partial<CaseFile>): Promise<CaseFile> {
@@ -80,7 +80,7 @@ export class CaseFilesService {
     }
   }
 
-  async assignCaseFile(id: number, assignerId: number, assigneeId: number): Promise<CaseFile> {
+  async AssignCaseFile(id: number, assignerId: number, assigneeId: number): Promise<CaseFile> {
     const caseFile = await this.findOne(id);
     if (!caseFile) {
       throw new NotFoundException(`Expediente con ID ${id} no encontrado.`);

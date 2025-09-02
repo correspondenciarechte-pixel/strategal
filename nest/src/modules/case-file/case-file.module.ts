@@ -15,8 +15,10 @@ import { Communication } from '../communication/communication.entity';
 import { TjajalCompliance } from '../tjajal-compliance/tjajal-compliance.entity';
 import { ImpiCaseFile } from '../impi-case-file/impi-case-file.entity';
 import { CorporateControl } from '../corporate-control/corporate-control.entity';
+import { UserAccessTokensModule } from '../user-access-tokens/user-access-tokens.module'; 
 import { User } from '../users/users.entity';
-import { RolesModule } from '../role/role.module';
+import { Role } from '../role/role.entity';
+import { RoleModule } from '../role/role.module';
 
 @Module({
   imports: [
@@ -35,13 +37,13 @@ import { RolesModule } from '../role/role.module';
       ImpiCaseFile,
       CorporateControl,
       User,
+      Role,
     ]),
-    RolesModule
+    UserAccessTokensModule,
+    RoleModule,
   ],
   controllers: [CaseFilesController],
   providers: [CaseFilesService],
   exports: [CaseFilesService],
 })
 export class CaseFilesModule {}
-
-export { CaseFile };

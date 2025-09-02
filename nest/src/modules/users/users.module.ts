@@ -4,19 +4,19 @@ import { UsersService } from './users.service';
 import { UsersController } from './users.controller';
 import { UsersCrudService } from './users-crud.service';
 import { User } from './users.entity';
-import { Role } from '../roles/roles.entity';
-import { RolesMapping } from '../roles-mapping/roles-mapping.entity';
+import { Role } from '../role/role.entity';
+import { RoleMapping } from '../roles-mapping/role-mapping.entity';
 import { UserAccessTokensModule } from '../user-access-tokens/user-access-tokens.module';
 import { PasswordResetPinModule } from '../password-reset-pin/password-reset-pin.module';
-import { RolesMappingModule } from '../roles-mapping/roles-mapping.module';
+import { RoleMappingModule } from '../roles-mapping/role-mapping.module';
 import { SeedService } from './seed.service';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([User, Role, RolesMapping]),
+    TypeOrmModule.forFeature([User, Role, RoleMapping]),
     UserAccessTokensModule,
     PasswordResetPinModule,
-    RolesMappingModule,
+    RoleMappingModule,
   ],
   providers: [UsersService, UsersCrudService, SeedService],
   controllers: [UsersController],

@@ -7,10 +7,11 @@ import { AuthModule } from './modules/auth/auth.module';
 import { UsersModule } from './modules/users/users.module';
 import { UserAccessTokensModule } from './modules/user-access-tokens/user-access-tokens.module';
 import { PasswordResetPinModule } from './modules/password-reset-pin/password-reset-pin.module';
-import { RolesModule } from './modules/roles/roles.module';
-import { RolesMappingModule } from './modules/roles-mapping/roles-mapping.module';
+import { RoleModule } from './modules/role/role.module';
+import { RoleMappingModule } from './modules/roles-mapping/role-mapping.module';
 import { MailModule } from './modules/mail/mail.module';
 import { ImpiAlertsModule } from './modules/impi-alerts/impi-alerts.module';
+import { CaseFilesModule } from './modules/case-file/case-file.module'; 
 
 @Module({
   imports: [
@@ -43,10 +44,11 @@ import { ImpiAlertsModule } from './modules/impi-alerts/impi-alerts.module';
     UsersModule,
     UserAccessTokensModule,
     PasswordResetPinModule,
-    RolesModule,
-    RolesMappingModule,
+    RoleModule,
+    RoleMappingModule,
     MailModule,
-    ImpiAlertsModule
+    ImpiAlertsModule,
+    CaseFilesModule
   ],
   controllers: [AppController],
   providers: [AppService],

@@ -27,9 +27,12 @@ export class AuthController {
         try {
             return await this.authService.Login(credentials);
         } catch (error) {
-            if (error.message.includes('credentials') || error.message.includes('password')) {
+            console.error('Error durante el login:', error);
+            
+            if (error instanceof BadRequestException) {
                 throw new BadRequestException('Invalid email or password');
             }
+            
             throw new InternalServerErrorException('Login failed. Please try again.');
         }
     }

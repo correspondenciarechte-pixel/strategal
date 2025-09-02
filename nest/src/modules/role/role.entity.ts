@@ -1,7 +1,7 @@
 import { Entity, PrimaryGeneratedColumn, Column, OneToMany } from 'typeorm';
 import { User } from '../users/users.entity';
 
-@Entity('Roles')
+@Entity('Role')
 export class Role {
   @PrimaryGeneratedColumn()
   id: number;
