@@ -5,7 +5,7 @@ import { Role } from '../roles/roles.entity';
 import { User } from './users.entity';
 import { RolesMapping } from '../roles-mapping/roles-mapping.entity';
 import { getSeedConfig } from '../../config/seed.config';
-import * as bcrypt from 'bcryptjs';
+import * as bcrypt from 'bcrypt';
 
 @Injectable()
 export class SeedService implements OnModuleInit {

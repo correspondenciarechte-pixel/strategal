@@ -25,28 +25,28 @@ export class TasksController {
 
   @Patch(':id')
   update(@Param('id') id: string, @Body() data: Partial<Task>): Promise<Task> {
-    return this.tasksService.update(+id, data);
+    return this.tasksService.Update(+id, data);
   }
 
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
   remove(@Param('id') id: string): Promise<void> {
-    return this.tasksService.remove(+id);
+    return this.tasksService.Remove(+id);
   }
 
-  @Get('my-tasks')
-  async getMyTasks(@Req() request: CustomRequest): Promise<Task[]> {
+  @Get('MyTasks')
+  async GetMyTasks(@Req() request: CustomRequest): Promise<Task[]> {
     const userId = request.user?.id;
     
     if (!userId) {
       throw new Error('User not authenticated.'); 
     }
 
-    return this.tasksService.findMyTasks(userId);
+    return this.tasksService.FindMyTasks(userId);
   }
 
   @Patch(':id/assign/:assignToUserId')
-  async assignTask(
+  async AssignTask(
     @Param('id', ParseIntPipe) id: number,
     @Param('assignToUserId', ParseIntPipe) assignToUserId: number,
     @Req() request: CustomRequest,
@@ -55,6 +55,6 @@ export class TasksController {
     if (!assigningUserId) {
       throw new Error('User not authenticated.');
     }
-    return this.tasksService.assignTask(id, assigningUserId, assignToUserId);
+    return this.tasksService.AssignTask(id, assigningUserId, assignToUserId);
   }
 }

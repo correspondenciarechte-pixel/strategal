@@ -32,27 +32,27 @@ export class TasksService {
     return task;
   }
 
-  async update(id: number, data: Partial<Task>): Promise<Task> {
+  async Update(id: number, data: Partial<Task>): Promise<Task> {
     const task = await this.findOne(id);
     this.tasksRepository.merge(task, data);
     return this.tasksRepository.save(task);
   }
 
-  async remove(id: number): Promise<void> {
+  async Remove(id: number): Promise<void> {
     const result = await this.tasksRepository.delete(id);
     if (result.affected === 0) {
       throw new NotFoundException(`Task with ID ${id} not found`);
     }
   }
 
-  async findMyTasks(userId: number): Promise<Task[]> {
+  async FindMyTasks(userId: number): Promise<Task[]> {
     return this.tasksRepository.find({
       where: { assignedTo: { id: userId } },
       relations: ['assignedTo', 'caseFile'],
     });
   }
 
-  async assignTask(taskId: number, assigningUserId: number, assignToUserId: number): Promise<Task> {
+  async AssignTask(taskId: number, assigningUserId: number, assignToUserId: number): Promise<Task> {
     const task = await this.findOne(taskId);
     const assigningUser = await this.usersRepository.findOne({ where: { id: assigningUserId }, relations: ['role'] });
     const assignToUser = await this.usersRepository.findOne({ where: { id: assignToUserId }, relations: ['role'] });
