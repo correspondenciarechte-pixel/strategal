@@ -14,6 +14,8 @@ import { FilesController } from './modules/files/files.controller';
 import { FilesModule } from './modules/files/files.module';
 import { ImpiAlertsModule } from './modules/impi-alerts/impi-alerts.module';
 
+import { CaseFilesModule } from './modules/case-file/case-file.module';
+
 @Module({
   imports: [
     ConfigModule.forRoot({
@@ -48,8 +50,11 @@ import { ImpiAlertsModule } from './modules/impi-alerts/impi-alerts.module';
     RolesModule,
     RolesMappingModule,
     MailModule,
+    ImpiAlertsModule,
     FilesModule,
-    ImpiAlertsModule
+    CaseFilesModule,
+
+  
   ],
   controllers: [AppController],
   providers: [AppService],
