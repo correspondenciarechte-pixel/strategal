@@ -32,4 +32,26 @@ export class TasksController {
   remove(@Param('id') id: string): Promise<void> {
     return this.tasksService.remove(+id);
   }
+
+  @Post('case-file/:caseFileId')
+  @HttpCode(HttpStatus.CREATED)
+  createTaskForCaseFile(
+    @Param('caseFileId') caseFileId: string, 
+    @Body() taskData: Partial<Task>
+  ): Promise<Task> {
+    return this.tasksService.createForCaseFile(+caseFileId, taskData);
+  }
+
+  @Patch(':taskId/assign/:userId')
+  assignTaskToUser(
+    @Param('taskId') taskId: string,
+    @Param('userId') userId: string
+  ): Promise<Task> {
+    return this.tasksService.assignToUser(+taskId, +userId);
+  }
+
+  @Get('case-file/:caseFileId')
+  getTasksByCaseFile(@Param('caseFileId') caseFileId: string): Promise<Task[]> {
+    return this.tasksService.findByCaseFile(+caseFileId);
+  }
 }

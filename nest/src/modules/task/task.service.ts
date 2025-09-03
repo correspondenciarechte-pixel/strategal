@@ -39,4 +39,25 @@ export class TasksService {
       throw new NotFoundException(`Task with ID ${id} not found`);
     }
   }
+
+  async createForCaseFile(caseFileId: number, taskData: Partial<Task>): Promise<Task> {
+    const newTask = this.tasksRepository.create({
+      ...taskData,
+      caseFile: { id: caseFileId } as any
+    });
+    return this.tasksRepository.save(newTask);
+  }
+
+  async assignToUser(taskId: number, userId: number): Promise<Task> {
+    const task = await this.findOne(taskId);
+    task.assignedTo = { id: userId } as any;
+    return this.tasksRepository.save(task);
+  }
+
+  async findByCaseFile(caseFileId: number): Promise<Task[]> {
+    return this.tasksRepository.find({
+      where: { caseFile: { id: caseFileId } },
+      relations: ['assignedTo', 'caseFile']
+    });
+  }
 }
