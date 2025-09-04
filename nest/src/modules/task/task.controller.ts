@@ -18,7 +18,7 @@ export class TasksController {
     return this.tasksService.findAll();
   }
 
-  @Get(':id')
+  @Get('myId')
   findOne(@Param('id') id: string): Promise<Task> {
     return this.tasksService.findOne(+id);
   }
@@ -37,13 +37,12 @@ export class TasksController {
   @Get('MyTasks')
   async GetMyTasks(@Req() request: CustomRequest): Promise<Task[]> {
     const userId = request.user?.id;
-    
     if (!userId) {
-      throw new Error('User not authenticated.'); 
+      throw new Error('User not authenticated.');
     }
-
     return this.tasksService.FindMyTasks(userId);
   }
+
 
   @Patch(':id/assign/:assignToUserId')
   async AssignTask(
