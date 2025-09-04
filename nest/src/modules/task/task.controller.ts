@@ -2,7 +2,6 @@ import { Controller, Get, Post, Body, Patch, Param, Delete, HttpCode, HttpStatus
 import { ApiTags, ApiOperation, ApiResponse, ApiParam } from '@nestjs/swagger';
 import { TasksService } from './task.service';
 import { Task } from './task.entity';
-import { CreateTaskDto } from './dto/create-task.dto';
 
 @ApiTags('tasks')
 @Controller('tasks')
@@ -13,7 +12,7 @@ export class TasksController {
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Create a new task' })
   @ApiResponse({ status: 201, description: 'Task created successfully', type: Task })
-  create(@Body() data: CreateTaskDto): Promise<Task> {
+  create(@Body() data: Partial<Task>): Promise<Task> {
     return this.tasksService.create(data);
   }
 
@@ -60,7 +59,7 @@ export class TasksController {
   @ApiResponse({ status: 404, description: 'Case file not found' })
   createTaskForCaseFile(
     @Param('caseFileId') caseFileId: string, 
-    @Body() taskData: CreateTaskDto
+    @Body() taskData: Partial<Task>
   ): Promise<Task> {
     return this.tasksService.createForCaseFile(+caseFileId, taskData);
   }
