@@ -4,7 +4,7 @@ import { TasksService } from './task.service';
 import { TasksController } from './task.controller';
 import { Task } from './task.entity';
 import { User } from '../users/users.entity';
-import { RolesModule } from '../roles/roles.module';
+import { RolesModule } from '../role/role.module';
 
 @Module({
   imports: [
