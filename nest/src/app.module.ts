@@ -11,7 +11,8 @@ import { RoleModule } from './modules/role/role.module';
 import { RoleMappingModule } from './modules/roles-mapping/role-mapping.module';
 import { MailModule } from './modules/mail/mail.module';
 import { ImpiAlertsModule } from './modules/impi-alerts/impi-alerts.module';
-import { CaseFilesModule } from './modules/case-file/case-file.module'; 
+import { FilesModule } from './modules/file/file.module';
+import { CaseFilesModule } from './modules/case-file/case-file.module';
 
 @Module({
   imports: [
@@ -48,7 +49,10 @@ import { CaseFilesModule } from './modules/case-file/case-file.module';
     RoleMappingModule,
     MailModule,
     ImpiAlertsModule,
-    CaseFilesModule
+    FilesModule,
+    CaseFilesModule,
+
+  
   ],
   controllers: [AppController],
   providers: [AppService],

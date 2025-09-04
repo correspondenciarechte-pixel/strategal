@@ -7,11 +7,9 @@ export class RoleMapping extends BaseEntity {
     @PrimaryGeneratedColumn('increment')
     id: number;
 
-    // ✅ Jarabesoft Standard: Store actual role name for quick access
     @Column({ name: 'principalType', length: 50, comment: 'Role name (SuperAdmin, Admin, User, etc.)' })
     principalType: string;
 
-    // ✅ Relationships
     @OneToOne(() => User)
     @JoinColumn({ name: 'userId' })
     user: User;

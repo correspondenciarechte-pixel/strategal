@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, HttpCode, HttpStatus } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, HttpCode, HttpStatus, Req  } from '@nestjs/common';
 import { FilesService } from './file.service';
 import { File } from './file.entity';
 
@@ -32,4 +32,6 @@ export class FilesController {
   remove(@Param('id') id: string): Promise<void> {
     return this.filesService.remove(+id);
   }
+
 }
+

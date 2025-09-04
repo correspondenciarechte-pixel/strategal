@@ -6,6 +6,8 @@ import { User } from './users.entity';
 import { RoleMapping } from '../roles-mapping/role-mapping.entity';
 import { getSeedConfig } from '../../config/seed.config';
 import * as bcrypt from 'bcryptjs';
+import { RoleModule } from '../role/role.module';
+import { RoleService } from '../role/role.service';
 
 @Injectable()
 export class SeedService implements OnModuleInit {
@@ -19,30 +21,28 @@ export class SeedService implements OnModuleInit {
         private readonly usersRepository: Repository<User>,
         @InjectRepository(RoleMapping)
         private readonly roleMappingRepository: Repository<RoleMapping>,
+        private readonly rolesService: RoleService
     ) {}
 
     async onModuleInit() {
         const config = getSeedConfig();
-        
+
         if (!config.enabled || !config.autoSeedOnStartup) {
             this.logger.log('Seeding automatico deshabilitado');
             return;
         }
-        
-        // Esperar un poco para asegurar que la base de datos esté completamente lista
+
         await this.delay(config.delayBeforeSeeding);
-        
-        // Verificar si ya se ejecutó el seeding
+
         if (config.seedOnlyIfEmpty) {
             const hasData = await this.checkIfSeedingIsNeeded();
-            
+
             if (hasData) {
                 this.logger.log('Base de datos ya tiene datos. Saltando seeding...');
                 return;
             }
         }
 
-        // Ejecutar seeding solo si es necesario
         await this.runSeeding();
     }
 
@@ -70,106 +70,107 @@ export class SeedService implements OnModuleInit {
         }
 
         this.isSeeding = true;
-        
+
         try {
             this.logger.log('Iniciando seeding automatico de la base de datos...');
-            
-            // 1. Crear Roles
             this.logger.log('Creando roles...');
-            const roles = [
-                { name: 'SuperAdmin', accessLevel: 99, description: 'Full system access with all permissions' },
-                { name: 'Admin', accessLevel: 50, description: 'Administrative access with limited permissions' },
-                { name: 'Moderator', accessLevel: 30, description: 'Content moderation capabilities' },
-                { name: 'User', accessLevel: 10, description: 'Standard user access' }
+            // =========================================================================
+            // === AQUÍ SE DEFINEN LOS ROLES CON SUS DESCRIPCIONES Y NIVELES DE ACCESO ===
+            // =========================================================================
+            const rolesToSeed = [
+                { name: 'Socio', description: 'Acceso total a todos los módulos y datos', accessLevel: 100 },
+                { name: 'Gerente', description: 'Acceso a todos los proyectos', accessLevel: 90 },
+                { name: 'Abogado', description: 'Acceso a todos los proyectos por materia', accessLevel: 70 },
+                { name: 'Auxiliar jurídico', description: 'Acceso solo a tareas o documentos asignados', accessLevel: 40 },
+                { name: 'Administración y tesorería', description: 'Acceso total a los módulos de pagos, ingresos, facturación y cierres de proyectos', accessLevel: 80 },
+                { name: 'Usuario invitado', description: 'Acceso limitado, lectura de informacion compartida', accessLevel: 10 },
             ];
+            // =========================================================================
+            // =========================================================================
 
-            const createdRoles = [];
-            for (const roleData of roles) {
-                const existingRole = await this.roleRepository.findOne({ where: { name: roleData.name } });
-                if (!existingRole) {
-                    const role = this.roleRepository.create(roleData);
-                    const savedRole = await this.roleRepository.save(role);
-                    createdRoles.push(savedRole);
-                    this.logger.log(`    Creado rol: ${roleData.name}`);
-                } else {
-                    createdRoles.push(existingRole);
-                    this.logger.log(`    Rol ya existe: ${roleData.name}`);
-                }
+            const createdRoles: Role[] = [];
+            for (const roleData of rolesToSeed) {
+                const role = await this.rolesService.findOrCreate(roleData);
+                createdRoles.push(role);
             }
 
-            // 2. Crear Users
             this.logger.log('Creando usuarios...');
             const users = [
                 {
-                    username: 'superadmin',
-                    firstName: 'Super',
-                    lastName: 'Administrator',
-                    email: 'superadmin@strategal.com',
-                    password: 'SuperAdmin123!',
+                    username: 'socio',
+                    firstName: 'Juan',
+                    lastName: 'Perez',
+                    email: 'socio@strategal.com',
+                    password: 'Password123!',
                     emailVerified: true,
                     active: true,
-                    roleName: 'SuperAdmin',
-                    roleId: 1
+                    roleName: 'Socio'
                 },
                 {
-                    username: 'admin',
-                    firstName: 'System',
-                    lastName: 'Administrator',
-                    email: 'admin@strategal.com',
-                    password: 'Admin123!',
+                    username: 'gerente',
+                    firstName: 'Maria',
+                    lastName: 'Gomez',
+                    email: 'gerente@strategal.com',
+                    password: 'Password123!',
                     emailVerified: true,
                     active: true,
-                    roleName: 'Admin',
-                    roleId: 2
+                    roleName: 'Gerente'
                 },
                 {
-                    username: 'moderator',
-                    firstName: 'Content',
-                    lastName: 'Moderator',
-                    email: 'moderator@strategal.com',
-                    password: 'Moderator123!',
+                    username: 'abogado',
+                    firstName: 'Carlos',
+                    lastName: 'Rodriguez',
+                    email: 'abogado@strategal.com',
+                    password: 'Password123!',
                     emailVerified: true,
                     active: true,
-                    roleName: 'Moderator',
-                    roleId: 3
+                    roleName: 'Abogado'
                 },
                 {
-                    username: 'user1',
-                    firstName: 'John',
-                    lastName: 'Doe',
-                    email: 'john.doe@strategal.com',
-                    password: 'User123!',
+                    username: 'auxiliar',
+                    firstName: 'Ana',
+                    lastName: 'Martinez',
+                    email: 'auxiliar@strategal.com',
+                    password: 'Password123!',
                     emailVerified: true,
                     active: true,
-                    roleName: 'User',
-                    roleId: 4
+                    roleName: 'Auxiliar jurídico'
                 },
                 {
-                    username: 'user2',
-                    firstName: 'Jane',
-                    lastName: 'Smith',
-                    email: 'jane.smith@strategal.com',
-                    password: 'User123!',
+                    username: 'tesoreria',
+                    firstName: 'Luis',
+                    lastName: 'Fernandez',
+                    email: 'tesoreria@strategal.com',
+                    password: 'Password123!',
+                    emailVerified: true,
+                    active: true,
+                    roleName: 'Administración y tesorería'
+                },
+                {
+                    username: 'invitado',
+                    firstName: 'Cliente',
+                    lastName: 'Externo',
+                    email: 'invitado@strategal.com',
+                    password: 'Password123!',
                     emailVerified: false,
                     active: true,
-                    roleName: 'User',
-                    roleId: 5
+                    roleName: 'Usuario invitado'
                 }
             ];
 
             for (const userData of users) {
                 const existingUser = await this.usersRepository.findOne({ where: { email: userData.email } });
                 const { roleName, ...userDataWithoutRole } = userData;
-                const role = createdRoles.find(r => r.name === roleName);
                 
+                const role = createdRoles.find(r => r.name === roleName);
+
                 if (!existingUser) {
                     const hashedPassword = await bcrypt.hash(userData.password, 13);
-                    
                     const user = this.usersRepository.create({
                         ...userDataWithoutRole,
-                        password: hashedPassword
+                        password: hashedPassword,
+                        role: role
                     });
-                    
                     const savedUser = await this.usersRepository.save(user);
                     
                     if (role) {
@@ -180,17 +181,15 @@ export class SeedService implements OnModuleInit {
                         });
                         await this.roleMappingRepository.save(roleMapping);
                     }
-                    
-                    this.logger.log(`    Creado usuario: ${userData.username} (${userData.email}) con rol: ${roleName}`);
+                    this.logger.log(`   Creado usuario: ${userData.username} (${userData.email}) con rol: ${roleName}`);
                 } else {
-                    this.logger.log(`    Usuario ya existe: ${userData.email}`);
-                    
+                    this.logger.log(`   Usuario ya existe: ${userData.email}`);
                     if (role) {
                         let roleMapping = await this.roleMappingRepository.findOne({
                             where: { user: { id: existingUser.id } },
                             relations: ['user', 'role']
                         });
-                        
+
                         if (!roleMapping) {
                             roleMapping = this.roleMappingRepository.create({
                                 principalType: role.name,
@@ -198,14 +197,14 @@ export class SeedService implements OnModuleInit {
                                 role: role
                             });
                             await this.roleMappingRepository.save(roleMapping);
-                            this.logger.log(`    Creado mapeo de rol faltante: ${userData.email} -> ${roleName}`);
+                            this.logger.log(`   Creado mapeo de rol faltante: ${userData.email} -> ${roleName}`);
                         } else if (roleMapping.principalType !== role.name || roleMapping.role.id !== role.id) {
                             roleMapping.principalType = role.name;
                             roleMapping.role = role;
                             await this.roleMappingRepository.save(roleMapping);
                             this.logger.log(`    Actualizado mapeo de rol: ${userData.email} -> ${roleName}`);
                         } else {
-                            this.logger.log(`    Mapeo de rol correcto: ${userData.email} -> ${roleName}`);
+                            this.logger.log(`   Mapeo de rol correcto: ${userData.email} -> ${roleName}`);
                         }
                     }
                 }
@@ -214,12 +213,13 @@ export class SeedService implements OnModuleInit {
             this.logger.log('Seeding automatico completado exitosamente!');
             this.logger.log('');
             this.logger.log('Cuentas creadas:');
-            this.logger.log('    SuperAdmin: superadmin@strategal.com / SuperAdmin123!');
-            this.logger.log('    Admin:        admin@strategal.com / Admin123!');
-            this.logger.log('    Moderator:    moderator@strategal.com / Moderator123!');
-            this.logger.log('    User 1:     john.doe@strategal.com / User123!');
-            this.logger.log('    User 2:     jane.smith@strategal.com / User123!');
-            
+            this.logger.log('   Socio: socio@strategal.com / Password123!');
+            this.logger.log('   Gerente: gerente@strategal.com / Password123!');
+            this.logger.log('   Abogado: abogado@strategal.com / Password123!');
+            this.logger.log('   Auxiliar jurídico: auxiliar@strategal.com / Password123!');
+            this.logger.log('   Administración y tesorería: tesoreria@strategal.com / Password123!');
+            this.logger.log('   Usuario invitado: invitado@strategal.com / Password123!');
+
         } catch (error) {
             this.logger.error('Error durante el seeding automatico:', error);
             throw error;
@@ -228,7 +228,6 @@ export class SeedService implements OnModuleInit {
         }
     }
 
-    // Método público para ejecutar seeding manualmente si es necesario
     async runManualSeeding(): Promise<void> {
         await this.runSeeding();
     }

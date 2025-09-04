@@ -10,6 +10,7 @@ import { UserAccessTokensModule } from '../user-access-tokens/user-access-tokens
 import { PasswordResetPinModule } from '../password-reset-pin/password-reset-pin.module';
 import { RoleMappingModule } from '../roles-mapping/role-mapping.module';
 import { SeedService } from './seed.service';
+import { RoleModule } from '../role/role.module';
 
 @Module({
   imports: [
@@ -17,8 +18,9 @@ import { SeedService } from './seed.service';
     UserAccessTokensModule,
     PasswordResetPinModule,
     RoleMappingModule,
+    RoleModule,
   ],
-  providers: [UsersService, UsersCrudService, SeedService],
+  providers: [UsersService, UsersCrudService, SeedService,],
   controllers: [UsersController],
   exports: [UsersService] // ✅ Exportar UsersService para que otros módulos lo usen
 })

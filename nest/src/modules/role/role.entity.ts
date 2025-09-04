@@ -1,20 +1,33 @@
-import { Entity, PrimaryGeneratedColumn, Column, OneToMany } from 'typeorm';
-import { User } from '../users/users.entity';
+import { Entity, PrimaryGeneratedColumn, Column, OneToMany, CreateDateColumn, UpdateDateColumn, BaseEntity } from 'typeorm';
+import { User } from '../users/users.entity'; 
+import { RoleMapping } from '../roles-mapping/role-mapping.entity';
 
 @Entity('Role')
-export class Role {
-  @PrimaryGeneratedColumn()
-  id: number;
+export class Role extends BaseEntity { 
+    @PrimaryGeneratedColumn()
+    id: number;
 
-  @Column({ type: 'varchar' })
-  name: string;
+    @Column({ type: 'varchar', unique: true, nullable: false })
+    name: string;
 
-  @Column({ type: 'int' })
-  accessLevel: number;
+    @Column({ type: 'int', default: 10 }) 
+    accessLevel: number;
 
-  @Column({ type: 'boolean', default: true })
-  isActive: boolean;
+    @Column({ type: 'varchar', nullable: true }) 
+    description?: string;
 
-  @OneToMany(() => User, user => user.role)
-  users: User[];
+    @Column({ type: 'boolean', default: true })
+    isActive: boolean;
+
+    @CreateDateColumn() 
+    createdAt: Date;
+
+    @UpdateDateColumn() 
+    updatedAt: Date;
+
+    @OneToMany(() => User, user => user.role) 
+    users: User[];
+
+    @OneToMany(() => RoleMapping, roleMapping => roleMapping.role)
+    roleMappings: RoleMapping[];
 }

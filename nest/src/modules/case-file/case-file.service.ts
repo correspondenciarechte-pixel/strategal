@@ -1,8 +1,10 @@
-import { Injectable, NotFoundException, BadRequestException, ForbiddenException } from '@nestjs/common';
+import { ForbiddenException, Injectable, NotFoundException, UnauthorizedException, BadRequestException,} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { CaseFile } from './case-file.entity';
+import { CreateCaseFileDto } from './dto/case-file.dto';
 import { User } from '../users/users.entity';
+import { PayloadDto } from '../user-access-tokens/dto/payload.dto';
 import { RoleService } from '../role/role.service';
 
 @Injectable()
@@ -15,11 +17,12 @@ export class CaseFilesService {
     private rolesService: RoleService,
   ) {}
 
-  async create(data: Partial<CaseFile>): Promise<CaseFile> {
-    const newCaseFile = this.caseFilesRepository.create(data);
-    return this.caseFilesRepository.save(newCaseFile);
-  }
+  async create(data: CreateCaseFileDto): Promise<CaseFile> {
+  const newCaseFile = this.caseFilesRepository.create(data);
+  return this.caseFilesRepository.save(newCaseFile);
+}
 
+roles
   async findAll(): Promise<CaseFile[]> {
     return this.caseFilesRepository.find({
       relations: [
@@ -78,6 +81,87 @@ export class CaseFilesService {
     if (result.affected === 0) {
       throw new NotFoundException(`CaseFile with ID ${id} not found`);
     }
+  }
+
+
+    async createCasefile(
+    caseFileData: CreateCaseFileDto,
+    userPayload: PayloadDto,
+    usersRepository: Repository<User>
+  ): Promise<CaseFile> {
+    const user = await usersRepository.findOne({
+      where: { id: userPayload.id },
+      relations: ['role', 'roleMapping'],
+    });
+
+    if (!user) {
+      throw new UnauthorizedException(`Usuario con ID ${userPayload.id} no encontrado`);
+    }
+    const rolesAutorizados = ['Gerente', 'Socio', 'Administración y tesorería'];
+    const userRoleName = user.role?.name || user.roleMapping?.principalType;
+
+    if (!rolesAutorizados.includes(userRoleName)) {
+      throw new ForbiddenException('No tienes autorización para crear expedientes.');
+    }
+
+    const existingCaseFile = await this.caseFilesRepository.findOne({
+      where: {
+        caseNumber: caseFileData.caseNumber,
+        module: caseFileData.module,
+      },
+    });
+
+    if (existingCaseFile) {
+      return existingCaseFile;
+    }
+
+    const newCaseFile = this.caseFilesRepository.create(caseFileData);
+
+    if (!newCaseFile.caseStatus) newCaseFile.caseStatus = 'activo';
+    if (!newCaseFile.statusColor) newCaseFile.statusColor = 'green';
+
+    return this.caseFilesRepository.save(newCaseFile);
+  }
+
+  async findOrCreateCasefile(
+    caseFileData: CreateCaseFileDto,
+    userPayload: PayloadDto,
+    usersRepository: Repository<User>
+  ): Promise<{ caseFile: CaseFile; created: boolean }> {
+    const user = await usersRepository.findOne({
+      where: { id: userPayload.id },
+      relations: ['role', 'roleMapping'],
+    });
+
+    if (!user) {
+      throw new UnauthorizedException(`Usuario con ID ${userPayload.id} no encontrado`);
+    }
+
+    const rolesAutorizados = ['Gerente', 'Socio', 'Administración y tesorería'];
+    const userRoleName = user.role?.name || user.roleMapping?.principalType;
+
+    if (!rolesAutorizados.includes(userRoleName)) {
+      throw new ForbiddenException('No tienes autorización para crear expedientes.');
+    }
+
+    const existingCaseFile = await this.caseFilesRepository.findOne({
+      where: {
+        caseNumber: caseFileData.caseNumber,
+        module: caseFileData.module,
+      },
+    });
+
+    if (existingCaseFile) {
+      return { caseFile: existingCaseFile, created: false };
+    }
+
+    const newCaseFile = this.caseFilesRepository.create(caseFileData);
+        
+    if (!newCaseFile.caseStatus) newCaseFile.caseStatus = 'activo';
+    if (!newCaseFile.statusColor) newCaseFile.statusColor = 'green';
+
+    const savedCaseFile = await this.caseFilesRepository.save(newCaseFile);
+    return { caseFile: savedCaseFile, created: true };
   }
 
   async AssignCaseFile(id: number, assignerId: number, assigneeId: number): Promise<CaseFile> {

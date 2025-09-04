@@ -29,7 +29,6 @@ export class RoleMappingService {
             });
 
             if (existingMapping) {
-                // Update existing mapping
                 existingMapping.principalType = roleInfo.name;
                 existingMapping.role = roleInfo;
                 
@@ -58,7 +57,6 @@ export class RoleMappingService {
         });
     }
 
-    // ✅ Remove user role mapping
     async RevokeUserRole(userId: number): Promise<boolean> {
         const mapping = await this.roleMappingRepository.findOne({
             where: { user: { id: userId } }
