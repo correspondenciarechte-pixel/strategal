@@ -84,7 +84,7 @@ export class NavbarComponent {
         }
     }
 
-    getUserInitials(): string {
+    GetUserInitials(): string {
         const fullName = this.userFullName();
         
         if (!fullName) return 'U';

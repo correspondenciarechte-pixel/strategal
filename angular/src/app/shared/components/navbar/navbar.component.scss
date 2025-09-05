@@ -25,6 +25,66 @@
   .sidebar-toggle-mobile { margin-left: 0.25rem; }
 }
 
+.navbar-btn {
+  position: relative;
+  overflow: hidden;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  border: none;
+  color: #fff !important;
+  background: linear-gradient(135deg, #3b82f6, #1e40af); 
+  border-radius: 999px;
+  padding: 0.5rem .25rem;
+  transition: all 0.3s ease;
+  box-shadow: 0 4px 12px rgba(59, 130, 246, 0.4);
+  margin-right: 1rem;
+}
+
+.navbar-btn::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 200%;
+  height: 100%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.3),
+    transparent
+  );
+  transition: all 0.5s ease;
+}
+
+.navbar-btn:hover::before {
+  left: 100%;
+}
+
+.navbar-btn:hover {
+  background: linear-gradient(135deg, #2563eb, #1e3a8a); 
+  box-shadow: 0 6px 16px rgba(37, 99, 235, 0.6);
+  transform: translateY(-2px);
+}
+
+.navbar-btn:active {
+  background: linear-gradient(135deg, #1e3a8a, #111827); 
+  transform: scale(0.95);
+  box-shadow: 0 2px 8px rgba(17, 24, 39, 0.6);
+}
+
+
+.navbar-btn:hover {
+  background: linear-gradient(135deg, #6c63ff, #3b82f6);
+  border-color: transparent;
+  color: #fff !important;
+  box-shadow: 0 0 12px rgba(59, 130, 246, 0.7);
+  transform: translateY(-2px);
+}
+
+.navbar-btn:active {
+  transform: scale(0.96);
+  box-shadow: 0 0 6px rgba(59, 130, 246, 0.8);
+}
 
 
 .navbar-custom {
