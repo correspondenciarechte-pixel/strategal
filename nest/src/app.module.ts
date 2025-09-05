@@ -13,6 +13,7 @@ import { MailModule } from './modules/mail/mail.module';
 import { ImpiAlertsModule } from './modules/impi-alerts/impi-alerts.module';
 import { FilesModule } from './modules/file/file.module';
 import { CaseFilesModule } from './modules/case-file/case-file.module';
+import { TasksModule } from './modules/task/task.module';
 
 @Module({
   imports: [
@@ -51,6 +52,7 @@ import { CaseFilesModule } from './modules/case-file/case-file.module';
     ImpiAlertsModule,
     FilesModule,
     CaseFilesModule,
+    TasksModule,
 
   
   ],
