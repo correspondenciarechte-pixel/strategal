@@ -83,4 +83,18 @@ export class NavbarComponent {
             this.router.navigate(['/']);
         }
     }
+
+    getUserInitials(): string {
+        const fullName = this.userFullName();
+        
+        if (!fullName) return 'U';
+        
+        const words = fullName.trim().split(' ');
+        
+        if (words.length === 1) {
+            return words[0].substring(0, 2).toUpperCase();
+        } else {
+            return (words[0].charAt(0) + words[1].charAt(0)).toUpperCase();
+        }
+    }
 } 
