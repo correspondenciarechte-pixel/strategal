@@ -1,5 +1,6 @@
-import { IsString, IsOptional, IsEnum, IsDateString } from 'class-validator';
+import { IsString, IsOptional, IsEnum, IsDateString, IsArray, ValidateNested, IsNumber } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
+import { Type } from 'class-transformer';
 
 export enum TaskStatus {
   PENDING = 'pending',
@@ -35,8 +36,25 @@ export class CreateTaskDto {
   @IsEnum(TaskPriority)
   priority?: TaskPriority;
 
-  @ApiProperty({ description: 'Task due date', required: false })
+  @ApiProperty({ description: 'Due date for the task', required: false })
   @IsOptional()
   @IsDateString()
   dueDate?: string;
+
+  @ApiProperty({ description: 'User ID to assign the task to', required: false })
+  @IsOptional()
+  @IsNumber()
+  assignedToId?: number;
+}
+
+export class CreateMultipleTasksDto {
+  @ApiProperty({ description: 'Case file ID to create tasks for' })
+  @IsNumber()
+  caseFileId: number;
+
+  @ApiProperty({ description: 'Array of tasks to create', type: [CreateTaskDto] })
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => CreateTaskDto)
+  tasks: CreateTaskDto[];
 }

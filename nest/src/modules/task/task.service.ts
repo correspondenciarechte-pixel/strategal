@@ -1,9 +1,11 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException, ForbiddenException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Task } from './task.entity';
 import { CaseFile } from '../case-file/case-file.entity';
 import { User } from '../users/users.entity';
+import { CreateTaskDto } from './dto/create-task.dto';
+import { UpdateTaskDto } from './dto/update-task.dto';
 
 @Injectable()
 export class TasksService {
@@ -13,10 +15,10 @@ export class TasksService {
     @InjectRepository(CaseFile)
     private caseFileRepository: Repository<CaseFile>,
     @InjectRepository(User)
-    private userRepository: Repository<User>,
+    private usersRepository: Repository<User>,
   ) {}
 
-  async create(data: Partial<Task>): Promise<Task> {
+  async create(data: CreateTaskDto): Promise<Task> {
     const newTask = this.tasksRepository.create(data);
     return this.tasksRepository.save(newTask);
   }
@@ -33,7 +35,7 @@ export class TasksService {
     return task;
   }
 
-  async update(id: number, data: Partial<Task>): Promise<Task> {
+  async update(id: number, data: UpdateTaskDto): Promise<Task> {
     const task = await this.findOne(id);
     this.tasksRepository.merge(task, data);
     return this.tasksRepository.save(task);
@@ -46,37 +48,98 @@ export class TasksService {
     }
   }
 
-  async createForCaseFile(caseFileId: number, taskData: Partial<Task>): Promise<Task> {
-    // Validate that the case file exists
-    const caseFile = await this.caseFileRepository.findOne({ where: { id: caseFileId } });
-    if (!caseFile) {
-      throw new NotFoundException(`Case file with ID ${caseFileId} not found`);
+  async createForCaseFile(caseFileId: number, taskData: CreateTaskDto): Promise<Task> {
+    try {
+      const caseFile = await this.caseFileRepository.findOne({ where: { id: caseFileId } });
+      if (!caseFile) {
+        throw new NotFoundException(`CaseFile with ID ${caseFileId} not found`);
+      }
+      
+      const newTask = this.tasksRepository.create({
+        ...taskData,
+        caseFile: caseFile
+      });
+      
+      return await this.tasksRepository.save(newTask);
+    } catch (error) {
+      if (error instanceof NotFoundException) {
+        throw error;
+      }
+      throw new BadRequestException(`Failed to create task for CaseFile ${caseFileId}: ${error.message}`);
     }
+  }
 
-    const newTask = this.tasksRepository.create({
-      ...taskData,
-      caseFile: caseFile
-    });
-    return this.tasksRepository.save(newTask);
+  async createMultipleTasksForCaseFile(caseFileId: number, tasksData: CreateTaskDto[]): Promise<Task[]> {
+    try {
+      const caseFile = await this.caseFileRepository.findOne({ where: { id: caseFileId } });
+      if (!caseFile) {
+        throw new NotFoundException(`CaseFile with ID ${caseFileId} not found`);
+      }
+
+      const tasks = tasksData.map(taskData => 
+        this.tasksRepository.create({
+          ...taskData,
+          caseFile: caseFile
+        })
+      );
+
+      return await this.tasksRepository.save(tasks);
+    } catch (error) {
+      if (error instanceof NotFoundException) {
+        throw error;
+      }
+      throw new BadRequestException(`Failed to create tasks for CaseFile ${caseFileId}: ${error.message}`);
+    }
   }
 
   async assignToUser(taskId: number, userId: number): Promise<Task> {
-    const task = await this.findOne(taskId);
-    
-    // Validate that the user exists
-    const user = await this.userRepository.findOne({ where: { id: userId } });
-    if (!user) {
-      throw new NotFoundException(`User with ID ${userId} not found`);
+    try {
+      const task = await this.findOne(taskId);
+      if (!task) {
+        throw new NotFoundException(`Task with ID ${taskId} not found`);
+      }
+
+      const user = await this.usersRepository.findOne({ 
+        where: { id: userId },
+        relations: ['role']
+      });
+      if (!user) {
+        throw new NotFoundException(`User with ID ${userId} not found`);
+      }
+
+      // Validate user has appropriate role for task assignment
+      // Allow assignment if user exists - role validation can be handled at business logic level
+      if (!user.role) {
+        // User exists but has no role assigned - still allow assignment
+        console.warn(`User ${userId} has no role assigned but allowing task assignment`);
+      }
+
+      task.assignedTo = user;
+      return await this.tasksRepository.save(task);
+    } catch (error) {
+      if (error instanceof NotFoundException || error instanceof ForbiddenException) {
+        throw error;
+      }
+      throw new BadRequestException(`Failed to assign task ${taskId} to user ${userId}: ${error.message}`);
     }
-    
-    task.assignedTo = user;
-    return this.tasksRepository.save(task);
   }
 
-  async findByCaseFile(caseFileId: number): Promise<Task[]> {
-    return this.tasksRepository.find({
-      where: { caseFile: { id: caseFileId } },
-      relations: ['assignedTo', 'caseFile']
-    });
+  async findTasksByCaseFileId(caseFileId: number): Promise<Task[]> {
+    try {
+      const caseFile = await this.caseFileRepository.findOne({ where: { id: caseFileId } });
+      if (!caseFile) {
+        throw new NotFoundException(`CaseFile with ID ${caseFileId} not found`);
+      }
+
+      return await this.tasksRepository.find({
+        where: { caseFile: { id: caseFileId } },
+        relations: ['assignedTo', 'caseFile']
+      });
+    } catch (error) {
+      if (error instanceof NotFoundException) {
+        throw error;
+      }
+      throw new BadRequestException(`Failed to find tasks for CaseFile ${caseFileId}: ${error.message}`);
+    }
   }
 }
