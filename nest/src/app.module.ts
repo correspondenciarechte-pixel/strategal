@@ -11,6 +11,8 @@ import { RolesModule } from './modules/roles/roles.module';
 import { RolesMappingModule } from './modules/roles-mapping/roles-mapping.module';
 import { MailModule } from './modules/mail/mail.module';
 import { ImpiAlertsModule } from './modules/impi-alerts/impi-alerts.module';
+import { TasksModule } from './modules/task/task.module';
+import { CaseFilesModule } from './modules/case-file/case-file.module';
 
 @Module({
   imports: [
@@ -46,7 +48,9 @@ import { ImpiAlertsModule } from './modules/impi-alerts/impi-alerts.module';
     RolesModule,
     RolesMappingModule,
     MailModule,
-    ImpiAlertsModule
+    ImpiAlertsModule,
+    TasksModule,
+    CaseFilesModule
   ],
   controllers: [AppController],
   providers: [AppService],

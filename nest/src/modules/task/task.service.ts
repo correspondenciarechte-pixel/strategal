@@ -3,6 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Task } from './task.entity';
 import { CaseFile } from '../case-file/case-file.entity';
+import { User } from '../users/users.entity';
 
 @Injectable()
 export class TasksService {
@@ -11,6 +12,8 @@ export class TasksService {
     private tasksRepository: Repository<Task>,
     @InjectRepository(CaseFile)
     private caseFileRepository: Repository<CaseFile>,
+    @InjectRepository(User)
+    private userRepository: Repository<User>,
   ) {}
 
   async create(data: Partial<Task>): Promise<Task> {
@@ -52,14 +55,21 @@ export class TasksService {
 
     const newTask = this.tasksRepository.create({
       ...taskData,
-      caseFile: { id: caseFileId } as any
+      caseFile: caseFile
     });
     return this.tasksRepository.save(newTask);
   }
 
   async assignToUser(taskId: number, userId: number): Promise<Task> {
     const task = await this.findOne(taskId);
-    task.assignedTo = { id: userId } as any;
+    
+    // Validate that the user exists
+    const user = await this.userRepository.findOne({ where: { id: userId } });
+    if (!user) {
+      throw new NotFoundException(`User with ID ${userId} not found`);
+    }
+    
+    task.assignedTo = user;
     return this.tasksRepository.save(task);
   }
 
