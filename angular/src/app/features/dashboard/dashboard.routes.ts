@@ -9,5 +9,9 @@ export const DASHBOARD_ROUTES: Routes = [
     {
         path: 'overview',
         loadComponent: () => import('./overview/overview.component').then(m => m.OverviewComponent)
-    }
+    },
+    {
+    path: 'taskcard',
+    loadComponent: () => import('@app/shared/components/taskcard/taskcard.component').then(m => m.TaskcardComponent)
+}
 ];
