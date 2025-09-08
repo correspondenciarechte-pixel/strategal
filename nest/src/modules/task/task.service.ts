@@ -18,16 +18,16 @@ export class TasksService {
     private usersRepository: Repository<User>,
   ) {}
 
-  async create(data: CreateTaskDto): Promise<Task> {
+  async createTask(data: CreateTaskDto): Promise<Task> {
     const newTask = this.tasksRepository.create(data);
     return this.tasksRepository.save(newTask);
   }
 
-  async findAll(): Promise<Task[]> {
+  async findAllTasks(): Promise<Task[]> {
     return this.tasksRepository.find({ relations: ['caseFile', 'assignedTo'] });
   }
 
-  async findOne(id: number): Promise<Task> {
+  async findTaskById(id: number): Promise<Task> {
     const task = await this.tasksRepository.findOne({ where: { id }, relations: ['caseFile', 'assignedTo'] });
     if (!task) {
       throw new NotFoundException(`Task with ID ${id} not found`);
@@ -35,20 +35,20 @@ export class TasksService {
     return task;
   }
 
-  async update(id: number, data: UpdateTaskDto): Promise<Task> {
-    const task = await this.findOne(id);
+  async updateTask(id: number, data: UpdateTaskDto): Promise<Task> {
+    const task = await this.findTaskById(id);
     this.tasksRepository.merge(task, data);
     return this.tasksRepository.save(task);
   }
 
-  async remove(id: number): Promise<void> {
+  async removeTask(id: number): Promise<void> {
     const result = await this.tasksRepository.delete(id);
     if (result.affected === 0) {
       throw new NotFoundException(`Task with ID ${id} not found`);
     }
   }
 
-  async createForCaseFile(caseFileId: number, taskData: CreateTaskDto): Promise<Task> {
+  async createTaskForCaseFile(caseFileId: number, taskData: CreateTaskDto): Promise<Task> {
     try {
       const caseFile = await this.caseFileRepository.findOne({ where: { id: caseFileId } });
       if (!caseFile) {
@@ -92,9 +92,9 @@ export class TasksService {
     }
   }
 
-  async assignToUser(taskId: number, userId: number): Promise<Task> {
+  async assignTaskToUser(taskId: number, userId: number): Promise<Task> {
     try {
-      const task = await this.findOne(taskId);
+      const task = await this.findTaskById(taskId);
       if (!task) {
         throw new NotFoundException(`Task with ID ${taskId} not found`);
       }
@@ -107,10 +107,7 @@ export class TasksService {
         throw new NotFoundException(`User with ID ${userId} not found`);
       }
 
-      // Validate user has appropriate role for task assignment
-      // Allow assignment if user exists - role validation can be handled at business logic level
       if (!user.role) {
-        // User exists but has no role assigned - still allow assignment
         console.warn(`User ${userId} has no role assigned but allowing task assignment`);
       }
 
@@ -150,8 +147,8 @@ export class TasksService {
     });
   }
 
-  async assignTask(taskId: number, assigningUserId: number, assignToUserId: number): Promise<Task> {
-    const task = await this.findOne(taskId);
+  async assignTaskToUserById(taskId: number, assigningUserId: number, assignToUserId: number): Promise<Task> {
+    const task = await this.findTaskById(taskId);
     const assigningUser = await this.usersRepository.findOne({ where: { id: assigningUserId }, relations: ['role'] });
     const assignToUser = await this.usersRepository.findOne({ where: { id: assignToUserId }, relations: ['role'] });
 
@@ -159,7 +156,6 @@ export class TasksService {
       throw new NotFoundException('Assigning user or user to assign not found.');
     }
     
-    // Only check access level if both users have roles
     if (assigningUser.role && assignToUser.role && assigningUser.role.accessLevel <= assignToUser.role.accessLevel) {
       throw new ForbiddenException('You do not have permission to assign tasks to this user.');
     }

@@ -17,14 +17,14 @@ export class TasksController {
   @ApiOperation({ summary: 'Create a new task' })
   @ApiResponse({ status: 201, description: 'Task created successfully' })
   create(@Body() createTaskDto: CreateTaskDto): Promise<Task> {
-    return this.tasksService.create(createTaskDto);
+    return this.tasksService.createTask(createTaskDto);
   }
 
   @Get()
   @ApiOperation({ summary: 'Get all tasks' })
   @ApiResponse({ status: 200, description: 'Tasks retrieved successfully' })
   findAll(): Promise<Task[]> {
-    return this.tasksService.findAll();
+    return this.tasksService.findAllTasks();
   }
 
   @Get('my-tasks')
@@ -45,7 +45,7 @@ export class TasksController {
   @ApiResponse({ status: 200, description: 'Task retrieved successfully' })
   @ApiResponse({ status: 404, description: 'Task not found' })
   findOne(@Param('id') id: string): Promise<Task> {
-    return this.tasksService.findOne(+id);
+    return this.tasksService.findTaskById(+id);
   }
 
   @Patch(':id')
@@ -54,7 +54,7 @@ export class TasksController {
   @ApiResponse({ status: 200, description: 'Task updated successfully' })
   @ApiResponse({ status: 404, description: 'Task not found' })
   update(@Param('id') id: string, @Body() updateTaskDto: UpdateTaskDto): Promise<Task> {
-    return this.tasksService.update(+id, updateTaskDto);
+    return this.tasksService.updateTask(+id, updateTaskDto);
   }
 
   @Delete(':id')
@@ -64,7 +64,7 @@ export class TasksController {
   @ApiResponse({ status: 204, description: 'Task deleted successfully' })
   @ApiResponse({ status: 404, description: 'Task not found' })
   remove(@Param('id') id: string): Promise<void> {
-    return this.tasksService.remove(+id);
+    return this.tasksService.removeTask(+id);
   }
 
   @Patch(':id/assign/:assignToUserId')
@@ -84,7 +84,7 @@ export class TasksController {
     if (!assigningUserId) {
       throw new Error('User not authenticated.');
     }
-    return this.tasksService.assignTask(id, assigningUserId, assignToUserId);
+    return this.tasksService.assignTaskToUserById(id, assigningUserId, assignToUserId);
   }
 
   @Post('case-file/:caseFileId')
@@ -98,7 +98,7 @@ export class TasksController {
     @Param('caseFileId', ParseIntPipe) caseFileId: number,
     @Body() createTaskDto: CreateTaskDto,
   ) {
-    return this.tasksService.createForCaseFile(caseFileId, createTaskDto);
+    return this.tasksService.createTaskForCaseFile(caseFileId, createTaskDto);
   }
 
   @Post('case-file/:caseFileId/multiple')
@@ -124,7 +124,7 @@ export class TasksController {
     @Param('taskId') taskId: string,
     @Param('userId') userId: string
   ): Promise<Task> {
-    return this.tasksService.assignToUser(+taskId, +userId);
+    return this.tasksService.assignTaskToUser(+taskId, +userId);
   }
 
   @Get('case-file/:caseFileId')
