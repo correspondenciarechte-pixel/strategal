@@ -7,12 +7,13 @@ import { AuthModule } from './modules/auth/auth.module';
 import { UsersModule } from './modules/users/users.module';
 import { UserAccessTokensModule } from './modules/user-access-tokens/user-access-tokens.module';
 import { PasswordResetPinModule } from './modules/password-reset-pin/password-reset-pin.module';
-import { RolesModule } from './modules/roles/roles.module';
+import { RolesModule } from './modules/role/role.module';
 import { RolesMappingModule } from './modules/roles-mapping/roles-mapping.module';
 import { MailModule } from './modules/mail/mail.module';
 import { ImpiAlertsModule } from './modules/impi-alerts/impi-alerts.module';
-import { TasksModule } from './modules/task/task.module';
+import { FilesModule } from './modules/file/file.module';
 import { CaseFilesModule } from './modules/case-file/case-file.module';
+import { TasksModule } from './modules/task/task.module';
 
 @Module({
   imports: [
@@ -49,8 +50,11 @@ import { CaseFilesModule } from './modules/case-file/case-file.module';
     RolesMappingModule,
     MailModule,
     ImpiAlertsModule,
+    FilesModule,
+    CaseFilesModule,
     TasksModule,
-    CaseFilesModule
+
+  
   ],
   controllers: [AppController],
   providers: [AppService],

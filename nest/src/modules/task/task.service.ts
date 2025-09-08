@@ -6,6 +6,7 @@ import { CaseFile } from '../case-file/case-file.entity';
 import { User } from '../users/users.entity';
 import { CreateTaskDto } from './dto/create-task.dto';
 import { UpdateTaskDto } from './dto/update-task.dto';
+import { RolesService } from '../role/role.service';
 
 @Injectable()
 export class TasksService {
@@ -14,6 +15,7 @@ export class TasksService {
     private tasksRepository: Repository<Task>,
     @InjectRepository(CaseFile)
     private caseFileRepository: Repository<CaseFile>,
+    private readonly rolesService: RolesService,
     @InjectRepository(User)
     private usersRepository: Repository<User>,
   ) {}
@@ -141,5 +143,35 @@ export class TasksService {
       }
       throw new BadRequestException(`Failed to find tasks for CaseFile ${caseFileId}: ${error.message}`);
     }
+  }
+
+  async findMyTasks(userId: number): Promise<Task[]> {
+    return this.tasksRepository.find({
+      where: { assignedTo: { id: userId } },
+      relations: ['assignedTo', 'caseFile'],
+    });
+  }
+
+  async assignTask(taskId: number, assigningUserId: number, assignToUserId: number): Promise<Task> {
+    const task = await this.findOne(taskId);
+    const assigningUser = await this.usersRepository.findOne({ where: { id: assigningUserId }, relations: ['role'] });
+    const assignToUser = await this.usersRepository.findOne({ where: { id: assignToUserId }, relations: ['role'] });
+
+    if (!assigningUser || !assignToUser) {
+      throw new NotFoundException('Assigning user or user to assign not found.');
+    }
+    
+    if (assigningUser.role.accessLevel <= assignToUser.role.accessLevel) {
+      throw new ForbiddenException('You do not have permission to assign tasks to this user.');
+    }
+
+    const assignedToUser = await this.usersRepository.findOne({ where: { id: assignToUserId } });
+
+    if (!assignedToUser) {
+      throw new NotFoundException(`User with ID ${assignToUserId} not found.`);
+    }
+
+    task.assignedTo = assignedToUser;
+    return this.tasksRepository.save(task);
   }
 }

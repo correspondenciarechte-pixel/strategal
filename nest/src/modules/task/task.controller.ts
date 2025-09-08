@@ -1,10 +1,11 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, HttpCode, HttpStatus, UseGuards, ParseIntPipe } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, HttpCode, HttpStatus, UseGuards, ParseIntPipe, Req } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiParam } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../user-access-tokens/jwt.guard';
 import { TasksService } from './task.service';
 import { Task } from './task.entity';
 import { CreateTaskDto, CreateMultipleTasksDto } from './dto/create-task.dto';
 import { UpdateTaskDto } from './dto/update-task.dto';
+import { CustomRequest } from '../../common/interfaces/custom-request.interface';
 
 @ApiTags('tasks')
 @Controller('tasks')
@@ -24,6 +25,18 @@ export class TasksController {
   @ApiResponse({ status: 200, description: 'Tasks retrieved successfully' })
   findAll(): Promise<Task[]> {
     return this.tasksService.findAll();
+  }
+
+  @Get('my-tasks')
+  @ApiOperation({ summary: 'Get my assigned tasks' })
+  @ApiResponse({ status: 200, description: 'My tasks retrieved successfully' })
+  @UseGuards(JwtAuthGuard)
+  async getMyTasks(@Req() request: CustomRequest): Promise<Task[]> {
+    const userId = request.user?.id;
+    if (!userId) {
+      throw new Error('User not authenticated.');
+    }
+    return this.tasksService.findMyTasks(userId);
   }
 
   @Get(':id')
@@ -54,6 +67,26 @@ export class TasksController {
     return this.tasksService.remove(+id);
   }
 
+  @Patch(':id/assign/:assignToUserId')
+  @ApiOperation({ summary: 'Assign a task to a user with permission validation' })
+  @ApiParam({ name: 'id', description: 'ID of the task to assign' })
+  @ApiParam({ name: 'assignToUserId', description: 'ID of the user to assign the task to' })
+  @ApiResponse({ status: 200, description: 'Task assigned successfully' })
+  @ApiResponse({ status: 404, description: 'Task or user not found' })
+  @ApiResponse({ status: 403, description: 'Insufficient permissions' })
+  @UseGuards(JwtAuthGuard)
+  async assignTask(
+    @Param('id', ParseIntPipe) id: number,
+    @Param('assignToUserId', ParseIntPipe) assignToUserId: number,
+    @Req() request: CustomRequest,
+  ): Promise<Task> {
+    const assigningUserId = request.user?.id;
+    if (!assigningUserId) {
+      throw new Error('User not authenticated.');
+    }
+    return this.tasksService.assignTask(id, assigningUserId, assignToUserId);
+  }
+
   @Post('case-file/:caseFileId')
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Create a task for a specific case file' })
@@ -82,7 +115,7 @@ export class TasksController {
   }
 
   @Patch(':taskId/assign/:userId')
-  @ApiOperation({ summary: 'Assign a task to a user' })
+  @ApiOperation({ summary: 'Simple task assignment (legacy endpoint)' })
   @ApiParam({ name: 'taskId', description: 'ID of the task to assign' })
   @ApiParam({ name: 'userId', description: 'ID of the user to assign the task to' })
   @ApiResponse({ status: 200, description: 'Task assigned successfully' })

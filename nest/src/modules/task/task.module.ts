@@ -6,14 +6,17 @@ import { Task } from './task.entity';
 import { CaseFile } from '../case-file/case-file.entity';
 import { User } from '../users/users.entity';
 import { UserAccessTokensModule } from '../user-access-tokens/user-access-tokens.module';
+import { RolesModule } from '../role/role.module';
 
 @Module({
   imports: [
     TypeOrmModule.forFeature([Task, CaseFile, User]),
-    UserAccessTokensModule
+    UserAccessTokensModule,
+    RolesModule
   ],
   controllers: [TasksController],
   providers: [TasksService],
   exports: [TasksService]
 })
 export class TasksModule {}
+
