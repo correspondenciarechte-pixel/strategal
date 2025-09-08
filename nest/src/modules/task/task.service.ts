@@ -6,7 +6,6 @@ import { CaseFile } from '../case-file/case-file.entity';
 import { User } from '../users/users.entity';
 import { CreateTaskDto } from './dto/create-task.dto';
 import { UpdateTaskDto } from './dto/update-task.dto';
-import { RolesService } from '../role/role.service';
 
 @Injectable()
 export class TasksService {
@@ -15,7 +14,6 @@ export class TasksService {
     private tasksRepository: Repository<Task>,
     @InjectRepository(CaseFile)
     private caseFileRepository: Repository<CaseFile>,
-    private readonly rolesService: RolesService,
     @InjectRepository(User)
     private usersRepository: Repository<User>,
   ) {}
@@ -161,7 +159,8 @@ export class TasksService {
       throw new NotFoundException('Assigning user or user to assign not found.');
     }
     
-    if (assigningUser.role.accessLevel <= assignToUser.role.accessLevel) {
+    // Only check access level if both users have roles
+    if (assigningUser.role && assignToUser.role && assigningUser.role.accessLevel <= assignToUser.role.accessLevel) {
       throw new ForbiddenException('You do not have permission to assign tasks to this user.');
     }
 
