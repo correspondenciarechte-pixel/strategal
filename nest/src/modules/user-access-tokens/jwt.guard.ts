@@ -52,3 +52,7 @@ export class AuthGuard implements CanActivate {
     return type === 'Bearer' ? token : undefined;
   }
 }
+
+// Export with both names for compatibility
+export { AuthGuard as JwtAuthGuard };
+export { AuthGuard as JwtGuard };
