@@ -18,16 +18,16 @@ export class TasksService {
     private usersRepository: Repository<User>,
   ) {}
 
-  async createTask(data: CreateTaskDto): Promise<Task> {
+  async CreateTask(data: CreateTaskDto): Promise<Task> {
     const newTask = this.tasksRepository.create(data);
     return this.tasksRepository.save(newTask);
   }
 
-  async findAllTasks(): Promise<Task[]> {
+  async FindAllTasks(): Promise<Task[]> {
     return this.tasksRepository.find({ relations: ['caseFile', 'assignedTo'] });
   }
 
-  async findTaskById(id: number): Promise<Task> {
+  async FindTaskById(id: number): Promise<Task> {
     const task = await this.tasksRepository.findOne({ where: { id }, relations: ['caseFile', 'assignedTo'] });
     if (!task) {
       throw new NotFoundException(`Task with ID ${id} not found`);
@@ -35,20 +35,20 @@ export class TasksService {
     return task;
   }
 
-  async updateTask(id: number, data: UpdateTaskDto): Promise<Task> {
-    const task = await this.findTaskById(id);
+  async UpdateTask(id: number, data: UpdateTaskDto): Promise<Task> {
+    const task = await this.FindTaskById(id);
     this.tasksRepository.merge(task, data);
     return this.tasksRepository.save(task);
   }
 
-  async removeTask(id: number): Promise<void> {
+  async RemoveTask(id: number): Promise<void> {
     const result = await this.tasksRepository.delete(id);
     if (result.affected === 0) {
       throw new NotFoundException(`Task with ID ${id} not found`);
     }
   }
 
-  async createTaskForCaseFile(caseFileId: number, taskData: CreateTaskDto): Promise<Task> {
+  async CreateTaskForCaseFile(caseFileId: number, taskData: CreateTaskDto): Promise<Task> {
     try {
       const caseFile = await this.caseFileRepository.findOne({ where: { id: caseFileId } });
       if (!caseFile) {
@@ -69,7 +69,7 @@ export class TasksService {
     }
   }
 
-  async createMultipleTasksForCaseFile(caseFileId: number, tasksData: CreateTaskDto[]): Promise<Task[]> {
+  async CreateMultipleTasksForCaseFile(caseFileId: number, tasksData: CreateTaskDto[]): Promise<Task[]> {
     try {
       const caseFile = await this.caseFileRepository.findOne({ where: { id: caseFileId } });
       if (!caseFile) {
@@ -92,9 +92,9 @@ export class TasksService {
     }
   }
 
-  async assignTaskToUser(taskId: number, userId: number): Promise<Task> {
+  async AssignTaskToUser(taskId: number, userId: number): Promise<Task> {
     try {
-      const task = await this.findTaskById(taskId);
+      const task = await this.FindTaskById(taskId);
       if (!task) {
         throw new NotFoundException(`Task with ID ${taskId} not found`);
       }
@@ -121,7 +121,7 @@ export class TasksService {
     }
   }
 
-  async findTasksByCaseFileId(caseFileId: number): Promise<Task[]> {
+  async FindTasksByCaseFileId(caseFileId: number): Promise<Task[]> {
     try {
       const caseFile = await this.caseFileRepository.findOne({ where: { id: caseFileId } });
       if (!caseFile) {
@@ -140,15 +140,15 @@ export class TasksService {
     }
   }
 
-  async findMyTasks(userId: number): Promise<Task[]> {
+  async FindMyTasks(userId: number): Promise<Task[]> {
     return this.tasksRepository.find({
       where: { assignedTo: { id: userId } },
       relations: ['assignedTo', 'caseFile'],
     });
   }
 
-  async assignTaskToUserById(taskId: number, assigningUserId: number, assignToUserId: number): Promise<Task> {
-    const task = await this.findTaskById(taskId);
+  async AssignTaskToUserById(taskId: number, assigningUserId: number, assignToUserId: number): Promise<Task> {
+    const task = await this.FindTaskById(taskId);
     const assigningUser = await this.usersRepository.findOne({ where: { id: assigningUserId }, relations: ['role'] });
     const assignToUser = await this.usersRepository.findOne({ where: { id: assignToUserId }, relations: ['role'] });
 
