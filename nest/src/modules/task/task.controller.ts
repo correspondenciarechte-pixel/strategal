@@ -27,7 +27,7 @@ export class TasksController {
     return this.tasksService.FindAllTasks();
   }
 
-  @Get('My-Tasks')
+  @Get('MyTasks')
   @ApiOperation({ summary: 'Get my assigned tasks' })
   @ApiResponse({ status: 200, description: 'My tasks retrieved successfully' })
   @UseGuards(JwtAuthGuard)
