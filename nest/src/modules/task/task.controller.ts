@@ -87,53 +87,53 @@ export class TasksController {
     return this.tasksService.AssignTaskToUserById(id, assigningUserId, assignToUserId);
   }
 
-  @Post('case-file/:caseFileId')
+  @Post('case-file/:CaseFileId')
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Create a task for a specific case file' })
-  @ApiParam({ name: 'caseFileId', description: 'Case file ID' })
+  @ApiParam({ name: 'CaseFileId', description: 'Case file ID' })
   @ApiResponse({ status: 201, description: 'Task created successfully' })
   @ApiResponse({ status: 404, description: 'Case file not found' })
   @UseGuards(JwtAuthGuard)
   async CreateTaskForCaseFile(
-    @Param('caseFileId', ParseIntPipe) caseFileId: number,
+    @Param('CaseFileId', ParseIntPipe) caseFileId: number,
     @Body() createTaskDto: CreateTaskDto,
   ) {
     return this.tasksService.CreateTaskForCaseFile(caseFileId, createTaskDto);
   }
 
-  @Post('case-file/:caseFileId/multiple')
+  @Post('case-file/:CaseFileId/multiple')
   @ApiOperation({ summary: 'Create multiple tasks for a specific case file' })
-  @ApiParam({ name: 'caseFileId', description: 'Case file ID' })
+  @ApiParam({ name: 'CaseFileId', description: 'Case file ID' })
   @ApiResponse({ status: 201, description: 'Tasks created successfully' })
   @ApiResponse({ status: 404, description: 'Case file not found' })
   @UseGuards(JwtAuthGuard)
   async CreateMultipleTasksForCaseFile(
-    @Param('caseFileId', ParseIntPipe) caseFileId: number,
+    @Param('CaseFileId', ParseIntPipe) caseFileId: number,
     @Body() createMultipleTasksDto: CreateMultipleTasksDto,
   ) {
     return this.tasksService.CreateMultipleTasksForCaseFile(caseFileId, createMultipleTasksDto.tasks);
   }
 
-  @Patch(':taskId/assign/:userId')
+  @Patch(':TaskId/assign/:userId')
   @ApiOperation({ summary: 'Simple task assignment (legacy endpoint)' })
-  @ApiParam({ name: 'taskId', description: 'ID of the task to assign' })
+  @ApiParam({ name: 'TaskId', description: 'ID of the task to assign' })
   @ApiParam({ name: 'userId', description: 'ID of the user to assign the task to' })
   @ApiResponse({ status: 200, description: 'Task assigned successfully' })
   @ApiResponse({ status: 404, description: 'Task not found' })
   AssignTaskToUserLegacy(
-    @Param('taskId') taskId: string,
+    @Param('TaskId') taskId: string,
     @Param('userId') userId: string
   ): Promise<Task> {
     return this.tasksService.AssignTaskToUser(+taskId, +userId);
   }
 
-  @Get('case-file/:caseFileId')
+  @Get('case-file/:CaseFileId')
   @ApiOperation({ summary: 'Get all tasks for a specific case file' })
-  @ApiParam({ name: 'caseFileId', description: 'Case file ID' })
+  @ApiParam({ name: 'CaseFileId', description: 'Case file ID' })
   @ApiResponse({ status: 200, description: 'Tasks retrieved successfully' })
   @ApiResponse({ status: 404, description: 'Case file not found' })
   @UseGuards(JwtAuthGuard)
-  async GetTasksForCaseFile(@Param('caseFileId', ParseIntPipe) caseFileId: number) {
+  async GetTasksForCaseFile(@Param('CaseFileId', ParseIntPipe) caseFileId: number) {
     return this.tasksService.FindTasksByCaseFileId(caseFileId);
   }
 }
