@@ -31,7 +31,7 @@ export class TasksController {
   @ApiOperation({ summary: 'Get my assigned tasks' })
   @ApiResponse({ status: 200, description: 'My tasks retrieved successfully' })
   @UseGuards(JwtAuthGuard)
-  async GetMyAssignedTasks(@Req() request: CustomRequest): Promise<Task[]> {
+  async GetMyTasks(@Req() request: CustomRequest): Promise<Task[]> {
     const userId = request.user?.id;
     if (!userId) {
       throw new Error('User not authenticated.');
