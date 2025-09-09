@@ -1,7 +1,7 @@
 // ✅ Jarabesoft Standard: PascalCase file naming, English comments
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { catchError, Observable, of, tap } from 'rxjs';
+import { catchError, Observable, of, switchMap, tap } from 'rxjs';
 import { ApiResponse } from '../models/api-response.model';
 import {
     AuthResponse,
@@ -21,23 +21,21 @@ import { ToastService } from './toast.service';
     providedIn: 'root'
 })
 export class AuthService {
-    // ✅ Dependency Injection using inject() - Angular 19 best practice
     private readonly apiService = inject(ApiService);
     private readonly roleService = inject(RoleService);
     private readonly toastService = inject(ToastService);
     private readonly router = inject(Router);
 
-    // ✅ Signals for reactive state - Angular 19 feature
     private readonly _currentUser = signal<User | null>(null);
     private readonly _isAuthenticated = signal<boolean>(false);
     private readonly _isLoading = signal<boolean>(false);
 
-    // ✅ Public readonly signals
+    //  Public readonly signals
     public readonly currentUser = this._currentUser.asReadonly();
     public readonly isAuthenticated = this._isAuthenticated.asReadonly();
     public readonly isLoading = this._isLoading.asReadonly();
 
-    // ✅ Computed signals for derived values
+    //  Computed signals for derived values
     public readonly userFullName = computed(() => {
         const user = this._currentUser();
         return user ? `${user.firstName} ${user.lastName}` : '';
@@ -68,7 +66,6 @@ export class AuthService {
         return this.roleService.GetRoleIcon(role);
     });
 
-    // ✅ Role-based computed properties - Fixed: these are already computed signals
     public readonly isSuperAdmin = this.roleService.isSuperAdmin;
     public readonly isAdmin = this.roleService.isAdmin;
     public readonly isUser = this.roleService.isUser;
@@ -78,16 +75,13 @@ export class AuthService {
         this.InitializeAuth();
     }
 
-    // ✅ Jarabesoft Standard: PascalCase public methods with action names
     public Login(credentials: LoginRequest): Observable<ApiResponse<AuthResponse>> {
-        // ✅ Let LoadingInterceptor handle global loading - no duplicate loading
-        return this.apiService.Post<AuthResponse>('auth/login', credentials)
+        return this.apiService.Post<AuthResponse>('auth/Login', credentials)
             .pipe(
                 tap(response => {
                     if (response.success && response.data) {
                         this.SetAuthData(response.data);
 
-                        // ✅ Role-based welcome message
                         const roleDisplay = this.roleService.GetRoleDisplayName(response.data.user.role);
                         this.toastService.ShowSuccess(
                             `Welcome back, ${response.data.user.firstName}!`,
@@ -99,8 +93,7 @@ export class AuthService {
     }
 
     public Register(userData: RegisterRequest): Observable<ApiResponse<AuthResponse>> {
-        // ✅ Let LoadingInterceptor handle global loading - no duplicate loading
-        return this.apiService.Post<AuthResponse>('auth/register', userData)
+        return this.apiService.Post<AuthResponse>('auth/Register', userData)
             .pipe(
                 tap(response => {
                     if (response.success && response.data) {
@@ -116,20 +109,21 @@ export class AuthService {
     }
 
     public Logout(): Observable<ApiResponse<any>> {
-        // ✅ Let LoadingInterceptor handle global loading - no duplicate loading
-        return this.apiService.Post('auth/logout')
+        const token = this.GetToken();
+        const logoutData = token ? { token: token } : { token: '' };
+        
+        return this.apiService.Post('auth/Logout', logoutData)
             .pipe(
-                tap(() => {
+                tap((response) => {
                     this.ClearAuthData();
-                    this.toastService.ShowInfo(
-                        'You have been logged out successfully',
-                        'Goodbye!'
-                    );
+                    const invalidatedSessions = (response as any).invalidatedSessions || 0;
+                    const message = invalidatedSessions > 0 
+                        ? `All ${invalidatedSessions} sessions terminated`
+                        : 'You have been logged out successfully';
+                    this.toastService.ShowInfo(message, 'Goodbye!');
                 }),
                 catchError(error => {
-                    // ✅ Force local logout even if server error
                     this.ClearAuthData();
-                    // ✅ Return proper ApiResponse structure with timestamp
                     return of({
                         success: true,
                         message: 'Logged out locally',
@@ -139,20 +133,26 @@ export class AuthService {
             );
     }
 
+    public LogoutWithCleanup(): Observable<ApiResponse<any>> {
+        return this.CleanupExpiredTokens().pipe(
+            switchMap(() => this.Logout()),
+            catchError(() => this.Logout()) 
+        );
+    }
+
     public ForgotPassword(data: ForgotPasswordRequest): Observable<ApiResponse<any>> {
-        return this.apiService.Post('auth/forgot-password', data);
+        return this.apiService.Post('auth/ForgotPassword', data);
     }
 
     public ResetPassword(data: ResetPasswordRequest): Observable<ApiResponse<any>> {
-        return this.apiService.Post('auth/reset-password', data);
+        return this.apiService.Post('auth/ResetPassword', data);
     }
 
     public VerifyEmail(data: VerifyEmailRequest): Observable<ApiResponse<any>> {
-        return this.apiService.Post('auth/verify-email', data)
+        return this.apiService.Post('auth/VerifyEmail', data)
             .pipe(
                 tap(response => {
                     if (response.success) {
-                        // ✅ Update current user email verification status
                         this.UpdateCurrentUserEmailStatus(true);
                     }
                 })
@@ -160,14 +160,17 @@ export class AuthService {
     }
 
     public ResendVerificationCode(email: string): Observable<ApiResponse<any>> {
-        return this.apiService.Post('auth/resend-verification', { email });
+        return this.apiService.Post('auth/ResendVerificationCode', { email });
+    }
+
+    public CleanupExpiredTokens(): Observable<ApiResponse<any>> {
+        return this.apiService.Post('UserAccessTokens/CleanupExpiredTokens');
     }
 
     public RefreshToken(): Observable<ApiResponse<AuthResponse>> {
         const refreshToken = this.GetRefreshToken();
         if (!refreshToken) {
             this.ClearAuthData();
-            // ✅ Return proper ApiResponse structure with timestamp
             return of({
                 success: false,
                 message: 'No refresh token available',
@@ -175,7 +178,7 @@ export class AuthService {
             });
         }
 
-        return this.apiService.Post<AuthResponse>('auth/refresh', { refreshToken })
+        return this.apiService.Post<AuthResponse>('auth/RefreshToken', { refreshToken })
             .pipe(
                 tap(response => {
                     if (response.success && response.data) {
@@ -219,7 +222,6 @@ export class AuthService {
         return this.roleService.CanManageRole(targetRole);
     }
 
-    // ✅ Jarabesoft Standard: PascalCase private methods with descriptive names
     private InitializeAuth(): void {
         const storedUser = this.GetStoredUser();
         const token = this.GetToken();

@@ -2,7 +2,7 @@ import { Body, Controller, Post } from '@nestjs/common';
 import { Public } from './jwt-public';
 import { UserAccessTokensService } from './user-access-tokens.service';
 
-@Controller('user-access-tokens')
+@Controller('UserAccessTokens')
 export class UserAccessTokensController {
     constructor(private readonly userAccessTokenService: UserAccessTokensService) {}
 
@@ -11,5 +11,15 @@ export class UserAccessTokensController {
     return this.userAccessTokenService.VerifyToken(token);
     }
 
+    @Post('/CleanupExpiredTokens')
+    async CleanupExpiredTokens() {
+        const cleanedCount = await this.userAccessTokenService.CleanupExpiredTokens();
+        return {
+            success: true,
+            message: `Cleaned up ${cleanedCount} expired tokens`,
+            cleanedCount,
+            timestamp: new Date().toISOString()
+        };
+    }
 
 }
