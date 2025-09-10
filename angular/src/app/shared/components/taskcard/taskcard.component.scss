@@ -219,10 +219,10 @@ input[type="file"] {
     text-align: left;
   }
   
-  .file-icon {
-    font-size: 1rem;
-    color: #6c757d;
-  }
+  // .file-icon {
+  //   font-size: 1rem;
+  //   color: #6c757d;
+  // }
   
   .file-input:not(:placeholder-shown) + .file-label {
     color: #374151;
@@ -275,11 +275,11 @@ input[type="file"] {
     text-align: left;
   }
   
-  .file-icon-svg {
-    width: 16px;
-    height: 16px;
-    color: #6c757d;
-  }
+  // .file-icon-svg {
+  //   width: 16px;
+  //   height: 16px;
+  //   color: #6c757d;
+  // }
 }
 
 .file-selected {
@@ -291,8 +291,38 @@ input[type="file"] {
       color: #374151;
     }
     
-    .file-icon {
-      color: #059669; 
-    }
+    // .file-icon {
+    //   color: #059669; 
+    // }
   }
+}
+
+.icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;       
+  width: 24px;           
+  height: 18px;          
+  line-height: 1;
+  vertical-align: middle;
+  color: #6c757d;
+  transition: transform 0.2s ease, color 0.2s ease;
+
+  &:hover {
+    color: #0d6efd;      
+    transform: scale(1.1); 
+  }
+}
+
+.icon-lg {
+  font-size: 24px;
+  width: 28px;
+  height: 20px;
+}
+
+.icon-sm {
+  font-size: 16px;
+  width: 20px;
+  height: 16px;
 }
