@@ -2,7 +2,7 @@
   <nav aria-label="breadcrumb" class="mb-4">
     <ol class="breadcrumb">
       <li class="breadcrumb-item"><a href="#" class="text-primary">Home</a></li>
-      <li class="breadcrumb-item active" aria-current="page">Nuevo Caso</li>
+      <li class="breadcrumb-item active" aria-current="page">Nueva Tarea</li>
     </ol>
   </nav>
 
@@ -27,13 +27,14 @@
       <div class="col-md-4">
         <div class="card mb-4">
           <div class="card-header bg-light">
-            <h6 class="mb-0 text-muted">Nombre de caso</h6>
+            <h6 class="mb-0 text-muted">Nueva tarea</h6>
           </div>
           <div class="card-body">
             <div class="form-group mb-3">
               <label class="form-label text-muted">Módulo</label>
               <select class="form-select" formControlName="module" 
                       [class.is-invalid]="caseForm.get('module')?.invalid && caseForm.get('module')?.touched">
+                <option value="">-- Seleccionar módulo --</option>
                 <option value="TJAJAL">TJAJAL</option>
                 <option value="IMPI">IMPI</option>
                 <option value="TFJA">TFJA</option>
@@ -48,17 +49,10 @@
             </div>
 
             <div class="form-group mb-3">
-              <label class="form-label text-muted">
-                Asignar a *
-                <span *ngIf="loading" class="spinner-border spinner-border-sm ms-2" role="status">
-                  <span class="visually-hidden">Loading...</span>
-                </span>
-              </label>
-              
               <select class="form-select" formControlName="userId" 
                       [disabled]="loading || submitting"
                       [class.is-invalid]="caseForm.get('userId')?.invalid && caseForm.get('userId')?.touched">
-                <option value="">-- Seleccionar abogado --</option>
+                <option value="">-- Asignar a --</option>
                 <option *ngFor="let user of users" [value]="user.id">
                   {{ user.name || (user.firstName + ' ' + user.lastName) || user.email }}
                 </option>
@@ -86,36 +80,22 @@
               
               <div *ngIf="caseForm.get('userId')?.invalid && caseForm.get('userId')?.touched" 
                    class="invalid-feedback">
-                Debes asignar el caso a un abogado
+                Debes asignar la tarea a un usuario
               </div>
             </div>
-
+            
             <div class="form-group mb-3">
-              <label class="form-label text-muted">Número de expediente *</label>
               <input type="text" class="form-control" formControlName="caseNumber" 
-                     placeholder="EXP-2025-001"
+                     placeholder="Nombre de la tarea"
                      [class.is-invalid]="caseForm.get('caseNumber')?.invalid && caseForm.get('caseNumber')?.touched">
               <div *ngIf="caseForm.get('caseNumber')?.invalid && caseForm.get('caseNumber')?.touched" 
                    class="invalid-feedback">
-                El número de expediente es requerido
+                El nombre de la tarea es requerido
               </div>
             </div>
-
             <div class="form-group mb-3">
-              <label class="form-label text-muted">Etapa actual</label>
-              <input type="text" class="form-control" formControlName="currentStage" 
-                     placeholder="Audiencia inicial">
-            </div>
-
-            <div class="form-group mb-3">
-              <label class="form-label text-muted">Fecha de presentación</label>
-              <input type="date" class="form-control" formControlName="filingDate">
-            </div>
-
-            <div class="form-group mb-3">
-              <label class="form-label text-muted">Observaciones</label>
-              <textarea class="form-control" formControlName="observations" rows="3" 
-                        placeholder="Observaciones del caso"></textarea>
+              <textarea class="form-control" formControlName="observations" rows="4" 
+                placeholder="Descripción de la tarea"></textarea>
             </div>
           </div>
         </div>
@@ -123,21 +103,6 @@
 
       <div class="col-md-4">
         <div class="card mb-4">
-          <div class="card-header bg-light d-flex justify-content-between align-items-center">
-            <h6 class="mb-0 text-muted">Requisitos</h6>
-          </div>
-          <div class="card-body">
-            <div class="form-check mb-2" *ngFor="let requisito of requisitos; let i = index">
-              <input class="form-check-input" type="checkbox" [checked]="requisito.checked" [id]="'req-' + i">
-              <label class="form-check-label" [for]="'req-' + i">{{ requisito.label }}</label>
-            </div>
-            <button type="button" class="btn btn-outline-primary btn-sm mt-2" (click)="AddInfo('requisitos')">
-              <i class="bi bi-plus-circle icon" style="font-size:20px;" aria-hidden="true"></i>
-            </button>
-          </div>
-        </div>
-
-        <div class="card">
           <div class="card-header bg-light">
             <h6 class="mb-0 text-muted">Documentos de apoyo</h6>
           </div>
@@ -147,7 +112,9 @@
             </div>
             <div class="form-group mb-3">
               <div class="file-upload-wrapper">
-                <input type="file" class="file-input" id="documentos-file" (change)="OnFileSelected($event, 'documentos')" accept=".pdf,.doc,.docx,.jpg,.png">
+                <input type="file" class="file-input" id="documentos-file" 
+                       (change)="OnFileSelected($event, 'documentos')" 
+                       accept=".pdf,.doc,.docx,.jpg,.png">
                 <label for="documentos-file" class="file-label">
                   <span class="file-text">Adjuntar archivo</span>
                   <i class="bi bi-upload icon" style="font-size:20px;" aria-hidden="true"></i>
@@ -156,6 +123,48 @@
             </div>
             <button type="button" class="btn btn-outline-primary btn-sm" (click)="AddInfo('documentos')">
               <i class="bi bi-file-earmark-plus-fill icon" style="font-size:20px;" aria-hidden="true"></i>
+            </button>
+          </div>
+        </div>
+
+        <div class="card mb-4">
+          <div class="card-header bg-light py-2">
+            <h6 class="mb-0 text-muted">Requisitos</h6>
+          </div>
+          <div class="card-body p-2">
+            <div class="mb-2" *ngFor="let requisito of requisitos; let i = index">
+              <div class="card border requisito-card compact-card">
+                <div class="card-body p-2 position-relative">
+                  <div class="position-absolute top-0 end-0 p-2">
+                    <input class="form-check-input"
+                          type="checkbox"
+                          [checked]="requisito.checked"
+                          [id]="'req-' + i"
+                          (change)="requisito.checked = !requisito.checked">
+                  </div>
+                  
+                  <h6 class="mb-2 small pe-4">{{ requisito.label }}</h6>
+                  <div class="mt-2">
+                    <div class="dropdown">
+                      <div class="file-upload-wrapper">
+                        <input type="file" 
+                              class="file-input" 
+                              [id]="'file-' + i"
+                              (change)="OnFileSelected($event, requisito.id)"
+                              accept=".pdf,.doc,.docx,.jpg,.png">
+                        <label [for]="'file-' + i" class="file-label">
+                          <span class="file-text">Adjuntar archivo</span>
+                        </label>
+                      </div>
+                    
+                    </div>
+                  </div>
+                  
+                </div>
+              </div>
+            </div>
+            <button type="button" class="btn btn-outline-primary btn-sm mt-2" (click)="AddInfo('requisitos')">
+              <i class="bi bi-plus-circle icon" style="font-size:20px;" aria-hidden="true"></i>
             </button>
           </div>
         </div>
@@ -172,10 +181,12 @@
             </div>
             <div class="form-group mb-3">
               <div class="file-upload-wrapper">
-                <input type="file" class="file-input" id="politicas-file" (change)="OnFileSelected($event, 'politicas')" accept=".pdf,.doc,.docx">
+                <input type="file" class="file-input" id="politicas-file" 
+                       (change)="OnFileSelected($event, 'politicas')" 
+                       accept=".pdf,.doc,.docx">
                 <label for="politicas-file" class="file-label">
                   <span class="file-text">Adjuntar archivo</span>
-                    <i class="bi bi-upload icon" style="font-size:20px;" aria-hidden="true"></i>
+                  <i class="bi bi-upload icon" style="font-size:20px;" aria-hidden="true"></i>
                 </label>
               </div>
             </div>
@@ -218,7 +229,6 @@
           </button>
         </div>
       </div>
-
     </div>
   </form>
 </div>

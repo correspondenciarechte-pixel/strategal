@@ -25,7 +25,6 @@ export class TaskcardComponent implements OnInit {
     { id: 'existencia_acto', label: 'Existencia del acto impugnado', checked: true },
     { id: 'constancia_notificacion', label: 'Constancia de notificación', checked: true },
     { id: 'solicitudes_transparencia', label: 'Solicitudes de transparencia', checked: true },
-    { id: 'recibo_pago', label: 'Recibo de pago', checked: true },
     { id: 'otras_pruebas', label: 'Otras pruebas que apoyen el objetivo del juicio', checked: true }
   ];
 
@@ -40,7 +39,7 @@ export class TaskcardComponent implements OnInit {
       caseNumber: ['', Validators.required],
       currentStage: [''],
       observations: [''],
-      filingDate: [''],
+      // filingDate: [''],
       userId: ['', Validators.required],
     });
   }
@@ -49,6 +48,8 @@ export class TaskcardComponent implements OnInit {
     this.users = [];
     this.loadUsers();
   }
+
+  
 
   loadUsers(): void {
     this.loading = true;
