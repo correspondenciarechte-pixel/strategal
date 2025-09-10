@@ -1,6 +1,6 @@
 import { Entity, PrimaryGeneratedColumn, Column, OneToMany, CreateDateColumn, UpdateDateColumn, BaseEntity } from 'typeorm';
 import { User } from '../users/users.entity'; 
-import { RolesMapping } from '../roles-mapping/roles-mapping.entity';
+import { RoleMapping } from '../roles-mapping/role-mapping.entity';
 
 @Entity('Role')
 export class Role extends BaseEntity { 
@@ -28,6 +28,6 @@ export class Role extends BaseEntity {
     @OneToMany(() => User, user => user.role) 
     users: User[];
 
-    @OneToMany(() => RolesMapping, rolesMapping => rolesMapping.role)
-    rolesMappings: RolesMapping[];
+    @OneToMany(() => RoleMapping, roleMapping => roleMapping.role)
+    roleMappings: RoleMapping[];
 }

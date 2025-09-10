@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, HttpCode, HttpStatus, Request } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, HttpCode, HttpStatus, ParseIntPipe, Req, UseGuards } from '@nestjs/common';
 import { CaseFilesService } from './case-file.service';
 import { CaseFile } from './case-file.entity';
 import { CreateCaseFileDto } from './dto/case-file.dto';
@@ -7,8 +7,11 @@ import { Repository } from 'typeorm';
 import { User } from '../users/users.entity';
 import { InjectRepository } from '@nestjs/typeorm';
 
+import { CustomRequest } from '../../common/interfaces/custom-request.interface';
+import { AuthGuard } from '../user-access-tokens/jwt.guard';
 
 @Controller('case-files')
+@UseGuards(AuthGuard)
 export class CaseFilesController {
   constructor(
     private readonly caseFilesService: CaseFilesService,
@@ -49,7 +52,7 @@ export class CaseFilesController {
 
    async create(
     @Body() data: CreateCaseFileDto,
-    @Request() req: any 
+    @Req() req: any 
   ) {
     const result = await this.caseFilesService.findOrCreateCasefile(
       data, 
@@ -74,18 +77,28 @@ export class CaseFilesController {
   }
 
   @Get(':id')
-  findOne(@Param('id') id: string): Promise<CaseFile> {
-    return this.caseFilesService.findOne(+id);
+  findOne(@Param('id', ParseIntPipe) id: number): Promise<CaseFile> {
+    return this.caseFilesService.findOne(id);
   }
 
   @Patch(':id')
-  update(@Param('id') id: string, @Body() data: Partial<CaseFile>): Promise<CaseFile> {
-    return this.caseFilesService.update(+id, data);
+  update(@Param('id', ParseIntPipe) id: number, @Body() data: Partial<CaseFile>): Promise<CaseFile> {
+    return this.caseFilesService.update(id, data);
   }
 
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
-  remove(@Param('id') id: string): Promise<void> {
-    return this.caseFilesService.remove(+id);
+  remove(@Param('id', ParseIntPipe) id: number): Promise<void> {
+    return this.caseFilesService.remove(id);
+  }
+
+  @Patch(':id/AssignCaseFile')
+  AssignCaseFile(
+    @Param('id', ParseIntPipe) id: number,
+    @Body('assigneeId', ParseIntPipe) assigneeId: number,
+    @Req() req: CustomRequest,
+  ): Promise<CaseFile> {
+    const assignerId = req.user.id;
+    return this.caseFilesService.AssignCaseFile(id, assignerId, assigneeId);
   }
 }

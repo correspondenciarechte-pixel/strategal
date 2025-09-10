@@ -1,6 +1,10 @@
 import { Request } from 'express';
-import { User } from '../../modules/users/users.entity';
+
+interface UserPayload {
+  id: number;
+  email: string;
+}
 
 export interface CustomRequest extends Request {
-  user: User;
+  user: UserPayload;
 }
