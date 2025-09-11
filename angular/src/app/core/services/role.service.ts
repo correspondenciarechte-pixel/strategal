@@ -12,8 +12,8 @@ export class RoleService {
     // ✅ Role configurations with detailed permissions
     private readonly roleConfigurations: RoleConfiguration[] = [
         {
-            name: 'SuperAdmin',
-            displayName: 'Super Administrator',
+            name: 'Socio',
+            displayName: 'Socio',
             level: 100,
             color: 'danger',
             icon: 'bi-shield-fill-exclamation',
@@ -27,41 +27,73 @@ export class RoleService {
             ]
         },
         {
-            name: 'Admin',
-            displayName: 'Administrator',
-            level: 50,
+            name: 'Gerente',
+            displayName: 'Gerente',
+            level: 90,
             color: 'warning',
-            icon: 'bi-shield-fill-check',
+            icon: 'bi-briefcase-fill',
             permissions: [
-                { resource: 'users', actions: ['create', 'read', 'update', 'delete'] },
+                { resource: 'users', actions: ['read', 'update'] },
                 { resource: 'reports', actions: ['create', 'read', 'update'] },
-                { resource: 'settings', actions: ['read', 'update'] },
-                { resource: 'audit', actions: ['read'] }
+                { resource: 'settings', actions: ['read', 'update'] }
             ]
         },
         {
-            name: 'User',
-            displayName: 'Standard User',
-            level: 10,
+            name: 'Abogado',
+            displayName: 'Abogado',
+            level: 70,
+            color: 'success',
+            icon: 'bi-balance-scale',
+            permissions: [
+                { resource: 'reports', actions: ['read'] },
+                { resource: 'reports', actions: ['create', 'read', 'update'] },
+            ]
+        },
+        {
+            name: 'Auxiliar jurídico',
+            displayName: 'Auxiliar jurídico',
+            level: 40,
             color: 'primary',
-            icon: 'bi-person-fill',
+            icon: 'bi-people-fill',
             permissions: [
                 { resource: 'profile', actions: ['read', 'update'] },
-                { resource: 'reports', actions: ['read'] }
+                { resource: 'reports', actions: ['read', 'update'] },
+            ]
+        },
+        {
+            name: 'Administración y tesorería',
+            displayName: 'Administración y tesorería',
+            level: 80,
+            color: 'info',
+            icon: 'bi-cash-coin',
+            permissions: [
+                { resource: 'payments', actions: ['create', 'read', 'update'] },
+                { resource: 'reports', actions: ['read', 'update'] }
+            ]
+        },
+        {
+            name: 'Usuario invitado',
+            displayName: 'Usuario invitado',
+            level: 10,
+            color: 'secondary',
+            icon: 'bi-person',
+            permissions: [
+                { resource: 'profile', actions: ['read'] },
+                { resource: 'reports', actions: ['read', 'update'] },
             ]
         }
     ];
 
     // ✅ Public readonly signals - Angular 19 best practice
-    public readonly userRole = computed(() => this.currentUser()?.role || 'User');
+    public readonly userRole = computed(() => this.currentUser()?.role || 'Usuario invitado');
     public readonly userPermissions = computed(() => this.currentUser()?.permissions || []);
     public readonly roleLevel = computed(() => this.GetRoleLevel(this.userRole()));
 
     // ✅ Jarabesoft Standard: Boolean predicates with descriptive names
-    public readonly isSuperAdmin = computed(() => this.userRole() === 'SuperAdmin');
-    public readonly isAdmin = computed(() => this.userRole() === 'Admin');
-    public readonly isUser = computed(() => this.userRole() === 'User');
-    public readonly isAdminOrHigher = computed(() => this.roleLevel() >= 50);
+    public readonly isSuperAdmin = computed(() => this.userRole() === 'Socio');
+    public readonly isAdmin = computed(() => this.userRole() === 'Gerente');
+    public readonly isUser = computed(() => ['Abogado', 'Auxiliar jurídico', 'Administración y tesorería', 'Usuario invitado'].includes(this.userRole()));
+    public readonly isAdminOrHigher = computed(() => this.roleLevel() >= 90);
     public readonly isSuperAdminOnly = computed(() => this.roleLevel() >= 100);
 
     // ✅ Jarabesoft Standard: PascalCase public methods with action names
@@ -144,17 +176,17 @@ export class RoleService {
     }
 
     public CanManageRole(targetRole: UserRole): boolean {
-        // SuperAdmin can manage anyone
+        // Socio puede administrar a todos
         if (this.isSuperAdmin()) {
             return true;
         }
 
-        // Admin can manage Users but not other Admins or SuperAdmins
+        // Gerente puede administrar roles de menor nivel
         if (this.isAdmin()) {
-            return targetRole === 'User';
+            return ['Abogado', 'Auxiliar jurídico', 'Usuario invitado'].includes(targetRole);
         }
 
-        // Users cannot manage anyone
+        // Otros roles no pueden administrar
         return false;
     }
 
