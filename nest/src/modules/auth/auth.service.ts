@@ -2,7 +2,7 @@ import { Injectable, BadRequestException, UnauthorizedException } from '@nestjs/
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { User } from '../users/users.entity';
-import { RolesMappingService } from '../roles-mapping/roles-mapping.service';
+import { RoleMappingService } from '../roles-mapping/role-mapping.service';
 import { UserAccessTokensService } from '../user-access-tokens/user-access-tokens.service';
 import { PasswordResetPinService } from '../password-reset-pin/password-reset-pin.service';
 import * as bcrypt from 'bcryptjs';
@@ -14,7 +14,7 @@ export class AuthService {
     constructor(
         @InjectRepository(User)
         private readonly userRepository: Repository<User>,
-        private readonly rolesMappingService: RolesMappingService,
+        private readonly roleMappingService: RoleMappingService,
         private readonly userAccessTokensService: UserAccessTokensService,
         private readonly passwordResetPinService: PasswordResetPinService,
     ) {
@@ -29,7 +29,7 @@ export class AuthService {
             // Find user with role mapping
             const user = await this.userRepository.findOne({
                 where: { email },
-                relations: ['rolesMapping', 'rolesMapping.role']
+                relations: ['roleMapping', 'roleMapping.role']
             });
 
             if (!user) {
@@ -62,8 +62,8 @@ export class AuthService {
                         firstName: user.firstName,
                         lastName: user.lastName,
                         email: user.email,
-                        role: user.rolesMapping?.role?.name || 'User',
-                        permissions: [], 
+                        role: user.roleMapping?.role?.name || 'User',
+                        permissions: [],
                         isEmailVerified: user.emailVerified,
                         isActive: user.active,
                         createdAt: new Date().toISOString(),
@@ -108,7 +108,7 @@ export class AuthService {
             const savedUser = await this.userRepository.save(user);
 
             // ✅ Assign role mapping
-            await this.rolesMappingService.NewRoleMapping(savedUser, role);
+            await this.roleMappingService.NewRoleMapping(savedUser, role);
 
             // ✅ Generate JWT token for automatic login
             const token = await this.userAccessTokensService.GenerateToken({ 
