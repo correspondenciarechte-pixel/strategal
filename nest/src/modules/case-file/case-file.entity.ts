@@ -1,4 +1,4 @@
-import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, JoinColumn, OneToMany, CreateDateColumn, UpdateDateColumn, Index } from 'typeorm';
+import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, JoinColumn, OneToMany, CreateDateColumn, UpdateDateColumn, Index, ManyToMany, JoinTable } from 'typeorm';
 import { Module } from '../../enums/module.enum';
 import { Client } from '../client/client.entity'
 import { User } from '../users/users.entity';
@@ -17,7 +17,7 @@ import { CorporateControl } from '../corporate-control/corporate-control.entity'
 
 @Entity('CaseFiles')
 @Index(['module', 'caseNumber'])
-@Index(['user'])
+// @Index(['user'])
 @Index(['lastUpdateDate'])
 export class CaseFile {
   @PrimaryGeneratedColumn()
@@ -30,9 +30,18 @@ export class CaseFile {
   @JoinColumn({ name: 'clientId' })
   client: Client;
 
-  @ManyToOne(() => User, user => user.caseFiles)
-  @JoinColumn({ name: 'userId' })
-  user: User;
+  // @ManyToOne(() => User, user => user.caseFiles)
+  // @JoinColumn({ name: 'userId' })
+  // user: User;
+
+  @ManyToMany(() => User, user => user.caseFiles)
+  @JoinTable({
+  name: 'casefile_users', // tabla intermedia
+  joinColumn: { name: 'casefile_id', referencedColumnName: 'id' },
+  inverseJoinColumn: { name: 'user_id', referencedColumnName: 'id' },
+  })
+  users: User[];
+
 
   @Column({ type: 'varchar' })
   caseNumber: string;

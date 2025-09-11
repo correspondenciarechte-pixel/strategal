@@ -79,117 +79,67 @@ export class CaseFilesService {
     }
   }
 
-
-    async createCasefile(
-    caseFileData: CreateCaseFileDto,
-    userPayload: PayloadDto,
-    usersRepository: Repository<User>
-  ): Promise<CaseFile> {
+  /** --- Helpers --- */
+  private async getUserOrFail(usersRepository: Repository<User>, id: number): Promise<User> {
     const user = await usersRepository.findOne({
-      where: { id: userPayload.id },
+      where: { id },
       relations: ['role', 'rolesMapping'],
     });
-
     if (!user) {
-      throw new UnauthorizedException(`Usuario con ID ${userPayload.id} no encontrado`);
+      throw new NotFoundException(`Usuario con ID ${id} no encontrado`);
     }
+    return user;
+  }
 
+  private checkUserRoles(user: User) {
     const rolesAutorizados = ['Gerente', 'Socio', 'SuperAdmin', 'Admin'];
     const userRoleName = user.role?.name || user.rolesMapping?.principalType;
-
     if (!rolesAutorizados.includes(userRoleName)) {
       throw new ForbiddenException('No tienes autorización para crear expedientes.');
     }
+  }
 
+  /** --- Lógica principal --- */
+  async findOrCreateCasefile(
+    caseFileData: CreateCaseFileDto,
+    userPayload: PayloadDto,
+    usersRepository: Repository<User>
+  ): Promise<{ caseFile: CaseFile; created: boolean }> {
+
+    const loggedUser = await this.getUserOrFail(usersRepository, userPayload.id);
+    this.checkUserRoles(loggedUser);
+
+    // Revisar si ya existe el expediente
     const existingCaseFile = await this.caseFilesRepository.findOne({
-      where: {
-        caseNumber: caseFileData.caseNumber,
-        module: caseFileData.module,
-      },
+      where: { caseNumber: caseFileData.caseNumber, module: caseFileData.module },
     });
 
     if (existingCaseFile) {
-      return existingCaseFile;
+      return { caseFile: existingCaseFile, created: false };
     }
 
     const newCaseFile = this.caseFilesRepository.create(caseFileData);
 
-    newCaseFile.user = user;
+    // --- Asignar usuarios ---
+    let usersToAssign: User[] = [];
+    if (caseFileData.userId?.length) {
+      // caseFileData.userId es un array de IDs
+      for (const id of caseFileData.userId) {
+        const user = await this.getUserOrFail(usersRepository, id);
+        usersToAssign.push(user);
+      }
+    } else {
+      usersToAssign.push(loggedUser); // al menos asignar al creador
+    }
 
+    newCaseFile.users = usersToAssign;
 
+    // Valores por defecto
     if (!newCaseFile.caseStatus) newCaseFile.caseStatus = 'activo';
     if (!newCaseFile.statusColor) newCaseFile.statusColor = 'green';
 
-    return this.caseFilesRepository.save(newCaseFile);
+    const savedCaseFile = await this.caseFilesRepository.save(newCaseFile);
+
+    return { caseFile: savedCaseFile, created: true };
   }
-
-async findOrCreateCasefile(
-  caseFileData: CreateCaseFileDto,
-  userPayload: PayloadDto,
-  usersRepository: Repository<User>
-): Promise<{ caseFile: CaseFile; created: boolean }> {
-
-
-  const loggedUser = await usersRepository.findOne({
-    where: { id: userPayload.id },
-    relations: ['role', 'rolesMapping'],
-  });
-
-  if (!loggedUser) {
-    throw new UnauthorizedException(`Usuario con ID ${userPayload.id} no encontrado`);
-  }
-
-  const rolesAutorizados = ['Gerente', 'Socio', 'SuperAdmin', 'Admin'];
-  const userRoleName = loggedUser.role?.name || loggedUser.rolesMapping?.principalType;
-  
-
-  if (!rolesAutorizados.includes(userRoleName)) {
-    throw new ForbiddenException('No tienes autorización para crear expedientes.');
-  }
-  
-  
-  let assignedUser = loggedUser; 
-
-  if (caseFileData.userId) {
-    
-    const targetUser = await usersRepository.findOne({
-      where: { id: caseFileData.userId },
-      relations: ['role', 'rolesMapping'],
-    });
-
-    if (!targetUser) {
-      throw new NotFoundException(`Usuario con ID ${caseFileData.userId} no encontrado`);
-    }
-
-    
-
-    assignedUser = targetUser; 
-  }
-
-
-  const existingCaseFile = await this.caseFilesRepository.findOne({
-    where: {
-      caseNumber: caseFileData.caseNumber,
-      module: caseFileData.module,
-    },
-  });
-
-  if (existingCaseFile) {
-    return { caseFile: existingCaseFile, created: false };
-  }
-
-  const newCaseFile = this.caseFilesRepository.create(caseFileData);
-  
-  newCaseFile.user = assignedUser; 
-  
-
-  if (!newCaseFile.caseStatus) newCaseFile.caseStatus = 'activo';
-  if (!newCaseFile.statusColor) newCaseFile.statusColor = 'green';
-
-  const savedCaseFile = await this.caseFilesRepository.save(newCaseFile);
-  
-  
-
-  return { caseFile: savedCaseFile, created: true };
-}
 }

@@ -11,7 +11,8 @@ export const DASHBOARD_ROUTES: Routes = [
         loadComponent: () => import('./overview/overview.component').then(m => m.OverviewComponent)
     },
     {
-    path: 'taskcard',
-    loadComponent: () => import('@app/shared/components/taskcard/taskcard.component').then(m => m.TaskcardComponent)
-}
+        path: 'create-casefile',
+        loadComponent: () => import('../create-casefile/create-casefile.component').then(m => m.CreateCasefileComponent)
+    }
+
 ];

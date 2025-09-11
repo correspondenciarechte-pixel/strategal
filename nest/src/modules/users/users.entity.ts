@@ -1,4 +1,4 @@
-import { Entity, BaseEntity, PrimaryGeneratedColumn, Column, OneToMany, OneToOne, ManyToOne, JoinColumn } from 'typeorm';
+import { Entity, BaseEntity, PrimaryGeneratedColumn, Column, OneToMany, OneToOne, ManyToOne, JoinColumn, ManyToMany, JoinTable } from 'typeorm';
 import { UserAccessToken } from '../user-access-tokens/user-access-tokens.entity';
 import { RolesMapping } from '../roles-mapping/roles-mapping.entity';
 import { Alert } from '../alert/alert.entity';
@@ -69,5 +69,8 @@ export class User extends BaseEntity {
 
     @OneToMany(() => Task, task => task.assignedTo)
     tasks: Task[];
+
+    @ManyToMany(() => CaseFile, caseFile => caseFile.users)
+    assignedCaseFiles: CaseFile[];
 
   }
