@@ -52,7 +52,6 @@ export class AuthService {
                 username: user.username 
             });
 
-            // ✅ Jarabesoft Standard: Use firstName and lastName directly from entity
 
             return {
                 success: true,
@@ -64,7 +63,7 @@ export class AuthService {
                         lastName: user.lastName,
                         email: user.email,
                         role: user.roleMapping?.role?.name || 'User',
-                        permissions: [], // TODO: Implement permissions system
+                        permissions: [],
                         isEmailVerified: user.emailVerified,
                         isActive: user.active,
                         createdAt: new Date().toISOString(),
@@ -72,8 +71,8 @@ export class AuthService {
                         lastLoginAt: new Date().toISOString()
                     },
                     token: token,
-                    refreshToken: 'refresh-' + token, // Simple refresh token implementation
-                    expiresIn: 3600 // 1 hour
+                    refreshToken: 'refresh-' + token, 
+                    expiresIn: 18000 
                 },
                 timestamp: new Date().toISOString()
             };
@@ -149,7 +148,10 @@ export class AuthService {
     async Logout(token: { token: string }) {
         try {
             const tokenString = token.token;
-            await this.userAccessTokensService.InvalidateToken(tokenString);
+            
+            await this.InvalidateSpecificToken(tokenString);
+            
+            const invalidatedCount = await this.InvalidateAllUserTokens(tokenString);
             
             return {
                 success: true,
@@ -159,6 +161,19 @@ export class AuthService {
         } catch (error) {
             throw new BadRequestException(error.message || 'Logout failed');
         }
+    }
+
+    private async InvalidateSpecificToken(token: string): Promise<void> {
+        await this.userAccessTokensService.InvalidateToken(token);
+    }
+
+    private async InvalidateAllUserTokens(token: string): Promise<number> {
+        const tokenData = await this.userAccessTokensService.FindTokenInDatabase(token);
+        if (!tokenData) {
+            return 0;
+        }
+        
+        return await this.userAccessTokensService.InvalidateAllUserTokens(tokenData.userId);
     }
 
     async ForgotPassword(emailData: { email: string }) {
@@ -258,7 +273,7 @@ export class AuthService {
                 data: {
                     token: originalToken,
                     refreshToken: refreshToken,
-                    expiresIn: 3600
+                    expiresIn: 18000 // 5 hours (matches JWT configuration)
                 },
                 timestamp: new Date().toISOString()
             };

@@ -16,7 +16,7 @@ export class AuthController {
     constructor(private readonly authService: AuthService) {}
 
     @Public()
-    @Post('login')
+    @Post('Login')
     @HttpCode(HttpStatus.OK)
     @ApiOperation({ summary: 'User login' })
     @ApiBody({ type: AuthLoginDto })
@@ -38,7 +38,7 @@ export class AuthController {
     }
 
     @Public()
-    @Post('register')
+    @Post('Register')
     @HttpCode(HttpStatus.CREATED)
     @ApiOperation({ summary: 'User registration' })
     @ApiBody({ type: AuthRegisterDto })
@@ -60,7 +60,7 @@ export class AuthController {
         }
     }
 
-    @Post('logout')
+    @Post('Logout')
     @HttpCode(HttpStatus.OK)
     @ApiOperation({ summary: 'User logout' })
     @ApiResponse({ status: 200, description: 'Logout successful' })
@@ -69,7 +69,7 @@ export class AuthController {
     }
 
     @Public()
-    @Post('forgot-password')
+    @Post('ForgotPassword')
     @HttpCode(HttpStatus.OK)
     @ApiOperation({ summary: 'Request password reset' })
     @ApiBody({ type: AuthForgotPasswordDto })
@@ -87,7 +87,7 @@ export class AuthController {
     }
 
     @Public()
-    @Post('reset-password')
+    @Post('ResetPassword')
     @HttpCode(HttpStatus.OK)
     @ApiOperation({ summary: 'Reset password with PIN' })
     @ApiBody({ type: AuthResetPasswordDto })
@@ -105,7 +105,7 @@ export class AuthController {
     }
 
     @Public()
-    @Post('refresh')
+    @Post('RefreshToken')
     @HttpCode(HttpStatus.OK)
     @ApiOperation({ summary: 'Refresh access token' })
     @ApiBody({ type: AuthRefreshTokenDto })
@@ -120,7 +120,7 @@ export class AuthController {
     }
 
     @Public()
-    @Post('verify-email')
+    @Post('VerifyEmail')
     @HttpCode(HttpStatus.OK)
     @ApiOperation({ summary: 'Verify email address' })
     @ApiResponse({ status: 200, description: 'Email verified successfully' })
@@ -130,7 +130,7 @@ export class AuthController {
     }
 
     @Public()
-    @Post('resend-verification')
+    @Post('ResendVerificationCode')
     @HttpCode(HttpStatus.OK)
     @ApiOperation({ summary: 'Resend email verification code' })
     @ApiResponse({ status: 200, description: 'Verification code sent' })
