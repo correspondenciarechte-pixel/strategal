@@ -3,11 +3,23 @@ import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { CaseFileService } from '../../../core/services/taskcard.service';
 import { ApiService } from '../../../core/services/api.service';
 import { CommonModule } from '@angular/common';
+import { firstValueFrom } from 'rxjs';
+import { RouterModule } from '@angular/router';
+
+
+interface Requisito {
+  id: string;
+  label: string;
+  checked: boolean;
+  file: File | null;
+  fileName: string;
+  editing: boolean;
+}
 
 @Component({
   selector: 'app-taskcard',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [CommonModule, ReactiveFormsModule, RouterModule],
   templateUrl: './taskcard.component.html',
   styleUrl: './taskcard.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -19,14 +31,8 @@ export class TaskcardComponent implements OnInit {
   loading = false;
   error: string | null = null;
   submitting = false;
+  requisitos: Requisito[] = [];
 
-  requisitos = [
-    { id: 'interes_juridico', label: 'Interés jurídico', checked: true },
-    { id: 'existencia_acto', label: 'Existencia del acto impugnado', checked: true },
-    { id: 'constancia_notificacion', label: 'Constancia de notificación', checked: true },
-    { id: 'solicitudes_transparencia', label: 'Solicitudes de transparencia', checked: true },
-    { id: 'otras_pruebas', label: 'Otras pruebas que apoyen el objetivo del juicio', checked: true }
-  ];
 
   constructor(
     private fb: FormBuilder,
@@ -40,7 +46,7 @@ export class TaskcardComponent implements OnInit {
       currentStage: [''],
       observations: [''],
       // filingDate: [''],
-      userId: ['', Validators.required],
+      userId: [[], Validators.required],
     });
   }
 
@@ -49,31 +55,26 @@ export class TaskcardComponent implements OnInit {
     this.loadUsers();
   }
 
-  
-
-  loadUsers(): void {
+    async loadUsers(): Promise<void> {
     this.loading = true;
     this.error = null;
 
-    this.apiService.Get<any[]>('users', null, 300000).subscribe({
-      next: (response) => {
-        try {
-          this.users = response.data || [];
-          this.loading = false;
-          this.error = null;
-        } catch (err) {
-          console.error('Error processing users data:', err);
-          this.handleUsersError('Error procesando datos de usuarios');
-        }
-        this.cdr.detectChanges();
-      },
-      error: (err) => {
-        console.error('Error loading users:', err);
-        this.handleUsersError(this.getErrorMessage(err));
-        this.cdr.detectChanges();
-      }
-    });
+    try {
+      const response = await firstValueFrom(
+        this.apiService.Get<any[]>('users', null, 300000)
+      );
+
+      this.users = response.data || [];
+      this.error = null;
+    } catch (err) {
+      console.error('Error loading users:', err);
+      this.handleUsersError(this.getErrorMessage(err));
+    } finally {
+      this.loading = false;
+      this.cdr.detectChanges();
+    }
   }
+
 
   private handleUsersError(errorMessage: string): void {
     this.error = errorMessage;
@@ -86,12 +87,65 @@ export class TaskcardComponent implements OnInit {
   }
 
   OnFileSelected(event: any, section: string): void {
-    const file = event.target.files[0];
-    if (file) {
+  const file = event.target.files[0];
+  if (file) {
+    const requisito = this.requisitos.find(r => r.id === section);
+    if (requisito) {
+      requisito.file = file;
+      requisito.fileName = file.name;
+      this.cdr.detectChanges();
+    }
+  }
+}
+
+  AddInfo(section: string): void {
+    if (section === 'requisitos') {
+      const newId = `requisito_${Date.now()}`;
+      const newRequisito: Requisito = {
+        id: newId,
+        label: 'Nuevo requisito',
+        checked: false,
+        file: null,
+        fileName: '',
+        editing: true
+      };
+      this.requisitos.push(newRequisito);
+      this.cdr.detectChanges();
     }
   }
 
-  AddInfo(section: string): void {
+  RemoveRequisito(index: number): void {
+    this.requisitos.splice(index, 1);
+    this.cdr.detectChanges();
+  }
+
+  StartEdit(index: number): void {
+    this.requisitos[index].editing = true;
+    this.cdr.detectChanges();
+    
+    setTimeout(() => {
+      const input = document.getElementById(`edit-input-${index}`) as HTMLInputElement;
+      if (input) {
+        input.focus();
+        input.select();
+      }
+    }, 100);
+  }
+
+
+  RemoveFile(requisitoId: string): void {
+    const requisito = this.requisitos.find(r => r.id === requisitoId);
+    if (requisito) {
+      requisito.file = null;
+      requisito.fileName = '';
+      
+      const fileInput = document.getElementById(`file-${requisitoId}`) as HTMLInputElement;
+      if (fileInput) {
+        fileInput.value = '';
+      }
+      
+      this.cdr.detectChanges();
+    }
   }
 
   OnSubmit(): void {
@@ -100,12 +154,15 @@ export class TaskcardComponent implements OnInit {
       this.error = null;
 
       const formData = this.caseForm.value;
+
       const processedData = {
         ...formData,
-        userId: formData.userId ? parseInt(formData.userId, 10) : null
+        userId: Array.isArray(formData.userId)
+          ? formData.userId.map((id: string | number) => Number(id))
+          : []
       };
 
-      this.apiService.Post<any>('case-files', processedData).subscribe({
+      this.apiService.Post<{ message?: string }>('case-files', processedData).subscribe({
         next: (response) => {
           try {
             this.handleSubmitSuccess(response);
@@ -137,7 +194,7 @@ export class TaskcardComponent implements OnInit {
     
     this.caseForm.reset({
       module: 'TJAJAL',
-      userId: ''
+      userId: []
     });
     
     this.error = null;
@@ -202,4 +259,25 @@ export class TaskcardComponent implements OnInit {
     this.error = null;
     this.cdr.detectChanges();
   }
+
+  isSelected(userId: any): boolean {
+    const currentValues = this.caseForm.get('userId')?.value || [];
+    return currentValues.includes(userId);
+  }
+
+  toggleUser(userId: any): void {
+    const currentValues = this.caseForm.get('userId')?.value || [];
+    const index = currentValues.indexOf(userId);
+    
+    if (index === -1) {
+      currentValues.push(userId);
+    } else {
+      currentValues.splice(index, 1);
+    }
+    
+    this.caseForm.get('userId')?.setValue(currentValues);
+    this.caseForm.get('userId')?.markAsTouched();
+  }
+
+
 }

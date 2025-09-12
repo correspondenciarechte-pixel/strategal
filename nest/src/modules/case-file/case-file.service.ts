@@ -79,7 +79,6 @@ export class CaseFilesService {
     }
   }
 
-  /** --- Helpers --- */
   private async getUserOrFail(usersRepository: Repository<User>, id: number): Promise<User> {
     const user = await usersRepository.findOne({
       where: { id },
@@ -99,7 +98,6 @@ export class CaseFilesService {
     }
   }
 
-  /** --- Lógica principal --- */
   async findOrCreateCasefile(
     caseFileData: CreateCaseFileDto,
     userPayload: PayloadDto,
@@ -109,7 +107,6 @@ export class CaseFilesService {
     const loggedUser = await this.getUserOrFail(usersRepository, userPayload.id);
     this.checkUserRoles(loggedUser);
 
-    // Revisar si ya existe el expediente
     const existingCaseFile = await this.caseFilesRepository.findOne({
       where: { caseNumber: caseFileData.caseNumber, module: caseFileData.module },
     });
@@ -120,21 +117,18 @@ export class CaseFilesService {
 
     const newCaseFile = this.caseFilesRepository.create(caseFileData);
 
-    // --- Asignar usuarios ---
     let usersToAssign: User[] = [];
     if (caseFileData.userId?.length) {
-      // caseFileData.userId es un array de IDs
       for (const id of caseFileData.userId) {
         const user = await this.getUserOrFail(usersRepository, id);
         usersToAssign.push(user);
       }
     } else {
-      usersToAssign.push(loggedUser); // al menos asignar al creador
+      usersToAssign.push(loggedUser); 
     }
 
     newCaseFile.users = usersToAssign;
 
-    // Valores por defecto
     if (!newCaseFile.caseStatus) newCaseFile.caseStatus = 'activo';
     if (!newCaseFile.statusColor) newCaseFile.statusColor = 'green';
 

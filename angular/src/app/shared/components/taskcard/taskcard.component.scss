@@ -401,3 +401,125 @@ input[type="file"] {
   color: #6c757d;
 }
 
+.custom-multi-select {
+  border: 2px solid var(--bs-border-color);
+  border-radius: 8px;
+  background-color: var(--bs-white);
+  max-height: 200px;
+  overflow-y: auto;
+  transition: all 0.3s ease;
+}
+
+.custom-multi-select:focus-within {
+  border-color: var(--bs-primary);
+  box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.25);
+}
+
+.custom-multi-select.is-invalid {
+  border-color: var(--bs-danger);
+}
+
+.custom-multi-select.is-invalid:focus-within {
+  box-shadow: 0 0 0 0.2rem rgba(220, 53, 69, 0.25);
+}
+
+.custom-multi-select.disabled {
+  background-color: var(--bs-gray-100);
+  opacity: 0.7;
+}
+
+.user-item {
+  display: flex;
+  align-items: center;
+  padding: 12px 16px;
+  cursor: pointer;
+  border-bottom: 1px solid var(--bs-gray-200);
+  transition: all 0.2s ease;
+  user-select: none;
+}
+
+.user-item:last-child {
+  border-bottom: none;
+}
+
+.user-item:hover:not(.disabled) {
+  background-color: var(--bs-gray-50);
+}
+
+.user-item.selected {
+  background-color: var(--bs-primary);
+  color: white;
+}
+
+.user-item.selected:hover:not(.disabled) {
+  background-color: var(--bs-primary);
+  opacity: 0.9;
+}
+
+.user-item.disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.user-checkbox {
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--bs-gray-400);
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-right: 12px;
+  transition: all 0.2s ease;
+  flex-shrink: 0;
+}
+
+.user-item.selected .user-checkbox {
+  border-color: white;
+  background-color: white;
+  color: var(--bs-primary);
+}
+
+.user-checkbox .bi-check-lg {
+  font-size: 16px;
+  font-weight: bold;
+}
+
+.user-info {
+  flex-grow: 1;
+}
+
+.user-name {
+  font-weight: 500;
+  font-size: 0.95rem;
+}
+
+/* Scrollbar personalizado */
+.custom-multi-select::-webkit-scrollbar {
+  width: 8px;
+}
+
+.custom-multi-select::-webkit-scrollbar-track {
+  background: var(--bs-gray-100);
+  border-radius: 4px;
+}
+
+.custom-multi-select::-webkit-scrollbar-thumb {
+  background: var(--bs-gray-400);
+  border-radius: 4px;
+}
+
+.custom-multi-select::-webkit-scrollbar-thumb:hover {
+  background: var(--bs-gray-500);
+}
+
+@media (max-width: 768px) {
+  .user-item {
+    padding: 14px 16px;
+  }
+  
+  .user-name {
+    font-size: 16px; 
+  }
+}
+

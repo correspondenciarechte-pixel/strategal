@@ -1,70 +1,97 @@
-<div class="container-fluid p-4">
-  <nav aria-label="breadcrumb" class="mb-4">
-    <ol class="breadcrumb">
-      <li class="breadcrumb-item"><a href="#" class="text-primary">Home</a></li>
-      <li class="breadcrumb-item active" aria-current="page">Nueva Tarea</li>
-    </ol>
-  </nav>
+            <div class="container-fluid p-4">
+              <nav aria-label="breadcrumb" class="mb-4">
+                <ol class="breadcrumb">
+                  <li class="breadcrumb-item"><a href="#" class="text-primary">Home</a></li>
+                  <li class="breadcrumb-item active" aria-current="page">Nueva Tarea</li>
+                </ol>
+              </nav>
 
-  <div *ngIf="error" class="alert alert-danger alert-dismissible fade show mb-4" role="alert">
-    <i class="bi bi-exclamation-triangle-fill me-2"></i>
-    <strong>Error:</strong> {{ error }}
-    <button type="button" class="btn-close" (click)="clearError()" aria-label="Close"></button>
-  </div>
-
-  <div *ngIf="loading" class="alert alert-info mb-4" role="alert">
-    <div class="d-flex align-items-center">
-      <div class="spinner-border spinner-border-sm me-2" role="status">
-        <span class="visually-hidden">Loading...</span>
-      </div>
-      Cargando información del sistema...
-    </div>
-  </div>
-
-  <form [formGroup]="caseForm" (ngSubmit)="OnSubmit()">
-    <div class="row g-4">
-
-      <div class="col-md-4">
-        <div class="card mb-4">
-          <div class="card-header bg-light">
-            <h6 class="mb-0 text-muted">Nueva tarea</h6>
-          </div>
-          <div class="card-body">
-            <div class="form-group mb-3">
-              <label class="form-label text-muted">Módulo</label>
-              <select class="form-select" formControlName="module" 
-                      [class.is-invalid]="caseForm.get('module')?.invalid && caseForm.get('module')?.touched">
-                <option value="">-- Seleccionar módulo --</option>
-                <option value="TJAJAL">TJAJAL</option>
-                <option value="IMPI">IMPI</option>
-                <option value="TFJA">TFJA</option>
-                <option value="FEDERAL_JUDICIAL_CT">FEDERAL JUDICIAL CT</option>
-                <option value="TJAJAL_COMPLIEANCE">TJAJAL COMPLIEANCE</option>
-                <option value="CORPORATE">CORPORATE</option>
-              </select>
-              <div *ngIf="caseForm.get('module')?.invalid && caseForm.get('module')?.touched" 
-                   class="invalid-feedback">
-                El módulo es requerido
+              <div *ngIf="error" class="alert alert-warning alert-dismissible fade show mb-4" role="alert">
+                <i class="bi bi-exclamation-circle-fill me-2"></i>
+                <strong>Ups, algo salió mal:</strong> {{ error }}
+                <div class="mt-2 small">
+                    Por favor inténtalo nuevamente. Si el problema persiste, contacta al soporte.
+                </div>
+                <button type="button" class="btn-close" (click)="clearError()" aria-label="Close"></button>
               </div>
-            </div>
 
-            <div class="form-group mb-3">
-              <select class="form-select" formControlName="userId" 
-                      [disabled]="loading || submitting"
-                      [class.is-invalid]="caseForm.get('userId')?.invalid && caseForm.get('userId')?.touched">
-                <option value="">-- Asignar a --</option>
-                <option *ngFor="let user of users" [value]="user.id">
-                  {{ user.name || (user.firstName + ' ' + user.lastName) || user.email }}
-                </option>
+
+              <div *ngIf="loading" class="alert alert-info mb-4" role="alert">
+                <div class="d-flex align-items-center">
+                  <div class="spinner-border spinner-border-sm me-2" role="status">
+                    <span class="visually-hidden">Loading...</span>
+                  </div>
+                  Cargando información del sistema...
+                </div>
+              </div>
+
+              <form [formGroup]="caseForm" (ngSubmit)="OnSubmit()">
+                <div class="row g-4">
+
+                  <div class="col-md-4">
+                    <div class="card mb-4">
+                      <div class="card-header bg-light">
+                        <h6 class="mb-0 text-muted">Nueva tarea</h6>
+                      </div>
+                      <div class="card-body">
+                        <div class="form-group mb-3">
+                          <label class="form-label text-muted">Módulo</label>
+                          <select class="form-select" formControlName="module" 
+                                  [class.is-invalid]="caseForm.get('module')?.invalid && caseForm.get('module')?.touched">
+                            <option value="">-- Seleccionar módulo --</option>
+                            <option value="TJAJAL">TJAJAL</option>
+                            <option value="IMPI">IMPI</option>
+                            <option value="TFJA">TFJA</option>
+                            <option value="FEDERAL_JUDICIAL_CT">FEDERAL JUDICIAL CT</option>
+                            <option value="TJAJAL_COMPLIEANCE">TJAJAL COMPLIEANCE</option>
+                            <option value="CORPORATE">CORPORATE</option>
+                          </select>
+                          <div *ngIf="caseForm.get('module')?.invalid && caseForm.get('module')?.touched" 
+                              class="invalid-feedback">
+                            El módulo es requerido
+                          </div>
+                        </div>
+
+                        <div class="form-group mb-3">
+                          <select class="d-none" 
+                      formControlName="userId" 
+                      multiple>
+                <option *ngFor="let user of users" [value]="user.id"></option>
               </select>
-              
+  
+              <label class="form-label fw-semibold mb-2">Asignar usuarios</label>
+              <div class="custom-multi-select" 
+                  [class.is-invalid]="caseForm.get('userId')?.invalid && caseForm.get('userId')?.touched"
+                  [class.disabled]="loading || submitting">
+                  
+                <div *ngFor="let user of users" 
+                    class="user-item"
+                    [class.selected]="isSelected(user.id)"
+                    [class.disabled]="loading || submitting"
+                    (click)="!loading && !submitting && toggleUser(user.id)">
+                  
+                  <div class="user-checkbox">
+                    <i class="bi bi-check-lg" *ngIf="isSelected(user.id)"></i>
+                  </div>
+                  
+                  <div class="user-info">
+                    <span class="user-name">{{ user.name || (user.firstName + ' ' + user.lastName) || user.email }}</span>
+                  </div>
+                </div>
+                
+                <div class="text-muted text-center py-3" *ngIf="users.length === 0 && !loading">
+                  <i class="bi bi-person-x me-2"></i>
+                  No hay usuarios disponibles
+                </div>
+              </div>
+
               <div *ngIf="error && !loading && users.length <= 2" class="mt-2">
                 <button type="button" class="btn btn-sm btn-outline-warning" (click)="retryLoadUsers()">
                   <i class="bi bi-arrow-clockwise me-1"></i>
                   Reintentar cargar usuarios
                 </button>
               </div>
-              
+
               <small class="text-muted d-block mt-1" *ngIf="loading">
                 <i class="bi bi-cloud-download me-1"></i>
                 Cargando usuarios...
@@ -77,9 +104,9 @@
                 <i class="bi bi-exclamation-triangle me-1"></i>
                 Usando datos de prueba ({{ users.length }} usuarios)
               </small>
-              
-              <div *ngIf="caseForm.get('userId')?.invalid && caseForm.get('userId')?.touched" 
-                   class="invalid-feedback">
+
+              <div *ngIf="caseForm.get('userId')?.invalid && caseForm.get('userId')?.touched"
+                  class="invalid-feedback">
                 Debes asignar la tarea a un usuario
               </div>
             </div>
@@ -128,47 +155,97 @@
         </div>
 
         <div class="card mb-4">
-          <div class="card-header bg-light py-2">
-            <h6 class="mb-0 text-muted">Requisitos</h6>
-          </div>
+        <div class="card-header bg-light py-2">
+          <h6 class="mb-0 text-muted">Requisitos</h6>
+        </div>
+
           <div class="card-body p-2">
+            <div *ngIf="requisitos.length === 0" class="text-center text-muted py-3">
+              <i class="bi bi-clipboard-x me-2" style="font-size: 24px;"></i>
+              <p class="mb-0 small">No hay requisitos agregados</p>
+            </div>
+
             <div class="mb-2" *ngFor="let requisito of requisitos; let i = index">
               <div class="card border requisito-card compact-card">
-                <div class="card-body p-2 position-relative">
-                  <div class="position-absolute top-0 end-0 p-2">
-                    <input class="form-check-input"
+                <div class="card-body p-2">
+                  
+                  <div class="d-flex align-items-start gap-2 mb-2">
+                    <input class="form-check-input mt-1"
                           type="checkbox"
                           [checked]="requisito.checked"
                           [id]="'req-' + i"
                           (change)="requisito.checked = !requisito.checked">
+                    
+                    <div class="flex-grow-1">
+                      <div *ngIf="!requisito.editing" class="d-flex align-items-center gap-2">
+                        <h6 class="mb-0 small flex-grow-1">{{ requisito.label }}</h6>
+                        <button type="button" 
+                                class="btn btn-link p-0 text-secondary" 
+                                (click)="StartEdit(i)"
+                                title="Editar requisito">
+                          <i class="bi bi-pencil" style="font-size: 14px;"></i>
+                        </button>
+                      </div>
+                      
+                      <div *ngIf="requisito.editing" class="d-flex gap-1">
+                        <input type="text" 
+                              class="form-control form-control-sm" 
+                              [value]="requisito.label"
+                              [id]="'edit-input-' + i"
+                          
+                              placeholder="Nombre del requisito"
+                              #editInput>
+                      </div>
+                    </div>
+                    
+                    <button type="button" 
+                            class="btn btn-outline-danger btn-sm d-flex align-items-center justify-content-center" 
+                            (click)="RemoveRequisito(i)"
+                            title="Eliminar requisito"
+                            style="width: 32px; height: 32px;">
+                      <i class="bi bi-trash" style="font-size: 16px;"></i>
+                    </button>
                   </div>
                   
-                  <h6 class="mb-2 small pe-4">{{ requisito.label }}</h6>
-                  <div class="mt-2">
-                    <div class="dropdown">
-                      <div class="file-upload-wrapper">
-                        <input type="file" 
-                              class="file-input" 
-                              [id]="'file-' + i"
-                              (change)="OnFileSelected($event, requisito.id)"
-                              accept=".pdf,.doc,.docx,.jpg,.png">
-                        <label [for]="'file-' + i" class="file-label">
-                          <span class="file-text">Adjuntar archivo</span>
-                        </label>
+                  <div class="ps-4">
+                    <div *ngIf="requisito.fileName" class="mb-2">
+                      <div class="d-flex align-items-center gap-2 p-2 bg-light rounded">
+                        <i class="bi bi-file-earmark text-primary"></i>
+                        <span class="small flex-grow-1">{{ requisito.fileName }}</span>
+                        <button type="button" 
+                                class="btn btn-link p-0 text-danger" 
+                                (click)="RemoveFile(requisito.id)"
+                                title="Eliminar archivo">
+                          <i class="bi bi-x-circle" style="font-size: 16px;"></i>
+                        </button>
                       </div>
+                    </div>
                     
+                    <div class="file-upload-wrapper" *ngIf="!requisito.fileName">
+                      <input type="file" 
+                            class="file-input" 
+                            [id]="'file-' + requisito.id"
+                            (change)="OnFileSelected($event, requisito.id)"
+                            accept=".pdf,.doc,.docx,.jpg,.png">
+                      <label [for]="'file-' + requisito.id" class="file-label">
+                        <span class="file-text">Adjuntar archivo</span>
+                      </label>
                     </div>
                   </div>
                   
                 </div>
               </div>
             </div>
-            <button type="button" class="btn btn-outline-primary btn-sm mt-2" (click)="AddInfo('requisitos')">
-              <i class="bi bi-plus-circle icon" style="font-size:20px;" aria-hidden="true"></i>
-            </button>
+
+            <button type="button" 
+                    class="btn btn-outline-primary btn-sm mt-2" 
+                    (click)="AddInfo('requisitos')">
+              <i class="bi bi-plus-circle me-1" style="font-size: 16px;"></i>
+              Agregar requisito
+              </button>
+            </div>
           </div>
         </div>
-      </div>
 
       <div class="col-md-4">
         <div class="card mb-4">
