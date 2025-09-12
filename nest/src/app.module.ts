@@ -10,8 +10,9 @@ import { PasswordResetPinModule } from './modules/password-reset-pin/password-re
 import { RoleModule } from './modules/role/role.module';
 import { RoleMappingModule } from './modules/roles-mapping/role-mapping.module';
 import { MailModule } from './modules/mail/mail.module';
-import { ImpiAlertsModule } from './modules/impi-alerts/impi-alerts.module';
 import { FilesModule } from './modules/file/file.module';
+import { ImpiAlertsModule } from './modules/impi-alerts/impi-alerts.module';
+
 import { CaseFilesModule } from './modules/case-file/case-file.module';
 import { TasksModule } from './modules/task/task.module';
 
