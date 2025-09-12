@@ -7,9 +7,9 @@ export class FilesController {
   constructor(private readonly filesService: FilesService) {}
 
   @Post('Upload')
-  @UseInterceptors(FileInterceptor('file', FilesService.getMulterConfigStatic()))
+  @UseInterceptors(FileInterceptor('file', FilesService.GetMulterConfigStatic()))
   async uploadFile(@UploadedFile() file: Express.Multer.File) {
-    return this.filesService.uploadFile(file);
+    return this.filesService.UploadFile(file);
   }
 }
 

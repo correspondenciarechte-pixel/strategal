@@ -31,7 +31,7 @@ export class FilesService {
     return file;
   }
 
-  async uploadFile(file: Express.Multer.File): Promise<{ message: string; file: File }> {
+  async UploadFile(file: Express.Multer.File): Promise<{ message: string; file: File }> {
     if (!file) {
       throw new HttpException('No se ha subido ningún archivo', HttpStatus.BAD_REQUEST);
     }
@@ -51,54 +51,7 @@ export class FilesService {
     };
   }
 
-  validateFile(file: Express.Multer.File): boolean {
-    if (!file.originalname.match(/\.(jpg|jpeg|png|gif|pdf)$/)) {
-      throw new HttpException('Solo se permiten archivos de imagen y PDF!', HttpStatus.BAD_REQUEST);
-    }
-    return true;
-  }
-
-  generateFileName(originalName: string): string {
-    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
-    const fileExtension = originalName.split('.').pop();
-    return `file-${uniqueSuffix}.${fileExtension}`;
-  }
-
-  getMulterConfig() {
-    return {
-      storage: diskStorage({
-        destination: './uploads',
-        filename: (req, file, cb) => {
-          const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
-          const fileExtension = file.originalname.split('.').pop();
-          cb(null, `${file.fieldname}-${uniqueSuffix}.${fileExtension}`);
-        },
-      }),
-      fileFilter: (req, file, cb) => {
-        if (!file.originalname.match(/\.(jpg|jpeg|png|gif|pdf)$/)) {
-          return cb(new HttpException('Solo se permiten archivos de imagen y PDF!', HttpStatus.BAD_REQUEST), false);
-        }
-        cb(null, true);
-      },
-      limits: {
-        fileSize: 1024 * 1024 * 5, // 5MB
-      },
-    };
-  }
-
-  validateFileType(originalName: string): boolean {
-    return originalName.match(/\.(jpg|jpeg|png|gif|pdf)$/) !== null;
-  }
-
-  getMaxFileSize(): number {
-    return 1024 * 1024 * 5; // 5MB
-  }
-
-  getUploadDestination(): string {
-    return './uploads';
-  }
-
-  static getMulterConfigStatic() {
+  static GetMulterConfigStatic() {
     return {
       storage: diskStorage({
         destination: './uploads',
