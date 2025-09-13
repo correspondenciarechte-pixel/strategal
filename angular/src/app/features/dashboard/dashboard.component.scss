@@ -221,6 +221,169 @@
 }
 
 // ================================
+// TASK CARDS - Legal Case Design
+// ================================
+.task-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+}
+
+.task-item {
+    display: flex;
+    align-items: stretch;
+    margin-bottom: 16px;
+    position: relative;
+    
+    &:last-child {
+        margin-bottom: 0;
+    }
+}
+
+.task-priority-bar {
+    width: 4px;
+    border-radius: 2px;
+    margin-right: 12px;
+    flex-shrink: 0;
+    
+    &.priority-alta {
+        background-color: #dc2626; // Red
+    }
+    
+    &.priority-media {
+        background-color: #ea580c; // Orange
+    }
+    
+    &.priority-baja {
+        background-color: #16a34a; // Green
+    }
+}
+
+.task-content {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.task-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 2px;
+}
+
+.task-identifier {
+    color: #2563eb; // Blue
+    font-weight: 500;
+    font-size: 0.875rem;
+}
+
+.task-priority-badge {
+    padding: 2px 8px;
+    border-radius: 12px;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: white;
+    
+    &.priority-alta {
+        background-color: #dc2626; // Red
+    }
+    
+    &.priority-media {
+        background-color: #ea580c; // Orange
+    }
+    
+    &.priority-baja {
+        background-color: #16a34a; // Green
+    }
+}
+
+.task-description {
+    font-size: 0.875rem;
+    color: #374151;
+    line-height: 1.4;
+    margin-bottom: 2px;
+}
+
+.task-entity {
+    font-weight: 600;
+    font-size: 0.875rem;
+    color: #111827;
+    margin-bottom: 2px;
+}
+
+.task-due-info {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.75rem;
+    color: #6b7280;
+}
+
+.task-due-day {
+    font-weight: 500;
+}
+
+.task-due-date {
+    color: #6b7280;
+    margin-left: auto;
+}
+
+// Card header styling
+.card-header {
+    .card-title {
+        font-size: 1.125rem;
+        font-weight: 700;
+        color: #111827;
+        margin-bottom: 0;
+    }
+    
+    .card-subtitle {
+        font-size: 0.875rem;
+        color: #6b7280;
+        margin-top: 4px;
+    }
+}
+
+// Button styling
+.btn-outline-primary {
+    border-color: #d1d5db;
+    color: #6b7280;
+    font-size: 0.875rem;
+    
+    &:hover {
+        background-color: #f9fafb;
+        border-color: #9ca3af;
+        color: #374151;
+    }
+}
+
+// ================================
+// CALENDAR INTEGRATION
+// ================================
+.fade-in-left {
+    animation: fadeInLeft 0.6s ease-out;
+}
+
+@keyframes fadeInLeft {
+    from {
+        opacity: 0;
+        transform: translateX(-30px);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+// Calendar card styling
+.card-body.p-0 {
+    overflow: hidden;
+    border-radius: 0 0 12px 12px;
+}
+
+// ================================
 // ANIMATION ENHANCEMENTS
 // ================================
 .slide-in-up {
@@ -274,9 +437,9 @@
 @media (prefers-color-scheme: dark) {
 
     // Future dark mode styles
-    .dashboard-wrapper {
-        // background: var(--gray-900);
-    }
+    // .dashboard-wrapper {
+    //     // background: var(--gray-900);
+    // }
 }
 
 // ================================
