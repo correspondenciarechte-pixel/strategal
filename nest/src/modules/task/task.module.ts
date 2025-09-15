@@ -3,13 +3,14 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { TasksService } from './task.service';
 import { TasksController } from './task.controller';
 import { Task } from './task.entity';
+import { CaseFile } from '../case-file/case-file.entity';
 import { User } from '../users/users.entity';
-import { RolesModule } from '../role/role.module';
+import { UserAccessTokensModule } from '../user-access-tokens/user-access-tokens.module';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([Task, User]),
-    RolesModule
+    TypeOrmModule.forFeature([Task, CaseFile, User]),
+    UserAccessTokensModule
   ],
   controllers: [TasksController],
   providers: [TasksService],

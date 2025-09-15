@@ -1,6 +1,6 @@
 import { Entity, BaseEntity, PrimaryGeneratedColumn, Column, OneToMany, OneToOne, ManyToOne, JoinColumn, ManyToMany, JoinTable } from 'typeorm';
 import { UserAccessToken } from '../user-access-tokens/user-access-tokens.entity';
-import { RolesMapping } from '../roles-mapping/roles-mapping.entity';
+import { RoleMapping } from '../roles-mapping/role-mapping.entity';
 import { Alert } from '../alert/alert.entity';
 import { CaseFile } from '../case-file/case-file.entity';
 import { CaseFileStage } from '../case-file-stage/case-file-stage.entity';
@@ -42,8 +42,8 @@ export class User extends BaseEntity {
     @OneToMany(() => UserAccessToken, accessToken => accessToken.userId)
     accessTokens: UserAccessToken[];
 
-    @OneToOne(() => RolesMapping, rolesMapping => rolesMapping.user, { cascade: true, eager: true })
-    rolesMapping: RolesMapping;
+    @OneToOne(() => RoleMapping, roleMapping => roleMapping.user, { cascade: true, eager: true })
+    roleMapping: RoleMapping;
 
     @OneToMany(() => Alert, alert => alert.handledBy)
     alerts: Alert[];

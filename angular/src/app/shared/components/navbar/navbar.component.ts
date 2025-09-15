@@ -44,9 +44,8 @@ export class NavbarComponent {
     protected readonly canManageSystem = computed(() => this.roleService.CanManageSystem());
     protected readonly canAccessAuditLogs = computed(() => this.roleService.CanAccessAuditLogs());
 
-    // ✅ PascalCase method names
     protected Logout(): void {
-        this.authService.Logout()
+        this.authService.LogoutWithCleanup()
             .pipe(takeUntilDestroyed(this.destroyRef))
             .subscribe({
                 next: () => {
