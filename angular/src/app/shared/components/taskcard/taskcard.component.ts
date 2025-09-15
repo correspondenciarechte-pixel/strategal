@@ -1,6 +1,5 @@
 import { ChangeDetectionStrategy, Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { CaseFileService } from '../../../core/services/taskcard.service';
 import { ApiService } from '../../../core/services/api.service';
 import { CommonModule } from '@angular/common';
 import { firstValueFrom } from 'rxjs';
@@ -36,7 +35,6 @@ export class TaskcardComponent implements OnInit {
 
   constructor(
     private fb: FormBuilder,
-    private caseFileService: CaseFileService,
     private apiService: ApiService,
     private cdr: ChangeDetectorRef
   ) {
@@ -52,10 +50,10 @@ export class TaskcardComponent implements OnInit {
 
   ngOnInit(): void {
     this.users = [];
-    this.loadUsers();
+    this.LoadUsers();
   }
 
-    async loadUsers(): Promise<void> {
+    async LoadUsers(): Promise<void> {
     this.loading = true;
     this.error = null;
 
@@ -68,7 +66,7 @@ export class TaskcardComponent implements OnInit {
       this.error = null;
     } catch (err) {
       console.error('Error loading users:', err);
-      this.handleUsersError(this.getErrorMessage(err));
+      this.HandleUsersError(this.GetErrorMessage(err));
     } finally {
       this.loading = false;
       this.cdr.detectChanges();
@@ -76,14 +74,9 @@ export class TaskcardComponent implements OnInit {
   }
 
 
-  private handleUsersError(errorMessage: string): void {
+  private HandleUsersError(errorMessage: string): void {
     this.error = errorMessage;
     this.loading = false;
-    
-    this.users = [
-      { id: 1, name: 'Juan Pérez (prueba)' },
-      { id: 2, name: 'María García (prueba)' }
-    ];
   }
 
   OnFileSelected(event: any, section: string): void {
@@ -165,15 +158,15 @@ export class TaskcardComponent implements OnInit {
       this.apiService.Post<{ message?: string }>('case-files', processedData).subscribe({
         next: (response) => {
           try {
-            this.handleSubmitSuccess(response);
+            this.HandleSubmitSuccess(response);
           } catch (err) {
             console.error('Error processing response:', err);
-            this.handleSubmitError('Error procesando la respuesta del servidor');
+            this.HandleSubmitError('Error procesando la respuesta del servidor');
           }
         },
         error: (err) => {
           console.error('Error saving case:', err);
-          this.handleSubmitError(this.getErrorMessage(err));
+          this.HandleSubmitError(this.GetErrorMessage(err));
         },
         complete: () => {
           this.submitting = false;
@@ -181,13 +174,13 @@ export class TaskcardComponent implements OnInit {
         }
       });
     } else {
-      this.markFormGroupTouched();
+      this.MarkFormGroupTouched();
       this.error = 'Por favor completa todos los campos requeridos';
       this.cdr.detectChanges();
     }
   }
 
-  private handleSubmitSuccess(response: any): void {
+  private HandleSubmitSuccess(response: any): void {
     const message = response?.message || 'Caso guardado correctamente';
     
     alert(message);
@@ -200,12 +193,12 @@ export class TaskcardComponent implements OnInit {
     this.error = null;
   }
 
-  private handleSubmitError(errorMessage: string): void {
+  private HandleSubmitError(errorMessage: string): void {
     this.error = errorMessage;
     alert(`Error al guardar el caso: ${errorMessage}`);
   }
 
-  private getErrorMessage(error: any): string {
+  private GetErrorMessage(error: any): string {
     if (error?.error?.message) {
       return error.error.message;
     }
@@ -242,7 +235,7 @@ export class TaskcardComponent implements OnInit {
     return 'Error inesperado. Por favor intenta nuevamente';
   }
 
-  private markFormGroupTouched(): void {
+  private MarkFormGroupTouched(): void {
     Object.keys(this.caseForm.controls).forEach(key => {
       const control = this.caseForm.get(key);
       if (control) {
@@ -252,7 +245,7 @@ export class TaskcardComponent implements OnInit {
   }
 
   retryLoadUsers(): void {
-    this.loadUsers();
+    this.LoadUsers();
   }
 
   clearError(): void {
