@@ -54,7 +54,7 @@ export class CaseFilesController {
     @Body() data: CreateCaseFileDto,
     @Req() req: any 
   ) {
-    const result = await this.caseFilesService.findOrCreateCasefile(
+    const result = await this.caseFilesService.FindOrCreateCasefile(
       data, 
       req.user, 
       this.usersRepository
