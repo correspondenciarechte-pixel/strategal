@@ -12,6 +12,9 @@ import { RolesMappingService } from '../roles-mapping/roles-mapping.service';
 
 @Injectable()
 export class UsersService {
+  findOne(userId: number) {
+    throw new Error('Method not implemented.');
+  }
     constructor(
        @InjectRepository(User)
         private readonly userRepository: Repository<User>,
