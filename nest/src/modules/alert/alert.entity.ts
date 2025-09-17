@@ -1,11 +1,21 @@
 import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, JoinColumn, CreateDateColumn } from 'typeorm';
 import { User } from '../users/users.entity';
 import { CaseFile } from '../case-file/case-file.entity';
+import { Task } from '../task/task.entity';
 
 @Entity('Alerts')
 export class Alert {
   @PrimaryGeneratedColumn()
   id: number;
+
+  @Column({ type: 'int', nullable: true })
+  userId: number;
+
+  @Column({ type: 'int', nullable: true })
+  caseFileId: number;
+
+  @Column({ type: 'int', nullable: true })
+  taskId: number;
 
   @ManyToOne(() => CaseFile, caseFile => caseFile.alerts)
   @JoinColumn({ name: 'caseFileId' })
@@ -32,4 +42,7 @@ export class Alert {
 
   @CreateDateColumn()
   handledAt: Date;
+
+  @CreateDateColumn()
+  createdAt: Date;
 }
