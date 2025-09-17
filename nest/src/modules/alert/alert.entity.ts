@@ -7,15 +7,6 @@ export class Alert {
   @PrimaryGeneratedColumn()
   id: number;
 
-  @Column({ nullable: true })
-  userId: number;
-
-  @Column({ nullable: true })
-  caseFileId: number;
-
-  @Column({ nullable: true })
-  taskId: number;
-
   @ManyToOne(() => CaseFile, caseFile => caseFile.alerts)
   @JoinColumn({ name: 'caseFileId' })
   caseFile: CaseFile;
@@ -41,7 +32,4 @@ export class Alert {
 
   @CreateDateColumn()
   handledAt: Date;
-
-  @CreateDateColumn()
-  createdAt: Date;
 }
