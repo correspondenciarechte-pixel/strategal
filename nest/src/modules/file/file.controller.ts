@@ -1,37 +1,17 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, HttpCode, HttpStatus, Req  } from '@nestjs/common';
+import { Controller, Post, UseInterceptors, UploadedFile } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import { FilesService } from './file.service';
-import { File } from './file.entity';
 
 @Controller('files')
 export class FilesController {
   constructor(private readonly filesService: FilesService) {}
 
-  @Post()
-  @HttpCode(HttpStatus.CREATED)
-  create(@Body() data: Partial<File>): Promise<File> {
-    return this.filesService.create(data);
+  @Post('Upload')
+  @UseInterceptors(FileInterceptor('file', FilesService.GetMulterConfigStatic()))
+  async uploadFile(@UploadedFile() file: Express.Multer.File) {
+    return this.filesService.UploadFile(file);
   }
-
-  @Get()
-  findAll(): Promise<File[]> {
-    return this.filesService.findAll();
-  }
-
-  @Get(':id')
-  findOne(@Param('id') id: string): Promise<File> {
-    return this.filesService.findOne(+id);
-  }
-
-  @Patch(':id')
-  update(@Param('id') id: string, @Body() data: Partial<File>): Promise<File> {
-    return this.filesService.update(+id, data);
-  }
-
-  @Delete(':id')
-  @HttpCode(HttpStatus.NO_CONTENT)
-  remove(@Param('id') id: string): Promise<void> {
-    return this.filesService.remove(+id);
-  }
-
 }
+
+
 
