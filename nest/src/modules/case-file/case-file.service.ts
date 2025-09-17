@@ -83,72 +83,36 @@ roles
     }
   }
 
-
-    async createCasefile(
-    caseFileData: CreateCaseFileDto,
-    userPayload: PayloadDto,
-    usersRepository: Repository<User>
-  ): Promise<CaseFile> {
+  private async getUserOrFail(usersRepository: Repository<User>, id: number): Promise<User> {
     const user = await usersRepository.findOne({
-      where: { id: userPayload.id },
+      where: { id },
       relations: ['role', 'roleMapping'],
     });
-
     if (!user) {
-      throw new UnauthorizedException(`Usuario con ID ${userPayload.id} no encontrado`);
+      throw new NotFoundException(`Usuario con ID ${id} no encontrado`);
     }
-    const rolesAutorizados = ['Gerente', 'Socio', 'Administración y tesorería'];
-    const userRoleName = user.role?.name || user.roleMapping?.principalType;
+    return user;
+  }
 
+  private checkUserRoles(user: User) {
+    const rolesAutorizados = ['Gerente', 'Socio', 'SuperAdmin', 'Admin'];
+    const userRoleName = user.role?.name || user.roleMapping?.principalType;
     if (!rolesAutorizados.includes(userRoleName)) {
       throw new ForbiddenException('No tienes autorización para crear expedientes.');
     }
-
-    const existingCaseFile = await this.caseFilesRepository.findOne({
-      where: {
-        caseNumber: caseFileData.caseNumber,
-        module: caseFileData.module,
-      },
-    });
-
-    if (existingCaseFile) {
-      return existingCaseFile;
-    }
-
-    const newCaseFile = this.caseFilesRepository.create(caseFileData);
-
-    if (!newCaseFile.caseStatus) newCaseFile.caseStatus = 'activo';
-    if (!newCaseFile.statusColor) newCaseFile.statusColor = 'green';
-
-    return this.caseFilesRepository.save(newCaseFile);
   }
 
-  async findOrCreateCasefile(
+  async FindOrCreateCasefile(
     caseFileData: CreateCaseFileDto,
     userPayload: PayloadDto,
     usersRepository: Repository<User>
   ): Promise<{ caseFile: CaseFile; created: boolean }> {
-    const user = await usersRepository.findOne({
-      where: { id: userPayload.id },
-      relations: ['role', 'roleMapping'],
-    });
 
-    if (!user) {
-      throw new UnauthorizedException(`Usuario con ID ${userPayload.id} no encontrado`);
-    }
-
-    const rolesAutorizados = ['Gerente', 'Socio', 'Administración y tesorería'];
-    const userRoleName = user.role?.name || user.roleMapping?.principalType;
-
-    if (!rolesAutorizados.includes(userRoleName)) {
-      throw new ForbiddenException('No tienes autorización para crear expedientes.');
-    }
+    const loggedUser = await this.getUserOrFail(usersRepository, userPayload.id);
+    this.checkUserRoles(loggedUser);
 
     const existingCaseFile = await this.caseFilesRepository.findOne({
-      where: {
-        caseNumber: caseFileData.caseNumber,
-        module: caseFileData.module,
-      },
+      where: { caseNumber: caseFileData.caseNumber, module: caseFileData.module },
     });
 
     if (existingCaseFile) {
@@ -156,11 +120,24 @@ roles
     }
 
     const newCaseFile = this.caseFilesRepository.create(caseFileData);
-        
+
+    let usersToAssign: User[] = [];
+    if (caseFileData.userId?.length) {
+      for (const id of caseFileData.userId) {
+        const user = await this.getUserOrFail(usersRepository, id);
+        usersToAssign.push(user);
+      }
+    } else {
+      usersToAssign.push(loggedUser); 
+    }
+
+    newCaseFile.users = usersToAssign;
+
     if (!newCaseFile.caseStatus) newCaseFile.caseStatus = 'activo';
     if (!newCaseFile.statusColor) newCaseFile.statusColor = 'green';
 
     const savedCaseFile = await this.caseFilesRepository.save(newCaseFile);
+
     return { caseFile: savedCaseFile, created: true };
   }
 
@@ -190,7 +167,7 @@ roles
     }
 
     // Asignar el expediente y guardar
-    caseFile.user = assigneeUser;
+    // caseFile.user = assigneeUser;
     caseFile.lastUpdateDate = new Date();
     return this.caseFilesRepository.save(caseFile);
   }
