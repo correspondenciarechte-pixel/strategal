@@ -45,8 +45,9 @@ export class RoleService {
             color: 'success',
             icon: 'bi-balance-scale',
             permissions: [
-                { resource: 'reports', actions: ['read'] },
                 { resource: 'reports', actions: ['create', 'read', 'update'] },
+                { resource: 'cases', actions: ['create', 'read', 'update'] },
+                { resource: 'documents', actions: ['create', 'read', 'update'] }
             ]
         },
         {
@@ -57,7 +58,9 @@ export class RoleService {
             icon: 'bi-people-fill',
             permissions: [
                 { resource: 'profile', actions: ['read', 'update'] },
-                { resource: 'reports', actions: ['read', 'update'] },
+                { resource: 'reports', actions: ['read'] },
+                { resource: 'documents', actions: ['read', 'update'] },
+                { resource: 'tasks', actions: ['read', 'update'] }
             ]
         },
         {
@@ -67,8 +70,10 @@ export class RoleService {
             color: 'info',
             icon: 'bi-cash-coin',
             permissions: [
-                { resource: 'payments', actions: ['create', 'read', 'update'] },
-                { resource: 'reports', actions: ['read', 'update'] }
+                { resource: 'payments', actions: ['create', 'read', 'update', 'delete'] },
+                { resource: 'billing', actions: ['create', 'read', 'update', 'delete'] },
+                { resource: 'reports', actions: ['read', 'update'] },
+                { resource: 'projects', actions: ['read', 'update'] }
             ]
         },
         {
@@ -79,7 +84,7 @@ export class RoleService {
             icon: 'bi-person',
             permissions: [
                 { resource: 'profile', actions: ['read'] },
-                { resource: 'reports', actions: ['read', 'update'] },
+                { resource: 'reports', actions: ['read'] }
             ]
         }
     ];
@@ -183,7 +188,7 @@ export class RoleService {
 
         // Gerente puede administrar roles de menor nivel
         if (this.isAdmin()) {
-            return ['Abogado', 'Auxiliar jurídico', 'Usuario invitado'].includes(targetRole);
+            return ['Abogado', 'Auxiliar jurídico', 'Administración y tesorería', 'Usuario invitado'].includes(targetRole);
         }
 
         // Otros roles no pueden administrar
