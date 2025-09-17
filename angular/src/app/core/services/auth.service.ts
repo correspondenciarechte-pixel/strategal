@@ -48,7 +48,7 @@ export class AuthService {
 
     public readonly userRole = computed(() => {
         const user = this._currentUser();
-        return user?.role || 'User';
+        return user?.role || 'Usuario invitado';
     });
 
     public readonly userRoleDisplay = computed(() => {

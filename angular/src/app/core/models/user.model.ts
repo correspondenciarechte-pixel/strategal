@@ -16,7 +16,13 @@ export interface User {
   jobTitle?: string;
 }
 
-export type UserRole = 'SuperAdmin' | 'Admin' | 'User';
+export type UserRole =
+  | 'Socio'
+  | 'Gerente'
+  | 'Abogado'
+  | 'Auxiliar jurídico'
+  | 'Administración y tesorería'
+  | 'Usuario invitado';
 
 export interface UserPermission {
   resource: string;
