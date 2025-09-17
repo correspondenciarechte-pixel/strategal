@@ -1,21 +1,19 @@
-import { Module, forwardRef } from '@nestjs/common';
+import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AlertsService } from './alert.service';
 import { AlertsController } from './alert.controller';
 import { Alert } from './alert.entity';
-import { MailModule } from '../mail/mail.module';
-import { UsersModule } from '../users/users.module';
-import { CaseFilesModule } from '../case-file/case-file.module';
+import { User } from '../users/users.entity';
+import { CaseFile } from '../case-file/case-file.entity';
 
 @Module({
-  imports: [
-    TypeOrmModule.forFeature([Alert]),
-    MailModule,
-    forwardRef(() => UsersModule),
-    forwardRef(() => CaseFilesModule),
-  ],
+  imports: [TypeOrmModule.forFeature([
+    Alert,
+    CaseFile, 
+    User,
+  ])],
   controllers: [AlertsController],
   providers: [AlertsService],
-  exports: [AlertsService],
+  exports: [AlertsService]
 })
-export class AlertModule {}
+export class AlertsModule {}
