@@ -5,6 +5,7 @@ import { Alert } from './alert.entity';
 import { MailService } from '../mail/mail.service';
 import { UsersService } from '../users/users.service';
 import { CaseFilesService } from '../case-file/case-file.service';
+import { TasksService } from '../task/task.service';
 import { CreateNotificationDto } from './dto/create-notification.dto';
 import { NotificationResponseDto } from './dto/notification-response.dto';
 
@@ -16,6 +17,7 @@ export class AlertsService {
     private readonly usersService: UsersService,
     private readonly caseFilesService: CaseFilesService,
     private readonly mailService: MailService,
+    private readonly tasksService: TasksService,
   ) {}
 
   async create(data: Partial<Alert>): Promise<Alert> {
@@ -140,6 +142,52 @@ export class AlertsService {
           user.email,
           'Asignación de Expediente - Strategal',
           `Estimado abogado ${user.firstName || user.username || ''}, se le ha asignado el expediente ${caseFile?.caseNumber || caseFileId}. Revise su panel para más detalles.`
+        );
+      }
+    } catch (error) {
+      console.error('Error sending email notification:', error);
+    }
+
+    return savedAlert;
+  }
+
+  async sendTaskAssignmentNotification(userId: number, taskId: number): Promise<Alert> {
+    const userSvc: any = this.usersService as any;
+    const taskSvc: any = this.tasksService as any;
+
+    let user: any = null;
+    if (typeof userSvc?.findOne === 'function') {
+      user = await userSvc.findOne(userId);
+      if (!user) {
+        throw new NotFoundException(`User with ID ${userId} not found`);
+      }
+    }
+
+    let task: any = null;
+    if (typeof taskSvc?.findOne === 'function') {
+      task = await taskSvc.findOne(taskId);
+      if (!task) {
+        throw new NotFoundException(`Task with ID ${taskId} not found`);
+      }
+    }
+
+    const alert = this.alertRepository.create({
+      userId,
+      taskId,
+      reason: `Se le ha asignado la tarea "${task?.title || taskId}"`,
+      generationDate: new Date(),
+      channel: 'email',
+      isHandled: false,
+    });
+
+    const savedAlert = await this.alertRepository.save(alert);
+
+    try {
+      if (user?.email) {
+        await this.mailService.sendEmail(
+          user.email,
+          'Asignación de Tarea - Strategal',
+          `Estimado abogado ${user.firstName || user.username || ''}, se le ha asignado la tarea "${task?.title || taskId}". Revise su panel para más detalles.`
         );
       }
     } catch (error) {

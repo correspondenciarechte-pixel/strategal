@@ -6,6 +6,7 @@ import { Alert } from './alert.entity';
 import { MailModule } from '../mail/mail.module';
 import { UsersModule } from '../users/users.module';
 import { CaseFilesModule } from '../case-file/case-file.module';
+import { TasksModule } from '../task/task.module';
 
 @Module({
   imports: [
@@ -13,6 +14,7 @@ import { CaseFilesModule } from '../case-file/case-file.module';
     MailModule,
     forwardRef(() => UsersModule),
     forwardRef(() => CaseFilesModule),
+    TasksModule,
   ],
   controllers: [AlertsController],
   providers: [AlertsService],
