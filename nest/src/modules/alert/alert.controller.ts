@@ -33,17 +33,6 @@ export class AlertsController {
     return this.alertsService.SendCaseAssignmentNotification(+userId, +caseFileId);
   }
 
-  @Post('task-assignment/:userId/:taskId')
-  @HttpCode(HttpStatus.CREATED)
-  @ApiOperation({ summary: 'Enviar notificación de asignación de tarea con envío de email' })
-  @ApiResponse({ status: 201, description: 'Notificación enviada', type: Alert })
-  sendTaskAssignmentNotification(
-    @Param('userId') userId: string,
-    @Param('taskId') taskId: string
-  ): Promise<Alert> {
-    return this.alertsService.sendTaskAssignmentNotification(+userId, +taskId);
-  }
-
   @Get()
   findAll(): Promise<Alert[]> {
     return this.alertsService.findAll();
