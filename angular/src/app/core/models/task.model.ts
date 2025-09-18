@@ -2,9 +2,9 @@ export interface Task {
   id: number;
   title: string;
   description: string;
-  priority: 'alta' | 'media' | 'baja';
-  status: 'pendiente' | 'en_progreso' | 'completada' | 'cancelada';
-  assignedTo?: number;
+  priority: 'low' | 'medium' | 'high' | 'urgent';
+  status: 'pending' | 'in_progress' | 'completed' | 'cancelled';
+  assignedTo: SimpleUser | null;
   createdBy: number;
   dueDate?: Date;
   createdAt: Date;
@@ -13,10 +13,12 @@ export interface Task {
   category?: string;
   estimatedHours?: number;
   actualHours?: number;
-  // Legal case specific fields
   caseIdentifier?: string;
   entity?: string;
   dueDay?: string;
+  caseFile: SimpleCaseFile | null;
+  requirements?: TaskRequirement[];
+  documents?: TaskDocument[];
 }
 
 export interface TaskCreateRequest {
@@ -41,4 +43,59 @@ export interface TaskUpdateRequest {
   category?: string;
   estimatedHours?: number;
   actualHours?: number;
+}
+
+export interface SimpleCaseFile {
+  id: number;
+  clientName?: string;
+  module?: string;
+  client?: SimpleClient | null
+}
+
+export interface SimpleUser {
+  id: number;
+  fullName?: string;
+}
+
+export interface SimpleClient {
+  id: number;
+  name: string;
+}
+
+export interface TaskDocument {
+  id: string;
+  name: string;
+  type: string;
+  url: string;
+  size: string;
+  uploadDate: Date | string;
+}
+
+export interface TaskRequirement {
+  id: string;
+  name: string;
+  description: string;
+  isCompleted: boolean;
+  fileUrl?: string;
+  fileName?: string;
+}
+
+// ===============================================================
+// DTOs
+// ===============================================================
+
+export interface CreateTaskDto {
+  title: string;
+  description?: string;
+  priority: 'alta' | 'media' | 'baja';
+  status: 'pendiente' | 'en_progreso' | 'completada' | 'cancelada';
+  dueDate?: string;
+}
+
+export interface UpdateTaskDto {
+  title?: string;
+  description?: string;
+  priority?: 'alta' | 'media' | 'baja';
+  status?: 'pendiente' | 'en_progreso' | 'completada' | 'cancelada';
+  dueDate?: string;
 }

@@ -1,5 +1,6 @@
-import { Entity, PrimaryGeneratedColumn, Column, OneToOne, JoinColumn } from 'typeorm';
+import { Entity, PrimaryGeneratedColumn, Column, OneToOne, JoinColumn, ManyToOne } from 'typeorm';
 import { Proposal } from '../proposal/proposal.entity';
+import { Task } from '../task/task.entity';
 
 @Entity('Requirements')
 export class Requirement {
@@ -36,4 +37,8 @@ export class Requirement {
 
   @Column({ type: 'date', nullable: true })
   receptionDate: Date;
+
+  @ManyToOne(() => Task, task => task.requirements)
+  @JoinColumn({ name: 'taskId' })
+  task: Task;
 }

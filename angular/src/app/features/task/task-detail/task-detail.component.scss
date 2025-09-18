@@ -1,0 +1,604 @@
+// Task Detail Component Styles
+.task-detail-container {
+  padding: 20px;
+  max-width: 1400px;
+  margin: 0 auto;
+  background-color: #f8f9fa;
+  min-height: 100vh;
+}
+
+// Header Section
+.header-section {
+  margin-bottom: 24px;
+  
+  .breadcrumb {
+    background: none;
+    padding: 0;
+    margin: 0;
+    
+    .breadcrumb-item {
+      font-size: 14px;
+      color: #6c757d;
+      
+      &.active {
+        color: #495057;
+        font-weight: 500;
+      }
+      
+      a {
+        color: #007bff;
+        text-decoration: none;
+        
+        &:hover {
+          text-decoration: underline;
+        }
+      }
+    }
+  }
+}
+
+// Main Content Grid
+.main-content-grid {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 24px;
+  margin-bottom: 24px;
+  
+  @media (max-width: 1200px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+// Left Column
+.left-column {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+// Right Column
+.right-column {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+// Task Overview Card
+.task-overview-card {
+  background: white;
+  border-radius: 12px;
+  padding: 24px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  border-left: 4px solid #28a745;
+  
+  .task-header {
+    display: flex;
+    align-items: center;
+    margin-bottom: 16px;
+    
+    .task-status {
+      display: flex;
+      align-items: center;
+      margin-right: 16px;
+      
+      .task-module {
+        font-weight: 600;
+        color: #28a745;
+        font-size: 16px;
+      }
+    }
+    
+    .task-title {
+      h2 {
+        margin: 0;
+        font-size: 24px;
+        font-weight: 600;
+        color: #212529;
+      }
+    }
+  }
+  
+  .task-details {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    
+    .task-info {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      
+      .entity-label {
+        font-weight: 500;
+        color: #495057;
+        font-size: 16px;
+      }
+      
+      .due-day {
+        color: #6c757d;
+        font-size: 14px;
+      }
+    }
+    
+    .task-stats {
+      text-align: right;
+      
+      .pending-count {
+        .count {
+          color: #dc3545;
+          font-weight: 500;
+        }
+      }
+      
+      .due-date {
+        font-size: 14px;
+        color: #6c757d;
+        
+        &.overdue {
+          color: #dc3545;
+          font-weight: 500;
+        }
+        
+        .due-label {
+          margin-right: 4px;
+        }
+      }
+    }
+  }
+}
+
+// Timer Card
+.timer-card {
+  background: white;
+  border-radius: 12px;
+  padding: 24px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  
+  .timer-header {
+    margin-bottom: 16px;
+    
+    h3 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 600;
+      color: #212529;
+    }
+  }
+  
+  .timer-content {
+    text-align: center;
+    
+    .timer-description {
+      color: #6c757d;
+      margin-bottom: 16px;
+      font-size: 14px;
+    }
+    
+    .timer-display {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 12px;
+      
+      .timer-time {
+        font-size: 32px;
+        font-weight: 700;
+        color: #007bff;
+        font-family: 'Courier New', monospace;
+      }
+      
+      .timer-btn {
+        width: 48px;
+        height: 48px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 18px;
+        border: none;
+        transition: all 0.3s ease;
+        
+        &:hover {
+          transform: scale(1.05);
+        }
+      }
+    }
+    
+    .reset-timer-btn {
+      font-size: 12px;
+      padding: 4px 12px;
+    }
+  }
+}
+
+// Complete Requirements Card
+.complete-requirements-card {
+  background: white;
+  border-radius: 12px;
+  padding: 24px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  
+  .card-header {
+    margin-bottom: 16px;
+    
+    h4 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 600;
+      color: #212529;
+    }
+  }
+  
+  .card-body {
+    .requirements-description {
+      color: #6c757d;
+      margin-bottom: 20px;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    
+    .btn-complete {
+      width: 100%;
+      padding: 12px;
+      font-weight: 500;
+      border-radius: 8px;
+      font-size: 16px;
+    }
+  }
+}
+
+// Documents Card
+.documents-card {
+  background: white;
+  border-radius: 12px;
+  padding: 24px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  
+  .card-header {
+    display: flex;
+    align-items: center;
+    margin-bottom: 16px;
+    
+    h4 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 600;
+      color: #212529;
+    }
+  }
+  
+  .document-list {
+    .document-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 0;
+      border-bottom: 1px solid #e9ecef;
+      
+      &:last-child {
+        border-bottom: none;
+      }
+      
+      .document-info {
+        flex: 1;
+        
+        .document-type {
+          font-weight: 500;
+          color: #495057;
+          margin-right: 8px;
+        }
+        
+        .document-name {
+          color: #6c757d;
+          font-size: 14px;
+        }
+      }
+      
+      .btn-download {
+        padding: 6px 12px;
+        font-size: 14px;
+        border-radius: 6px;
+      }
+    }
+  }
+}
+
+// Requirements Card
+.requirements-card {
+  background: white;
+  border-radius: 12px;
+  padding: 24px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  
+  .card-header {
+    margin-bottom: 16px;
+    
+    h4 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 600;
+      color: #212529;
+    }
+  }
+  
+  .requirement-list {
+    .requirement-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 0;
+      border-bottom: 1px solid #e9ecef;
+      
+      &:last-child {
+        border-bottom: none;
+      }
+      
+      .requirement-info {
+        flex: 1;
+        
+        .requirement-name {
+          display: block;
+          font-weight: 500;
+          color: #495057;
+          margin-bottom: 8px;
+          font-size: 14px;
+        }
+        
+        .file-input {
+          font-size: 12px;
+          padding: 6px 8px;
+          border-radius: 4px;
+          border: 1px solid #ced4da;
+          
+          &::file-selector-button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            margin-right: 8px;
+            cursor: pointer;
+          }
+        }
+      }
+      
+      .requirement-actions {
+        margin-left: 12px;
+        font-size: 18px;
+      }
+    }
+  }
+}
+
+// Policies Card
+.policies-card {
+  background: white;
+  border-radius: 12px;
+  padding: 24px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  
+  .card-header {
+    margin-bottom: 16px;
+    
+    h4 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 600;
+      color: #212529;
+    }
+  }
+  
+  .policy-content {
+    p {
+      color: #6c757d;
+      font-size: 14px;
+      line-height: 1.6;
+      margin-bottom: 16px;
+      
+      &:last-child {
+        margin-bottom: 0;
+      }
+    }
+  }
+}
+
+// Instructions Card
+.instructions-card {
+  background: white;
+  border-radius: 12px;
+  padding: 24px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  
+  .card-header {
+    margin-bottom: 16px;
+    
+    h4 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 600;
+      color: #212529;
+    }
+  }
+  
+  .instruction-list {
+    .instruction-item {
+      border-bottom: 1px solid #e9ecef;
+      
+      &:last-child {
+        border-bottom: none;
+      }
+      
+      .instruction-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 16px 0;
+        cursor: pointer;
+        transition: background-color 0.2s ease;
+        
+        &:hover {
+          background-color: #f8f9fa;
+          margin: 0 -24px;
+          padding: 16px 24px;
+          border-radius: 8px;
+        }
+        
+        .instruction-title {
+          font-weight: 500;
+          color: #495057;
+          font-size: 14px;
+        }
+        
+        i {
+          color: #6c757d;
+          font-size: 16px;
+          transition: transform 0.2s ease;
+        }
+      }
+      
+      .instruction-content {
+        padding: 0 0 16px 0;
+        
+        p {
+          color: #6c757d;
+          font-size: 14px;
+          line-height: 1.5;
+          margin: 0;
+        }
+      }
+    }
+  }
+}
+
+// Action Buttons
+.action-buttons {
+  display: flex;
+  justify-content: flex-start;
+  gap: 12px;
+  padding: 20px 0;
+  
+  .btn {
+    padding: 10px 20px;
+    border-radius: 8px;
+    font-weight: 500;
+    transition: all 0.3s ease;
+    
+    &:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    }
+  }
+}
+
+// Loading State
+.loading-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 400px;
+  
+  .spinner-border {
+    width: 3rem;
+    height: 3rem;
+  }
+  
+  p {
+    color: #6c757d;
+    font-size: 16px;
+    margin: 0;
+  }
+}
+
+// Error State
+.error-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 400px;
+  text-align: center;
+  
+  .alert {
+    margin-bottom: 20px;
+    border-radius: 8px;
+    padding: 16px 24px;
+    max-width: 400px;
+  }
+  
+  .btn {
+    padding: 10px 20px;
+    border-radius: 8px;
+    font-weight: 500;
+  }
+}
+
+// Responsive Design
+@media (max-width: 768px) {
+  .task-detail-container {
+    padding: 16px;
+  }
+  
+  .main-content-grid {
+    gap: 16px;
+  }
+  
+  .task-overview-card,
+  .timer-card,
+  .complete-requirements-card,
+  .documents-card,
+  .requirements-card,
+  .policies-card,
+  .instructions-card {
+    padding: 16px;
+  }
+  
+  .task-overview-card {
+    .task-details {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 12px;
+      
+      .task-stats {
+        text-align: left;
+      }
+    }
+  }
+  
+  .timer-display {
+    flex-direction: column;
+    gap: 16px !important;
+    
+    .timer-time {
+      font-size: 28px !important;
+    }
+  }
+  
+  .instruction-header:hover {
+    margin: 0 -16px !important;
+    padding: 16px !important;
+  }
+}
+
+@media (max-width: 480px) {
+  .task-detail-container {
+    padding: 12px;
+  }
+  
+  .task-overview-card,
+  .timer-card,
+  .complete-requirements-card,
+  .documents-card,
+  .requirements-card,
+  .policies-card,
+  .instructions-card {
+    padding: 12px;
+  }
+  
+  .instruction-header:hover {
+    margin: 0 -12px !important;
+    padding: 12px !important;
+  }
+}

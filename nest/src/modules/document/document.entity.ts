@@ -5,6 +5,7 @@ import { Appeal } from '../appeal/appeal.entity';
 import { Suspension } from '../suspension/suspension.entity';
 import { CaseFileStage } from '../case-file-stage/case-file-stage.entity';
 import { File } from '../file/file.entity';
+import { Task } from '../task/task.entity';
 
 @Entity('Documents')
 export class Document {
@@ -51,4 +52,8 @@ export class Document {
 
   @OneToMany(() => File, file => file.document)
   files: File[];
+
+  @ManyToOne(() => Task, task => task.documents)
+  @JoinColumn({ name: 'taskId' })
+  task: Task;
 }

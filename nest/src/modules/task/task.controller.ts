@@ -12,13 +12,6 @@ import { CustomRequest } from '../../common/interfaces/custom-request.interface'
 export class TasksController {
   constructor(private readonly tasksService: TasksService) {}
 
-  @Post()
-  @HttpCode(HttpStatus.CREATED)
-  @ApiOperation({ summary: 'Create a new task' })
-  @ApiResponse({ status: 201, description: 'Task created successfully' })
-  CreateTask(@Body() createTaskDto: CreateTaskDto): Promise<Task> {
-    return this.tasksService.CreateTask(createTaskDto);
-  }
 
   @Get()
   @ApiOperation({ summary: 'Get all tasks' })

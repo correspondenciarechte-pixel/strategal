@@ -1,0 +1,255 @@
+<!-- Loading State -->
+<div *ngIf="isLoading()" class="loading-container">
+  <div class="spinner-border text-primary" role="status">
+    <span class="visually-hidden">Cargando...</span>
+  </div>
+  <p class="mt-3">Cargando detalles de la tarea...</p>
+</div>
+
+<!-- Task Detail View -->
+<div *ngIf="!isLoading() && task()" class="task-detail-container">
+  <!-- Header with breadcrumb -->
+  <div class="header-section">
+    <nav aria-label="breadcrumb">
+      <ol class="breadcrumb">
+        <li class="breadcrumb-item">
+          <a routerLink="/dashboard" class="text-decoration-none">Home</a>
+        </li>
+        <li class="breadcrumb-item active">Tarea</li>
+      </ol>
+    </nav>
+  </div>
+
+  <!-- Main Content Grid -->
+  <div class="main-content-grid">
+    
+    <!-- Left Column -->
+    <div class="left-column">
+      
+      <!-- Task Overview Card -->
+      <div class="task-overview-card">
+        <div class="task-header">
+          <div class="task-status">
+            <i class="bi bi-check-circle-fill text-success me-2"></i>
+            <span class="task-module">{{ task()?.caseIdentifier }}</span>
+          </div>
+          <div class="task-title">
+            <h2>Tareas</h2>
+          </div>
+        </div>
+        
+        <div class="task-details">
+          <div class="task-info">
+            <div class="task-entity">
+              <span class="entity-label">{{ task()?.entity }}</span>
+            </div>
+            <div class="task-due">
+              <span class="due-day">{{ task()?.dueDay }}</span>
+            </div>
+          </div>
+          
+          <div class="task-stats">
+            <div class="pending-count">
+              <span class="count">1 pendiente</span>
+            </div>
+            <div class="due-date" [class.overdue]="isOverdue(task()!)">
+              <span class="due-label">Vence:</span>
+              <span class="due-value">{{ formatDate(task()?.dueDate!) }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Timer Card -->
+      <div class="timer-card">
+        <div class="timer-header">
+          <h3>Temporizador</h3>
+        </div>
+        <div class="timer-content">
+          <p class="timer-description">Mide tu tiempo de trabajo</p>
+          <div class="timer-display">
+            <span class="timer-time">{{ timerTime() }}</span>
+            <button 
+              class="btn btn-primary timer-btn"
+              (click)="startTimer()"
+              [class.btn-success]="isTimerRunning()"
+              [class.btn-danger]="!isTimerRunning() && timerTime() !== '00:00'">
+              <i class="bi" [class.bi-play-fill]="!isTimerRunning()" [class.bi-pause-fill]="isTimerRunning()"></i>
+            </button>
+          </div>
+          <button 
+            *ngIf="timerTime() !== '00:00'"
+            class="btn btn-outline-secondary btn-sm reset-timer-btn"
+            (click)="resetTimer()">
+            Reset
+          </button>
+        </div>
+      </div>
+
+      <!-- Complete Requirements Card -->
+      <div class="complete-requirements-card">
+        <div class="card-header">
+          <h4>Completar requisitos</h4>
+        </div>
+        <div class="card-body">
+          <p class="requirements-description">
+            Adjuntar toda la información necesaria para el caso
+          </p>
+          <button 
+            class="btn btn-primary btn-complete"
+            (click)="markAsCompleted()"
+            [disabled]="task()?.status === 'completada'">
+            Marcar como completado
+          </button>
+        </div>
+      </div>
+
+      <!-- Documents Card -->
+      <div class="documents-card">
+        <div class="card-header">
+          <i class="bi bi-check-circle-fill text-success me-2"></i>
+          <h4>Documentos</h4>
+        </div>
+        <div class="card-body">
+          <div class="document-list">
+            <div *ngFor="let document of documents()" class="document-item">
+              <div class="document-info">
+                <span class="document-type">{{ document.type }}:</span>
+                <span class="document-name">{{ document.name }}</span>
+              </div>
+              <button 
+                class="btn btn-outline-primary btn-download"
+                (click)="downloadDocument(document)">
+                <i class="bi bi-download"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Requirements Card -->
+      <div class="requirements-card">
+        <div class="card-header">
+          <h4>Requisitos</h4>
+        </div>
+        <div class="card-body">
+          <div class="requirement-list">
+            <div *ngFor="let requirement of requirements()" class="requirement-item">
+              <div class="requirement-info">
+                <span class="requirement-name">{{ requirement.name }}</span>
+                <input 
+                  type="file" 
+                  class="form-control file-input"
+                  (change)="uploadFile(requirement.id, $event)"
+                  accept=".pdf,.doc,.docx,.jpg,.jpeg,.png">
+              </div>
+              <div class="requirement-actions">
+                <i class="bi bi-check-circle-fill text-success" *ngIf="requirement.isCompleted"></i>
+                <i class="bi bi-cloud-upload text-muted" *ngIf="!requirement.isCompleted"></i>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Right Column -->
+    <div class="right-column">
+      
+      <!-- Policies and Procedures Card -->
+      <div class="policies-card">
+        <div class="card-header">
+          <h4>Políticas y procedimientos</h4>
+        </div>
+        <div class="card-body">
+          <div class="policy-content">
+            <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris.</p>
+            <p>Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim.</p>
+            <p>Sed ut perspiciatis unde omnis iste natus error sit voluptatem accusantium doloremque laudantium, totam rem aperiam, eaque ipsa quae ab illo inventore veritatis et quasi architecto.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Instructions Card -->
+      <div class="instructions-card">
+        <div class="card-header">
+          <h4>Instrucciones</h4>
+        </div>
+        <div class="card-body">
+          <div class="instruction-list">
+            
+            <!-- Requisitos Instruction -->
+            <div class="instruction-item">
+              <div 
+                class="instruction-header"
+                (click)="toggleInstruction('requisitos')">
+                <span class="instruction-title">Requisitos</span>
+                <i class="bi" 
+                   [class.bi-chevron-up]="isInstructionExpanded('requisitos')"
+                   [class.bi-chevron-down]="!isInstructionExpanded('requisitos')"></i>
+              </div>
+              <div *ngIf="isInstructionExpanded('requisitos')" class="instruction-content">
+                <p>En la lista de requisitos se deben adjuntar todos los archivos pendientes.</p>
+              </div>
+            </div>
+
+            <!-- Elaborar borrador de demanda Instruction -->
+            <div class="instruction-item">
+              <div 
+                class="instruction-header"
+                (click)="toggleInstruction('borrador')">
+                <span class="instruction-title">Elaborar borrador de demanda</span>
+                <i class="bi" 
+                   [class.bi-chevron-up]="isInstructionExpanded('borrador')"
+                   [class.bi-chevron-down]="!isInstructionExpanded('borrador')"></i>
+              </div>
+              <div *ngIf="isInstructionExpanded('borrador')" class="instruction-content">
+                <p>Contenido del borrador de demanda...</p>
+              </div>
+            </div>
+
+            <!-- VoBo de la demanda Instruction -->
+            <div class="instruction-item">
+              <div 
+                class="instruction-header"
+                (click)="toggleInstruction('vobo')">
+                <span class="instruction-title">VoBo de la demanda</span>
+                <i class="bi" 
+                   [class.bi-chevron-up]="isInstructionExpanded('vobo')"
+                   [class.bi-chevron-down]="!isInstructionExpanded('vobo')"></i>
+              </div>
+              <div *ngIf="isInstructionExpanded('vobo')" class="instruction-content">
+                <p>Contenido del VoBo de la demanda...</p>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- Back Button -->
+  <div class="action-buttons">
+    <button class="btn btn-outline-secondary" (click)="goBack()">
+      <i class="bi bi-arrow-left me-2"></i>
+      Volver al Dashboard
+    </button>
+  </div>
+
+</div>
+
+<!-- Error State -->
+<div *ngIf="!isLoading() && !task()" class="error-container">
+  <div class="alert alert-danger" role="alert">
+    <i class="bi bi-exclamation-triangle me-2"></i>
+    No se pudo cargar la tarea solicitada.
+  </div>
+  <button class="btn btn-primary" (click)="goBack()">
+    <i class="bi bi-arrow-left me-2"></i>
+    Volver al Dashboard
+  </button>
+</div>

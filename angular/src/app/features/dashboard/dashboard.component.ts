@@ -1,17 +1,17 @@
 import { CommonModule, TitleCasePipe } from '@angular/common';
 import { Component, computed, inject, OnInit } from '@angular/core';
+import { Router, RouterModule } from '@angular/router';
 import { AuthService } from '@app/core/services/auth.service';
 import { RoleService } from '@app/core/services/role.service';
 import { ToastService } from '@app/core/services/toast.service';
 import { RoleBadgeComponent } from '@app/shared/components/role-badge/role-badge.component';
-import { TaskCalendarComponent } from '@app/shared/components/task-calendar/task-calendar.component';
 import { TaskService } from '@app/core/services/task.service';
 import { Task } from '@app/core/models/task.model';
+import { TaskListComponent } from '../task/task-list/task-list.component';
 
 @Component({
     selector: 'app-dashboard',
-    standalone: true,
-    imports: [CommonModule, RoleBadgeComponent, TitleCasePipe, TaskCalendarComponent],
+    imports: [CommonModule, RoleBadgeComponent, TitleCasePipe, TaskListComponent, RouterModule],
     templateUrl: './dashboard.component.html',
     styleUrls: ['./dashboard.component.scss']
 })
@@ -21,6 +21,7 @@ export class DashboardComponent implements OnInit {
     private readonly roleService = inject(RoleService);
     private readonly toastService = inject(ToastService);
     private readonly taskService = inject(TaskService);
+    private readonly router = inject(Router);
 
     protected recentTasks: Task[] = [];
     protected isLoadingTasks: boolean = true;    
@@ -158,7 +159,7 @@ export class DashboardComponent implements OnInit {
 
     protected GetRecentTasks(): void {
         this.isLoadingTasks = true;
-        this.taskService.getRecentTasks(3).subscribe({
+        this.taskService.getMyTasks().subscribe({
             next: (tasks: Task[]) => {
                 this.recentTasks = tasks;
                 this.isLoadingTasks = false;
@@ -224,7 +225,7 @@ export class DashboardComponent implements OnInit {
     }
 
     protected IsOverdue(task: Task): boolean {
-        if (!task.dueDate || task.status === 'completada') {
+        if (!task.dueDate || task.status === 'completed') {
             return false;
         }
         const today = new Date();
@@ -364,5 +365,9 @@ export class DashboardComponent implements OnInit {
                 'Feature Access'
             );
         }
+    }
+
+    protected NavigateToTask(taskId: number): void {
+        this.router.navigate(['/tarea', taskId]);
     }
 } 

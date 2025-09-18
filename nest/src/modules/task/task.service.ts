@@ -28,7 +28,7 @@ export class TasksService {
   }
 
   async FindTaskById(id: number): Promise<Task> {
-    const task = await this.tasksRepository.findOne({ where: { id }, relations: ['caseFile', 'assignedTo'] });
+    const task = await this.tasksRepository.findOne({ where: { id }, relations: ['caseFile', 'assignedTo', 'caseFile', 'caseFile.client', 'documents', 'requirements'] });
     if (!task) {
       throw new NotFoundException(`Task with ID ${id} not found`);
     }
@@ -48,26 +48,31 @@ export class TasksService {
     }
   }
 
-  async CreateTaskForCaseFile(caseFileId: number, taskData: CreateTaskDto): Promise<Task> {
+async CreateTaskForCaseFile(caseFileId: number, taskData: CreateTaskDto): Promise<Task> {
     try {
-      const caseFile = await this.caseFileRepository.findOne({ where: { id: caseFileId } });
-      if (!caseFile) {
-        throw new NotFoundException(`CaseFile with ID ${caseFileId} not found`);
-      }
-      
-      const newTask = this.tasksRepository.create({
-        ...taskData,
-        caseFile: caseFile
-      });
-      
-      return await this.tasksRepository.save(newTask);
+        console.log(`1. Buscando CaseFile con ID: ${caseFileId}`); // <-- LOG 1
+        const caseFile = await this.caseFileRepository.findOne({ where: { id: caseFileId } });
+        
+        if (!caseFile) {
+            throw new NotFoundException(`CaseFile with ID ${caseFileId} not found`);
+        }
+
+        console.log('2. ✅ CaseFile encontrado:', caseFile); // <-- LOG 2
+
+        const newTask = this.tasksRepository.create({
+            ...taskData,
+            caseFile: caseFile
+        });
+
+        console.log('3. 💾 Objeto de Tarea listo para guardar:', newTask); // <-- LOG 3
+
+        return await this.tasksRepository.save(newTask);
     } catch (error) {
-      if (error instanceof NotFoundException) {
-        throw error;
-      }
-      throw new BadRequestException(`Failed to create task for CaseFile ${caseFileId}: ${error.message}`);
+        // ...
+        console.error('❌ Error durante la creación de la tarea:', error);
+        throw new BadRequestException(`Failed to create task for CaseFile ${caseFileId}: ${error.message}`);
     }
-  }
+}
 
   async CreateMultipleTasksForCaseFile(caseFileId: number, tasksData: CreateTaskDto[]): Promise<Task[]> {
     try {

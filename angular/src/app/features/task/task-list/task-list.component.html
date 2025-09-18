@@ -1,0 +1,46 @@
+<div class="card h-100 shadow-sm">
+  <div class="card-header bg-white border-0 py-3">
+    <h5 class="card-title mb-1 fw-bold">Tareas Recientes</h5>
+    <p class="card-subtitle text-muted small mb-0">Tareas asignadas por el abogado titular</p>
+  </div>
+
+  <div class="card-body p-4">
+    @if (isLoading) {
+      <div class="text-center text-muted py-4">
+        </div>
+    } @else if (tasks.length === 0) {
+      <div class="text-center text-muted py-4">
+        </div>
+    } @else {
+      <div class="task-list">
+        @for (task of tasks | slice:0:(showingAllTasks ? tasks.length : 3); track task.id) {
+          <div class="task-item" (click)="navigateToTask(task.id)">
+            <div class="task-priority-bar" [class]="'priority-' + task.priority"></div>
+            <div class="task-content">
+              <div class="task-header">
+                <span class="task-identifier">{{ task.caseFile?.module || 'Módulo General' }}</span>
+              </div>
+                <p class="task-title">{{ task.title }}</p>
+                <p class="task-entity">{{ task.caseFile?.client?.name || 'Cliente no especificado' }}</p>
+              <div class="task-footer">
+                <span class="task-due-date">Vence: {{ task.dueDate | date:'dd-MM-yyyy' }}</span>
+                <span class="task-priority-badge" [class]="'priority-' + task.priority">
+                  {{ task.priority }}
+                </span>
+              </div>
+            </div>
+          </div>
+        }
+      </div>
+
+      @if (tasks.length > 3) {
+        <div class="view-all-container">
+          <button class="btn btn-view-all" (click)="toggleShowAll()">
+            {{ showingAllTasks ? 'Mostrar menos tareas' : 'Ver todas las tareas' }}
+          </button>
+        </div>
+      }
+    }
+  </div>
+</div>
+

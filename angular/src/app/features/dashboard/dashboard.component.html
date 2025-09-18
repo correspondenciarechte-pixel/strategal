@@ -134,81 +134,12 @@
                 </div>
             </div>
         </div>
-        <!-- Tasks and Calendar Section -->
+        <!-- Tasks Section -->
         <div class="row mb-4">
-            <!-- Recent Tasks -->
             <div class="col-12 col-md-6 col-lg-4">
-                <div class="card h-100 fade-in-right">
-                    <div class="card-header bg-white border-0 py-3">
-                        <h5 class="card-title mb-1 fw-bold">
-                            Tareas Recientes
-                        </h5>
-                        <p class="card-subtitle text-muted small mb-0">
-                            Tareas asignadas por el abogado titular
-                        </p>
-                    </div>
-                    <div class="card-body p-4">
-                        @if (isLoadingTasks) {
-                            <div class="text-center text-muted py-4">
-                                <div class="spinner-border spinner-border-sm me-2" role="status"></div>
-                                Cargando tareas...
-                            </div>
-                        } @else if (recentTasks.length === 0) {
-                            <div class="text-center text-muted py-4">
-                                <i class="bi bi-inbox display-6 text-muted mb-2"></i>
-                                <p class="mb-0">No tienes tareas asignadas</p>
-                            </div>
-                        } @else {
-                            <div class="task-list">
-                                @for (task of recentTasks; track task.id) {
-                                    <div class="task-item">
-                                        <div class="task-priority-bar" [class]="'priority-' + task.priority"></div>
-                                        <div class="task-content">
-                                            <div class="task-header">
-                                                <span class="task-identifier">{{ task.caseIdentifier }}</span>
-                                                <span class="task-priority-badge" [class]="'priority-' + task.priority">
-                                                    {{ task.priority | titlecase }}
-                                                </span>
-                                            </div>
-                                            <div class="task-description">{{ task.description }}</div>
-                                            <div class="task-entity">{{ task.entity }}</div>
-                                            <div class="task-due-info">
-                                                <span class="task-due-day">{{ task.dueDay }}</span>
-                                                <span class="task-due-date">Vence: {{task.dueDate ? FormatDate(task.dueDate) : "" }}</span>
-                                            </div>
-                                        </div>
-                                    </div>
-                                }
-                            </div>
-                            <div class="text-center mt-3">
-                                <button class="btn btn-outline-primary btn-sm">
-                                    Ver todas las tareas
-                                </button>
-                            </div>
-                        }
-                    </div>
-                </div>
-            </div>
-
-            <!-- Task Calendar -->
-            <div class="col-12 col-md-6 col-lg-8">
-                <div class="card h-100 fade-in-left">
-                    <div class="card-header bg-white border-0 py-3">
-                        <h5 class="card-title mb-1 fw-bold">
-                            <i class="bi bi-calendar3 me-2 text-primary"></i>
-                            Calendario de Tareas
-                        </h5>
-                        <p class="card-subtitle text-muted small mb-0">
-                            Visualiza las fechas de vencimiento y tareas vencidas
-                        </p>
-                    </div>
-                    <div class="card-body p-0">
-                        <app-task-calendar></app-task-calendar>
-                    </div>
-                </div>
+                <app-task-list></app-task-list>
             </div>
         </div>
-        
 
         <!-- Quick Tools Section -->
         <div class="row mb-4">

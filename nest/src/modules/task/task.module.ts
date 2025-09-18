@@ -3,17 +3,21 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { TasksService } from './task.service';
 import { TasksController } from './task.controller';
 import { Task } from './task.entity';
-import { CaseFile } from '../case-file/case-file.entity';
-import { User } from '../users/users.entity';
-import { UserAccessTokensModule } from '../user-access-tokens/user-access-tokens.module';
+import { CaseFilesModule } from '../case-file/case-file.module';
+import { UsersModule } from '../users/users.module';
+import { DocumentsModule } from '../document/document.module';
+import { RequirementsModule } from '../requirement/requirement.module';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([Task, CaseFile, User]),
-    UserAccessTokensModule
+    TypeOrmModule.forFeature([Task]),
+    CaseFilesModule,
+    UsersModule,
+    DocumentsModule,
+    RequirementsModule, 
   ],
   controllers: [TasksController],
   providers: [TasksService],
-  exports: [TasksService]
+  exports: [TypeOrmModule, TasksService],
 })
 export class TasksModule {}
