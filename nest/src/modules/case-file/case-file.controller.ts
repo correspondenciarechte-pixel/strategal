@@ -21,15 +21,15 @@ export class CaseFilesController {
 
   @Post('CreateCaseFile')
   @ApiBearerAuth()
-  @ApiOperation({ summary: 'Crear nuevo expediente' })
+  @ApiOperation({ summary: 'Create new case file' })
   @ApiResponse({
     status: 201,
-    description: 'Expediente creado exitosamente',
+    description: 'Case file created successfully',
     schema: {
       type: 'object',
       properties: {
         success: { type: 'boolean', example: true },
-        message: { type: 'string', example: 'Expediente creado exitosamente' },
+        message: { type: 'string', example: 'Case file created successfully' },
         created: { type: 'boolean', example: true },
         data: {
           type: 'object',
