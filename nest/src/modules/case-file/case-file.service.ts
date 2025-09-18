@@ -27,7 +27,7 @@ roles
     return this.caseFilesRepository.find({
       relations: [
         'client',
-        'user', 
+        'users',
         'stages',
         'promotions',
         'appeals',
@@ -49,7 +49,7 @@ roles
       where: { id },
       relations: [
         'client',
-        'user', 
+        'users',
         'stages',
         'promotions',
         'appeals',

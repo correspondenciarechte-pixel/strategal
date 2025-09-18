@@ -18,8 +18,8 @@ export class AlertsController {
 
   @Post('notifications')
   @HttpCode(HttpStatus.CREATED)
-  @ApiOperation({ summary: 'Crear notificación de asignación con envío de email' })
-  @ApiResponse({ status: 201, description: 'Notificación creada y email enviado', type: NotificationResponseDto })
+  @ApiOperation({ summary: 'Create assignment notification with email delivery' })
+  @ApiResponse({ status: 201, description: 'Notification created and email sent', type: NotificationResponseDto })
   CreateNotification(@Body() createNotificationDto: CreateNotificationDto): Promise<NotificationResponseDto> {
     return this.alertsService.CreateNotification(createNotificationDto);
   }
