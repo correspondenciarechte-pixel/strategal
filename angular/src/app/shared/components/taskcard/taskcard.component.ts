@@ -155,7 +155,7 @@ export class TaskcardComponent implements OnInit {
           : []
       };
 
-      this.apiService.Post<{ message?: string }>('case-files', processedData).subscribe({
+      this.apiService.Post<{ message?: string }>('case-files/CreateCaseFile', processedData).subscribe({
         next: (response) => {
           try {
             this.HandleSubmitSuccess(response);
