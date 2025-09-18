@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { forwardRef, Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { TasksService } from './task.service';
 import { TasksController } from './task.controller';
@@ -15,6 +15,7 @@ import { RequirementsModule } from '../requirement/requirement.module';
     UsersModule,
     DocumentsModule,
     RequirementsModule, 
+    forwardRef(() => DocumentsModule),
   ],
   controllers: [TasksController],
   providers: [TasksService],
