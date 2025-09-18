@@ -2,7 +2,7 @@ import { Controller, Get, Post, Body, Patch, Param, Delete, HttpCode, HttpStatus
 import { CaseFilesService } from './case-file.service';
 import { CaseFile } from './case-file.entity';
 import { CreateCaseFileDto } from './dto/case-file.dto';
-import { ApiBearerAuth, ApiOperation, ApiResponse, ApiConsumes } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiOperation, ApiResponse, ApiParam, ApiBody, ApiConsumes  } from '@nestjs/swagger';
 import { Repository } from 'typeorm';
 import { User } from '../users/users.entity';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -12,86 +12,87 @@ import { FilesInterceptor } from '@nestjs/platform-express';
 
 @Controller('case-files')
 @UseGuards(AuthGuard)
-export class CaseFilesController {
+export class CaseFilesController{
   constructor(
     private readonly caseFilesService: CaseFilesService,
     @InjectRepository(User)
     private readonly usersRepository: Repository<User>, 
   ) {}
 
-  @Post()
-@UseInterceptors(FilesInterceptor('files'))
-@ApiConsumes('multipart/form-data')
-@ApiBearerAuth()
-@ApiOperation({ summary: 'Crear nuevo expediente con archivos' })
-@ApiResponse({
-  status: 201,
-  description: 'Expediente creado exitosamente',
-})
-async create(
-  @Body() body: any,
-  @UploadedFiles() files: Express.Multer.File[],
-  @Req() req: any 
-) {
-  try {
-    console.log('Files received:', files?.map(f => ({ 
-      originalname: f.originalname, 
-      mimetype: f.mimetype, 
-      size: f.size 
-    })));
-
-    if (!req.user || !req.user.id) {
-      throw new UnauthorizedException('Usuario no autenticado');
-    }
-
-    let userId = [];
+  @Post('')
+  @Post('CreateCaseFile')
+  @UseInterceptors(FilesInterceptor('files'))
+  @ApiConsumes('multipart/form-data')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Crear nuevo expediente con archivos' })
+  @ApiResponse({
+    status: 201,
+    description: 'Expediente creado exitosamente',
+  })
+  async CreateCaseFile(
+    @Body() body: any,
+    @UploadedFiles() files: Express.Multer.File[],
+    @Req() req: any 
+  ) {
     try {
-      userId = body.userId ? JSON.parse(body.userId) : [];
-    } catch (parseError) {
-      throw new BadRequestException('Formato inválido para userId');
-    }
+      console.log('Files received:', files?.map(f => ({ 
+        originalname: f.originalname, 
+        mimetype: f.mimetype, 
+        size: f.size 
+      })));
 
-    let requisitosNames = [];
-    let documentosApoyoNames = [];
+      if (!req.user || !req.user.id) {
+        throw new UnauthorizedException('Usuario no autenticado');
+      }
 
-    try {
-      requisitosNames = body.requisitosNames ? JSON.parse(body.requisitosNames) : [];
-      documentosApoyoNames = body.documentosApoyoNames ? JSON.parse(body.documentosApoyoNames) : [];
+      let userId = [];
+      try {
+        userId = body.userId ? JSON.parse(body.userId) : [];
+      } catch (parseError) {
+        throw new BadRequestException('Formato inválido para userId');
+      }
 
-    } catch (parseError) {
-    }
-    const data: CreateCaseFileDto = {
-      module: body.module,
-      caseNumber: body.caseNumber,
-      currentStage: body.currentStage || '',
-      observations: body.observations || '',
-      userId: userId
-    };
+      let requisitosNames = [];
+      let documentosApoyoNames = [];
 
-    if (!data.module || !data.caseNumber) {
-      throw new BadRequestException('Faltan campos requeridos: module y caseNumber');
-    }
+      try {
+        requisitosNames = body.requisitosNames ? JSON.parse(body.requisitosNames) : [];
+        documentosApoyoNames = body.documentosApoyoNames ? JSON.parse(body.documentosApoyoNames) : [];
 
-    if (!Array.isArray(data.userId) || data.userId.length === 0) {
-      throw new BadRequestException('Se debe asignar al menos un usuario');
-    }
+      } catch (parseError) {
+      }
+      const data: CreateCaseFileDto = {
+        module: body.module,
+        caseNumber: body.caseNumber,
+        currentStage: body.currentStage || '',
+        observations: body.observations || '',
+        userId: userId
+      };
 
-    const requirementFiles = files?.filter(f => f.originalname.includes('requisito')) || [];
-    const supportFiles = files?.filter(f => !f.originalname.includes('requisito')) || [];
+      if (!data.module || !data.caseNumber) {
+        throw new BadRequestException('Faltan campos requeridos: module y caseNumber');
+      }
 
-    if (!this.usersRepository) {
-      throw new Error('Repository de usuarios no disponible');
-    }
+      if (!Array.isArray(data.userId) || data.userId.length === 0) {
+        throw new BadRequestException('Se debe asignar al menos un usuario');
+      }
 
-    const result = await this.caseFilesService.CreateWithDocuments(
-      data,
-      requirementFiles,
-      supportFiles,
-      req.user,
-      this.usersRepository,
-      requisitosNames,  
-      documentosApoyoNames
-    );
+      const requirementFiles = files?.filter(f => f.originalname.includes('requisito')) || [];
+      const supportFiles = files?.filter(f => !f.originalname.includes('requisito')) || [];
+
+      if (!this.usersRepository) {
+        throw new Error('Repository de usuarios no disponible');
+      }
+
+      const result = await this.caseFilesService.CreateWithDocuments(
+        data,
+        requirementFiles,
+        supportFiles,
+        req.user,
+        this.usersRepository,
+        requisitosNames,  
+        documentosApoyoNames
+      );
 
 
     const response = {
@@ -124,34 +125,43 @@ async create(
   }
 }
 
-  @Get()
-  findAll(): Promise<CaseFile[]> {
-    return this.caseFilesService.findAll();
-  }
-
-  @Get(':id')
-  findOne(@Param('id', ParseIntPipe) id: number): Promise<CaseFile> {
-    return this.caseFilesService.findOne(id);
-  }
-
-  @Patch(':id')
-  update(@Param('id', ParseIntPipe) id: number, @Body() data: Partial<CaseFile>): Promise<CaseFile> {
-    return this.caseFilesService.update(id, data);
-  }
-
-  @Delete(':id')
-  @HttpCode(HttpStatus.NO_CONTENT)
-  remove(@Param('id', ParseIntPipe) id: number): Promise<void> {
-    return this.caseFilesService.remove(id);
-  }
 
   @Patch(':id/AssignCaseFile')
+  @ApiBearerAuth()
+  @ApiOperation({ 
+    summary: 'Asignar expediente a usuarios',
+    description: 'Asigna un expediente específico a uno o múltiples usuarios mediante sus IDs'
+  })
+  @ApiParam({
+    name: 'id',
+    type: 'number',
+    description: 'ID del expediente a asignar',
+    example: 1
+  })
+  @ApiBody({
+    description: 'Array de IDs de usuarios a los que se asignará el expediente',
+    schema: {
+      type: 'object',
+      properties: {
+        assigneeIds: {
+          type: 'array',
+          items: { type: 'number' },
+          description: 'Array de IDs de usuarios',
+          example: [1, 2, 3],
+          minItems: 1
+        }
+      },
+      required: ['assigneeIds']
+    }
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Expediente asignado exitosamente'
+  })
   AssignCaseFile(
     @Param('id', ParseIntPipe) id: number,
-    @Body('assigneeId', ParseIntPipe) assigneeId: number,
-    @Req() req: CustomRequest,
+    @Body('assigneeIds') assigneeIds: number[],
   ): Promise<CaseFile> {
-    const assignerId = req.user.id;
-    return this.caseFilesService.AssignCaseFile(id, assignerId, assigneeId);
+    return this.caseFilesService.AssignCaseFile(id, assigneeIds);
   }
 }

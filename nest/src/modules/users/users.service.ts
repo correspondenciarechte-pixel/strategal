@@ -12,6 +12,9 @@ import { RoleMappingService } from '../roles-mapping/role-mapping.service';
 
 @Injectable()
 export class UsersService {
+  async findOne(userId: number): Promise<User | null> {
+    return this.userRepository.findOne({ where: { id: userId } });
+  }
     constructor(
        @InjectRepository(User)
         private readonly userRepository: Repository<User>,
