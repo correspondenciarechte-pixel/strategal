@@ -15,6 +15,7 @@ import { ImpiAlertsModule } from './modules/impi-alerts/impi-alerts.module';
 
 import { CaseFilesModule } from './modules/case-file/case-file.module';
 import { TasksModule } from './modules/task/task.module';
+import { AlertModule } from './modules/alert/alert.module';
 
 @Module({
   imports: [
@@ -54,6 +55,7 @@ import { TasksModule } from './modules/task/task.module';
     FilesModule,
     CaseFilesModule,
     TasksModule,
+    AlertModule,
 
   
   ],
