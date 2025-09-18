@@ -183,7 +183,7 @@ roles
     return this.caseFilesRepository.save(caseFile);
   }
 
-  async createWithDocuments(
+  async CreateWithDocuments(
     caseFileData: CreateCaseFileDto,
     requirementFiles: Express.Multer.File[],
     supportFiles: Express.Multer.File[],

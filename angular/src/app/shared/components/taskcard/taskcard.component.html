@@ -12,7 +12,7 @@
     <div class="mt-2 small">
       Por favor inténtalo nuevamente. Si el problema persiste, contacta al soporte.
     </div>
-    <button type="button" class="btn-close" (click)="clearError()" aria-label="Close"></button>
+    <button type="button" class="btn-close" (click)="ClearError()" aria-label="Close"></button>
   </div>
 
   <div *ngIf="loading" class="alert alert-info mb-4" role="alert">
@@ -85,7 +85,7 @@
               </div>
 
               <div *ngIf="error && !loading && users.length <= 2" class="mt-2">
-                <button type="button" class="btn btn-sm btn-outline-warning" (click)="retryLoadUsers()">
+                <button type="button" class="btn btn-sm btn-outline-warning" (click)="RetryLoadUsers()">
                   <i class="bi bi-arrow-clockwise me-1"></i>
                   Reintentar cargar usuarios
                 </button>

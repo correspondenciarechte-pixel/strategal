@@ -83,7 +83,7 @@ async create(
       throw new Error('Repository de usuarios no disponible');
     }
 
-    const result = await this.caseFilesService.createWithDocuments(
+    const result = await this.caseFilesService.CreateWithDocuments(
       data,
       requirementFiles,
       supportFiles,
