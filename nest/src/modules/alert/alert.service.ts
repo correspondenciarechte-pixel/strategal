@@ -4,7 +4,6 @@ import { Repository } from 'typeorm';
 import { Alert } from './alert.entity';
 import { MailService } from '../mail/mail.service';
 import { UsersService } from '../users/users.service';
-import { CaseFilesService } from '../case-file/case-file.service';
 import { CreateNotificationDto } from './dto/create-notification.dto';
 import { NotificationResponseDto } from './dto/notification-response.dto';
 import { User } from '../users/users.entity';
@@ -15,40 +14,13 @@ export class AlertsService {
   constructor(
     @InjectRepository(Alert)
     private readonly alertRepository: Repository<Alert>,
+    @InjectRepository(CaseFile)
+    private readonly caseFileRepository: Repository<CaseFile>,
     private readonly usersService: UsersService,
-    private readonly caseFilesService: CaseFilesService,
     private readonly mailService: MailService,
   ) {}
 
-  async create(data: Partial<Alert>): Promise<Alert> {
-    const alert = this.alertRepository.create(data);
-    return this.alertRepository.save(alert);
-  }
-
-  async findAll(): Promise<Alert[]> {
-    return this.alertRepository.find({ relations: ['caseFile', 'handledBy'] });
-  }
-
-  async findOne(id: number): Promise<Alert> {
-    const alert = await this.alertRepository.findOne({ where: { id }, relations: ['caseFile', 'handledBy'] });
-    if (!alert) {
-      throw new NotFoundException(`Alert with ID ${id} not found`);
-    }
-    return alert;
-  }
-
-  async update(id: number, data: Partial<Alert>): Promise<Alert> {
-    const alert = await this.findOne(id);
-    this.alertRepository.merge(alert, data);
-    return this.alertRepository.save(alert);
-  }
-
-  async remove(id: number): Promise<void> {
-    const result = await this.alertRepository.delete(id);
-    if (result.affected === 0) {
-      throw new NotFoundException(`Alert with ID ${id} not found`);
-    }
-  }
+  
 
   async CreateNotification(dto: CreateNotificationDto): Promise<NotificationResponseDto> {
     const user: User | null = await this.usersService.findOne(dto.userId);
@@ -58,7 +30,9 @@ export class AlertsService {
 
     let caseFile: CaseFile | null = null;
     if (dto.caseFileId) {
-      caseFile = await this.caseFilesService.findOne(dto.caseFileId);
+      caseFile = await this.caseFileRepository.findOne({ 
+        where: { id: dto.caseFileId }
+      });
       if (!caseFile) {
         throw new NotFoundException(`CaseFile with ID ${dto.caseFileId} not found`);
       }
@@ -110,7 +84,9 @@ export class AlertsService {
       throw new NotFoundException(`User with ID ${userId} not found`);
     }
 
-    const caseFile: CaseFile = await this.caseFilesService.findOne(caseFileId);
+    const caseFile: CaseFile | null = await this.caseFileRepository.findOne({ 
+      where: { id: caseFileId }
+    });
     if (!caseFile) {
       throw new NotFoundException(`CaseFile with ID ${caseFileId} not found`);
     }

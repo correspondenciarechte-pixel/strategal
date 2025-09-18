@@ -10,12 +10,6 @@ import { NotificationResponseDto } from './dto/notification-response.dto';
 export class AlertsController {
   constructor(private readonly alertsService: AlertsService) {}
 
-  @Post()
-  @HttpCode(HttpStatus.CREATED)
-  create(@Body() data: Partial<Alert>): Promise<Alert> {
-    return this.alertsService.create(data);
-  }
-
   @Post('notifications')
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Create assignment notification with email delivery' })
@@ -33,24 +27,4 @@ export class AlertsController {
     return this.alertsService.SendCaseAssignmentNotification(+userId, +caseFileId);
   }
 
-  @Get()
-  findAll(): Promise<Alert[]> {
-    return this.alertsService.findAll();
-  }
-
-  @Get(':id')
-  findOne(@Param('id') id: string): Promise<Alert> {
-    return this.alertsService.findOne(+id);
-  }
-
-  @Patch(':id')
-  update(@Param('id') id: string, @Body() data: Partial<Alert>): Promise<Alert> {
-    return this.alertsService.update(+id, data);
-  }
-
-  @Delete(':id')
-  @HttpCode(HttpStatus.NO_CONTENT)
-  remove(@Param('id') id: string): Promise<void> {
-    return this.alertsService.remove(+id);
-  }
 }
