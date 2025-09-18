@@ -12,8 +12,8 @@ import { RoleMappingService } from '../roles-mapping/role-mapping.service';
 
 @Injectable()
 export class UsersService {
-  findOne(userId: number) {
-    throw new Error('Method not implemented.');
+  async findOne(userId: number): Promise<User | null> {
+    return this.userRepository.findOne({ where: { id: userId } });
   }
     constructor(
        @InjectRepository(User)

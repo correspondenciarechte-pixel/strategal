@@ -20,8 +20,8 @@ export class AlertsController {
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Crear notificación de asignación con envío de email' })
   @ApiResponse({ status: 201, description: 'Notificación creada y email enviado', type: NotificationResponseDto })
-  createNotification(@Body() createNotificationDto: CreateNotificationDto): Promise<NotificationResponseDto> {
-    return this.alertsService.createNotification(createNotificationDto);
+  CreateNotification(@Body() createNotificationDto: CreateNotificationDto): Promise<NotificationResponseDto> {
+    return this.alertsService.CreateNotification(createNotificationDto);
   }
 
   @Post('case-assignment/:userId/:caseFileId')

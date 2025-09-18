@@ -7,6 +7,8 @@ import { UsersService } from '../users/users.service';
 import { CaseFilesService } from '../case-file/case-file.service';
 import { CreateNotificationDto } from './dto/create-notification.dto';
 import { NotificationResponseDto } from './dto/notification-response.dto';
+import { User } from '../users/users.entity';
+import { CaseFile } from '../case-file/case-file.entity';
 
 @Injectable()
 export class AlertsService {
@@ -48,20 +50,15 @@ export class AlertsService {
     }
   }
 
-  async createNotification(dto: CreateNotificationDto): Promise<NotificationResponseDto> {
-    const userSvc: any = this.usersService as any;
-    let user: any = null;
-    if (typeof userSvc?.findOne === 'function') {
-      user = await userSvc.findOne(dto.userId);
-      if (!user) {
-        throw new NotFoundException(`User with ID ${dto.userId} not found`);
-      }
+  async CreateNotification(dto: CreateNotificationDto): Promise<NotificationResponseDto> {
+    const user: User | null = await this.usersService.findOne(dto.userId);
+    if (!user) {
+      throw new NotFoundException(`User with ID ${dto.userId} not found`);
     }
 
-    const caseFileSvc: any = this.caseFilesService as any;
-    let caseFile: any = null;
-    if (dto.caseFileId && typeof caseFileSvc?.findOne === 'function') {
-      caseFile = await caseFileSvc.findOne(dto.caseFileId);
+    let caseFile: CaseFile | null = null;
+    if (dto.caseFileId) {
+      caseFile = await this.caseFilesService.findOne(dto.caseFileId);
       if (!caseFile) {
         throw new NotFoundException(`CaseFile with ID ${dto.caseFileId} not found`);
       }
@@ -82,11 +79,16 @@ export class AlertsService {
 
     const savedAlert = await this.alertRepository.save(alert);
     try {
-      if (user?.email) {
-        const subject = dto.caseFileId ? 'Asignación de Expediente - Strategal' : 'Asignación de Tarea - Strategal';
+      if (user.email) {
+        const subject = dto.caseFileId
+          ? 'Asignación de Expediente - Strategal'
+          : 'Asignación de Tarea - Strategal';
+
+        const nameOrUsername = user.firstName || user.username || '';
         const message = dto.caseFileId
-          ? `Estimado abogado ${user.firstName || user.username || ''}, se le ha asignado el expediente ${caseFile?.caseNumber || dto.caseFileId}. Revise su panel para más detalles.`
-          : `Estimado abogado ${user.firstName || user.username || ''}, se le ha asignado la tarea ${dto.taskId}. Revise su panel para más detalles.`;
+          ? `Estimado abogado ${nameOrUsername}, se le ha asignado el expediente ${caseFile?.caseNumber || dto.caseFileId}. Revise su panel para más detalles.`
+          : `Estimado abogado ${nameOrUsername}, se le ha asignado la tarea ${dto.taskId}. Revise su panel para más detalles.`;
+
         await this.mailService.sendEmail(user.email, subject, message);
       }
     } catch (error) {
@@ -103,23 +105,14 @@ export class AlertsService {
   }
 
   async SendCaseAssignmentNotification(userId: number, caseFileId: number): Promise<Alert> {
-    const userSvc: any = this.usersService as any;
-    const caseFileSvc: any = this.caseFilesService as any;
-
-    let user: any = null;
-    if (typeof userSvc?.findOne === 'function') {
-      user = await userSvc.findOne(userId);
-      if (!user) {
-        throw new NotFoundException(`User with ID ${userId} not found`);
-      }
+    const user: User | null = await this.usersService.findOne(userId);
+    if (!user) {
+      throw new NotFoundException(`User with ID ${userId} not found`);
     }
 
-    let caseFile: any = null;
-    if (typeof caseFileSvc?.findOne === 'function') {
-      caseFile = await caseFileSvc.findOne(caseFileId);
-      if (!caseFile) {
-        throw new NotFoundException(`CaseFile with ID ${caseFileId} not found`);
-      }
+    const caseFile: CaseFile = await this.caseFilesService.findOne(caseFileId);
+    if (!caseFile) {
+      throw new NotFoundException(`CaseFile with ID ${caseFileId} not found`);
     }
 
     const alert = this.alertRepository.create({
@@ -135,11 +128,12 @@ export class AlertsService {
     const savedAlert = await this.alertRepository.save(alert);
 
     try {
-      if (user?.email) {
+      if (user.email) {
+        const nameOrUsername = user.firstName || user.username || '';
         await this.mailService.sendEmail(
           user.email,
           'Asignación de Expediente - Strategal',
-          `Estimado abogado ${user.firstName || user.username || ''}, se le ha asignado el expediente ${caseFile?.caseNumber || caseFileId}. Revise su panel para más detalles.`
+          `Estimado abogado ${nameOrUsername}, se le ha asignado el expediente ${caseFile?.caseNumber || caseFileId}. Revise su panel para más detalles.`
         );
       }
     } catch (error) {
