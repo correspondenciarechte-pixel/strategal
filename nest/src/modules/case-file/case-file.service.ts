@@ -17,73 +17,8 @@ export class CaseFilesService {
     private rolesService: RoleService,
   ) {}
 
-  async create(data: CreateCaseFileDto): Promise<CaseFile> {
-  const newCaseFile = this.caseFilesRepository.create(data);
-  return this.caseFilesRepository.save(newCaseFile);
-}
 
-roles
-  async findAll(): Promise<CaseFile[]> {
-    return this.caseFilesRepository.find({
-      relations: [
-        'client',
-        'user', 
-        'stages',
-        'promotions',
-        'appeals',
-        'suspensions',
-        'documents',
-        'tasks',
-        'legalTerms',
-        'alerts',
-        'communications',
-        'tjajalCompliances',
-        'impiCaseFiles',
-        'corporateControls',
-      ],
-    });
-  }
-
-  async findOne(id: number): Promise<CaseFile> {
-    const caseFile = await this.caseFilesRepository.findOne({
-      where: { id },
-      relations: [
-        'client',
-        'user', 
-        'stages',
-        'promotions',
-        'appeals',
-        'suspensions',
-        'documents',
-        'tasks',
-        'legalTerms',
-        'alerts',
-        'communications',
-        'tjajalCompliances',
-        'impiCaseFiles',
-        'corporateControls',
-      ],
-    });
-    if (!caseFile) {
-      throw new NotFoundException(`CaseFile with ID ${id} not found`);
-    }
-    return caseFile;
-  }
-
-  async update(id: number, data: Partial<CaseFile>): Promise<CaseFile> {
-    const caseFile = await this.findOne(id);
-    this.caseFilesRepository.merge(caseFile, data);
-    return this.caseFilesRepository.save(caseFile);
-  }
-
-  async remove(id: number): Promise<void> {
-    const result = await this.caseFilesRepository.delete(id);
-    if (result.affected === 0) {
-      throw new NotFoundException(`CaseFile with ID ${id} not found`);
-    }
-  }
-
-  private async getUserOrFail(usersRepository: Repository<User>, id: number): Promise<User> {
+  private async GetUserOrFail(usersRepository: Repository<User>, id: number): Promise<User> {
     const user = await usersRepository.findOne({
       where: { id },
       relations: ['role', 'roleMapping'],
@@ -94,7 +29,7 @@ roles
     return user;
   }
 
-  private checkUserRoles(user: User) {
+  private CheckUserRoles(user: User) {
     const rolesAutorizados = ['Gerente', 'Socio', 'SuperAdmin', 'Admin'];
     const userRoleName = user.role?.name || user.roleMapping?.principalType;
     if (!rolesAutorizados.includes(userRoleName)) {
@@ -108,8 +43,8 @@ roles
     usersRepository: Repository<User>
   ): Promise<{ caseFile: CaseFile; created: boolean }> {
 
-    const loggedUser = await this.getUserOrFail(usersRepository, userPayload.id);
-    this.checkUserRoles(loggedUser);
+    const loggedUser = await this.GetUserOrFail(usersRepository, userPayload.id);
+    this.CheckUserRoles(loggedUser);
 
     const existingCaseFile = await this.caseFilesRepository.findOne({
       where: { caseNumber: caseFileData.caseNumber, module: caseFileData.module },
@@ -124,7 +59,7 @@ roles
     let usersToAssign: User[] = [];
     if (caseFileData.userId?.length) {
       for (const id of caseFileData.userId) {
-        const user = await this.getUserOrFail(usersRepository, id);
+        const user = await this.GetUserOrFail(usersRepository, id);
         usersToAssign.push(user);
       }
     } else {
@@ -141,33 +76,26 @@ roles
     return { caseFile: savedCaseFile, created: true };
   }
 
-  async AssignCaseFile(id: number, assignerId: number, assigneeId: number): Promise<CaseFile> {
-    const caseFile = await this.findOne(id);
-    if (!caseFile) {
-      throw new NotFoundException(`Expediente con ID ${id} no encontrado.`);
+  async AssignCaseFile(id: number, assigneeIds: number[]): Promise<CaseFile> {
+    const caseFile = await this.caseFilesRepository.findOne({ where: { id } });
+
+    if (!caseFile) throw new NotFoundException(`Expediente con ID ${id} no encontrado.`);
+    if (assigneeIds.length === 0) throw new BadRequestException('Debe proporcionar al menos un ID de usuario para asignar.');
+
+
+    const assigneeUsers: User[] = [];
+    for (const assigneeId of assigneeIds) {
+      const assigneeUser = await this.userRepository.findOne({
+        where: { id: assigneeId },
+        relations: ['role']
+      });
+
+      if (!assigneeUser) throw new NotFoundException(`Usuario con ID ${assigneeId} no encontrado.`);    
+
+      assigneeUsers.push(assigneeUser);
     }
 
-    const assignerUser = await this.userRepository.findOne({
-      where: { id: assignerId },
-      relations: ['role']
-    });
-
-    const assigneeUser = await this.userRepository.findOne({
-      where: { id: assigneeId },
-      relations: ['role']
-    });
-
-    if (!assignerUser || !assigneeUser) {
-      throw new NotFoundException('Uno de los usuarios no fue encontrado.');
-    }
-
-    // Validación de permisos. El nivel de acceso del asignador debe ser mayor que el del asignado.
-    if (assignerUser.role.accessLevel < assigneeUser.role.accessLevel) {
-      throw new ForbiddenException('No tiene los permisos suficientes para asignar este expediente a este usuario.');
-    }
-
-    // Asignar el expediente y guardar
-    // caseFile.user = assigneeUser;
+    caseFile.users = assigneeUsers;
     caseFile.lastUpdateDate = new Date();
     return this.caseFilesRepository.save(caseFile);
   }
