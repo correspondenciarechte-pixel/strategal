@@ -19,6 +19,11 @@ import { UserAccessTokensModule } from '../user-access-tokens/user-access-tokens
 import { User } from '../users/users.entity';
 import { Role } from '../role/role.entity';
 import { RoleModule } from '../role/role.module';
+import { CaseFileRequirement } from './case-file-requirement.entity';
+import { FilesModule } from '../file/file.module';
+import { DocumentsModule } from '../document/document.module';
+import { File } from '../file/file.entity';
+
 
 @Module({
   imports: [
@@ -28,7 +33,6 @@ import { RoleModule } from '../role/role.module';
       Promotion,
       Appeal,
       Suspension,
-      Document,
       Task,
       LegalTerm,
       Alert,
@@ -38,9 +42,14 @@ import { RoleModule } from '../role/role.module';
       CorporateControl,
       User,
       Role,
+      CaseFileRequirement,
+      File,
+      Document
     ]),
     UserAccessTokensModule,
     RoleModule,
+    FilesModule,
+    DocumentsModule
   ],
   controllers: [CaseFilesController],
   providers: [CaseFilesService],

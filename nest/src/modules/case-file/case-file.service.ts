@@ -6,6 +6,12 @@ import { CreateCaseFileDto } from './dto/case-file.dto';
 import { User } from '../users/users.entity';
 import { PayloadDto } from '../user-access-tokens/dto/payload.dto';
 import { RoleService } from '../role/role.service';
+import { FilesService } from '../file/file.service';
+import { Document } from '../document/document.entity';
+import { DocumentsService } from '../document/document.service';
+import { File } from '../file/file.entity';
+import { CaseFileRequirement } from './case-file-requirement.entity';
+
 
 @Injectable()
 export class CaseFilesService {
@@ -15,6 +21,12 @@ export class CaseFilesService {
     @InjectRepository(User)
     private userRepository: Repository<User>,
     private rolesService: RoleService,
+    private filesService: FilesService,
+    // private filesRepository: Repository<File>,
+    private documentsService: DocumentsService,
+    @InjectRepository(CaseFileRequirement)
+    private caseFileRequirementRepo: Repository<CaseFileRequirement>,
+    
   ) {}
 
   async create(data: CreateCaseFileDto): Promise<CaseFile> {
@@ -103,43 +115,45 @@ roles
   }
 
   async FindOrCreateCasefile(
-    caseFileData: CreateCaseFileDto,
-    userPayload: PayloadDto,
-    usersRepository: Repository<User>
-  ): Promise<{ caseFile: CaseFile; created: boolean }> {
+  caseFileData: CreateCaseFileDto,
+  userPayload: PayloadDto,
+  usersRepository: Repository<User>
+): Promise<{ caseFile: CaseFile; created: boolean }> {
 
-    const loggedUser = await this.getUserOrFail(usersRepository, userPayload.id);
-    this.checkUserRoles(loggedUser);
+  const loggedUser = await this.getUserOrFail(usersRepository, userPayload.id);
+  this.checkUserRoles(loggedUser);
 
-    const existingCaseFile = await this.caseFilesRepository.findOne({
-      where: { caseNumber: caseFileData.caseNumber, module: caseFileData.module },
-    });
+  const existingCaseFile = await this.caseFilesRepository.findOne({
+    where: { caseNumber: caseFileData.caseNumber, module: caseFileData.module },
+  });
 
-    if (existingCaseFile) {
-      return { caseFile: existingCaseFile, created: false };
-    }
-
-    const newCaseFile = this.caseFilesRepository.create(caseFileData);
-
-    let usersToAssign: User[] = [];
-    if (caseFileData.userId?.length) {
-      for (const id of caseFileData.userId) {
-        const user = await this.getUserOrFail(usersRepository, id);
-        usersToAssign.push(user);
-      }
-    } else {
-      usersToAssign.push(loggedUser); 
-    }
-
-    newCaseFile.users = usersToAssign;
-
-    if (!newCaseFile.caseStatus) newCaseFile.caseStatus = 'activo';
-    if (!newCaseFile.statusColor) newCaseFile.statusColor = 'green';
-
-    const savedCaseFile = await this.caseFilesRepository.save(newCaseFile);
-
-    return { caseFile: savedCaseFile, created: true };
+  if (existingCaseFile) {
+    return { caseFile: existingCaseFile, created: false };
   }
+
+  const { userId, ...caseFileFields } = caseFileData; 
+  const newCaseFile = this.caseFilesRepository.create({
+    ...caseFileFields, 
+    caseStatus: 'activo',
+    statusColor: 'green'
+  });
+
+  let usersToAssign: User[] = [];
+  if (userId?.length) {
+    for (const id of userId) {
+      const user = await this.getUserOrFail(usersRepository, id);
+      usersToAssign.push(user);
+    }
+  } else {
+    usersToAssign.push(loggedUser); 
+  }
+
+  newCaseFile.users = usersToAssign;
+
+  const savedCaseFile = await this.caseFilesRepository.save(newCaseFile);
+
+  return { caseFile: savedCaseFile, created: true };
+}
 
   async AssignCaseFile(id: number, assignerId: number, assigneeId: number): Promise<CaseFile> {
     const caseFile = await this.findOne(id);
@@ -161,14 +175,65 @@ roles
       throw new NotFoundException('Uno de los usuarios no fue encontrado.');
     }
 
-    // Validación de permisos. El nivel de acceso del asignador debe ser mayor que el del asignado.
     if (assignerUser.role.accessLevel < assigneeUser.role.accessLevel) {
       throw new ForbiddenException('No tiene los permisos suficientes para asignar este expediente a este usuario.');
     }
 
-    // Asignar el expediente y guardar
-    // caseFile.user = assigneeUser;
     caseFile.lastUpdateDate = new Date();
     return this.caseFilesRepository.save(caseFile);
   }
+
+  async createWithDocuments(
+    caseFileData: CreateCaseFileDto,
+    requirementFiles: Express.Multer.File[],
+    supportFiles: Express.Multer.File[],
+    userPayload: any,
+    usersRepository: Repository<User>,
+    requisitosNames: string[] = [],      
+    documentosApoyoNames: string[] = []  
+    ): Promise<{ caseFile: CaseFile; created: boolean }> {
+
+  const result = await this.FindOrCreateCasefile(caseFileData, userPayload, usersRepository);
+  const savedCaseFile = result.caseFile;
+
+  for (const [index, file] of requirementFiles.entries()) {
+    const customName = requisitosNames[index] || `Requisito ${index + 1}`;
+    
+    const uploadedFile = await this.filesService.UploadFile(file);
+    const document = await this.documentsService.create({
+      caseFile: savedCaseFile,
+      type: 'Requisito',
+      category: 'Requisito',
+      observations: customName  
+    });
+    uploadedFile.file.document = document;
+    await this.filesService.create(uploadedFile.file);
+
+    const requirement = this.caseFileRequirementRepo.create({
+      caseFileId: savedCaseFile.id,
+      requirementType: 'default',
+      documentId: document.id,
+    });
+    await this.caseFileRequirementRepo.save(requirement);
+  }
+
+
+  for (const [index, file] of supportFiles.entries()) {
+    const customName = documentosApoyoNames[index] || `Documento de apoyo ${index + 1}`;
+    
+    const uploadedFile = await this.filesService.UploadFile(file);
+    const document = await this.documentsService.create({
+      caseFile: savedCaseFile,
+      type: 'Documento de apoyo',
+      category: 'Apoyo',
+      observations: customName  
+    });
+    uploadedFile.file.document = document;
+    await this.filesService.create(uploadedFile.file);
+  }
+
+  return result;
+}
+
+
 }

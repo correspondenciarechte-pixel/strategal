@@ -14,6 +14,7 @@ import { Communication } from '../communication/communication.entity';
 import { TjajalCompliance } from '../tjajal-compliance/tjajal-compliance.entity';
 import { ImpiCaseFile } from '../impi-case-file/impi-case-file.entity';
 import { CorporateControl } from '../corporate-control/corporate-control.entity';
+import { CaseFileRequirement } from './case-file-requirement.entity';
 
 @Entity('CaseFiles')
 @Index(['module', 'caseNumber'])
@@ -111,4 +112,8 @@ export class CaseFile {
 
   @OneToMany(() => CorporateControl, controlCorp => controlCorp.caseFile)
   corporateControls: CorporateControl[];
+
+  @OneToMany(() => CaseFileRequirement, req => req.caseFile, { cascade: true })
+  requirements: CaseFileRequirement[];
+
 }
