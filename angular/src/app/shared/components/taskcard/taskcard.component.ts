@@ -2,9 +2,8 @@ import { ChangeDetectionStrategy, Component, OnInit, ChangeDetectorRef } from '@
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ApiService } from '../../../core/services/api.service';
 import { CommonModule } from '@angular/common';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, Observable } from 'rxjs';
 import { RouterModule } from '@angular/router';
-
 
 interface Requisito {
   id: string;
@@ -13,6 +12,7 @@ interface Requisito {
   file: File | null;
   fileName: string;
   editing: boolean;
+  isRequirement?: boolean; 
 }
 
 @Component({
@@ -31,7 +31,7 @@ export class TaskcardComponent implements OnInit {
   error: string | null = null;
   submitting = false;
   requisitos: Requisito[] = [];
-
+  documentosApoyo: Requisito[] = []; 
 
   constructor(
     private fb: FormBuilder,
@@ -43,7 +43,6 @@ export class TaskcardComponent implements OnInit {
       caseNumber: ['', Validators.required],
       currentStage: [''],
       observations: [''],
-      // filingDate: [''],
       userId: [[], Validators.required],
     });
   }
@@ -53,7 +52,7 @@ export class TaskcardComponent implements OnInit {
     this.LoadUsers();
   }
 
-    async LoadUsers(): Promise<void> {
+  async LoadUsers(): Promise<void> {
     this.loading = true;
     this.error = null;
 
@@ -65,7 +64,6 @@ export class TaskcardComponent implements OnInit {
       this.users = response.data || [];
       this.error = null;
     } catch (err) {
-      console.error('Error loading users:', err);
       this.HandleUsersError(this.GetErrorMessage(err));
     } finally {
       this.loading = false;
@@ -73,23 +71,27 @@ export class TaskcardComponent implements OnInit {
     }
   }
 
-
   private HandleUsersError(errorMessage: string): void {
     this.error = errorMessage;
     this.loading = false;
   }
 
   OnFileSelected(event: any, section: string): void {
-  const file = event.target.files[0];
-  if (file) {
-    const requisito = this.requisitos.find(r => r.id === section);
-    if (requisito) {
-      requisito.file = file;
-      requisito.fileName = file.name;
-      this.cdr.detectChanges();
+    const file = event.target.files[0];
+    if (file) {
+      let requisito = this.requisitos.find(r => r.id === section);
+      
+      if (!requisito) {
+        requisito = this.documentosApoyo.find(r => r.id === section);
+      }
+      
+      if (requisito) {
+        requisito.file = file;
+        requisito.fileName = file.name;
+        this.cdr.detectChanges();
+      }
     }
   }
-}
 
   AddInfo(section: string): void {
     if (section === 'requisitos') {
@@ -100,24 +102,46 @@ export class TaskcardComponent implements OnInit {
         checked: false,
         file: null,
         fileName: '',
-        editing: true
+        editing: true,
+        isRequirement: true
       };
       this.requisitos.push(newRequisito);
+      this.cdr.detectChanges();
+    } else if (section === 'documentos-apoyo') {
+      const newId = `apoyo_${Date.now()}`;
+      const newDocumento: Requisito = {
+        id: newId,
+        label: 'Nuevo documento de apoyo',
+        checked: false,
+        file: null,
+        fileName: '',
+        editing: true,
+        isRequirement: false
+      };
+      this.documentosApoyo.push(newDocumento);
       this.cdr.detectChanges();
     }
   }
 
-  RemoveRequisito(index: number): void {
-    this.requisitos.splice(index, 1);
+  RemoveRequisito(index: number, section: string = 'requisitos'): void {
+    if (section === 'requisitos') {
+      this.requisitos.splice(index, 1);
+    } else {
+      this.documentosApoyo.splice(index, 1);
+    }
     this.cdr.detectChanges();
   }
 
-  StartEdit(index: number): void {
-    this.requisitos[index].editing = true;
+  StartEdit(index: number, section: string = 'requisitos'): void {
+    if (section === 'requisitos') {
+      this.requisitos[index].editing = true;
+    } else {
+      this.documentosApoyo[index].editing = true;
+    }
     this.cdr.detectChanges();
     
     setTimeout(() => {
-      const input = document.getElementById(`edit-input-${index}`) as HTMLInputElement;
+      const input = document.getElementById(`edit-input-${section}-${index}`) as HTMLInputElement;
       if (input) {
         input.focus();
         input.select();
@@ -125,9 +149,33 @@ export class TaskcardComponent implements OnInit {
     }, 100);
   }
 
+  SaveEdit(index: number, newLabel: string, section: string = 'requisitos'): void {
+    if (section === 'requisitos') {
+      this.requisitos[index].label = newLabel || this.requisitos[index].label;
+      this.requisitos[index].editing = false;
+    } else {
+      this.documentosApoyo[index].label = newLabel || this.documentosApoyo[index].label;
+      this.documentosApoyo[index].editing = false;
+    }
+    this.cdr.detectChanges();
+  }
+
+  CancelEdit(index: number, section: string = 'requisitos'): void {
+    if (section === 'requisitos') {
+      this.requisitos[index].editing = false;
+    } else {
+      this.documentosApoyo[index].editing = false;
+    }
+    this.cdr.detectChanges();
+  }
 
   RemoveFile(requisitoId: string): void {
-    const requisito = this.requisitos.find(r => r.id === requisitoId);
+    let requisito = this.requisitos.find(r => r.id === requisitoId);
+    
+    if (!requisito) {
+      requisito = this.documentosApoyo.find(r => r.id === requisitoId);
+    }
+    
     if (requisito) {
       requisito.file = null;
       requisito.fileName = '';
@@ -146,26 +194,61 @@ export class TaskcardComponent implements OnInit {
       this.submitting = true;
       this.error = null;
 
-      const formData = this.caseForm.value;
+      const formValues = this.caseForm.value;
+      const userIds = Array.isArray(formValues.userId)
+        ? formValues.userId.map((id: string | number) => Number(id))
+        : [];
 
-      const processedData = {
-        ...formData,
-        userId: Array.isArray(formData.userId)
-          ? formData.userId.map((id: string | number) => Number(id))
-          : []
-      };
+      const additionalData = {
+        module: formValues.module,
+        caseNumber: formValues.caseNumber,
+        currentStage: formValues.currentStage || '',
+        observations: formValues.observations || '',
+        userId: JSON.stringify(userIds)
+      }as any;
 
-      this.apiService.Post<{ message?: string }>('case-files/CreateCaseFile', processedData).subscribe({
+      const allFiles: File[] = [];
+      
+      this.requisitos.forEach((req, index) => {
+        if (req.file) {
+          const newFile = new File([req.file], `requisito_${index}_${req.file.name}`, {
+            type: req.file.type,
+            lastModified: req.file.lastModified
+          });
+          allFiles.push(newFile);
+        }
+      });
+
+      this.documentosApoyo.forEach((doc, index) => {
+        if (doc.file) {
+          const newFile = new File([doc.file], `apoyo_${index}_${doc.file.name}`, {
+            type: doc.file.type,
+            lastModified: doc.file.lastModified
+          });
+          allFiles.push(newFile);
+        }
+      });
+
+      const requisitosNames = this.requisitos
+      .filter(req => req.file)
+      .map(req => req.label);
+    
+    const documentosNames = this.documentosApoyo
+      .filter(doc => doc.file)
+      .map(doc => doc.label);
+
+    additionalData.requisitosNames = JSON.stringify(requisitosNames);
+    additionalData.documentosApoyoNames = JSON.stringify(documentosNames);
+
+      this.UploadMultipleFiles('case-files', allFiles, additionalData).subscribe({
         next: (response) => {
           try {
             this.HandleSubmitSuccess(response);
           } catch (err) {
-            console.error('Error processing response:', err);
             this.HandleSubmitError('Error procesando la respuesta del servidor');
           }
         },
         error: (err) => {
-          console.error('Error saving case:', err);
           this.HandleSubmitError(this.GetErrorMessage(err));
         },
         complete: () => {
@@ -180,6 +263,22 @@ export class TaskcardComponent implements OnInit {
     }
   }
 
+  private UploadMultipleFiles(endpoint: string, files: File[], additionalData?: any): Observable<any> {
+    const formData = new FormData();
+    
+    files.forEach(file => {
+      formData.append('files', file, file.name);
+    });
+
+    if (additionalData) {
+      Object.keys(additionalData).forEach(key => {
+        formData.append(key, additionalData[key]);
+      });
+    }
+
+    return this.apiService.Post(`${endpoint}`, formData);
+  }
+
   private HandleSubmitSuccess(response: any): void {
     const message = response?.message || 'Caso guardado correctamente';
     
@@ -190,7 +289,11 @@ export class TaskcardComponent implements OnInit {
       userId: []
     });
     
+    this.requisitos = [];
+    this.documentosApoyo = [];
+    
     this.error = null;
+    this.cdr.detectChanges();
   }
 
   private HandleSubmitError(errorMessage: string): void {
@@ -244,11 +347,11 @@ export class TaskcardComponent implements OnInit {
     });
   }
 
-  retryLoadUsers(): void {
+  RetryLoadUsers(): void {
     this.LoadUsers();
   }
 
-  clearError(): void {
+  ClearError(): void {
     this.error = null;
     this.cdr.detectChanges();
   }
@@ -271,6 +374,4 @@ export class TaskcardComponent implements OnInit {
     this.caseForm.get('userId')?.setValue(currentValues);
     this.caseForm.get('userId')?.markAsTouched();
   }
-
-
 }
