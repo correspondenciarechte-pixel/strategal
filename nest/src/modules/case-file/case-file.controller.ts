@@ -35,15 +35,7 @@ export class CaseFilesController{
     @Req() req: any 
   ) {
     try {
-      console.log('Files received:', files?.map(f => ({ 
-        originalname: f.originalname, 
-        mimetype: f.mimetype, 
-        size: f.size 
-      })));
-
-      if (!req.user || !req.user.id) {
-        throw new UnauthorizedException('Usuario no autenticado');
-      }
+      if (!req.user || !req.user.id) throw new UnauthorizedException('Usuario no autenticado');
 
       let userId = [];
       try {
@@ -69,20 +61,13 @@ export class CaseFilesController{
         userId: userId
       };
 
-      if (!data.module || !data.caseNumber) {
-        throw new BadRequestException('Faltan campos requeridos: module y caseNumber');
-      }
-
-      if (!Array.isArray(data.userId) || data.userId.length === 0) {
-        throw new BadRequestException('Se debe asignar al menos un usuario');
-      }
+      if (!data.module || !data.caseNumber) throw new BadRequestException('Faltan campos requeridos: module y caseNumber');
+      if (!Array.isArray(data.userId) || data.userId.length === 0) throw new BadRequestException('Se debe asignar al menos un usuario');
 
       const requirementFiles = files?.filter(f => f.originalname.includes('requisito')) || [];
       const supportFiles = files?.filter(f => !f.originalname.includes('requisito')) || [];
 
-      if (!this.usersRepository) {
-        throw new Error('Repository de usuarios no disponible');
-      }
+      if (!this.usersRepository) throw new Error('Repository de usuarios no disponible');
 
       const result = await this.caseFilesService.CreateWithDocuments(
         data,

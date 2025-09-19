@@ -6,15 +6,6 @@
     </ol>
   </nav>
 
-  <div *ngIf="error" class="alert alert-warning alert-dismissible fade show mb-4" role="alert">
-    <i class="bi bi-exclamation-circle-fill me-2"></i>
-    <strong>Ups, algo salió mal:</strong> {{ error }}
-    <div class="mt-2 small">
-      Por favor inténtalo nuevamente. Si el problema persiste, contacta al soporte.
-    </div>
-    <button type="button" class="btn-close" (click)="ClearError()" aria-label="Close"></button>
-  </div>
-
   <div *ngIf="loading" class="alert alert-info mb-4" role="alert">
     <div class="d-flex align-items-center">
       <div class="spinner-border spinner-border-sm me-2" role="status">

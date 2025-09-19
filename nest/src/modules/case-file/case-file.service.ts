@@ -5,11 +5,8 @@ import { CaseFile } from './case-file.entity';
 import { CreateCaseFileDto } from './dto/case-file.dto';
 import { User } from '../users/users.entity';
 import { PayloadDto } from '../user-access-tokens/dto/payload.dto';
-import { RoleService } from '../role/role.service';
 import { FilesService } from '../file/file.service';
-import { Document } from '../document/document.entity';
 import { DocumentsService } from '../document/document.service';
-import { File } from '../file/file.entity';
 import { CaseFileRequirement } from './case-file-requirement.entity';
 
 
@@ -20,9 +17,7 @@ export class CaseFilesService {
     private caseFilesRepository: Repository<CaseFile>,
     @InjectRepository(User)
     private userRepository: Repository<User>,
-    private rolesService: RoleService,
     private filesService: FilesService,
-    // private filesRepository: Repository<File>,
     private documentsService: DocumentsService,
     @InjectRepository(CaseFileRequirement)
     private caseFileRequirementRepo: Repository<CaseFileRequirement>,
