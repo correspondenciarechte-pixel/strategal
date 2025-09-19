@@ -13,7 +13,7 @@
       <header class="task-header">
         <span class="material-symbols-outlined icon-header">assignment</span>
         <div>
-          <h1>{{ currentTask.caseFile?.module || 'IMPI' }}</h1>
+          <h1>{{ currentTask.caseFile?.module || 'Sin información' }}</h1>
           <p>Tareas</p>
         </div>
       </header>
@@ -29,9 +29,9 @@
 
         <section class="card card-task-details">
           <div class="task-info">
-            <p class="text-muted">{{ currentTask.caseFile?.module || 'IMPI' }}</p>
+            <p class="text-muted">{{ currentTask.caseFile?.module || 'Sin información' }}</p>
             <p><strong>Tarea {{ currentTask.id }}</strong></p>
-            <p class="tag-client">{{ currentTask.caseFile?.client?.name || 'Cliente' }}</p>
+            <p class="tag-client">{{ currentTask.caseFile?.client?.name || 'Sin información' }}</p>
             <p class="text-muted">Lunes</p>
           </div>
           <div class="task-status">

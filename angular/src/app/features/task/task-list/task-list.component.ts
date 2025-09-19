@@ -1,5 +1,5 @@
 import { Component, OnInit, inject, ChangeDetectorRef } from '@angular/core';
-import { CommonModule, TitleCasePipe, DatePipe } from '@angular/common';
+import { CommonModule, DatePipe } from '@angular/common';
 import { Router } from '@angular/router';
 import { Task } from '@app/core/models/task.model';
 import { TaskService } from '@app/core/services/task.service';
@@ -7,7 +7,7 @@ import { ToastService } from '@app/core/services/toast.service';
 
 @Component({
   selector: 'app-task-list',
-  imports: [CommonModule, TitleCasePipe, DatePipe],
+  imports: [CommonModule, DatePipe],
   templateUrl: './task-list.component.html',
   styleUrls: ['./task-list.component.scss']
 })
