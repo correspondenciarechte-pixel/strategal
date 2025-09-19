@@ -104,10 +104,15 @@ export class CaseFilesController {
     status: 200,
     description: 'Expediente asignado exitosamente'
   })
-  AssignCaseFile(
-    @Param('id', ParseIntPipe) id: number,
+  async AssignCaseFile(
+ @Param('id', ParseIntPipe) id: number,
     @Body('assigneeIds') assigneeIds: number[],
+    @Req() req: CustomRequest,
   ): Promise<CaseFile> {
-    return this.caseFilesService.AssignCaseFile(id, assigneeIds);
+    const assignerId = req.user.id;
+    for (const assigneeId of assigneeIds) {
+      await this.caseFilesService.AssignCaseFile(id, assignerId, assigneeId);
+    }
+    return this.caseFilesService.findOne(id);
   }
 }

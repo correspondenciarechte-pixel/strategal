@@ -131,7 +131,7 @@ export class CaseFilesService {
   }
 
   /** --- Lógica principal --- */
-  async findOrCreateCasefile(
+  async FindOrCreateCasefile(
     caseFileData: CreateCaseFileDto,
     userPayload: PayloadDto,
     usersRepository: Repository<User>
