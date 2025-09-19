@@ -151,21 +151,18 @@ export class CaseFilesService {
 
     const newCaseFile = this.caseFilesRepository.create(caseFileData);
 
-    // --- Asignar usuarios ---
     let usersToAssign: User[] = [];
     if (caseFileData.userId?.length) {
-      // caseFileData.userId es un array de IDs
       for (const id of caseFileData.userId) {
-        const user = await this.getUserOrFail(usersRepository, id);
+        const user = await this.GetUserOrFail(usersRepository, id);
         usersToAssign.push(user);
       }
     } else {
-      usersToAssign.push(loggedUser); // al menos asignar al creador
+      usersToAssign.push(loggedUser); 
     }
 
     newCaseFile.users = usersToAssign;
 
-    // Valores por defecto
     if (!newCaseFile.caseStatus) newCaseFile.caseStatus = 'activo';
     if (!newCaseFile.statusColor) newCaseFile.statusColor = 'green';
 

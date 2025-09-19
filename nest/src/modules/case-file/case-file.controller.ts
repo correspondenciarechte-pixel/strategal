@@ -2,7 +2,7 @@ import { Controller, Get, Post, Body, Patch, Param, Delete, HttpCode, HttpStatus
 import { CaseFilesService } from './case-file.service';
 import { CaseFile } from './case-file.entity';
 import { CreateCaseFileDto } from './dto/case-file.dto';
-import { ApiBearerAuth, ApiOperation, ApiResponse } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiOperation, ApiResponse, ApiParam, ApiBody } from '@nestjs/swagger';
 import { Repository } from 'typeorm';
 import { User } from '../users/users.entity';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -19,17 +19,17 @@ export class CaseFilesController {
     private readonly usersRepository: Repository<User>, 
   ) {}
 
-  @Post()
+  @Post('CreateCaseFile')
   @ApiBearerAuth()
-  @ApiOperation({ summary: 'Crear nuevo expediente' })
+  @ApiOperation({ summary: 'Create new case file' })
   @ApiResponse({
     status: 201,
-    description: 'Expediente creado exitosamente',
+    description: 'Case file created successfully',
     schema: {
       type: 'object',
       properties: {
         success: { type: 'boolean', example: true },
-        message: { type: 'string', example: 'Expediente creado exitosamente' },
+        message: { type: 'string', example: 'Case file created successfully' },
         created: { type: 'boolean', example: true },
         data: {
           type: 'object',
@@ -49,12 +49,11 @@ export class CaseFilesController {
       }
     }
   })
-
-   async create(
+   async CreateCaseFile(
     @Body() data: CreateCaseFileDto,
     @Req() req: any 
   ) {
-    const result = await this.caseFilesService.findOrCreateCasefile(
+    const result = await this.caseFilesService.FindOrCreateCasefile(
       data, 
       req.user, 
       this.usersRepository
@@ -71,34 +70,44 @@ export class CaseFilesController {
       timestamp: new Date().toISOString()
     };
   }
-  @Get()
-  findAll(): Promise<CaseFile[]> {
-    return this.caseFilesService.findAll();
-  }
 
-  @Get(':id')
-  findOne(@Param('id', ParseIntPipe) id: number): Promise<CaseFile> {
-    return this.caseFilesService.findOne(id);
-  }
-
-  @Patch(':id')
-  update(@Param('id', ParseIntPipe) id: number, @Body() data: Partial<CaseFile>): Promise<CaseFile> {
-    return this.caseFilesService.update(id, data);
-  }
-
-  @Delete(':id')
-  @HttpCode(HttpStatus.NO_CONTENT)
-  remove(@Param('id', ParseIntPipe) id: number): Promise<void> {
-    return this.caseFilesService.remove(id);
-  }
 
   @Patch(':id/AssignCaseFile')
+  @ApiBearerAuth()
+  @ApiOperation({ 
+    summary: 'Asignar expediente a usuarios',
+    description: 'Asigna un expediente específico a uno o múltiples usuarios mediante sus IDs'
+  })
+  @ApiParam({
+    name: 'id',
+    type: 'number',
+    description: 'ID del expediente a asignar',
+    example: 1
+  })
+  @ApiBody({
+    description: 'Array de IDs de usuarios a los que se asignará el expediente',
+    schema: {
+      type: 'object',
+      properties: {
+        assigneeIds: {
+          type: 'array',
+          items: { type: 'number' },
+          description: 'Array de IDs de usuarios',
+          example: [1, 2, 3],
+          minItems: 1
+        }
+      },
+      required: ['assigneeIds']
+    }
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Expediente asignado exitosamente'
+  })
   AssignCaseFile(
     @Param('id', ParseIntPipe) id: number,
-    @Body('assigneeId', ParseIntPipe) assigneeId: number,
-    @Req() req: CustomRequest,
+    @Body('assigneeIds') assigneeIds: number[],
   ): Promise<CaseFile> {
-    const assignerId = req.user.id;
-    return this.caseFilesService.AssignCaseFile(id, assignerId, assigneeId);
+    return this.caseFilesService.AssignCaseFile(id, assigneeIds);
   }
 }

@@ -62,7 +62,7 @@ export class AuthService {
                         firstName: user.firstName,
                         lastName: user.lastName,
                         email: user.email,
-                        role: user.roleMapping?.role?.name || 'User',
+                        role: user.roleMapping?.role?.name || 'Usuario invitado',
                         permissions: [],
                         isEmailVerified: user.emailVerified,
                         isActive: user.active,
@@ -81,7 +81,7 @@ export class AuthService {
         }
     }
 
-    async Register(userData: { username: string; firstName: string; lastName: string; email: string; password: string }, role: string = 'User') {
+    async Register(userData: { username: string; firstName: string; lastName: string; email: string; password: string }, role: string = 'Usuario invitado') {
         try {
             const { username, firstName, lastName, email, password } = userData;
 
