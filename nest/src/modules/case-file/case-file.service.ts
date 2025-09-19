@@ -154,7 +154,7 @@ export class CaseFilesService {
     let usersToAssign: User[] = [];
     if (caseFileData.userId?.length) {
       for (const id of caseFileData.userId) {
-        const user = await this.GetUserOrFail(usersRepository, id);
+        const user = await this.getUserOrFail(usersRepository, id);
         usersToAssign.push(user);
       }
     } else {
