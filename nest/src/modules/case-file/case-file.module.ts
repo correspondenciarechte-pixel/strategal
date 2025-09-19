@@ -44,6 +44,6 @@ import { RoleModule } from '../role/role.module';
   ],
   controllers: [CaseFilesController],
   providers: [CaseFilesService],
-  exports: [CaseFilesService],
+  exports: [TypeOrmModule, CaseFilesService],
 })
 export class CaseFilesModule {}

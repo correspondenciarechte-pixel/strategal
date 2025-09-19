@@ -11,7 +11,10 @@ export class CaseFilesService {
   constructor(
     @InjectRepository(CaseFile)
     private caseFilesRepository: Repository<CaseFile>,
+    @InjectRepository(User)
+    private usersRepository: Repository<User>,
   ) {}
+  
 
   async create(data: CreateCaseFileDto): Promise<CaseFile> {
   const newCaseFile = this.caseFilesRepository.create(data);
@@ -79,9 +82,37 @@ export class CaseFilesService {
     }
   }
 
+  async AssignCaseFile(caseFileId: number, assignerId: number, assigneeId: number): Promise<CaseFile> {
+    // Busca el expediente y carga la relación 'users' existente
+    const caseFile = await this.caseFilesRepository.findOne({
+      where: { id: caseFileId },
+      relations: ['users'], 
+    });
+    if (!caseFile) {
+      throw new NotFoundException(`Expediente con ID ${caseFileId} no encontrado.`);
+    }
+
+    const assignee = await this.usersRepository.findOneBy({ id: assigneeId });
+    if (!assignee) {
+      throw new NotFoundException(`Usuario con ID ${assigneeId} no encontrado.`);
+    }
+    
+    if (!caseFile.users) {
+        caseFile.users = [];
+    }
+
+    const userExists = caseFile.users.some(user => user.id === assignee.id);
+
+    if (!userExists) {
+      caseFile.users.push(assignee);
+    }
+
+    return this.caseFilesRepository.save(caseFile);
+  }
+
   /** --- Helpers --- */
   private async getUserOrFail(usersRepository: Repository<User>, id: number): Promise<User> {
-    const user = await usersRepository.findOne({
+    const user = await this.usersRepository.findOne({
       where: { id },
       relations: ['role', 'rolesMapping'],
     });

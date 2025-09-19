@@ -2,6 +2,7 @@ import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, JoinColumn, CreateDa
 import { CaseFile } from '../case-file/case-file.entity';
 import { User } from '../users/users.entity';
 import { Requirement } from '../requirement/requirement.entity';
+import { Document } from '../document/document.entity';
 
 @Entity('Tasks')
 export class Task {
