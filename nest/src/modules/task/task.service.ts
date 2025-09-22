@@ -18,34 +18,12 @@ export class TasksService {
     private usersRepository: Repository<User>,
   ) {}
 
-  async CreateTask(data: CreateTaskDto): Promise<Task> {
-    const newTask = this.tasksRepository.create(data);
-    return this.tasksRepository.save(newTask);
-  }
-
-  async FindAllTasks(): Promise<Task[]> {
-    return this.tasksRepository.find({ relations: ['caseFile', 'assignedTo'] });
-  }
-
   async FindTaskById(id: number): Promise<Task> {
     const task = await this.tasksRepository.findOne({ where: { id }, relations: ['caseFile', 'assignedTo', 'caseFile', 'caseFile.client', 'documents', 'requirements'] });
     if (!task) {
       throw new NotFoundException(`Task with ID ${id} not found`);
     }
     return task;
-  }
-
-  async UpdateTask(id: number, data: UpdateTaskDto): Promise<Task> {
-    const task = await this.FindTaskById(id);
-    this.tasksRepository.merge(task, data);
-    return this.tasksRepository.save(task);
-  }
-
-  async RemoveTask(id: number): Promise<void> {
-    const result = await this.tasksRepository.delete(id);
-    if (result.affected === 0) {
-      throw new NotFoundException(`Task with ID ${id} not found`);
-    }
   }
 
 async CreateTaskForCaseFile(caseFileId: number, taskData: CreateTaskDto): Promise<Task> {
@@ -65,7 +43,6 @@ async CreateTaskForCaseFile(caseFileId: number, taskData: CreateTaskDto): Promis
 
         return await this.tasksRepository.save(newTask);
     } catch (error) {
-        // ...
         throw new BadRequestException(`Failed to create task for CaseFile ${caseFileId}: ${error.message}`);
     }
 }
@@ -142,10 +119,11 @@ async CreateTaskForCaseFile(caseFileId: number, taskData: CreateTaskDto): Promis
   }
 
   async FindMyTasks(userId: number): Promise<Task[]> {
-    return this.tasksRepository.find({
+    const tasks = await this.tasksRepository.find({
       where: { assignedTo: { id: userId } },
       relations: ['assignedTo', 'caseFile'],
     });
+    return tasks;
   }
 
   async AssignTaskToUserById(taskId: number, assigningUserId: number, assignToUserId: number): Promise<Task> {
