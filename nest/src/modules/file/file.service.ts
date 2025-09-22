@@ -37,9 +37,9 @@ export class FilesService {
     }
 
     const fileData: Partial<File> = {
-      name: file.filename,
+      name: file.originalname || 'archivo_sin_nombre',
       mime: file.mimetype,
-      url: file.path,
+       url: file.path || `./uploads/${file.filename}`,
       weightBytes: file.size,
     };
 
