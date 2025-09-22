@@ -31,7 +31,7 @@ export class DashboardComponent implements OnInit {
 
     protected GetRecentTasks(): void {
         this.isLoadingTasks = true;
-        this.taskService.getMyTasks().subscribe({
+        this.taskService.GetMyTasks().subscribe({
             next: (tasks: Task[]) => {
                 this.recentTasks = tasks;
                 this.isLoadingTasks = false;
@@ -44,33 +44,7 @@ export class DashboardComponent implements OnInit {
         });
     }  
 
-    protected GetPriorityColor(priority: string): string {
-        switch (priority.toLowerCase()) {
-            case 'alta':
-                return 'danger';
-            case 'media':
-                return 'warning';
-            case 'baja':
-                return 'success';
-            default:
-                return 'secondary';
-        }
-    }
 
-    protected GetStatusColor(status: string): string {
-        switch (status.toLowerCase()) {
-            case 'completada':
-                return 'success';
-            case 'en_progreso':
-                return 'primary';
-            case 'pendiente':
-                return 'warning';
-            case 'cancelada':
-                return 'danger';
-            default:
-                return 'secondary';
-        }
-    }
 
     protected GetStatusIcon(status: string): string {
         switch (status.toLowerCase()) {
@@ -86,25 +60,6 @@ export class DashboardComponent implements OnInit {
                 return 'bi-question-circle';
         }
     }
-
-    protected FormatDate(date: Date | string): string {
-        const dateObj = typeof date === 'string' ? new Date(date) : date;
-        return dateObj.toLocaleDateString('es-ES', {
-            day: '2-digit',
-            month: 'short',
-            year: 'numeric'
-        });
-    }
-
-    protected IsOverdue(task: Task): boolean {
-        if (!task.dueDate || task.status === 'completed') {
-            return false;
-        }
-        const today = new Date();
-        today.setHours(0, 0, 0, 0);
-        return new Date(task.dueDate) < today;
-    }
-
 
    
     protected NavigateToTask(taskId: number): void {

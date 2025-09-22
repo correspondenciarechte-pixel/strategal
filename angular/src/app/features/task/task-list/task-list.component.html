@@ -14,7 +14,7 @@
     } @else {
       <div class="task-list">
         @for (task of tasks | slice:0:(showingAllTasks ? tasks.length : 3); track task.id) {
-          <div class="task-item" (click)="navigateToTask(task.id)">
+          <div class="task-item" (click)="NavigateToTask(task.id)">
             <div class="task-priority-bar" [class]="'priority-' + task.priority"></div>
             <div class="task-content">
               <div class="task-header">
@@ -35,7 +35,7 @@
 
       @if (tasks.length > 3) {
         <div class="view-all-container">
-          <button class="btn btn-view-all" (click)="toggleShowAll()">
+          <button class="btn btn-view-all" (click)="ToggleShowAll()">
             {{ showingAllTasks ? 'Mostrar menos tareas' : 'Ver todas las tareas' }}
           </button>
         </div>

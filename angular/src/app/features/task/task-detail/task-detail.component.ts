@@ -31,10 +31,10 @@ export class TaskDetailComponent implements OnInit {
   private startTime: Date | null = null;
 
   ngOnInit(): void {
-    this.loadTaskDetails();
+    this.LoadTaskDetails();
   }
 
-  private loadTaskDetails(): void {
+  private LoadTaskDetails(): void {
     const taskId = this.route.snapshot.paramMap.get('id');
     if (!taskId) {
       this.toastService.ShowError('ID de tarea no válido');
@@ -43,7 +43,7 @@ export class TaskDetailComponent implements OnInit {
     }
 
     this.isLoading.set(true);
-    this.taskService.getTaskById(+taskId).subscribe({
+    this.taskService.GetTaskById(+taskId).subscribe({
       next: (task: Task) => {
         this.task.set(task);
         this.requirements.set(task.requirements || []);
@@ -63,9 +63,9 @@ export class TaskDetailComponent implements OnInit {
   }
 
 
-  protected startTimer(): void {
+  protected StartTimer(): void {
     if (this.isTimerRunning()) {
-      this.stopTimer();
+      this.StopTimer();
       return;
     }
 
@@ -82,7 +82,7 @@ export class TaskDetailComponent implements OnInit {
     }, 1000);
   }
 
-  protected stopTimer(): void {
+  protected StopTimer(): void {
     this.isTimerRunning.set(false);
     if (this.timerInterval) {
       clearInterval(this.timerInterval);
@@ -90,17 +90,17 @@ export class TaskDetailComponent implements OnInit {
     }
   }
 
-  protected resetTimer(): void {
-    this.stopTimer();
+  protected ResetTimer(): void {
+    this.StopTimer();
     this.timerTime.set('00:00');
     this.startTime = null;
   }
 
-  protected markAsCompleted(): void {
+  protected MarkAsCompleted(): void {
     const currentTask = this.task();
     if (!currentTask) return;
 
-    this.taskService.updateTask(currentTask.id, { status: 'completed' }).subscribe({
+    this.taskService.UpdateTask(currentTask.id, { status: 'completada' }).subscribe({
       next: (updatedTask: Task) => {
         this.task.set(updatedTask);
         this.toastService.ShowSuccess('Tarea marcada como completada');
@@ -112,15 +112,15 @@ export class TaskDetailComponent implements OnInit {
     });
   }
 
-  protected uploadFile(requirementId: string, event: Event): void {
+  protected UploadFile(requirementId: string, event: Event): void {
     this.toastService.ShowInfo('Funcionalidad de subida de archivos no implementada.');
   }
 
-  protected downloadDocument(document: TaskDocument): void {
+  protected DownloadDocument(document: TaskDocument): void {
     this.toastService.ShowInfo(`Descargando ${document.name}...`);
   }
 
-  protected toggleInstruction(instructionId: string): void {
+  protected ToggleInstruction(instructionId: string): void {
     const expanded = new Set(this.expandedInstructions());
     if (expanded.has(instructionId)) {
       expanded.delete(instructionId);
@@ -130,30 +130,13 @@ export class TaskDetailComponent implements OnInit {
     this.expandedInstructions.set(expanded);
   }
 
-  protected isInstructionExpanded(instructionId: string): boolean {
+  protected IsInstructionExpanded(instructionId: string): boolean {
     return this.expandedInstructions().has(instructionId);
   }
 
-  protected formatDate(date: Date | string): string {
-    if (!date) return '';
-    const dateObj = typeof date === 'string' ? new Date(date) : date;
-    return dateObj.toLocaleDateString('es-ES', {
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit'
-    });
-  }
 
   protected goBack(): void {
     this.router.navigate(['/dashboard']);
   }
 
-  protected isOverdue(task: Task): boolean {
-    if (!task.dueDate || task.status === 'completed') {
-      return false;
-    }
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    return new Date(task.dueDate) < today;
-  }
 }

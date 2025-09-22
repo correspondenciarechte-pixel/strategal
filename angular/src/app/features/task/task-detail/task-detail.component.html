@@ -22,7 +22,7 @@
         <section class="card card-completion">
           <h2>Completar requisitos</h2>
           <p>Adjuntar toda la información necesaria para el caso</p>
-          <button class="btn btn-primary" (click)="markAsCompleted()" [disabled]="currentTask.status === 'completed'">
+          <button class="btn btn-primary" (click)="MarkAsCompleted()" [disabled]="currentTask.status === 'completed'">
             Marcar como completado
           </button>
         </section>
@@ -45,7 +45,7 @@
           <p>Mide tu tiempo de trabajo</p>
           <div class="timer-display">
             <span>{{ timerTime() }}</span>
-            <button class="btn-play" (click)="startTimer()">
+            <button class="btn-play" (click)="StartTimer()">
               <span class="material-symbols-outlined">
                 {{ isTimerRunning() ? 'pause' : 'play_arrow' }}
               </span>
@@ -63,7 +63,7 @@
                     <p class="doc-title">{{ doc.name }}</p>
                     <p class="doc-filename">{{ doc.type }}</p>
                   </div>
-                  <a (click)="downloadDocument(doc)" class="download-icon">
+                  <a (click)="DownloadDocument(doc)" class="download-icon">
                     <span class="material-symbols-outlined">download</span>
                   </a>
                 </li>
@@ -111,13 +111,13 @@
           <div class="accordion">
             @for (instruction of ['Requisitos', 'Elaborar borrador de demanda', 'VoBo de la demanda']; track instruction) {
               <div class="accordion-item">
-                <button class="accordion-header" (click)="toggleInstruction(instruction)">
+                <button class="accordion-header" (click)="ToggleInstruction(instruction)">
                   {{ instruction }}
                   <span class="material-symbols-outlined">
-                    {{ isInstructionExpanded(instruction) ? 'expand_less' : 'expand_more' }}
+                    {{ IsInstructionExpanded(instruction) ? 'expand_less' : 'expand_more' }}
                   </span>
                 </button>
-                @if (isInstructionExpanded(instruction)) {
+                @if (IsInstructionExpanded(instruction)) {
                   <div class="accordion-content">
                     <p>En la lista de requisitos se deben adjuntar todos los archivos pendientes.</p>
                   </div>

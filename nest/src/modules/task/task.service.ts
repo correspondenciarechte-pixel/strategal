@@ -50,26 +50,22 @@ export class TasksService {
 
 async CreateTaskForCaseFile(caseFileId: number, taskData: CreateTaskDto): Promise<Task> {
     try {
-        console.log(`1. Buscando CaseFile con ID: ${caseFileId}`); // <-- LOG 1
         const caseFile = await this.caseFileRepository.findOne({ where: { id: caseFileId } });
         
         if (!caseFile) {
             throw new NotFoundException(`CaseFile with ID ${caseFileId} not found`);
         }
 
-        console.log('2. ✅ CaseFile encontrado:', caseFile); // <-- LOG 2
 
         const newTask = this.tasksRepository.create({
             ...taskData,
             caseFile: caseFile
         });
 
-        console.log('3. 💾 Objeto de Tarea listo para guardar:', newTask); // <-- LOG 3
 
         return await this.tasksRepository.save(newTask);
     } catch (error) {
         // ...
-        console.error('❌ Error durante la creación de la tarea:', error);
         throw new BadRequestException(`Failed to create task for CaseFile ${caseFileId}: ${error.message}`);
     }
 }

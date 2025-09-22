@@ -22,13 +22,13 @@ export class TaskListComponent implements OnInit {
   protected showingAllTasks: boolean = false
 
   ngOnInit(): void {
-    this.loadTasks();
+    this.LoadTasks();
   }
 
-loadTasks(): void {
+LoadTasks(): void {
   this.isLoading = true;
 
-  this.taskService.getMyTasks().subscribe({
+  this.taskService.GetMyTasks().subscribe({
     next: (tasks) => {
       this.tasks = tasks;
       this.isLoading = false;
@@ -43,11 +43,11 @@ loadTasks(): void {
   });
 }
 
-  navigateToTask(taskId: number): void {
+  NavigateToTask(taskId: number): void {
     this.router.navigate(['../task-detail', taskId]); 
   }
 
-  toggleShowAll(): void {
+  ToggleShowAll(): void {
     this.showingAllTasks = !this.showingAllTasks;
   }
 }
