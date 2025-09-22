@@ -8,6 +8,7 @@ import { getSeedConfig } from '../../config/seed.config';
 import * as bcrypt from 'bcryptjs';
 import { RoleModule } from '../role/role.module';
 import { RoleService } from '../role/role.service';
+import { StatusTaskService } from '../status-task/status-task.service';
 
 @Injectable()
 export class SeedService implements OnModuleInit {
@@ -21,7 +22,8 @@ export class SeedService implements OnModuleInit {
         private readonly usersRepository: Repository<User>,
         @InjectRepository(RoleMapping)
         private readonly roleMappingRepository: Repository<RoleMapping>,
-        private readonly rolesService: RoleService
+        private readonly rolesService: RoleService,
+        private readonly statusTaskService: StatusTaskService
     ) {}
 
     async onModuleInit() {
@@ -209,6 +211,16 @@ export class SeedService implements OnModuleInit {
                     }
                 }
             }
+
+            const taskStatuses = [
+              'Asignada',
+              'En revisión', 
+              'Entregada',
+              'Con Comentarios',
+              'Completada'
+            ];
+            await this.statusTaskService.SeedStatuses(taskStatuses);
+            this.logger.log(`Estados de tareas creados: ${taskStatuses.join(', ')}`);
 
             this.logger.log('Seeding automatico completado exitosamente!');
             this.logger.log('');

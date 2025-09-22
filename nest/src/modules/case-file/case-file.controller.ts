@@ -149,4 +149,59 @@ export class CaseFilesController{
   ): Promise<CaseFile> {
     return this.caseFilesService.AssignCaseFile(id, assigneeIds);
   }
+
+  @Get('TasksAndCasesCounts/:userId')
+  @ApiBearerAuth()
+  @ApiOperation({ 
+    summary: 'Obtener conteos para tareas y casos',
+    description: 'Obtiene el total de casos asignados y tareas pendientes de un usuario específico'
+  })
+  @ApiParam({
+    name: 'userId',
+    type: 'number',
+    description: 'ID del usuario para obtener los conteos',
+    example: 1
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Conteos obtenidos exitosamente',
+    schema: {
+      type: 'object',
+      properties: {
+        success: { type: 'boolean', example: true },
+        statusCode: { type: 'number', example: 200 },
+        message: { type: 'string', example: 'Conteos obtenidos exitosamente' },
+        data: {
+          type: 'object',
+          properties: {
+            totalCases: { type: 'number', example: 61, description: 'Total de casos asignados al usuario' },
+            pendingTasks: { type: 'number', example: 38, description: 'Total de tareas pendientes del usuario' }
+          }
+        },
+        timestamp: { type: 'string', format: 'date-time' }
+      }
+    }
+  })
+  async GetDashboardCounts(@Param('userId', ParseIntPipe) userId: number, @Req() req: CustomRequest) {
+    try {
+      if (!req.user || !req.user.id) throw new UnauthorizedException('Usuario no autenticado');
+
+      const counts = await this.caseFilesService.GetDashboardCounts(userId);
+
+      return {
+        success: true,
+        statusCode: 200,
+        message: 'Conteos obtenidos exitosamente',
+        data: counts,
+        timestamp: new Date().toISOString()
+      };
+
+    } catch (error) {
+      if (error instanceof UnauthorizedException) {
+        throw error;
+      }
+      
+      throw new Error(`Error interno del servidor: ${error.message}`);
+    }
+  }
 }

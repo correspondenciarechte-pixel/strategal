@@ -4,6 +4,7 @@ import { Repository } from 'typeorm';
 import { Task } from './task.entity';
 import { CaseFile } from '../case-file/case-file.entity';
 import { User } from '../users/users.entity';
+import { StatusTask } from '../status-task/status-task.entity';
 import { CreateTaskDto } from './dto/create-task.dto';
 import { UpdateTaskDto } from './dto/update-task.dto';
 
@@ -16,37 +17,32 @@ export class TasksService {
     private caseFileRepository: Repository<CaseFile>,
     @InjectRepository(User)
     private usersRepository: Repository<User>,
+    @InjectRepository(StatusTask)
+    private statusTaskRepository: Repository<StatusTask>,
   ) {}
 
-  async CreateTask(data: CreateTaskDto): Promise<Task> {
-    const newTask = this.tasksRepository.create(data);
-    return this.tasksRepository.save(newTask);
-  }
-
-  async FindAllTasks(): Promise<Task[]> {
-    return this.tasksRepository.find({ relations: ['caseFile', 'assignedTo'] });
+  private async GetDefaultStatus(): Promise<StatusTask> {
+    const defaultStatus = await this.statusTaskRepository.findOne({
+      where: { name: 'Asignada' }
+    });
+    
+    if (!defaultStatus) throw new NotFoundException('Estado "Asignada" no encontrado. Ejecute el seed primero.');
+    
+    return defaultStatus;
   }
 
   async FindTaskById(id: number): Promise<Task> {
-    const task = await this.tasksRepository.findOne({ where: { id }, relations: ['caseFile', 'assignedTo'] });
+    const task = await this.tasksRepository.findOne({ 
+      where: { id }, 
+      relations: ['caseFile', 'assignedTo', 'statusTask'] 
+    });
     if (!task) {
       throw new NotFoundException(`Task with ID ${id} not found`);
     }
     return task;
   }
 
-  async UpdateTask(id: number, data: UpdateTaskDto): Promise<Task> {
-    const task = await this.FindTaskById(id);
-    this.tasksRepository.merge(task, data);
-    return this.tasksRepository.save(task);
-  }
-
-  async RemoveTask(id: number): Promise<void> {
-    const result = await this.tasksRepository.delete(id);
-    if (result.affected === 0) {
-      throw new NotFoundException(`Task with ID ${id} not found`);
-    }
-  }
+  
 
   async CreateTaskForCaseFile(caseFileId: number, taskData: CreateTaskDto): Promise<Task> {
     try {
@@ -54,10 +50,13 @@ export class TasksService {
       if (!caseFile) {
         throw new NotFoundException(`CaseFile with ID ${caseFileId} not found`);
       }
+
+      const defaultStatus = await this.GetDefaultStatus();
       
       const newTask = this.tasksRepository.create({
         ...taskData,
-        caseFile: caseFile
+        caseFile: caseFile,
+        statusTask: defaultStatus
       });
       
       return await this.tasksRepository.save(newTask);
@@ -76,10 +75,13 @@ export class TasksService {
         throw new NotFoundException(`CaseFile with ID ${caseFileId} not found`);
       }
 
+      const defaultStatus = await this.GetDefaultStatus();
+
       const tasks = tasksData.map(taskData => 
         this.tasksRepository.create({
           ...taskData,
-          caseFile: caseFile
+          caseFile: caseFile,
+          statusTask: defaultStatus
         })
       );
 
@@ -130,7 +132,7 @@ export class TasksService {
 
       return await this.tasksRepository.find({
         where: { caseFile: { id: caseFileId } },
-        relations: ['assignedTo', 'caseFile']
+        relations: ['assignedTo', 'caseFile', 'statusTask']
       });
     } catch (error) {
       if (error instanceof NotFoundException) {
@@ -143,7 +145,7 @@ export class TasksService {
   async FindMyTasks(userId: number): Promise<Task[]> {
     return this.tasksRepository.find({
       where: { assignedTo: { id: userId } },
-      relations: ['assignedTo', 'caseFile'],
+      relations: ['assignedTo', 'caseFile', 'statusTask'],
     });
   }
 

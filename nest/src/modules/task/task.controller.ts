@@ -12,20 +12,6 @@ import { CustomRequest } from '../../common/interfaces/custom-request.interface'
 export class TasksController {
   constructor(private readonly tasksService: TasksService) {}
 
-  @Post()
-  @HttpCode(HttpStatus.CREATED)
-  @ApiOperation({ summary: 'Create a new task' })
-  @ApiResponse({ status: 201, description: 'Task created successfully' })
-  CreateTask(@Body() createTaskDto: CreateTaskDto): Promise<Task> {
-    return this.tasksService.CreateTask(createTaskDto);
-  }
-
-  @Get()
-  @ApiOperation({ summary: 'Get all tasks' })
-  @ApiResponse({ status: 200, description: 'Tasks retrieved successfully' })
-  GetAllTasks(): Promise<Task[]> {
-    return this.tasksService.FindAllTasks();
-  }
 
   @Get('MyTasks')
   @ApiOperation({ summary: 'Get my assigned tasks' })
@@ -48,24 +34,6 @@ export class TasksController {
     return this.tasksService.FindTaskById(+id);
   }
 
-  @Patch(':id')
-  @ApiOperation({ summary: 'Update a task' })
-  @ApiParam({ name: 'id', description: 'ID of the task to update' })
-  @ApiResponse({ status: 200, description: 'Task updated successfully' })
-  @ApiResponse({ status: 404, description: 'Task not found' })
-  UpdateTask(@Param('id') id: string, @Body() updateTaskDto: UpdateTaskDto): Promise<Task> {
-    return this.tasksService.UpdateTask(+id, updateTaskDto);
-  }
-
-  @Delete(':id')
-  @HttpCode(HttpStatus.NO_CONTENT)
-  @ApiOperation({ summary: 'Delete a task' })
-  @ApiParam({ name: 'id', description: 'ID of the task to delete' })
-  @ApiResponse({ status: 204, description: 'Task deleted successfully' })
-  @ApiResponse({ status: 404, description: 'Task not found' })
-  DeleteTask(@Param('id') id: string): Promise<void> {
-    return this.tasksService.RemoveTask(+id);
-  }
 
   @Patch(':id/assign/:assignToUserId')
   @ApiOperation({ summary: 'Assign a task to a user with permission validation' })

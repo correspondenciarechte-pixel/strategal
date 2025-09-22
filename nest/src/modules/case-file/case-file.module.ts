@@ -23,6 +23,7 @@ import { CaseFileRequirement } from './case-file-requirement.entity';
 import { FilesModule } from '../file/file.module';
 import { DocumentsModule } from '../document/document.module';
 import { File } from '../file/file.entity';
+import { StatusTask } from '../status-task/status-task.entity';
 
 
 @Module({
@@ -44,7 +45,9 @@ import { File } from '../file/file.entity';
       Role,
       CaseFileRequirement,
       File,
-      Document
+      Document,
+      Task,
+      StatusTask
     ]),
     UserAccessTokensModule,
     RoleModule,
