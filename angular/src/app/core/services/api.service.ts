@@ -1,6 +1,6 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { map, Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { ApiResponse } from '../models/api-response.model';
 import { CacheService } from './cache.service';
@@ -63,5 +63,11 @@ export class ApiService {
     }
 
     return this.http.post<ApiResponse<T>>(`${this.baseUrl}/${endpoint}`, formData);
+  }
+
+  getUserNotifications(userId: number, limit = 5): Observable<any[]> {
+  return this.Get<any>('alerts/user', { userId, limit }).pipe(
+    map(resp => resp.data?.data ?? [])
+    );
   }
 } 

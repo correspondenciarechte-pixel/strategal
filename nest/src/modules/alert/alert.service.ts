@@ -92,8 +92,6 @@ export class AlertsService {
     }
 
     const alert = this.alertRepository.create({
-      userId,
-      caseFileId,
       caseFile: caseFile || undefined,
       reason: `Se le ha asignado el expediente ${caseFile?.caseNumber || caseFileId}`,
       generationDate: new Date(),
@@ -117,5 +115,14 @@ export class AlertsService {
     }
 
     return savedAlert;
+  }
+
+  async getRecentNotificationsForUser(userId: number, limit = 5): Promise<Alert[]> {
+  return this.alertRepository.find({
+    where: { userId },
+    relations: ['caseFile'],
+    order: { createdAt: 'DESC' },
+    take: limit,
+    });
   }
 }

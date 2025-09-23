@@ -8,6 +8,7 @@ import { PayloadDto } from '../user-access-tokens/dto/payload.dto';
 import { FilesService } from '../file/file.service';
 import { DocumentsService } from '../document/document.service';
 import { CaseFileRequirement } from './case-file-requirement.entity';
+import { Alert } from '../alert/alert.entity';
 
 
 @Injectable()
@@ -21,7 +22,8 @@ export class CaseFilesService {
     private documentsService: DocumentsService,
     @InjectRepository(CaseFileRequirement)
     private caseFileRequirementRepo: Repository<CaseFileRequirement>,
-    
+    @InjectRepository(Alert)
+    private alertRepository: Repository<Alert>,
   ) {}
 
 
@@ -79,6 +81,17 @@ export class CaseFilesService {
     if (!newCaseFile.statusColor) newCaseFile.statusColor = 'green';
 
     const savedCaseFile = await this.caseFilesRepository.save(newCaseFile);
+
+    for (const user of usersToAssign) {
+      const alert = this.alertRepository.create({
+        userId: user.id,
+        caseFileId: savedCaseFile.id,
+        reason: `Se te ha asignado el expediente ${savedCaseFile.caseNumber}`,
+        generationDate: new Date(),
+        isHandled: false,
+      });
+      await this.alertRepository.save(alert);
+    }
 
     return { caseFile: savedCaseFile, created: true };
   }

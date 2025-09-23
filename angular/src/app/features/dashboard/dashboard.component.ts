@@ -3,12 +3,13 @@ import { Component, computed, inject } from '@angular/core';
 import { AuthService } from '@app/core/services/auth.service';
 import { RoleService } from '@app/core/services/role.service';
 import { ToastService } from '@app/core/services/toast.service';
+import { NotificationCardComponent } from '@app/shared/components/notification-card/notification-card.component';
 import { RoleBadgeComponent } from '@app/shared/components/role-badge/role-badge.component';
 
 @Component({
     selector: 'app-dashboard',
     standalone: true,
-    imports: [CommonModule, RoleBadgeComponent],
+    imports: [CommonModule, RoleBadgeComponent, NotificationCardComponent],
     templateUrl: './dashboard.component.html',
     styleUrls: ['./dashboard.component.scss']
 })
