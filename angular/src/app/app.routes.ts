@@ -39,6 +39,10 @@ export const routes: Routes = [
         loadChildren: () => import('./features/tools/tools.routes').then(m => m.TOOLS_ROUTES)
     },
     {
+        path: 'task-detail/:id',
+        loadComponent: () => import('./features/task/task-detail/task-detail.component').then(m => m.TaskDetailComponent)
+    },
+    {
         path: 'privacy-policy',
         loadComponent: () => import('./features/privacy-policy/privacy-policy.component').then(m => m.PrivacyPolicyComponent)
     },

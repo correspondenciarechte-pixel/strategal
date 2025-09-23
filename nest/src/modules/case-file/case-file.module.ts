@@ -53,6 +53,6 @@ import { File } from '../file/file.entity';
   ],
   controllers: [CaseFilesController],
   providers: [CaseFilesService],
-  exports: [CaseFilesService],
+  exports: [TypeOrmModule, CaseFilesService],
 })
 export class CaseFilesModule {}

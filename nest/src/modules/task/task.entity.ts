@@ -1,6 +1,8 @@
-import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, JoinColumn, CreateDateColumn } from 'typeorm';
+import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, JoinColumn, CreateDateColumn, OneToMany } from 'typeorm';
 import { CaseFile } from '../case-file/case-file.entity';
 import { User } from '../users/users.entity';
+import { Requirement } from '../requirement/requirement.entity';
+import { Document } from '../document/document.entity';
 
 @Entity('Tasks')
 export class Task {
@@ -18,7 +20,7 @@ export class Task {
   description: string;
 
   @ManyToOne(() => User, user => user.tasks)
-  @JoinColumn({ name: 'assignedTo' })
+  @JoinColumn({ name: 'assignedToId' })
   assignedTo: User;
 
   @Column({ type: 'date', nullable: true })
@@ -35,4 +37,10 @@ export class Task {
 
   @Column({ type: 'datetime', nullable: true })
   closedAt: Date;
+
+  @OneToMany(() => Document, document => document.task)
+  documents: Document[];
+
+  @OneToMany(() => Requirement, requirement => requirement.task)
+  requirements: Requirement[];
 }

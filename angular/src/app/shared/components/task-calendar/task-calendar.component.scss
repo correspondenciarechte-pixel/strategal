@@ -1,0 +1,292 @@
+// Task Calendar Component Styles
+.task-calendar {
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  overflow: hidden;
+}
+
+// Calendar Header
+.calendar-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 20px;
+  background: #f8fafc;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.calendar-nav {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.calendar-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  
+  h5 {
+    font-size: 1.125rem;
+    font-weight: 600;
+    color: #1e293b;
+    margin: 0;
+  }
+  
+  .overdue-count {
+    font-size: 0.75rem;
+    padding: 2px 8px;
+    border-radius: 12px;
+  }
+}
+
+// Calendar Grid
+.calendar-grid {
+  padding: 0;
+}
+
+.day-headers {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  background: #f1f5f9;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.day-header {
+  padding: 12px 8px;
+  text-align: center;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #64748b;
+  border-right: 1px solid #e2e8f0;
+  
+  &:last-child {
+    border-right: none;
+  }
+}
+
+.calendar-days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  grid-template-rows: repeat(6, 1fr);
+  min-height: 300px;
+}
+
+.calendar-day {
+  position: relative;
+  padding: 8px;
+  border-right: 1px solid #e2e8f0;
+  border-bottom: 1px solid #e2e8f0;
+  min-height: 60px;
+  display: flex;
+  flex-direction: column;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  
+  &:last-child {
+    border-right: none;
+  }
+  
+  &:hover {
+    background-color: #f8fafc;
+  }
+  
+  // Day number styling
+  .day-number {
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: #374151;
+    margin-bottom: 4px;
+  }
+  
+  // Task indicators
+  .task-indicators {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px;
+    margin-top: auto;
+  }
+  
+  .task-indicator {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    
+    &.priority-alta {
+      background-color: #dc2626;
+    }
+    
+    &.priority-media {
+      background-color: #ea580c;
+    }
+    
+    &.priority-baja {
+      background-color: #16a34a;
+    }
+  }
+  
+  // Overdue indicator
+  .overdue-indicator {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    color: #dc2626;
+    font-size: 0.75rem;
+  }
+  
+  // State classes
+  &.other-month {
+    background-color: #f8fafc;
+    
+    .day-number {
+      color: #9ca3af;
+    }
+  }
+  
+  &.today {
+    background-color: #dbeafe;
+    
+    .day-number {
+      background-color: #2563eb;
+      color: white;
+      border-radius: 50%;
+      width: 24px;
+      height: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 600;
+    }
+  }
+  
+  &.past {
+    .day-number {
+      color: #9ca3af;
+    }
+  }
+  
+  &.has-tasks {
+    background-color: #fef3c7;
+  }
+  
+  &.has-overdue {
+    background-color: #fee2e2;
+    border-left: 3px solid #dc2626;
+  }
+}
+
+// Loading state
+.loading-placeholder {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 40px;
+  color: #6b7280;
+  
+  .spinner-border {
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+}
+
+// Legend
+.calendar-legend {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+  padding: 12px 20px;
+  background: #f8fafc;
+  border-top: 1px solid #e2e8f0;
+  flex-wrap: wrap;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.75rem;
+  color: #6b7280;
+}
+
+.legend-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  
+  &.priority-alta {
+    background-color: #dc2626;
+  }
+  
+  &.priority-media {
+    background-color: #ea580c;
+  }
+  
+  &.priority-baja {
+    background-color: #16a34a;
+  }
+  
+  &.overdue {
+    background-color: #dc2626;
+  }
+}
+
+// Responsive design
+@media (max-width: 768px) {
+  .calendar-header {
+    padding: 12px 16px;
+    flex-direction: column;
+    gap: 12px;
+  }
+  
+  .calendar-nav {
+    gap: 12px;
+  }
+  
+  .calendar-title {
+    flex-direction: column;
+    gap: 4px;
+    text-align: center;
+  }
+  
+  .calendar-day {
+    min-height: 50px;
+    padding: 6px;
+  }
+  
+  .day-number {
+    font-size: 0.75rem;
+  }
+  
+  .calendar-legend {
+    gap: 12px;
+    padding: 8px 16px;
+  }
+  
+  .legend-item {
+    font-size: 0.7rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .calendar-day {
+    min-height: 40px;
+    padding: 4px;
+  }
+  
+  .day-number {
+    font-size: 0.7rem;
+  }
+  
+  .task-indicator {
+    width: 4px;
+    height: 4px;
+  }
+  
+  .overdue-indicator {
+    font-size: 0.65rem;
+  }
+}
