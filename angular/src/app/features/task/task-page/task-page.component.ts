@@ -45,7 +45,7 @@ export class TaskPageComponent implements OnInit {
 LoadTasks(): void {
   this.isLoading = true;
 
-  const filters = this.buildCurrentFilters();
+  const filters = this.BuildCurrentFilters();
 
   this.taskService.GetMyTasksFiltered(filters).subscribe({
     next: (response) => {
@@ -62,7 +62,7 @@ LoadTasks(): void {
   });
 }
 
-private buildCurrentFilters(): TaskFilters {
+private BuildCurrentFilters(): TaskFilters {
   const filters: TaskFilters = {
     page: this.currentPage,
     limit: this.tasksPerPage,
@@ -78,7 +78,6 @@ private buildCurrentFilters(): TaskFilters {
     filters.priority = this.selectedPriority as any;
   }
 
-  // Mapear el filtro de estado del frontend al backend
   if (this.selectedStatus && this.selectedStatus !== 'all') {
     switch (this.selectedStatus) {
       case 'week':
@@ -104,8 +103,8 @@ private buildCurrentFilters(): TaskFilters {
   }
 
   FilterTasks(): void {
-    this.currentPage = 1; // Resetear a la primera página cuando se filtren
-    this.LoadTasks(); // Recargar con los nuevos filtros
+    this.currentPage = 1;
+    this.LoadTasks();
   }
 
   OnSearchChange(event: Event): void {
