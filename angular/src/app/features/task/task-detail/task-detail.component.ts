@@ -96,7 +96,7 @@ export class TaskDetailComponent implements OnInit {
     this.startTime = null;
   }
 
-  protected MarkAsCompleted(): void {
+  protected MarkAsReviewed(): void {
     const currentTask = this.task();
     if (!currentTask) return;
 
@@ -112,12 +112,12 @@ export class TaskDetailComponent implements OnInit {
     });
   }
 
-  protected UploadFile(requirementId: string, event: Event): void {
+  protected UploadFile(): void {
     this.toastService.ShowInfo('Funcionalidad de subida de archivos no implementada.');
   }
 
   protected DownloadDocument(document: TaskDocument): void {
-    this.toastService.ShowInfo(`Descargando ${document.name}...`);
+    this.toastService.ShowInfo(`Descargando ${document.type}...`);
   }
 
   protected ToggleInstruction(instructionId: string): void {
@@ -135,8 +135,28 @@ export class TaskDetailComponent implements OnInit {
   }
 
 
-  protected goBack(): void {
+  protected GoBack(): void {
     this.router.navigate(['/dashboard']);
   }
 
+  protected GetSupportDocuments(): TaskDocument[] {
+    const task = this.task();
+    if (!task?.caseFile?.documents) {
+      return [];
+    }
+    return task.caseFile.documents.filter(doc => doc.category === 'Apoyo');
+  }
+
+  protected GetPriorityClass(priority?: string): string {
+    switch (priority?.toLowerCase()) {
+      case 'high':
+        return 'priority-urgent';
+      case 'medium':
+        return 'priority-high';
+      case 'low':
+        return 'priority-medium';
+      default:
+        return 'priority-low';
+    }
+  }
 }

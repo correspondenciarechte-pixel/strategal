@@ -19,7 +19,7 @@ export class TasksService {
   ) {}
 
   async FindTaskById(id: number): Promise<Task> {
-    const task = await this.tasksRepository.findOne({ where: { id }, relations: ['caseFile', 'assignedTo', 'caseFile', 'caseFile.client', 'documents', 'requirements'] });
+    const task = await this.tasksRepository.findOne({ where: { id }, relations: ['caseFile', 'caseFile.documents', 'assignedTo', 'caseFile.client', 'documents', 'requirements'] });
     if (!task) {
       throw new NotFoundException(`Task with ID ${id} not found`);
     }

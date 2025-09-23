@@ -49,7 +49,9 @@ export interface SimpleCaseFile {
   id: number;
   clientName?: string;
   module?: string;
-  client?: SimpleClient | null
+  caseNumber?: string;
+  client?: SimpleClient | null;
+  documents?: TaskDocument[];
 }
 
 export interface SimpleUser {
@@ -63,12 +65,13 @@ export interface SimpleClient {
 }
 
 export interface TaskDocument {
-  id: string;
-  name: string;
+  id: number;
   type: string;
-  url: string;
-  size: string;
-  uploadDate: Date | string;
+  category: string;
+  folderLink?: string;
+  isDelivered: boolean;
+  observations?: string;
+  createdAt: string;
 }
 
 export interface TaskRequirement {
