@@ -56,6 +56,6 @@ import { StatusTask } from '../status-task/status-task.entity';
   ],
   controllers: [CaseFilesController],
   providers: [CaseFilesService],
-  exports: [CaseFilesService],
+  exports: [TypeOrmModule, CaseFilesService],
 })
 export class CaseFilesModule {}

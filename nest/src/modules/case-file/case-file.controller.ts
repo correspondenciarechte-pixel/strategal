@@ -143,11 +143,30 @@ export class CaseFilesController{
     status: 200,
     description: 'Expediente asignado exitosamente'
   })
-  AssignCaseFile(
+
+  async AssignCaseFile(
     @Param('id', ParseIntPipe) id: number,
     @Body('assigneeIds') assigneeIds: number[],
   ): Promise<CaseFile> {
-    return this.caseFilesService.AssignCaseFile(id, assigneeIds);
+    try {
+      if (!assigneeIds || assigneeIds.length === 0) {
+        throw new BadRequestException('Debes proporcionar al menos un ID de usuario para asignar.');
+      }
+
+      const updatedCaseFile = await this.caseFilesService.AssignCaseFile(id, assigneeIds);
+
+      return updatedCaseFile;
+      
+    } catch (error) {
+      if (
+        error instanceof BadRequestException ||
+        error instanceof NotFoundException ||
+        error instanceof ForbiddenException
+      ) {
+        throw error;
+      }
+      throw new Error(`Error interno al asignar el expediente: ${error.message}`);
+    }
   }
 
   @Get('TasksAndCasesCounts/:userId')

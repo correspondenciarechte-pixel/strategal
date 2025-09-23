@@ -1,4 +1,4 @@
-import { ForbiddenException, Injectable, NotFoundException, UnauthorizedException, BadRequestException,} from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { CaseFile } from './case-file.entity';
@@ -31,10 +31,10 @@ export class CaseFilesService {
   ) {}
 
 
-  private async GetUserOrFail(usersRepository: Repository<User>, id: number): Promise<User> {
+  async GetUserOrFail(usersRepository: Repository<User>, id: number): Promise<User> {
     const user = await usersRepository.findOne({
       where: { id },
-      relations: ['role', 'roleMapping'],
+      relations: ['role', 'rolesMapping'],
     });
     if (!user) {
       throw new NotFoundException(`Usuario con ID ${id} no encontrado`);
@@ -42,7 +42,7 @@ export class CaseFilesService {
     return user;
   }
 
-  private CheckUserRoles(user: User) {
+  private checkUserRoles(user: User) {
     const rolesAutorizados = ['Gerente', 'Socio', 'SuperAdmin', 'Admin'];
     const userRoleName = user.role?.name || user.roleMapping?.principalType;
     if (!rolesAutorizados.includes(userRoleName)) {
@@ -50,6 +50,7 @@ export class CaseFilesService {
     }
   }
 
+  /** --- Lógica principal --- */
   async FindOrCreateCasefile(
   caseFileData: CreateCaseFileDto,
   userPayload: PayloadDto,
@@ -57,7 +58,7 @@ export class CaseFilesService {
 ): Promise<{ caseFile: CaseFile; created: boolean }> {
 
     const loggedUser = await this.GetUserOrFail(usersRepository, userPayload.id);
-    this.CheckUserRoles(loggedUser);
+    this.checkUserRoles(loggedUser);
 
   const existingCaseFile = await this.caseFilesRepository.findOne({
     where: { caseNumber: caseFileData.caseNumber, module: caseFileData.module },

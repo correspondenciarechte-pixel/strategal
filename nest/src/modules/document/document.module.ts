@@ -24,6 +24,6 @@ import { File } from '../file/file.entity';
   ],
   controllers: [DocumentsController],
   providers: [DocumentsService],
-  exports: [DocumentsService],
+  exports: [TypeOrmModule, DocumentsService],
 })
 export class DocumentsModule {}

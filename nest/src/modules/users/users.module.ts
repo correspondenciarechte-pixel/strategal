@@ -24,7 +24,7 @@ import { StatusTaskModule } from '../status-task/status-task.module';
   ],
   providers: [UsersService, UsersCrudService, SeedService,],
   controllers: [UsersController],
-  exports: [UsersService] // ✅ Exportar UsersService para que otros módulos lo usen
+  exports: [TypeOrmModule, UsersService] // ✅ Exportar UsersService para que otros módulos lo usen
 })
 export class UsersModule {}
 
