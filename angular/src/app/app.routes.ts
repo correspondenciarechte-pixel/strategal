@@ -47,6 +47,10 @@ export const routes: Routes = [
         loadComponent: () => import('./features/privacy-policy/privacy-policy.component').then(m => m.PrivacyPolicyComponent)
     },
     {
+        path: 'tasks',
+        loadComponent: () => import('./features/task/task-page/task-page.component').then(m => m.TaskPageComponent)
+    },
+    {
         path: '**',
         loadComponent: () => import('./features/not-found/not-found.component').then(m => m.NotFoundComponent)
     }

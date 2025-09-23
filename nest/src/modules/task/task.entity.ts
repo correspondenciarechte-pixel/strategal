@@ -24,6 +24,10 @@ export class Task {
   @JoinColumn({ name: 'assignedToId' })
   assignedTo: User;
 
+  @ManyToOne(() => User)
+  @JoinColumn({ name: 'assignedById' })
+  assignedBy: User;
+
   @Column({ type: 'date', nullable: true })
   dueDate: Date;
 

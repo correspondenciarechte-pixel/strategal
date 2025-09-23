@@ -7,6 +7,7 @@ import { User } from '../users/users.entity';
 import { StatusTask } from '../status-task/status-task.entity';
 import { CreateTaskDto } from './dto/create-task.dto';
 import { UpdateTaskDto } from './dto/update-task.dto';
+import { FilterTasksDto, DateFilter } from './dto/filter-tasks.dto';
 
 @Injectable()
 export class TasksService {
@@ -140,9 +141,100 @@ export class TasksService {
   async FindMyTasks(userId: number): Promise<Task[]> {
     const tasks = await this.tasksRepository.find({
       where: { assignedTo: { id: userId } },
-      relations: ['assignedTo', 'caseFile', 'statusTask'],
+      relations: ['assignedTo', 'assignedBy', 'caseFile', 'caseFile.client', 'statusTask'],
     });
     return tasks;
+  }
+
+  async FindMyTasksWithFilters(userId: number, filters: FilterTasksDto): Promise<{ tasks: Task[], total: number, page: number, limit: number }> {
+    const queryBuilder = this.tasksRepository.createQueryBuilder('task')
+      .leftJoinAndSelect('task.assignedTo', 'assignedTo')
+      .leftJoinAndSelect('task.assignedBy', 'assignedBy')
+      .leftJoinAndSelect('task.caseFile', 'caseFile')
+      .leftJoinAndSelect('caseFile.client', 'client')
+      .leftJoinAndSelect('task.statusTask', 'statusTask')
+      .where('task.assignedTo = :userId', { userId });
+
+    if (filters.search && filters.search.trim()) {
+      queryBuilder.andWhere(
+        '(LOWER(task.title) LIKE LOWER(:search) OR LOWER(task.description) LIKE LOWER(:search) OR LOWER(caseFile.module) LIKE LOWER(:search) OR LOWER(client.name) LIKE LOWER(:search))',
+        { search: `%${filters.search.trim()}%` }
+      );
+    }
+
+    if (filters.priority) {
+      queryBuilder.andWhere('task.priority = :priority', { priority: filters.priority });
+    }
+
+    if (filters.status) {
+      queryBuilder.andWhere('task.status = :status', { status: filters.status });
+    }
+
+    if (filters.module) {
+      queryBuilder.andWhere('LOWER(caseFile.module) LIKE LOWER(:module)', { module: `%${filters.module}%` });
+    }
+
+    if (filters.clientName) {
+      queryBuilder.andWhere('LOWER(client.name) LIKE LOWER(:clientName)', { clientName: `%${filters.clientName}%` });
+    }
+
+    if (filters.dateFilter) {
+      const now = new Date();
+      let startDate: Date;
+
+      switch (filters.dateFilter) {
+        case DateFilter.WEEK:
+          startDate = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+          break;
+        case DateFilter.LAST_15_DAYS:
+          startDate = new Date(now.getTime() - 15 * 24 * 60 * 60 * 1000);
+          break;
+        case DateFilter.MONTH:
+          startDate = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+          break;
+        case DateFilter.ALL_TIME:
+        default:
+          startDate = null;
+          break;
+      }
+
+      if (startDate) {
+        queryBuilder.andWhere('task.createdAt >= :startDate', { startDate });
+      }
+    }
+
+    if (filters.startDate) {
+      queryBuilder.andWhere('task.createdAt >= :customStartDate', { customStartDate: filters.startDate });
+    }
+
+    if (filters.endDate) {
+      queryBuilder.andWhere('task.createdAt <= :customEndDate', { customEndDate: filters.endDate });
+    }
+
+    const sortBy = filters.sortBy || 'createdAt';
+    const sortOrder = filters.sortOrder || 'DESC';
+
+    const allowedSortFields = ['createdAt', 'updatedAt', 'title', 'priority', 'dueDate'];
+    if (allowedSortFields.includes(sortBy)) {
+      queryBuilder.orderBy(`task.${sortBy}`, sortOrder);
+    } else {
+      queryBuilder.orderBy('task.createdAt', 'DESC');
+    }
+
+    const page = filters.page || 1;
+    const limit = filters.limit || 10;
+    const offset = (page - 1) * limit;
+
+    queryBuilder.skip(offset).take(limit);
+
+    const [tasks, total] = await queryBuilder.getManyAndCount();
+
+    return {
+      tasks,
+      total,
+      page,
+      limit
+    };
   }
 
   async AssignTaskToUserById(taskId: number, assigningUserId: number, assignToUserId: number): Promise<Task> {
