@@ -12,6 +12,10 @@ import { RoleMappingModule } from '../roles-mapping/role-mapping.module';
 import { SeedService } from './seed.service';
 import { RoleModule } from '../role/role.module';
 import { StatusTaskModule } from '../status-task/status-task.module';
+import { SubjectModule } from '../subject/subject.module';
+import { AuthoritiesModule } from '../authority/authority.module';
+import { PriorityModule } from '../priority/priority.module';
+import { DocumentTypeModule } from '../document-type/document-type.module';
 
 @Module({
   imports: [
@@ -21,6 +25,10 @@ import { StatusTaskModule } from '../status-task/status-task.module';
     RoleMappingModule,
     RoleModule,
     StatusTaskModule,
+    SubjectModule,
+    AuthoritiesModule,
+    PriorityModule,
+    DocumentTypeModule,
   ],
   providers: [UsersService, UsersCrudService, SeedService,],
   controllers: [UsersController],

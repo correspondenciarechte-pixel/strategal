@@ -46,6 +46,15 @@ export class CreateCaseFileDto {
   @IsOptional()
   @IsNumber({}, { each: true })
   @IsArray()
-  userId?: number[]; 
+  userId?: number[];
+
+  @IsOptional()
+  @IsNumber()
+  subjectId?: number;
+
+  @IsOptional()
+  @IsNumber({}, { each: true })
+  @IsArray()
+  authorityIds?: number[];
 }
 

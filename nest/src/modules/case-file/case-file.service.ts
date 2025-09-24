@@ -11,6 +11,8 @@ import { CaseFileRequirement } from './case-file-requirement.entity';
 import { Task } from '../task/task.entity';
 import { StatusTask } from '../status-task/status-task.entity';
 import { Alert } from '../alert/alert.entity';
+import { Subject } from '../subject/subject.entity';
+import { Authority } from '../authority/authority.entity';
 
 
 @Injectable()
@@ -30,6 +32,10 @@ export class CaseFilesService {
     private statusTaskRepository: Repository<StatusTask>,
     @InjectRepository(Alert)
     private alertRepository: Repository<Alert>,
+    @InjectRepository(Subject)
+    private subjectRepository: Repository<Subject>,
+    @InjectRepository(Authority)
+    private authorityRepository: Repository<Authority>,
   ) {}
 
 
@@ -70,7 +76,18 @@ export class CaseFilesService {
       return { caseFile: existingCaseFile, created: false };
     }
 
-    const newCaseFile = this.caseFilesRepository.create(caseFileData);
+    let subject: Subject | undefined;
+    if (caseFileData.subjectId) {
+      subject = await this.subjectRepository.findOne({ where: { id: caseFileData.subjectId } });
+      if (!subject) {
+        throw new NotFoundException(`Subject con ID ${caseFileData.subjectId} no encontrado`);
+      }
+    }
+
+    const newCaseFile = this.caseFilesRepository.create({
+      ...caseFileData,
+      subject: subject
+    });
 
     let usersToAssign: User[] = [];
     if (caseFileData.userId?.length) {
@@ -88,6 +105,18 @@ export class CaseFilesService {
     if (!newCaseFile.statusColor) newCaseFile.statusColor = 'green';
 
     const savedCaseFile = await this.caseFilesRepository.save(newCaseFile);
+
+    // Asociar autoridades si se proporcionan
+    if (caseFileData.authorityIds && caseFileData.authorityIds.length > 0) {
+      for (const authorityId of caseFileData.authorityIds) {
+        const authority = await this.authorityRepository.findOne({ where: { id: authorityId } });
+        if (authority) {
+          // Actualizar la autoridad para asociarla con este expediente
+          authority.caseFile = savedCaseFile;
+          await this.authorityRepository.save(authority);
+        }
+      }
+    }
 
     for (const user of usersToAssign) {
       const alert = this.alertRepository.create({
@@ -143,9 +172,10 @@ export class CaseFilesService {
   for (const [index, file] of requirementFiles.entries()) {
     const customName = requisitosNames[index] || `Requisito ${index + 1}`;
     
-    const uploadedFile = await this.filesService.UploadFile(file);
-    const document = await this.documentsService.create({
+    const uploadedFile = await this.filesService.UploadFile(file, savedCaseFile.caseNumber);
+    const document = await this.documentsService.CreateWithType({
       caseFile: savedCaseFile,
+      documentTypeName: 'Tareas',
       type: 'Requisito',
       category: 'Requisito',
       observations: customName  
@@ -165,9 +195,10 @@ export class CaseFilesService {
   for (const [index, file] of supportFiles.entries()) {
     const customName = documentosApoyoNames[index] || `Documento de apoyo ${index + 1}`;
     
-    const uploadedFile = await this.filesService.UploadFile(file);
-    const document = await this.documentsService.create({
+    const uploadedFile = await this.filesService.UploadFile(file, savedCaseFile.caseNumber);
+    const document = await this.documentsService.CreateWithType({
       caseFile: savedCaseFile,
+      documentTypeName: 'Documentos de Apoyo',
       type: 'Documento de apoyo',
       category: 'Apoyo',
       observations: customName  
@@ -213,6 +244,10 @@ export class CaseFilesService {
       totalCases,
       pendingTasks
     };
+  }
+
+  async GetDocumentsByCaseFileId(caseFileId: number) {
+    return await this.documentsService.findByCaseFile(caseFileId);
   }
 
 

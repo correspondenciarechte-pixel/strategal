@@ -1,6 +1,7 @@
 import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, JoinColumn, CreateDateColumn } from 'typeorm';
 import { User } from '../users/users.entity';
 import { CaseFile } from '../case-file/case-file.entity';
+import { Priority } from '../priority/priority.entity';
 
 @Entity('Alerts')
 export class Alert {
@@ -38,6 +39,10 @@ export class Alert {
   @ManyToOne(() => User, user => user.alerts)
   @JoinColumn({ name: 'handledBy' })
   handledBy: User;
+
+  @ManyToOne(() => Priority, priority => priority.alerts)
+  @JoinColumn({ name: 'priorityId' })
+  priority: Priority;
 
   @CreateDateColumn()
   handledAt: Date;

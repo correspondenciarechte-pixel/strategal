@@ -9,6 +9,12 @@ import * as bcrypt from 'bcryptjs';
 import { RoleModule } from '../role/role.module';
 import { RoleService } from '../role/role.service';
 import { StatusTaskService } from '../status-task/status-task.service';
+import { SubjectService } from '../subject/subject.service';
+import { AuthoritiesService } from '../authority/authority.service';
+import { Subject } from '../subject/subject.entity';
+import { Authority } from '../authority/authority.entity';
+import { PriorityService } from '../priority/priority.service';
+import { DocumentTypeService } from '../document-type/document-type.service';
 
 @Injectable()
 export class SeedService implements OnModuleInit {
@@ -23,7 +29,11 @@ export class SeedService implements OnModuleInit {
         @InjectRepository(RoleMapping)
         private readonly roleMappingRepository: Repository<RoleMapping>,
         private readonly rolesService: RoleService,
-        private readonly statusTaskService: StatusTaskService
+        private readonly statusTaskService: StatusTaskService,
+        private readonly subjectService: SubjectService,
+        private readonly authorityService: AuthoritiesService,
+        private readonly priorityService: PriorityService,
+        private readonly documentTypeService: DocumentTypeService
     ) {}
 
     async onModuleInit() {
@@ -222,6 +232,18 @@ export class SeedService implements OnModuleInit {
             await this.statusTaskService.SeedStatuses(taskStatuses);
             this.logger.log(`Estados de tareas creados: ${taskStatuses.join(', ')}`);
 
+            this.logger.log('Creando materias...');
+            await this.seedSubjects();
+
+            this.logger.log('Creando autoridades...');
+            await this.seedAuthorities();
+
+            this.logger.log('Creando prioridades...');
+            await this.seedPriorities();
+
+            this.logger.log('Creando tipos de documentos...');
+            await this.seedDocumentTypes();
+
             this.logger.log('Seeding automatico completado exitosamente!');
             this.logger.log('');
             this.logger.log('Cuentas creadas:');
@@ -242,5 +264,123 @@ export class SeedService implements OnModuleInit {
 
     async runManualSeeding(): Promise<void> {
         await this.runSeeding();
+    }
+
+    private async seedSubjects(): Promise<void> {
+        const subjectsData = [
+            { name: 'PROPIEDAD INTELECTUAL' },
+            { name: 'MERCANTIL' },
+            { name: 'LABORAL' },
+            { name: 'FAMILIAR' },
+            { name: 'CORPORATIVO/IGUALAS' },
+            { name: 'CIVIL' },
+            { name: 'AMPARO' },
+            { name: 'ADMINISTRATIVO' },
+            { name: 'OTROS' }
+        ];
+
+        for (const subjectData of subjectsData) {
+            const existingSubject = await this.subjectService.findByName(subjectData.name);
+            if (!existingSubject) {
+                await this.subjectService.create(subjectData.name);
+                this.logger.log(`   Creada materia: ${subjectData.name}`);
+            } else {
+                this.logger.log(`   Materia ya existe: ${subjectData.name}`);
+            }
+        }
+    }
+
+    private async seedAuthorities(): Promise<void> {
+        const authoritiesData = [
+            // PROPIEDAD INTELECTUAL (IMPI)
+            { name: 'IMPI - Instituto Mexicano de la Propiedad Industrial', subjectName: 'PROPIEDAD INTELECTUAL', type: 'Federal' },
+            
+            // MERCANTIL
+            { name: 'CD Estatal - Juicios Civiles y Mercantiles', subjectName: 'MERCANTIL', type: 'Estatal' },
+            
+            // LABORAL
+            { name: 'Junta de Conciliación y Arbitraje', subjectName: 'LABORAL', type: 'Estatal' },
+            { name: 'Tribunal Federal de Justicia Administrativa', subjectName: 'LABORAL', type: 'Federal' },
+            
+            // FAMILIAR
+            { name: 'CD Estatal - Juicios Familiares', subjectName: 'FAMILIAR', type: 'Estatal' },
+            
+            // CORPORATIVO
+            { name: 'Secretaría de Economía', subjectName: 'CORPORATIVO/IGUALAS', type: 'Federal' },
+            { name: 'SAT - Servicio de Administración Tributaria', subjectName: 'CORPORATIVO/IGUALAS', type: 'Federal' },
+            { name: 'CNBV - Comisión Nacional Bancaria y de Valores', subjectName: 'CORPORATIVO/IGUALAS', type: 'Federal' },
+            
+            // CIVIL
+            { name: 'CD Estatal - Juicios Civiles y Mercantiles', subjectName: 'CIVIL', type: 'Estatal' },
+            { name: 'Registro Público de la Propiedad', subjectName: 'CIVIL', type: 'Estatal' },
+            { name: 'Notarías Públicas', subjectName: 'CIVIL', type: 'Estatal' },
+            
+            // AMPARO
+            { name: 'CD Judicial Federal', subjectName: 'AMPARO', type: 'Federal' },
+            { name: 'Suprema Corte de Justicia de la Nación', subjectName: 'AMPARO', type: 'Federal' },
+            
+            // ADMINISTRATIVO
+            { name: 'TJAJAL - Tribunal de Justicia Administrativa del Estado de Jalisco', subjectName: 'ADMINISTRATIVO', type: 'Estatal' },
+            { name: 'TFJA - Tribunal Federal de Justicia Administrativa', subjectName: 'ADMINISTRATIVO', type: 'Federal' },
+            
+            // OTROS
+            { name: 'Procuraduría General de la República', subjectName: 'OTROS', type: 'Federal' },
+            { name: 'Comisión Nacional de los Derechos Humanos', subjectName: 'OTROS', type: 'Federal' }
+        ];
+
+        for (const authorityData of authoritiesData) {
+            const existingAuthority = await this.authorityService.findByName(authorityData.name);
+            if (!existingAuthority) {
+                const subject = await this.subjectService.findByName(authorityData.subjectName);
+                if (subject) {
+                    await this.authorityService.create({
+                        name: authorityData.name,
+                        type: authorityData.type,
+                        subject: subject
+                    });
+                    this.logger.log(`   Creada autoridad: ${authorityData.name} (${authorityData.subjectName})`);
+                } else {
+                    this.logger.warn(`   Materia no encontrada para autoridad: ${authorityData.name} - ${authorityData.subjectName}`);
+                }
+            } else {
+                this.logger.log(`   Autoridad ya existe: ${authorityData.name}`);
+            }
+        }
+    }
+
+    private async seedPriorities(): Promise<void> {
+        const prioritiesData = [
+            { name: 'Baja', description: 'Prioridad baja', color: '#10B981', order: 1 },
+            { name: 'Media', description: 'Prioridad media', color: '#F59E0B', order: 2 },
+            { name: 'Alta', description: 'Prioridad alta', color: '#EF4444', order: 3 }
+        ];
+
+        for (const priorityData of prioritiesData) {
+            const existingPriority = await this.priorityService.findByName(priorityData.name);
+            if (!existingPriority) {
+                await this.priorityService.create(priorityData);
+                this.logger.log(`   Creada prioridad: ${priorityData.name} (${priorityData.color})`);
+            } else {
+                this.logger.log(`   Prioridad ya existe: ${priorityData.name}`);
+            }
+        }
+    }
+
+    private async seedDocumentTypes(): Promise<void> {
+        const documentTypesData = [
+            { name: 'Documentos de Apoyo', description: 'Documentos que sirven como apoyo o evidencia', category: 'General', order: 1 },
+            { name: 'Tareas', description: 'Documentos relacionados con tareas asignadas', category: 'Operacional', order: 2 },
+            { name: 'Seguimiento', description: 'Seguimiento de expedientes', category: 'Legal', order: 3 }
+        ];
+
+        for (const documentTypeData of documentTypesData) {
+            const existingDocumentType = await this.documentTypeService.findByName(documentTypeData.name);
+            if (!existingDocumentType) {
+                await this.documentTypeService.create(documentTypeData);
+                this.logger.log(`   Creado tipo de documento: ${documentTypeData.name} (${documentTypeData.category})`);
+            } else {
+                this.logger.log(`   Tipo de documento ya existe: ${documentTypeData.name}`);
+            }
+        }
     }
 }

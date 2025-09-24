@@ -8,10 +8,11 @@ import { User, UsersModule } from '../users/users.module';
 import { UserAccessTokensModule } from '../user-access-tokens/user-access-tokens.module';
 import { StatusTask } from '../status-task/status-task.entity';
 import { CaseFile } from '../case-file/case-file.entity';
+import { Priority } from '../priority/priority.entity';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([Task, CaseFile, User, StatusTask]),
+    TypeOrmModule.forFeature([Task, CaseFile, User, StatusTask, Priority]),
     CaseFilesModule,
     UsersModule,
     UserAccessTokensModule,

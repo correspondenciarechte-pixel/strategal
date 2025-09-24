@@ -16,15 +16,19 @@ export class AuthoritiesService {
   }
 
   async findAll(): Promise<Authority[]> {
-    return this.authoritiesRepository.find({ relations: ['authorityCompliances'] });
+    return this.authoritiesRepository.find({ relations: ['subject', 'caseFile'] });
   }
 
   async findOne(id: number): Promise<Authority> {
-    const authority = await this.authoritiesRepository.findOne({ where: { id }, relations: ['authorityCompliances'] });
+    const authority = await this.authoritiesRepository.findOne({ where: { id }, relations: ['subject', 'caseFile'] });
     if (!authority) {
       throw new NotFoundException(`Authority with ID ${id} not found`);
     }
     return authority;
+  }
+
+  async findByName(name: string): Promise<Authority> {
+    return this.authoritiesRepository.findOne({ where: { name } });
   }
 
   async update(id: number, data: Partial<Authority>): Promise<Authority> {

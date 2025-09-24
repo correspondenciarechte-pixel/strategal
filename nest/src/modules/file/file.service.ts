@@ -4,6 +4,8 @@ import { Repository } from 'typeorm';
 import { diskStorage } from 'multer';
 import { File } from './file.entity';
 import { User } from '../users/users.entity';
+import * as fs from 'fs';
+import * as path from 'path';
 
 @Injectable()
 export class FilesService {
@@ -19,27 +21,34 @@ export class FilesService {
     return this.filesRepository.save(newFile);
   }
 
-  async findAll(): Promise<File[]> {
-    return this.filesRepository.find({ relations: ['document'] });
-  }
-
-  async findOne(id: number): Promise<File> {
-    const file = await this.filesRepository.findOne({ where: { id }, relations: ['document'] });
-    if (!file) {
-      throw new NotFoundException(`File with ID ${id} not found`);
+  private EnsureCaseFolderExists(caseNumber: string): string {
+    const caseFolder = path.join('./uploads', caseNumber);
+    if (!fs.existsSync(caseFolder)) {
+      fs.mkdirSync(caseFolder, { recursive: true });
     }
-    return file;
+    return caseFolder;
   }
 
-  async UploadFile(file: Express.Multer.File): Promise<{ message: string; file: File }> {
+  async UploadFile(file: Express.Multer.File, caseNumber?: string): Promise<{ message: string; file: File }> {
     if (!file) {
       throw new HttpException('No se ha subido ningún archivo', HttpStatus.BAD_REQUEST);
+    }
+
+    let filePath = file.path || `./uploads/${file.filename}`;
+    
+    if (caseNumber) {
+      const caseFolder = this.EnsureCaseFolderExists(caseNumber);
+      const fileName = path.basename(filePath);
+      const newFilePath = path.join(caseFolder, fileName);
+      
+      fs.renameSync(filePath, newFilePath);
+      filePath = newFilePath;
     }
 
     const fileData: Partial<File> = {
       name: file.originalname || 'archivo_sin_nombre',
       mime: file.mimetype,
-       url: file.path || `./uploads/${file.filename}`,
+      url: filePath,
       weightBytes: file.size,
     };
 

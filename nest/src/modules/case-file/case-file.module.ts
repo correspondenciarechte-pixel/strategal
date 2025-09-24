@@ -3,10 +3,6 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { CaseFilesService } from './case-file.service';
 import { CaseFilesController } from './case-file.controller';
 import { CaseFile } from './case-file.entity';
-import { CaseFileStage } from '../case-file-stage/case-file-stage.entity';
-import { Promotion } from '../promotion/promotion.entity';
-import { Appeal } from '../appeal/appeal.entity';
-import { Suspension } from '../suspension/suspension.entity';
 import { Document } from '../document/document.entity';
 import { Task } from '../task/task.entity';
 import { LegalTerm } from '../legal-term/legal-term.entity';
@@ -25,16 +21,14 @@ import { DocumentsModule } from '../document/document.module';
 import { File } from '../file/file.entity';
 import { StatusTask } from '../status-task/status-task.entity';
 import { AlertModule } from '../alert/alert.module';
+import { Subject } from '../subject/subject.entity';
+import { Authority } from '../authority/authority.entity';
 
 
 @Module({
   imports: [
     TypeOrmModule.forFeature([
       CaseFile,
-      CaseFileStage,
-      Promotion,
-      Appeal,
-      Suspension,
       Task,
       LegalTerm,
       Alert,
@@ -48,7 +42,9 @@ import { AlertModule } from '../alert/alert.module';
       File,
       Document,
       Task,
-      StatusTask
+      StatusTask,
+      Subject,
+      Authority
     ]),
     UserAccessTokensModule,
     RoleModule,

@@ -5,6 +5,7 @@ import { Task } from './task.entity';
 import { CaseFile } from '../case-file/case-file.entity';
 import { User } from '../users/users.entity';
 import { StatusTask } from '../status-task/status-task.entity';
+import { Priority } from '../priority/priority.entity';
 import { CreateTaskDto } from './dto/create-task.dto';
 import { UpdateTaskDto } from './dto/update-task.dto';
 import { FilterTasksDto, DateFilter } from './dto/filter-tasks.dto';
@@ -20,6 +21,8 @@ export class TasksService {
     private usersRepository: Repository<User>,
     @InjectRepository(StatusTask)
     private statusTaskRepository: Repository<StatusTask>,
+    @InjectRepository(Priority)
+    private priorityRepository: Repository<Priority>,
   ) {}
 
   private async GetDefaultStatus(): Promise<StatusTask> {
@@ -30,6 +33,22 @@ export class TasksService {
     if (!defaultStatus) throw new NotFoundException('Estado "Asignada" no encontrado. Ejecute el seed primero.');
     
     return defaultStatus;
+  }
+
+  private async GetDefaultPriority(): Promise<Priority> {
+    const defaultPriority = await this.priorityRepository.findOne({
+      where: { name: 'Media' }
+    });
+    
+    if (!defaultPriority) throw new NotFoundException('Prioridad "Media" no encontrada. Ejecute el seed primero.');
+    
+    return defaultPriority;
+  }
+
+  private async GetPriorityByName(priorityName: string): Promise<Priority | null> {
+    return await this.priorityRepository.findOne({
+      where: { name: priorityName }
+    });
   }
 
   async FindTaskById(id: number): Promise<Task> {
@@ -51,11 +70,46 @@ export class TasksService {
       }
 
       const defaultStatus = await this.GetDefaultStatus();
+      const defaultPriority = await this.GetDefaultPriority();
+
+      // Mapear priority del DTO a la entidad Priority
+      let priority = defaultPriority;
+      if (taskData.priority) {
+        const priorityMap = {
+          'low': 'Baja',
+          'medium': 'Media', 
+          'high': 'Alta',
+          'urgent': 'Alta'
+        };
+        const priorityName = priorityMap[taskData.priority] || 'Media';
+        const foundPriority = await this.GetPriorityByName(priorityName);
+        if (foundPriority) {
+          priority = foundPriority;
+        }
+      }
+
+      // Obtener usuarios si se proporcionan IDs
+      let assignedTo: User | undefined;
+      let assignedBy: User | undefined;
+
+      if (taskData.assignedToId) {
+        assignedTo = await this.usersRepository.findOne({ where: { id: taskData.assignedToId } });
+      }
+
+      if (taskData.assignedById) {
+        assignedBy = await this.usersRepository.findOne({ where: { id: taskData.assignedById } });
+      }
       
       const newTask = this.tasksRepository.create({
-        ...taskData,
+        title: taskData.title,
+        description: taskData.description,
+        policiesAndProcedures: null, // Se puede agregar al DTO si es necesario
         caseFile: caseFile,
-        statusTask: defaultStatus
+        statusTask: defaultStatus,
+        priority: priority,
+        assignedTo: assignedTo,
+        assignedBy: assignedBy,
+        dueDate: taskData.dueDate ? new Date(taskData.dueDate) : null
       });
       
       return await this.tasksRepository.save(newTask);
@@ -72,14 +126,49 @@ export class TasksService {
       }
 
       const defaultStatus = await this.GetDefaultStatus();
+      const defaultPriority = await this.GetDefaultPriority();
 
-      const tasks = tasksData.map(taskData => 
-        this.tasksRepository.create({
-          ...taskData,
+      const tasks = await Promise.all(tasksData.map(async (taskData) => {
+        // Mapear priority del DTO a la entidad Priority
+        let priority = defaultPriority;
+        if (taskData.priority) {
+          const priorityMap = {
+            'low': 'Baja',
+            'medium': 'Media', 
+            'high': 'Alta',
+            'urgent': 'Alta'
+          };
+          const priorityName = priorityMap[taskData.priority] || 'Media';
+          const foundPriority = await this.GetPriorityByName(priorityName);
+          if (foundPriority) {
+            priority = foundPriority;
+          }
+        }
+
+        // Obtener usuarios si se proporcionan IDs
+        let assignedTo: User | undefined;
+        let assignedBy: User | undefined;
+
+        if (taskData.assignedToId) {
+          assignedTo = await this.usersRepository.findOne({ where: { id: taskData.assignedToId } });
+        }
+
+        if (taskData.assignedById) {
+          assignedBy = await this.usersRepository.findOne({ where: { id: taskData.assignedById } });
+        }
+
+        return this.tasksRepository.create({
+          title: taskData.title,
+          description: taskData.description,
+          policiesAndProcedures: null,
           caseFile: caseFile,
-          statusTask: defaultStatus
-        })
-      );
+          statusTask: defaultStatus,
+          priority: priority,
+          assignedTo: assignedTo,
+          assignedBy: assignedBy,
+          dueDate: taskData.dueDate ? new Date(taskData.dueDate) : null
+        });
+      }));
 
       return await this.tasksRepository.save(tasks);
     } catch (error) {

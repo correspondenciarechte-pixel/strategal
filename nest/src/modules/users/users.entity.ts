@@ -3,7 +3,6 @@ import { UserAccessToken } from '../user-access-tokens/user-access-tokens.entity
 import { RoleMapping } from '../roles-mapping/role-mapping.entity';
 import { Alert } from '../alert/alert.entity';
 import { CaseFile } from '../case-file/case-file.entity';
-import { CaseFileStage } from '../case-file-stage/case-file-stage.entity';
 import { Communication } from '../communication/communication.entity';
 import { CorporateControl } from '../corporate-control/corporate-control.entity';
 import { ImpiCaseFile } from '../impi-case-file/impi-case-file.entity';
@@ -50,9 +49,6 @@ export class User extends BaseEntity {
 
     @OneToMany(() => CaseFile, caseFile => caseFile.client)
     caseFiles: CaseFile[];
-
-    @OneToMany(() => CaseFileStage, caseFileStage => caseFileStage.createdBy)
-    caseFileStage: CaseFileStage[];
 
     @OneToMany(() => Communication, communication => communication.user)
     communications: Communication[];
