@@ -4,64 +4,35 @@ import { Repository } from 'typeorm';
 import { Alert } from './alert.entity';
 import { MailService } from '../mail/mail.service';
 import { UsersService } from '../users/users.service';
-import { CaseFilesService } from '../case-file/case-file.service';
 import { CreateNotificationDto } from './dto/create-notification.dto';
 import { NotificationResponseDto } from './dto/notification-response.dto';
+import { User } from '../users/users.entity';
+import { CaseFile } from '../case-file/case-file.entity';
 
 @Injectable()
 export class AlertsService {
   constructor(
     @InjectRepository(Alert)
     private readonly alertRepository: Repository<Alert>,
+    @InjectRepository(CaseFile)
+    private readonly caseFileRepository: Repository<CaseFile>,
     private readonly usersService: UsersService,
-    private readonly caseFilesService: CaseFilesService,
     private readonly mailService: MailService,
   ) {}
 
-  async create(data: Partial<Alert>): Promise<Alert> {
-    const alert = this.alertRepository.create(data);
-    return this.alertRepository.save(alert);
-  }
+  
 
-  async findAll(): Promise<Alert[]> {
-    return this.alertRepository.find({ relations: ['caseFile', 'handledBy'] });
-  }
-
-  async findOne(id: number): Promise<Alert> {
-    const alert = await this.alertRepository.findOne({ where: { id }, relations: ['caseFile', 'handledBy'] });
-    if (!alert) {
-      throw new NotFoundException(`Alert with ID ${id} not found`);
-    }
-    return alert;
-  }
-
-  async update(id: number, data: Partial<Alert>): Promise<Alert> {
-    const alert = await this.findOne(id);
-    this.alertRepository.merge(alert, data);
-    return this.alertRepository.save(alert);
-  }
-
-  async remove(id: number): Promise<void> {
-    const result = await this.alertRepository.delete(id);
-    if (result.affected === 0) {
-      throw new NotFoundException(`Alert with ID ${id} not found`);
-    }
-  }
-
-  async createNotification(dto: CreateNotificationDto): Promise<NotificationResponseDto> {
-    const userSvc: any = this.usersService as any;
-    let user: any = null;
-    if (typeof userSvc?.findOne === 'function') {
-      user = await userSvc.findOne(dto.userId);
-      if (!user) {
-        throw new NotFoundException(`User with ID ${dto.userId} not found`);
-      }
+  async CreateNotification(dto: CreateNotificationDto): Promise<NotificationResponseDto> {
+    const user: User | null = await this.usersService.findOne(dto.userId);
+    if (!user) {
+      throw new NotFoundException(`User with ID ${dto.userId} not found`);
     }
 
-    const caseFileSvc: any = this.caseFilesService as any;
-    let caseFile: any = null;
-    if (dto.caseFileId && typeof caseFileSvc?.findOne === 'function') {
-      caseFile = await caseFileSvc.findOne(dto.caseFileId);
+    let caseFile: CaseFile | null = null;
+    if (dto.caseFileId) {
+      caseFile = await this.caseFileRepository.findOne({ 
+        where: { id: dto.caseFileId }
+      });
       if (!caseFile) {
         throw new NotFoundException(`CaseFile with ID ${dto.caseFileId} not found`);
       }
@@ -82,11 +53,16 @@ export class AlertsService {
 
     const savedAlert = await this.alertRepository.save(alert);
     try {
-      if (user?.email) {
-        const subject = dto.caseFileId ? 'Asignación de Expediente - Strategal' : 'Asignación de Tarea - Strategal';
+      if (user.email) {
+        const subject = dto.caseFileId
+          ? 'Asignación de Expediente - Strategal'
+          : 'Asignación de Tarea - Strategal';
+
+        const nameOrUsername = user.firstName || user.username || '';
         const message = dto.caseFileId
-          ? `Estimado abogado ${user.firstName || user.username || ''}, se le ha asignado el expediente ${caseFile?.caseNumber || dto.caseFileId}. Revise su panel para más detalles.`
-          : `Estimado abogado ${user.firstName || user.username || ''}, se le ha asignado la tarea ${dto.taskId}. Revise su panel para más detalles.`;
+          ? `Estimado abogado ${nameOrUsername}, se le ha asignado el expediente ${caseFile?.caseNumber || dto.caseFileId}. Revise su panel para más detalles.`
+          : `Estimado abogado ${nameOrUsername}, se le ha asignado la tarea ${dto.taskId}. Revise su panel para más detalles.`;
+
         await this.mailService.sendEmail(user.email, subject, message);
       }
     } catch (error) {
@@ -103,28 +79,19 @@ export class AlertsService {
   }
 
   async SendCaseAssignmentNotification(userId: number, caseFileId: number): Promise<Alert> {
-    const userSvc: any = this.usersService as any;
-    const caseFileSvc: any = this.caseFilesService as any;
-
-    let user: any = null;
-    if (typeof userSvc?.findOne === 'function') {
-      user = await userSvc.findOne(userId);
-      if (!user) {
-        throw new NotFoundException(`User with ID ${userId} not found`);
-      }
+    const user: User | null = await this.usersService.findOne(userId);
+    if (!user) {
+      throw new NotFoundException(`User with ID ${userId} not found`);
     }
 
-    let caseFile: any = null;
-    if (typeof caseFileSvc?.findOne === 'function') {
-      caseFile = await caseFileSvc.findOne(caseFileId);
-      if (!caseFile) {
-        throw new NotFoundException(`CaseFile with ID ${caseFileId} not found`);
-      }
+    const caseFile: CaseFile | null = await this.caseFileRepository.findOne({ 
+      where: { id: caseFileId }
+    });
+    if (!caseFile) {
+      throw new NotFoundException(`CaseFile with ID ${caseFileId} not found`);
     }
 
     const alert = this.alertRepository.create({
-      userId,
-      caseFileId,
       caseFile: caseFile || undefined,
       reason: `Se le ha asignado el expediente ${caseFile?.caseNumber || caseFileId}`,
       generationDate: new Date(),
@@ -135,11 +102,12 @@ export class AlertsService {
     const savedAlert = await this.alertRepository.save(alert);
 
     try {
-      if (user?.email) {
+      if (user.email) {
+        const nameOrUsername = user.firstName || user.username || '';
         await this.mailService.sendEmail(
           user.email,
           'Asignación de Expediente - Strategal',
-          `Estimado abogado ${user.firstName || user.username || ''}, se le ha asignado el expediente ${caseFile?.caseNumber || caseFileId}. Revise su panel para más detalles.`
+          `Estimado abogado ${nameOrUsername}, se le ha asignado el expediente ${caseFile?.caseNumber || caseFileId}. Revise su panel para más detalles.`
         );
       }
     } catch (error) {
@@ -147,5 +115,14 @@ export class AlertsService {
     }
 
     return savedAlert;
+  }
+
+  async getRecentNotificationsForUser(userId: number, limit = 5): Promise<Alert[]> {
+  return this.alertRepository.find({
+    where: { userId },
+    relations: ['caseFile'],
+    order: { createdAt: 'DESC' },
+    take: limit,
+    });
   }
 }

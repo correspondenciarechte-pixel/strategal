@@ -1,0 +1,168 @@
+import { CommonModule } from '@angular/common';
+import { Component, inject, OnInit, signal, ChangeDetectorRef } from '@angular/core';
+import { ActivatedRoute, Router, RouterModule } from '@angular/router';
+import { TaskService } from '@app/core/services/task.service';
+import { ToastService } from '@app/core/services/toast.service';
+import { Task, TaskDocument, TaskRequirement } from '@app/core/models/task.model';
+import { PageHeaderComponent, BreadcrumbItem } from '@app/shared/components/page-header/page-header.component';
+
+@Component({
+  selector: 'app-task-detail',
+  standalone: true,
+  imports: [CommonModule, RouterModule, PageHeaderComponent],
+  templateUrl: './task-detail.component.html',
+  styleUrls: ['./task-detail.component.scss']
+})
+export class TaskDetailComponent implements OnInit {
+  private readonly taskService = inject(TaskService);
+  private readonly toastService = inject(ToastService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly cdr = inject(ChangeDetectorRef);
+
+  protected readonly task = signal<Task | null>(null);
+  protected readonly isLoading = signal<boolean>(true);
+  protected readonly isTimerRunning = signal<boolean>(false);
+
+  protected breadcrumbs: BreadcrumbItem[] = [
+    { label: 'Home', route: '/dashboard', isActive: false },
+    { label: 'Tarea', isActive: true }
+  ];
+  protected readonly timerTime = signal<string>('00:00');
+  protected readonly requirements = signal<TaskRequirement[]>([]);
+  protected readonly documents = signal<TaskDocument[]>([]);
+  protected readonly expandedInstructions = signal<Set<string>>(new Set(['requisitos']));
+
+  private timerInterval: any;
+  private startTime: Date | null = null;
+
+  ngOnInit(): void {
+    this.LoadTaskDetails();
+  }
+
+  private LoadTaskDetails(): void {
+    const taskId = this.route.snapshot.paramMap.get('id');
+    if (!taskId) {
+      this.toastService.ShowError('ID de tarea no válido');
+      this.router.navigate(['/dashboard']);
+      return;
+    }
+
+    this.isLoading.set(true);
+    this.taskService.GetTaskById(+taskId).subscribe({
+      next: (task: Task) => {
+        this.task.set(task);
+        this.requirements.set(task.requirements || []);
+        this.documents.set(task.documents || []);
+
+        this.isLoading.set(false);
+        this.cdr.detectChanges();
+      },
+      error: (error: any) => {
+        console.error('Error al cargar la tarea:', error);
+        this.toastService.ShowError('Error al cargar los detalles de la tarea');
+        this.isLoading.set(false);
+        this.cdr.detectChanges();
+        this.router.navigate(['/dashboard']);
+      }
+    });
+  }
+
+
+  protected StartTimer(): void {
+    if (this.isTimerRunning()) {
+      this.StopTimer();
+      return;
+    }
+
+    this.isTimerRunning.set(true);
+    this.startTime = new Date();
+    
+    this.timerInterval = setInterval(() => {
+      if (this.startTime) {
+        const elapsed = new Date().getTime() - this.startTime.getTime();
+        const minutes = Math.floor(elapsed / 60000);
+        const seconds = Math.floor((elapsed % 60000) / 1000);
+        this.timerTime.set(`${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`);
+      }
+    }, 1000);
+  }
+
+  protected StopTimer(): void {
+    this.isTimerRunning.set(false);
+    if (this.timerInterval) {
+      clearInterval(this.timerInterval);
+      this.timerInterval = null;
+    }
+  }
+
+  protected ResetTimer(): void {
+    this.StopTimer();
+    this.timerTime.set('00:00');
+    this.startTime = null;
+  }
+
+  protected MarkAsReviewed(): void {
+    const currentTask = this.task();
+    if (!currentTask) return;
+
+    this.taskService.UpdateTask(currentTask.id, { status: 'completada' }).subscribe({
+      next: (updatedTask: Task) => {
+        this.task.set(updatedTask);
+        this.toastService.ShowSuccess('Tarea marcada como completada');
+      },
+      error: (error: any) => {
+        console.error('Error actualizando la tarea:', error);
+        this.toastService.ShowError('Error al actualizar la tarea');
+      }
+    });
+  }
+
+  protected UploadFile(): void {
+    this.toastService.ShowInfo('Funcionalidad de subida de archivos no implementada.');
+  }
+
+  protected DownloadDocument(document: TaskDocument): void {
+    this.toastService.ShowInfo(`Descargando ${document.type}...`);
+  }
+
+  protected ToggleInstruction(instructionId: string): void {
+    const expanded = new Set(this.expandedInstructions());
+    if (expanded.has(instructionId)) {
+      expanded.delete(instructionId);
+    } else {
+      expanded.add(instructionId);
+    }
+    this.expandedInstructions.set(expanded);
+  }
+
+  protected IsInstructionExpanded(instructionId: string): boolean {
+    return this.expandedInstructions().has(instructionId);
+  }
+
+
+  protected GoBack(): void {
+    this.router.navigate(['/dashboard']);
+  }
+
+  protected GetSupportDocuments(): TaskDocument[] {
+    const task = this.task();
+    if (!task?.caseFile?.documents) {
+      return [];
+    }
+    return task.caseFile.documents.filter(doc => doc.category === 'Apoyo');
+  }
+
+  protected GetPriorityClass(priority?: string): string {
+    switch (priority?.toLowerCase()) {
+      case 'high':
+        return 'priority-urgent';
+      case 'medium':
+        return 'priority-high';
+      case 'low':
+        return 'priority-medium';
+      default:
+        return 'priority-low';
+    }
+  }
+}

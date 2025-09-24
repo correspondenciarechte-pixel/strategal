@@ -1,59 +1,244 @@
-import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException, ForbiddenException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Task } from './task.entity';
+import { CaseFile } from '../case-file/case-file.entity';
 import { User } from '../users/users.entity';
-import { RolesService } from '../role/role.service';
+import { StatusTask } from '../status-task/status-task.entity';
+import { CreateTaskDto } from './dto/create-task.dto';
+import { UpdateTaskDto } from './dto/update-task.dto';
+import { FilterTasksDto, DateFilter } from './dto/filter-tasks.dto';
 
 @Injectable()
 export class TasksService {
   constructor(
     @InjectRepository(Task)
     private tasksRepository: Repository<Task>,
+    @InjectRepository(CaseFile)
+    private caseFileRepository: Repository<CaseFile>,
     @InjectRepository(User)
     private usersRepository: Repository<User>,
-    private readonly rolesService: RolesService,
+    @InjectRepository(StatusTask)
+    private statusTaskRepository: Repository<StatusTask>,
   ) {}
 
-  async create(data: Partial<Task>): Promise<Task> {
-    const newTask = this.tasksRepository.create(data);
-    return this.tasksRepository.save(newTask);
+  private async GetDefaultStatus(): Promise<StatusTask> {
+    const defaultStatus = await this.statusTaskRepository.findOne({
+      where: { name: 'Asignada' }
+    });
+    
+    if (!defaultStatus) throw new NotFoundException('Estado "Asignada" no encontrado. Ejecute el seed primero.');
+    
+    return defaultStatus;
   }
 
-  async findAll(): Promise<Task[]> {
-    return this.tasksRepository.find({ relations: ['caseFile', 'assignedTo'] });
-  }
+  async FindTaskById(id: number): Promise<Task> {
+    const task = await this.tasksRepository.findOne({ where: { id }, relations: ['caseFile', 'caseFile.documents', 'assignedTo', 'caseFile.client', 'documents', 'requirements'] });
 
-  async findOne(id: number): Promise<Task> {
-    const task = await this.tasksRepository.findOne({ where: { id }, relations: ['caseFile', 'assignedTo'] });
     if (!task) {
       throw new NotFoundException(`Task with ID ${id} not found`);
     }
     return task;
   }
 
-  async Update(id: number, data: Partial<Task>): Promise<Task> {
-    const task = await this.findOne(id);
-    this.tasksRepository.merge(task, data);
-    return this.tasksRepository.save(task);
+  
+
+  async CreateTaskForCaseFile(caseFileId: number, taskData: CreateTaskDto): Promise<Task> {
+    try {
+      const caseFile = await this.caseFileRepository.findOne({ where: { id: caseFileId } });
+      if (!caseFile) {
+        throw new NotFoundException(`CaseFile with ID ${caseFileId} not found`);
+      }
+
+      const defaultStatus = await this.GetDefaultStatus();
+      
+      const newTask = this.tasksRepository.create({
+        ...taskData,
+        caseFile: caseFile,
+        statusTask: defaultStatus
+      });
+      
+      return await this.tasksRepository.save(newTask);
+    } catch (error) {
+        throw new BadRequestException(`Failed to create task for CaseFile ${caseFileId}: ${error.message}`);
+    }
+}
+
+  async CreateMultipleTasksForCaseFile(caseFileId: number, tasksData: CreateTaskDto[]): Promise<Task[]> {
+    try {
+      const caseFile = await this.caseFileRepository.findOne({ where: { id: caseFileId } });
+      if (!caseFile) {
+        throw new NotFoundException(`CaseFile with ID ${caseFileId} not found`);
+      }
+
+      const defaultStatus = await this.GetDefaultStatus();
+
+      const tasks = tasksData.map(taskData => 
+        this.tasksRepository.create({
+          ...taskData,
+          caseFile: caseFile,
+          statusTask: defaultStatus
+        })
+      );
+
+      return await this.tasksRepository.save(tasks);
+    } catch (error) {
+      if (error instanceof NotFoundException) {
+        throw error;
+      }
+      throw new BadRequestException(`Failed to create tasks for CaseFile ${caseFileId}: ${error.message}`);
+    }
   }
 
-  async Remove(id: number): Promise<void> {
-    const result = await this.tasksRepository.delete(id);
-    if (result.affected === 0) {
-      throw new NotFoundException(`Task with ID ${id} not found`);
+  async AssignTaskToUser(taskId: number, userId: number): Promise<Task> {
+    try {
+      const task = await this.FindTaskById(taskId);
+      if (!task) {
+        throw new NotFoundException(`Task with ID ${taskId} not found`);
+      }
+
+      const user = await this.usersRepository.findOne({ 
+        where: { id: userId },
+        relations: ['role']
+      });
+      if (!user) {
+        throw new NotFoundException(`User with ID ${userId} not found`);
+      }
+
+      if (!user.role) {
+        console.warn(`User ${userId} has no role assigned but allowing task assignment`);
+      }
+
+      task.assignedTo = user;
+      return await this.tasksRepository.save(task);
+    } catch (error) {
+      if (error instanceof NotFoundException || error instanceof ForbiddenException) {
+        throw error;
+      }
+      throw new BadRequestException(`Failed to assign task ${taskId} to user ${userId}: ${error.message}`);
+    }
+  }
+
+  async FindTasksByCaseFileId(caseFileId: number): Promise<Task[]> {
+    try {
+      const caseFile = await this.caseFileRepository.findOne({ where: { id: caseFileId } });
+      if (!caseFile) {
+        throw new NotFoundException(`CaseFile with ID ${caseFileId} not found`);
+      }
+
+      return await this.tasksRepository.find({
+        where: { caseFile: { id: caseFileId } },
+        relations: ['assignedTo', 'caseFile', 'statusTask']
+      });
+    } catch (error) {
+      if (error instanceof NotFoundException) {
+        throw error;
+      }
+      throw new BadRequestException(`Failed to find tasks for CaseFile ${caseFileId}: ${error.message}`);
     }
   }
 
   async FindMyTasks(userId: number): Promise<Task[]> {
-    return this.tasksRepository.find({
+    const tasks = await this.tasksRepository.find({
       where: { assignedTo: { id: userId } },
-      relations: ['assignedTo', 'caseFile'],
+      relations: ['assignedTo', 'assignedBy', 'caseFile', 'caseFile.client', 'statusTask'],
     });
+    return tasks;
   }
 
-  async AssignTask(taskId: number, assigningUserId: number, assignToUserId: number): Promise<Task> {
-    const task = await this.findOne(taskId);
+  async FindMyTasksWithFilters(userId: number, filters: FilterTasksDto): Promise<{ tasks: Task[], total: number, page: number, limit: number }> {
+    const queryBuilder = this.tasksRepository.createQueryBuilder('task')
+      .leftJoinAndSelect('task.assignedTo', 'assignedTo')
+      .leftJoinAndSelect('task.assignedBy', 'assignedBy')
+      .leftJoinAndSelect('task.caseFile', 'caseFile')
+      .leftJoinAndSelect('caseFile.client', 'client')
+      .leftJoinAndSelect('task.statusTask', 'statusTask')
+      .where('task.assignedTo = :userId', { userId });
+
+    if (filters.search && filters.search.trim()) {
+      queryBuilder.andWhere(
+        '(LOWER(task.title) LIKE LOWER(:search) OR LOWER(task.description) LIKE LOWER(:search) OR LOWER(caseFile.module) LIKE LOWER(:search) OR LOWER(client.name) LIKE LOWER(:search))',
+        { search: `%${filters.search.trim()}%` }
+      );
+    }
+
+    if (filters.priority) {
+      queryBuilder.andWhere('task.priority = :priority', { priority: filters.priority });
+    }
+
+    if (filters.status) {
+      queryBuilder.andWhere('task.status = :status', { status: filters.status });
+    }
+
+    if (filters.module) {
+      queryBuilder.andWhere('LOWER(caseFile.module) LIKE LOWER(:module)', { module: `%${filters.module}%` });
+    }
+
+    if (filters.clientName) {
+      queryBuilder.andWhere('LOWER(client.name) LIKE LOWER(:clientName)', { clientName: `%${filters.clientName}%` });
+    }
+
+    if (filters.dateFilter) {
+      const now = new Date();
+      let startDate: Date;
+
+      switch (filters.dateFilter) {
+        case DateFilter.WEEK:
+          startDate = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+          break;
+        case DateFilter.LAST_15_DAYS:
+          startDate = new Date(now.getTime() - 15 * 24 * 60 * 60 * 1000);
+          break;
+        case DateFilter.MONTH:
+          startDate = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+          break;
+        case DateFilter.ALL_TIME:
+        default:
+          startDate = null;
+          break;
+      }
+
+      if (startDate) {
+        queryBuilder.andWhere('task.createdAt >= :startDate', { startDate });
+      }
+    }
+
+    if (filters.startDate) {
+      queryBuilder.andWhere('task.createdAt >= :customStartDate', { customStartDate: filters.startDate });
+    }
+
+    if (filters.endDate) {
+      queryBuilder.andWhere('task.createdAt <= :customEndDate', { customEndDate: filters.endDate });
+    }
+
+    const sortBy = filters.sortBy || 'createdAt';
+    const sortOrder = filters.sortOrder || 'DESC';
+
+    const allowedSortFields = ['createdAt', 'updatedAt', 'title', 'priority', 'dueDate'];
+    if (allowedSortFields.includes(sortBy)) {
+      queryBuilder.orderBy(`task.${sortBy}`, sortOrder);
+    } else {
+      queryBuilder.orderBy('task.createdAt', 'DESC');
+    }
+
+    const page = filters.page || 1;
+    const limit = filters.limit || 10;
+    const offset = (page - 1) * limit;
+
+    queryBuilder.skip(offset).take(limit);
+
+    const [tasks, total] = await queryBuilder.getManyAndCount();
+
+    return {
+      tasks,
+      total,
+      page,
+      limit
+    };
+  }
+
+  async AssignTaskToUserById(taskId: number, assigningUserId: number, assignToUserId: number): Promise<Task> {
+    const task = await this.FindTaskById(taskId);
     const assigningUser = await this.usersRepository.findOne({ where: { id: assigningUserId }, relations: ['role'] });
     const assignToUser = await this.usersRepository.findOne({ where: { id: assignToUserId }, relations: ['role'] });
 
@@ -61,7 +246,7 @@ export class TasksService {
       throw new NotFoundException('Assigning user or user to assign not found.');
     }
     
-    if (assigningUser.role.accessLevel <= assignToUser.role.accessLevel) {
+    if (assigningUser.role && assignToUser.role && assigningUser.role.accessLevel <= assignToUser.role.accessLevel) {
       throw new ForbiddenException('You do not have permission to assign tasks to this user.');
     }
 

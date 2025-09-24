@@ -14,7 +14,7 @@ export class UsersCrudService {
     async GetAllUsers(): Promise<any> {
         try {
             const users = await this.userRepository.find({
-                relations: ['rolesMapping', 'rolesMapping.role'],
+                relations: ['roleMapping', 'roleMapping.role'],
                 select: ['id', 'username', 'firstName', 'lastName', 'email', 'emailVerified', 'active']
             });
 
@@ -23,7 +23,7 @@ export class UsersCrudService {
                 message: 'Users retrieved successfully',
                 data: users.map(user => ({
                     ...user,
-                    role: user.rolesMapping?.role?.name || 'User'
+                    role: user.roleMapping?.role?.name || 'User'
                 })),
                 timestamp: new Date().toISOString()
             };
@@ -36,7 +36,7 @@ export class UsersCrudService {
         try {
             const user = await this.userRepository.findOne({
                 where: { id },
-                relations: ['rolesMapping', 'rolesMapping.role'],
+                relations: ['roleMapping', 'roleMapping.role'],
                 select: ['id', 'username', 'firstName', 'lastName', 'email', 'emailVerified', 'active']
             });
 
@@ -49,7 +49,7 @@ export class UsersCrudService {
                 message: 'User retrieved successfully',
                 data: {
                     ...user,
-                    role: user.rolesMapping?.role?.name || 'User'
+                    role: user.roleMapping?.role?.name || 'User'
                 },
                 timestamp: new Date().toISOString()
             };

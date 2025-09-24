@@ -1,12 +1,17 @@
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
-import { ApplicationConfig, provideZoneChangeDetection } from '@angular/core';
+import { ApplicationConfig, provideZoneChangeDetection, LOCALE_ID } from '@angular/core';
 import { provideAnimations } from '@angular/platform-browser/animations';
 import { provideRouter } from '@angular/router';
+import { registerLocaleData } from '@angular/common';
+import localeEs from '@angular/common/locales/es';
 
 import { routes } from './app.routes';
 import { authInterceptor } from './core/interceptors/auth.interceptor';
 import { loadingInterceptor } from './core/interceptors/loading.interceptor';
 import { performanceInterceptor } from './core/interceptors/performance.interceptor';
+
+// Registrar locale español
+registerLocaleData(localeEs);
 
 export const appConfig: ApplicationConfig = {
     providers: [
@@ -26,6 +31,9 @@ export const appConfig: ApplicationConfig = {
         ),
 
         // Animations
-        provideAnimations()
+        provideAnimations(),
+
+        // Locale español
+        { provide: LOCALE_ID, useValue: 'es' }
     ]
 }; 

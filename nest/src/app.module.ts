@@ -7,13 +7,16 @@ import { AuthModule } from './modules/auth/auth.module';
 import { UsersModule } from './modules/users/users.module';
 import { UserAccessTokensModule } from './modules/user-access-tokens/user-access-tokens.module';
 import { PasswordResetPinModule } from './modules/password-reset-pin/password-reset-pin.module';
-import { RolesModule } from './modules/role/role.module';
-import { RolesMappingModule } from './modules/roles-mapping/roles-mapping.module';
+import { RoleModule } from './modules/role/role.module';
+import { RoleMappingModule } from './modules/roles-mapping/role-mapping.module';
 import { MailModule } from './modules/mail/mail.module';
-import { ImpiAlertsModule } from './modules/impi-alerts/impi-alerts.module';
 import { FilesModule } from './modules/file/file.module';
+import { ImpiAlertsModule } from './modules/impi-alerts/impi-alerts.module';
+
 import { CaseFilesModule } from './modules/case-file/case-file.module';
 import { TasksModule } from './modules/task/task.module';
+import { AlertModule } from './modules/alert/alert.module';
+import { StatusTaskModule } from './modules/status-task/status-task.module';
 
 @Module({
   imports: [
@@ -46,13 +49,15 @@ import { TasksModule } from './modules/task/task.module';
     UsersModule,
     UserAccessTokensModule,
     PasswordResetPinModule,
-    RolesModule,
-    RolesMappingModule,
+    RoleModule,
+    RoleMappingModule,
     MailModule,
     ImpiAlertsModule,
     FilesModule,
     CaseFilesModule,
     TasksModule,
+    AlertModule,
+    StatusTaskModule,
 
   
   ],

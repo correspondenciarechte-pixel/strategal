@@ -2,7 +2,7 @@ import { Injectable, BadRequestException, UnauthorizedException } from '@nestjs/
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { User } from '../users/users.entity';
-import { RolesMappingService } from '../roles-mapping/roles-mapping.service';
+import { RoleMappingService } from '../roles-mapping/role-mapping.service';
 import { UserAccessTokensService } from '../user-access-tokens/user-access-tokens.service';
 import { PasswordResetPinService } from '../password-reset-pin/password-reset-pin.service';
 import * as bcrypt from 'bcryptjs';
@@ -14,7 +14,7 @@ export class AuthService {
     constructor(
         @InjectRepository(User)
         private readonly userRepository: Repository<User>,
-        private readonly rolesMappingService: RolesMappingService,
+        private readonly roleMappingService: RoleMappingService,
         private readonly userAccessTokensService: UserAccessTokensService,
         private readonly passwordResetPinService: PasswordResetPinService,
     ) {
@@ -29,7 +29,7 @@ export class AuthService {
             // Find user with role mapping
             const user = await this.userRepository.findOne({
                 where: { email },
-                relations: ['rolesMapping', 'rolesMapping.role']
+                relations: ['roleMapping', 'roleMapping.role']
             });
 
             if (!user) {
@@ -52,7 +52,6 @@ export class AuthService {
                 username: user.username 
             });
 
-            // ✅ Jarabesoft Standard: Use firstName and lastName directly from entity
 
             return {
                 success: true,
@@ -63,8 +62,8 @@ export class AuthService {
                         firstName: user.firstName,
                         lastName: user.lastName,
                         email: user.email,
-                        role: user.rolesMapping?.role?.name || 'User',
-                        permissions: [], // TODO: Implement permissions system
+                        role: user.roleMapping?.role?.name || 'Usuario invitado',
+                        permissions: [],
                         isEmailVerified: user.emailVerified,
                         isActive: user.active,
                         createdAt: new Date().toISOString(),
@@ -72,8 +71,8 @@ export class AuthService {
                         lastLoginAt: new Date().toISOString()
                     },
                     token: token,
-                    refreshToken: 'refresh-' + token, // Simple refresh token implementation
-                    expiresIn: 3600 // 1 hour
+                    refreshToken: 'refresh-' + token, 
+                    expiresIn: 18000 
                 },
                 timestamp: new Date().toISOString()
             };
@@ -82,7 +81,7 @@ export class AuthService {
         }
     }
 
-    async Register(userData: { username: string; firstName: string; lastName: string; email: string; password: string }, role: string = 'User') {
+    async Register(userData: { username: string; firstName: string; lastName: string; email: string; password: string }, role: string = 'Usuario invitado') {
         try {
             const { username, firstName, lastName, email, password } = userData;
 
@@ -109,7 +108,7 @@ export class AuthService {
             const savedUser = await this.userRepository.save(user);
 
             // ✅ Assign role mapping
-            await this.rolesMappingService.NewRoleMapping(savedUser, role);
+            await this.roleMappingService.NewRoleMapping(savedUser, role);
 
             // ✅ Generate JWT token for automatic login
             const token = await this.userAccessTokensService.GenerateToken({ 
@@ -149,7 +148,10 @@ export class AuthService {
     async Logout(token: { token: string }) {
         try {
             const tokenString = token.token;
-            await this.userAccessTokensService.InvalidateToken(tokenString);
+            
+            await this.InvalidateSpecificToken(tokenString);
+            
+            const invalidatedCount = await this.InvalidateAllUserTokens(tokenString);
             
             return {
                 success: true,
@@ -159,6 +161,19 @@ export class AuthService {
         } catch (error) {
             throw new BadRequestException(error.message || 'Logout failed');
         }
+    }
+
+    private async InvalidateSpecificToken(token: string): Promise<void> {
+        await this.userAccessTokensService.InvalidateToken(token);
+    }
+
+    private async InvalidateAllUserTokens(token: string): Promise<number> {
+        const tokenData = await this.userAccessTokensService.FindTokenInDatabase(token);
+        if (!tokenData) {
+            return 0;
+        }
+        
+        return await this.userAccessTokensService.InvalidateAllUserTokens(tokenData.userId);
     }
 
     async ForgotPassword(emailData: { email: string }) {
@@ -258,7 +273,7 @@ export class AuthService {
                 data: {
                     token: originalToken,
                     refreshToken: refreshToken,
-                    expiresIn: 3600
+                    expiresIn: 18000 // 5 hours (matches JWT configuration)
                 },
                 timestamp: new Date().toISOString()
             };

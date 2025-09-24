@@ -1,8 +1,10 @@
-import { Injectable, NotFoundException, ForbiddenException, UnauthorizedException } from '@nestjs/common';
+import { Injectable, NotFoundException, HttpException, HttpStatus } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
+import { diskStorage } from 'multer';
 import { File } from './file.entity';
-import { User } from '../users/users.entity'; 
+import { User } from '../users/users.entity';
+
 @Injectable()
 export class FilesService {
   constructor(
@@ -29,16 +31,45 @@ export class FilesService {
     return file;
   }
 
-  async update(id: number, data: Partial<File>): Promise<File> {
-    const file = await this.findOne(id);
-    this.filesRepository.merge(file, data);
-    return this.filesRepository.save(file);
+  async UploadFile(file: Express.Multer.File): Promise<{ message: string; file: File }> {
+    if (!file) {
+      throw new HttpException('No se ha subido ningún archivo', HttpStatus.BAD_REQUEST);
+    }
+
+    const fileData: Partial<File> = {
+      name: file.originalname || 'archivo_sin_nombre',
+      mime: file.mimetype,
+       url: file.path || `./uploads/${file.filename}`,
+      weightBytes: file.size,
+    };
+
+    const newFile = await this.create(fileData);
+
+    return {
+      message: 'Archivo subido con éxito',
+      file: newFile,
+    };
   }
 
-  async remove(id: number): Promise<void> {
-    const result = await this.filesRepository.delete(id);
-    if (result.affected === 0) {
-      throw new NotFoundException(`File with ID ${id} not found`);
-    }
+  static GetMulterConfigStatic() {
+    return {
+      storage: diskStorage({
+        destination: './uploads',
+        filename: (req, file, cb) => {
+          const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
+          const fileExtension = file.originalname.split('.').pop();
+          cb(null, `${file.fieldname}-${uniqueSuffix}.${fileExtension}`);
+        },
+      }),
+      fileFilter: (req, file, cb) => {
+        if (!file.originalname.match(/\.(jpg|jpeg|png|gif|pdf)$/)) {
+          return cb(new HttpException('Solo se permiten archivos de imagen y PDF!', HttpStatus.BAD_REQUEST), false);
+        }
+        cb(null, true);
+      },
+      limits: {
+        fileSize: 1024 * 1024 * 5, // 5MB
+      },
+    };
   }
 }

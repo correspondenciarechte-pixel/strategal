@@ -8,19 +8,19 @@ import * as bcrypt from 'bcryptjs';
 import { customAlphabet } from 'nanoid';
 import { PasswordResetPinService } from '../password-reset-pin/password-reset-pin.service';
 import moment from 'moment-timezone';
-import { RolesMappingService } from '../roles-mapping/roles-mapping.service';
+import { RoleMappingService } from '../roles-mapping/role-mapping.service';
 
 @Injectable()
 export class UsersService {
-  findOne(userId: number) {
-    throw new Error('Method not implemented.');
+  async findOne(userId: number): Promise<User | null> {
+    return this.userRepository.findOne({ where: { id: userId } });
   }
     constructor(
        @InjectRepository(User)
         private readonly userRepository: Repository<User>,
         private UserAccessToken: UserAccessTokensService,
         private passwordResetPinService : PasswordResetPinService,
-        private rolesMappingService: RolesMappingService,
+        private roleMappingService: RoleMappingService,
       ) {
         moment.tz.setDefault('America/Mexico_City');
       }
@@ -33,7 +33,7 @@ export class UsersService {
       const hashedPassword = await bcrypt.hash(user.password, 13);
       const newUser = this.userRepository.create({ ...user, password: hashedPassword });
        const savedUser = await this.userRepository.save(newUser);
-       await this.rolesMappingService.NewRoleMapping(newUser, user.roles)
+       await this.roleMappingService.NewRoleMapping(newUser, user.roles)
       return true
     } catch (error) {
       console.error('Error al crear el usuario:', error.message);
@@ -53,7 +53,7 @@ export class UsersService {
               active: true
             });
             await this.userRepository.save(newUser);
-            await this.rolesMappingService.NewRoleMapping(newUser, role);
+            await this.roleMappingService.NewRoleMapping(newUser, role);
           const loginUser = {
             email: user.email,
             password: user.password

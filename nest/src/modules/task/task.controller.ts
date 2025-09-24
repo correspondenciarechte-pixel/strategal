@@ -1,40 +1,23 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, HttpCode, HttpStatus, Req, ParseIntPipe } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, HttpCode, HttpStatus, UseGuards, ParseIntPipe, Req, Query } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiQuery } from '@nestjs/swagger';
+import { JwtAuthGuard } from '../user-access-tokens/jwt.guard';
 import { TasksService } from './task.service';
 import { Task } from './task.entity';
+import { CreateTaskDto, CreateMultipleTasksDto } from './dto/create-task.dto';
+import { UpdateTaskDto } from './dto/update-task.dto';
+import { FilterTasksDto } from './dto/filter-tasks.dto';
 import { CustomRequest } from '../../common/interfaces/custom-request.interface';
 
+@ApiTags('tasks')
 @Controller('tasks')
 export class TasksController {
   constructor(private readonly tasksService: TasksService) {}
 
-  @Post()
-  @HttpCode(HttpStatus.CREATED)
-  create(@Body() data: Partial<Task>): Promise<Task> {
-    return this.tasksService.create(data);
-  }
-
-  @Get()
-  findAll(): Promise<Task[]> {
-    return this.tasksService.findAll();
-  }
-
-  @Get('myId')
-  findOne(@Param('id') id: string): Promise<Task> {
-    return this.tasksService.findOne(+id);
-  }
-
-  @Patch(':id')
-  update(@Param('id') id: string, @Body() data: Partial<Task>): Promise<Task> {
-    return this.tasksService.Update(+id, data);
-  }
-
-  @Delete(':id')
-  @HttpCode(HttpStatus.NO_CONTENT)
-  remove(@Param('id') id: string): Promise<void> {
-    return this.tasksService.Remove(+id);
-  }
 
   @Get('MyTasks')
+  @ApiOperation({ summary: 'Get my assigned tasks' })
+  @ApiResponse({ status: 200, description: 'My tasks retrieved successfully' })
+  @UseGuards(JwtAuthGuard)
   async GetMyTasks(@Req() request: CustomRequest): Promise<Task[]> {
     const userId = request.user?.id;
     if (!userId) {
@@ -43,9 +26,64 @@ export class TasksController {
     return this.tasksService.FindMyTasks(userId);
   }
 
+  @Get('MyTasks/filtered')
+  @ApiOperation({ summary: 'Get my assigned tasks with filters and pagination' })
+  @ApiResponse({ 
+    status: 200, 
+    description: 'Filtered tasks retrieved successfully',
+    schema: {
+      type: 'object',
+      properties: {
+        tasks: { type: 'array', items: { $ref: '#/components/schemas/Task' } },
+        total: { type: 'number' },
+        page: { type: 'number' },
+        limit: { type: 'number' }
+      }
+    }
+  })
+  @ApiQuery({ name: 'search', required: false, type: String, description: 'Search in title, description, module or client name' })
+  @ApiQuery({ name: 'priority', required: false, enum: ['low', 'medium', 'high', 'urgent'], description: 'Filter by priority' })
+  @ApiQuery({ name: 'status', required: false, enum: ['pending', 'in_progress', 'completed', 'cancelled'], description: 'Filter by status' })
+  @ApiQuery({ name: 'dateFilter', required: false, enum: ['week', 'month', 'last_15_days', 'all_time'], description: 'Filter by date range' })
+  @ApiQuery({ name: 'startDate', required: false, type: String, description: 'Custom start date (ISO format)' })
+  @ApiQuery({ name: 'endDate', required: false, type: String, description: 'Custom end date (ISO format)' })
+  @ApiQuery({ name: 'module', required: false, type: String, description: 'Filter by case module' })
+  @ApiQuery({ name: 'clientName', required: false, type: String, description: 'Filter by client name' })
+  @ApiQuery({ name: 'page', required: false, type: Number, description: 'Page number (default: 1)' })
+  @ApiQuery({ name: 'limit', required: false, type: Number, description: 'Items per page (default: 10)' })
+  @ApiQuery({ name: 'sortBy', required: false, type: String, description: 'Sort by field (default: createdAt)' })
+  @ApiQuery({ name: 'sortOrder', required: false, enum: ['ASC', 'DESC'], description: 'Sort order (default: DESC)' })
+  @UseGuards(JwtAuthGuard)
+  async GetMyTasksFiltered(
+    @Req() request: CustomRequest,
+    @Query() filters: FilterTasksDto
+  ): Promise<{ tasks: Task[], total: number, page: number, limit: number }> {
+    const userId = request.user?.id;
+    if (!userId) {
+      throw new Error('User not authenticated.');
+    }
+    return this.tasksService.FindMyTasksWithFilters(userId, filters);
+  }
+
+  @Get(':id')
+  @ApiOperation({ summary: 'Get a task by ID' })
+  @ApiParam({ name: 'id', description: 'ID of the task' })
+  @ApiResponse({ status: 200, description: 'Task retrieved successfully' })
+  @ApiResponse({ status: 404, description: 'Task not found' })
+  GetTaskById(@Param('id') id: string): Promise<Task> {
+    return this.tasksService.FindTaskById(+id);
+  }
+
 
   @Patch(':id/assign/:assignToUserId')
-  async AssignTask(
+  @ApiOperation({ summary: 'Assign a task to a user with permission validation' })
+  @ApiParam({ name: 'id', description: 'ID of the task to assign' })
+  @ApiParam({ name: 'assignToUserId', description: 'ID of the user to assign the task to' })
+  @ApiResponse({ status: 200, description: 'Task assigned successfully' })
+  @ApiResponse({ status: 404, description: 'Task or user not found' })
+  @ApiResponse({ status: 403, description: 'Insufficient permissions' })
+  @UseGuards(JwtAuthGuard)
+  async AssignTaskToUser(
     @Param('id', ParseIntPipe) id: number,
     @Param('assignToUserId', ParseIntPipe) assignToUserId: number,
     @Req() request: CustomRequest,
@@ -54,6 +92,56 @@ export class TasksController {
     if (!assigningUserId) {
       throw new Error('User not authenticated.');
     }
-    return this.tasksService.AssignTask(id, assigningUserId, assignToUserId);
+    return this.tasksService.AssignTaskToUserById(id, assigningUserId, assignToUserId);
+  }
+
+  @Post('case-file/:CaseFileId')
+  @HttpCode(HttpStatus.CREATED)
+  @ApiOperation({ summary: 'Create a task for a specific case file' })
+  @ApiParam({ name: 'CaseFileId', description: 'Case file ID' })
+  @ApiResponse({ status: 201, description: 'Task created successfully' })
+  @ApiResponse({ status: 404, description: 'Case file not found' })
+  @UseGuards(JwtAuthGuard)
+  async CreateTaskForCaseFile(
+    @Param('CaseFileId', ParseIntPipe) caseFileId: number,
+    @Body() createTaskDto: CreateTaskDto,
+  ) {
+    return this.tasksService.CreateTaskForCaseFile(caseFileId, createTaskDto);
+  }
+
+  @Post('case-file/:CaseFileId/multiple')
+  @ApiOperation({ summary: 'Create multiple tasks for a specific case file' })
+  @ApiParam({ name: 'CaseFileId', description: 'Case file ID' })
+  @ApiResponse({ status: 201, description: 'Tasks created successfully' })
+  @ApiResponse({ status: 404, description: 'Case file not found' })
+  @UseGuards(JwtAuthGuard)
+  async CreateMultipleTasksForCaseFile(
+    @Param('CaseFileId', ParseIntPipe) caseFileId: number,
+    @Body() createMultipleTasksDto: CreateMultipleTasksDto,
+  ) {
+    return this.tasksService.CreateMultipleTasksForCaseFile(caseFileId, createMultipleTasksDto.tasks);
+  }
+
+  @Patch(':TaskId/assign/:userId')
+  @ApiOperation({ summary: 'Simple task assignment (legacy endpoint)' })
+  @ApiParam({ name: 'TaskId', description: 'ID of the task to assign' })
+  @ApiParam({ name: 'userId', description: 'ID of the user to assign the task to' })
+  @ApiResponse({ status: 200, description: 'Task assigned successfully' })
+  @ApiResponse({ status: 404, description: 'Task not found' })
+  AssignTaskToUserLegacy(
+    @Param('TaskId') taskId: string,
+    @Param('userId') userId: string
+  ): Promise<Task> {
+    return this.tasksService.AssignTaskToUser(+taskId, +userId);
+  }
+
+  @Get('case-file/:CaseFileId')
+  @ApiOperation({ summary: 'Get all tasks for a specific case file' })
+  @ApiParam({ name: 'CaseFileId', description: 'Case file ID' })
+  @ApiResponse({ status: 200, description: 'Tasks retrieved successfully' })
+  @ApiResponse({ status: 404, description: 'Case file not found' })
+  @UseGuards(JwtAuthGuard)
+  async GetTasksForCaseFile(@Param('CaseFileId', ParseIntPipe) caseFileId: number) {
+    return this.tasksService.FindTasksByCaseFileId(caseFileId);
   }
 }

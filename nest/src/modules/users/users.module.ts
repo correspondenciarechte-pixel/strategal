@@ -5,24 +5,26 @@ import { UsersController } from './users.controller';
 import { UsersCrudService } from './users-crud.service';
 import { User } from './users.entity';
 import { Role } from '../role/role.entity';
-import { RolesMapping } from '../roles-mapping/roles-mapping.entity';
+import { RoleMapping } from '../roles-mapping/role-mapping.entity';
 import { UserAccessTokensModule } from '../user-access-tokens/user-access-tokens.module';
 import { PasswordResetPinModule } from '../password-reset-pin/password-reset-pin.module';
-import { RolesMappingModule } from '../roles-mapping/roles-mapping.module';
-import { RolesModule } from '../role/role.module';
+import { RoleMappingModule } from '../roles-mapping/role-mapping.module';
 import { SeedService } from './seed.service';
+import { RoleModule } from '../role/role.module';
+import { StatusTaskModule } from '../status-task/status-task.module';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([User, Role, RolesMapping]),
+    TypeOrmModule.forFeature([User, Role, RoleMapping]),
     UserAccessTokensModule,
     PasswordResetPinModule,
-    RolesMappingModule,
-    RolesModule,
+    RoleMappingModule,
+    RoleModule,
+    StatusTaskModule,
   ],
-  providers: [UsersService, UsersCrudService, SeedService],
+  providers: [UsersService, UsersCrudService, SeedService,],
   controllers: [UsersController],
-  exports: [UsersService] // ✅ Exportar UsersService para que otros módulos lo usen
+  exports: [TypeOrmModule, UsersService] // ✅ Exportar UsersService para que otros módulos lo usen
 })
 export class UsersModule {}
 

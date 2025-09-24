@@ -1,6 +1,9 @@
-import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, JoinColumn, CreateDateColumn } from 'typeorm';
+import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, JoinColumn, CreateDateColumn, OneToMany } from 'typeorm';
 import { CaseFile } from '../case-file/case-file.entity';
 import { User } from '../users/users.entity';
+import { StatusTask } from '../status-task/status-task.entity';
+import { Requirement } from '../requirement/requirement.entity';
+import { Document } from '../document/document.entity';
 
 @Entity('Tasks')
 export class Task {
@@ -18,14 +21,19 @@ export class Task {
   description: string;
 
   @ManyToOne(() => User, user => user.tasks)
-  @JoinColumn({ name: 'assignedTo' })
+  @JoinColumn({ name: 'assignedToId' })
   assignedTo: User;
+
+  @ManyToOne(() => User)
+  @JoinColumn({ name: 'assignedById' })
+  assignedBy: User;
 
   @Column({ type: 'date', nullable: true })
   dueDate: Date;
 
-  @Column({ type: 'varchar', nullable: true })
-  status: string;
+  @ManyToOne(() => StatusTask, statusTask => statusTask.tasks)
+  @JoinColumn({ name: 'statusTaskId' })
+  statusTask: StatusTask;
 
   @Column({ type: 'varchar', nullable: true })
   priority: string;
@@ -35,4 +43,10 @@ export class Task {
 
   @Column({ type: 'datetime', nullable: true })
   closedAt: Date;
+
+  @OneToMany(() => Document, document => document.task)
+  documents: Document[];
+
+  @OneToMany(() => Requirement, requirement => requirement.task)
+  requirements: Requirement[];
 }

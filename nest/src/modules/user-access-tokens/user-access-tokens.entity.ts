@@ -18,7 +18,10 @@ export class UserAccessToken extends BaseEntity {
     created: Date;
 
     @ManyToOne(type => User, user => user.accessTokens, { eager: true })
-    @JoinColumn()
+    @JoinColumn({ name: 'userId' })
+    user: User;
+
+    @Column({ nullable: false })
     userId: number;
 
      @Column({ default: null })

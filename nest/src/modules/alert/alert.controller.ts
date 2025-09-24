@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, HttpCode, HttpStatus } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, HttpCode, HttpStatus, Query } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { AlertsService } from './alert.service';
 import { Alert } from './alert.entity';
@@ -10,18 +10,12 @@ import { NotificationResponseDto } from './dto/notification-response.dto';
 export class AlertsController {
   constructor(private readonly alertsService: AlertsService) {}
 
-  @Post()
-  @HttpCode(HttpStatus.CREATED)
-  create(@Body() data: Partial<Alert>): Promise<Alert> {
-    return this.alertsService.create(data);
-  }
-
   @Post('notifications')
   @HttpCode(HttpStatus.CREATED)
-  @ApiOperation({ summary: 'Crear notificación de asignación con envío de email' })
-  @ApiResponse({ status: 201, description: 'Notificación creada y email enviado', type: NotificationResponseDto })
-  createNotification(@Body() createNotificationDto: CreateNotificationDto): Promise<NotificationResponseDto> {
-    return this.alertsService.createNotification(createNotificationDto);
+  @ApiOperation({ summary: 'Create assignment notification with email delivery' })
+  @ApiResponse({ status: 201, description: 'Notification created and email sent', type: NotificationResponseDto })
+  CreateNotification(@Body() createNotificationDto: CreateNotificationDto): Promise<NotificationResponseDto> {
+    return this.alertsService.CreateNotification(createNotificationDto);
   }
 
   @Post('case-assignment/:userId/:caseFileId')
@@ -33,24 +27,19 @@ export class AlertsController {
     return this.alertsService.SendCaseAssignmentNotification(+userId, +caseFileId);
   }
 
-  @Get()
-  findAll(): Promise<Alert[]> {
-    return this.alertsService.findAll();
-  }
+  @Get('user')
+async getUserNotifications(
+  @Query('userId') userId: number,
+  @Query('limit') limit = 5
+) {
+  const notifications = await this.alertsService.getRecentNotificationsForUser(userId, limit);
 
-  @Get(':id')
-  findOne(@Param('id') id: string): Promise<Alert> {
-    return this.alertsService.findOne(+id);
-  }
+  return {
+    success: true,
+    message: 'Notificaciones cargadas correctamente',
+    data: notifications,
+  };
+}
 
-  @Patch(':id')
-  update(@Param('id') id: string, @Body() data: Partial<Alert>): Promise<Alert> {
-    return this.alertsService.update(+id, data);
-  }
 
-  @Delete(':id')
-  @HttpCode(HttpStatus.NO_CONTENT)
-  remove(@Param('id') id: string): Promise<void> {
-    return this.alertsService.remove(+id);
-  }
 }

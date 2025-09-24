@@ -1,12 +1,14 @@
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
+import { Role } from '../role/role.entity';
+import { User } from './users.entity';
+import { RoleMapping } from '../roles-mapping/role-mapping.entity';
 import { getSeedConfig } from '../../config/seed.config';
 import * as bcrypt from 'bcryptjs';
-import { Role } from '../role/role.entity';
-import { RolesService } from '../role/role.service';
-import { User } from '../users/users.entity'; 
-import { RolesMapping } from '../roles-mapping/roles-mapping.entity';
+import { RoleModule } from '../role/role.module';
+import { RoleService } from '../role/role.service';
+import { StatusTaskService } from '../status-task/status-task.service';
 
 @Injectable()
 export class SeedService implements OnModuleInit {
@@ -14,11 +16,14 @@ export class SeedService implements OnModuleInit {
     private isSeeding = false;
 
     constructor(
-        private readonly rolesService: RolesService,
+        @InjectRepository(Role)
+        private readonly roleRepository: Repository<Role>,
         @InjectRepository(User)
         private readonly usersRepository: Repository<User>,
-        @InjectRepository(RolesMapping)
-        private readonly rolesMappingRepository: Repository<RolesMapping>,
+        @InjectRepository(RoleMapping)
+        private readonly roleMappingRepository: Repository<RoleMapping>,
+        private readonly rolesService: RoleService,
+        private readonly statusTaskService: StatusTaskService
     ) {}
 
     async onModuleInit() {
@@ -50,8 +55,9 @@ export class SeedService implements OnModuleInit {
     private async checkIfSeedingIsNeeded(): Promise<boolean> {
         try {
             const userCount = await this.usersRepository.count();
-            const roleCount = (await this.rolesService.findAll()).length;
-
+            const roleCount = await this.roleRepository.count();
+            
+            // Si ya hay usuarios o roles, no necesitamos seeding
             return userCount > 0 || roleCount > 0;
         } catch (error) {
             this.logger.warn('Error verificando datos existentes, procediendo con seeding...');
@@ -168,43 +174,53 @@ export class SeedService implements OnModuleInit {
                         role: role
                     });
                     const savedUser = await this.usersRepository.save(user);
-
-
+                    
                     if (role) {
-                        const roleMapping = this.rolesMappingRepository.create({
-                            principalType: role.name, 
+                        const roleMapping = this.roleMappingRepository.create({
+                            principalType: role.name,
+                            user: savedUser,
                             role: role
                         });
-                        await this.rolesMappingRepository.save(roleMapping);
+                        await this.roleMappingRepository.save(roleMapping);
                     }
                     this.logger.log(`   Creado usuario: ${userData.username} (${userData.email}) con rol: ${roleName}`);
                 } else {
                     this.logger.log(`   Usuario ya existe: ${userData.email}`);
                     if (role) {
-                        let roleMapping = await this.rolesMappingRepository.findOne({
+                        let roleMapping = await this.roleMappingRepository.findOne({
                             where: { user: { id: existingUser.id } },
                             relations: ['user', 'role']
                         });
 
                         if (!roleMapping) {
-                            roleMapping = this.rolesMappingRepository.create({
+                            roleMapping = this.roleMappingRepository.create({
                                 principalType: role.name,
                                 user: existingUser,
                                 role: role
                             });
-                            await this.rolesMappingRepository.save(roleMapping);
+                            await this.roleMappingRepository.save(roleMapping);
                             this.logger.log(`   Creado mapeo de rol faltante: ${userData.email} -> ${roleName}`);
                         } else if (roleMapping.principalType !== role.name || roleMapping.role.id !== role.id) {
                             roleMapping.principalType = role.name;
                             roleMapping.role = role;
-                            await this.rolesMappingRepository.save(roleMapping);
-                            this.logger.log(`   Actualizado mapeo de rol: ${userData.email} -> ${roleName}`);
+                            await this.roleMappingRepository.save(roleMapping);
+                            this.logger.log(`    Actualizado mapeo de rol: ${userData.email} -> ${roleName}`);
                         } else {
                             this.logger.log(`   Mapeo de rol correcto: ${userData.email} -> ${roleName}`);
                         }
                     }
                 }
             }
+
+            const taskStatuses = [
+              'Asignada',
+              'En revisión', 
+              'Entregada',
+              'Con Comentarios',
+              'Completada'
+            ];
+            await this.statusTaskService.SeedStatuses(taskStatuses);
+            this.logger.log(`Estados de tareas creados: ${taskStatuses.join(', ')}`);
 
             this.logger.log('Seeding automatico completado exitosamente!');
             this.logger.log('');

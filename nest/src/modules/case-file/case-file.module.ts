@@ -15,7 +15,17 @@ import { Communication } from '../communication/communication.entity';
 import { TjajalCompliance } from '../tjajal-compliance/tjajal-compliance.entity';
 import { ImpiCaseFile } from '../impi-case-file/impi-case-file.entity';
 import { CorporateControl } from '../corporate-control/corporate-control.entity';
+import { UserAccessTokensModule } from '../user-access-tokens/user-access-tokens.module'; 
 import { User } from '../users/users.entity';
+import { Role } from '../role/role.entity';
+import { RoleModule } from '../role/role.module';
+import { CaseFileRequirement } from './case-file-requirement.entity';
+import { FilesModule } from '../file/file.module';
+import { DocumentsModule } from '../document/document.module';
+import { File } from '../file/file.entity';
+import { StatusTask } from '../status-task/status-task.entity';
+import { AlertModule } from '../alert/alert.module';
+
 
 @Module({
   imports: [
@@ -25,7 +35,6 @@ import { User } from '../users/users.entity';
       Promotion,
       Appeal,
       Suspension,
-      Document,
       Task,
       LegalTerm,
       Alert,
@@ -34,12 +43,21 @@ import { User } from '../users/users.entity';
       ImpiCaseFile,
       CorporateControl,
       User,
+      Role,
+      CaseFileRequirement,
+      File,
+      Document,
+      Task,
+      StatusTask
     ]),
+    UserAccessTokensModule,
+    RoleModule,
+    FilesModule,
+    DocumentsModule,
+    AlertModule
   ],
   controllers: [CaseFilesController],
   providers: [CaseFilesService],
-  exports: [CaseFilesService],
+  exports: [TypeOrmModule, CaseFilesService],
 })
 export class CaseFilesModule {}
-
-export { CaseFile };
