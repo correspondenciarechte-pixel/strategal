@@ -1,6 +1,7 @@
 import { ApiService } from './../../../core/services/api.service';
 import { CommonModule } from '@angular/common';
-import { ChangeDetectionStrategy, Component, OnInit, ViewChild, ElementRef, AfterViewInit, ChangeDetectorRef } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, ViewChild, ElementRef, AfterViewInit, ChangeDetectorRef, inject } from '@angular/core';
+import { Router } from '@angular/router';
 import { AuthService } from '@app/core/services/auth.service';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
@@ -31,6 +32,7 @@ interface Notification {
 })
 export class NotificationCardComponent implements OnInit, AfterViewInit {
   @ViewChild('notificationsContainer') notificationsContainer!: ElementRef;
+  private readonly router = inject(Router);
 
   notifications: Notification[] = [];
   displayedNotifications: Notification[] = [];
@@ -137,13 +139,6 @@ export class NotificationCardComponent implements OnInit, AfterViewInit {
       : this.displayedNotifications.slice(0, DEFAULT_NOTIFICATION_LIMIT);
   }
 
-  ViewAllNotifications(): void {
-    this.showAllNotifications = true;
-  }
-
-  HideNotifications(): void {
-    this.showAllNotifications = false;
-  }
 
   TrackByNotification(index: number, notification: Notification): number {
     return notification.id;
@@ -155,5 +150,9 @@ export class NotificationCardComponent implements OnInit, AfterViewInit {
       day: '2-digit', 
       month: 'short' 
     });
+  }
+
+  ViewAllNotifications(): void {
+    this.router.navigate(['/notifications']);
   }
 }

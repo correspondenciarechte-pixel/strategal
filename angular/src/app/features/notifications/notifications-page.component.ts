@@ -1,0 +1,70 @@
+import { CommonModule } from '@angular/common';
+import { Component, OnInit, inject, ChangeDetectorRef } from '@angular/core';
+import { Router } from '@angular/router';
+import { AuthService } from '@app/core/services/auth.service';
+import { ToastService } from '@app/core/services/toast.service';
+import { ApiService } from '@app/core/services/api.service';
+import { PageHeaderComponent, BreadcrumbItem } from '@app/shared/components/page-header/page-header.component';
+
+
+
+@Component({
+  selector: 'app-notifications-page',
+  standalone: true,
+  imports: [CommonModule, PageHeaderComponent],
+  templateUrl: './notifications-page.component.html',
+  styleUrls: ['./notifications-page.component.scss']
+})
+export class NotificationsPageComponent implements OnInit {
+  private readonly authService = inject(AuthService);
+  private readonly toastService = inject(ToastService);
+  private readonly apiService = inject(ApiService);
+  private readonly cdr = inject(ChangeDetectorRef);
+
+  protected notifications: any[] = [];
+  
+  protected pageTitle = 'Notificaciones';
+  protected pageSubtitle = 'Gestiona todas tus notificaciones';
+  protected breadcrumbs: BreadcrumbItem[] = [
+    { label: 'Home', route: '/dashboard' },
+    { label: 'Avisos', isActive: true }
+  ];
+
+
+  ngOnInit(): void {
+    this.LoadNotifications();
+  }
+
+  private LoadNotifications(): void {
+    const currentUser = this.authService.GetCurrentUser();
+    
+    if (!currentUser?.id) {
+      this.toastService.ShowError('Usuario no encontrado');
+      return;
+    }
+    
+    this.apiService.Get<any>(`alerts/user?userId=${currentUser.id}&limit=20`).subscribe({
+      next: (response) => {
+        if (response.success && response.data ) {
+          
+          if (response.data.data && Array.isArray(response.data.data)) {
+            this.notifications = response.data.data;
+          } else {
+            this.notifications = [];
+          }
+          
+          this.cdr.detectChanges();
+        } 
+      },
+      error: (error) => {
+        console.error('Error cargando notificaciones:', error);
+        this.toastService.ShowError('Error al cargar las notificaciones');
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  protected trackByNotificationId(index: number, notification: any): number {
+    return notification.id || index;
+  }
+}
