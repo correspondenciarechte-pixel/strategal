@@ -1,144 +1,33 @@
-<div class="dashboard-container">
-  <div class="main-content">
-    <div class="left-section">
-      <div class="card authorities-card">
-        <div class="card-header">
-          <h3>Autoridades y Casos</h3>
-          <p class="card-subtitle">Selecciona una autoridad para ver detalle de casos</p>
-        </div>
-        <div class="card-content">
-          <div class="scrollable-content" 
-               #authoritiesContainer 
-               (scroll)="onAuthoritiesScroll($event)">
-            <div class="authorities-list">
-              <div *ngFor="let authority of displayedAuthorities; trackBy: trackByAuthority" 
-                   class="authority-item"
-                   (click)="selectAuthority(authority)">
-                <div class="authority-info">
-                  <span class="authority-name">{{ authority.name }}</span>
-                  <div class="authority-stats">
-                    <span class="total-cases">{{ authority.total }} casos totales</span>
-                    <span class="pending-cases" 
-                          [class.has-pending]="authority.pending > 0">
-                      {{ authority.pending }} pendientes
-                    </span>
-                  </div>
-                </div>
-              </div>
-            </div>
-            <div *ngIf="authoritiesLoading" class="loading-indicator">
-              Cargando más autoridades...
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <div class="center-section">
-      <div class="card tasks-card">
-        <div class="card-header">
-          <h3>Tareas Recientes</h3>
-          <p class="card-subtitle">Tareas asignadas por el abogado titular</p>
-          <button class="view-all-btn" (click)="viewAllTasks()">
-            Ver todas las tareas
-          </button>
-        </div>
-        <div class="card-content">
-          <div class="scrollable-content" 
-               #tasksContainer 
-               (scroll)="onTasksScroll($event)">
-            <div class="tasks-list">
-              <div *ngFor="let task of displayedTasks; trackBy: trackByTask" 
-                   class="task-item" 
-                   [class]="getPriorityClass(task.priority)">
-                <div class="task-header">
-                  <span class="task-type">{{ task.type }}</span>
-                  <div class="task-actions">
-                    <button class="task-action-btn edit" (click)="editTask(task)">✎</button>
-                    <button class="task-action-btn delete" (click)="deleteTask(task)">🗑</button>
-                  </div>
-                </div>
-                <h4 class="task-title">{{ task.title }}</h4>
-                <div class="task-meta">
-                  <span *ngIf="task.category" class="task-category">{{ task.category }}</span>
-                  <span *ngIf="task.assignee" class="task-assignee">{{ task.assignee }}</span>
-                </div>
-                <div class="task-dates">
-                  <span class="task-date">Asignado: {{ formatDate(task.assignedDate) }}</span>
-                  <span class="task-due-date">Vence: {{ formatDate(task.dueDate) }}</span>
-                </div>
-              </div>
-            </div>
-            <div *ngIf="tasksLoading" class="loading-indicator">
-              Cargando más tareas...
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <div class="right-section">
-      <div class="stats-row">
-        <div class="card cases-summary-card stats-card">
-          <div class="card-header">
-            <h3>Total de Casos</h3>
-          </div>
-          <div class="card-content">
-            <div class="stat-item">
-              <span class="stat-number total">{{ caseStats.totalCases }}</span>
-              <span class="stat-label">Casos activos</span>
-            </div>
-          </div>
-        </div>
-
-        <div class="card pending-card stats-card">
-          <div class="card-header">
-            <h3>Pendientes</h3>
-          </div>
-          <div class="card-content">
-            <div class="stat-item">
-              <span class="stat-number pending">{{ caseStats.pendingCases }}</span>
-              <span class="stat-label">Requieren atención</span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="notifications-section">
-        <div class="card notifications-card">
-          <div class="card-header">
-            <h3>Avisos</h3>
-            <button *ngIf="!showAllNotifications && displayedNotifications.length > 5"
-                  class="view-all-btn"
-                  (click)="viewAllNotifications()">
+<div class="card notifications-card">
+    <div class="card-header">
+        <h3>Avisos</h3>
+        <button *ngIf="!showAllNotifications && displayedNotifications.length > 5"
+                class="view-all-btn"
+                (click)="ViewAllNotifications()">
             Ver todas las notificaciones
-          </button>
-          </div>
-          <div class="card-content">
-            <div class="scrollable-content" 
-                 #notificationsContainer 
-                 (scroll)="onNotificationsScroll($event)">
-              <div class="notifications-list">
-                <div *ngFor="let notification of notificationsToShow; trackBy: trackByNotification" 
-                    class="notification-item" 
-                    [class]="getPriorityClass(notification.priority)">
-                  <div class="notification-content">
-                    <span class="notification-module">{{ notification.type }}</span>
-                    <h4 class="notification-title">{{ notification.title }}</h4>
-                    <span class="notification-date">{{ notification.date }}</span>
-                  </div>
-                  <button class="notification-close" (click)="removeNotification(notification.id)">
-                    ×
-                  </button>
-                </div>
-              </div>
-              <div *ngIf="notificationsLoading" class="loading-indicator">
-                Cargando más notificaciones...
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
+        </button>
     </div>
-  </div>
+    <div class="card-content">
+        <div class="scrollable-content" 
+             #notificationsContainer 
+             (scroll)="OnNotificationsScroll($event)">
+            <div class="notifications-list">
+                <div *ngFor="let notification of notificationsToShow; trackBy: TrackByNotification" 
+                     class="notification-item" 
+                     [class]="GetPriorityClass(notification.priority)">
+                    <div class="notification-content">
+                        <span class="notification-module">{{ notification.type }}</span>
+                        <h4 class="notification-title">{{ notification.title }}</h4>
+                        <span class="notification-date">{{ notification.date }}</span>
+                    </div>
+                    <button class="notification-close" (click)="RemoveNotification(notification.id)">
+                        ×
+                    </button>
+                </div>
+            </div>
+            <div *ngIf="isNotificationsLoading" class="loading-indicator">
+                Cargando más notificaciones...
+            </div>
+        </div>
+    </div>
 </div>

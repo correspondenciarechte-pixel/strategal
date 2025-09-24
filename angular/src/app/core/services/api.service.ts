@@ -65,9 +65,4 @@ export class ApiService {
     return this.http.post<ApiResponse<T>>(`${this.baseUrl}/${endpoint}`, formData);
   }
 
-  getUserNotifications(userId: number, limit = 5): Observable<any[]> {
-  return this.Get<any>('alerts/user', { userId, limit }).pipe(
-    map(resp => resp.data?.data ?? [])
-    );
-  }
 } 

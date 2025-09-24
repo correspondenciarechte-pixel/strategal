@@ -1,28 +1,14 @@
 <!-- ✅ Jarabesoft Standard: Professional Dashboard Design -->
 <div class="dashboard-wrapper">
     <div class="container-fluid py-4">
-      
-        <!-- Tasks Section -->
-        <div class="row mb-4">
-            <div class="col-12 col-md-6 col-lg-4">
+        <div class="row">
+            <div class="col-12 col-md-6 col-lg-6">
                 <app-task-list></app-task-list>
             </div>
-        </div>
-
-        <div class="row mb-4">
-                <div class="col-12">
-                    <div class="card notifications-card slide-in-up">
-                    <div class="card-header bg-white border-0 py-3">
-                        <h4 class="card-title mb-0">
-                        <i class="bi bi-bell text-primary me-2"></i>
-                        Notificaciones
-                        <small class="text-muted">(Tus avisos más recientes)</small>
-                        </h4>
-                    </div>
-                    <div class="card-body p-4">
-                        <app-notification-card></app-notification-card>
-                    </div>
-                    </div>
+            
+            <div class="col-12 col-md-6 col-lg-6">
+                <app-notification-card></app-notification-card>
             </div>
         </div>
+    </div>
 </div>
