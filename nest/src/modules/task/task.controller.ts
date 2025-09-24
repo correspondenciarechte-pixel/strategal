@@ -1,10 +1,11 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, HttpCode, HttpStatus, UseGuards, ParseIntPipe, Req } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiParam } from '@nestjs/swagger';
+import { Controller, Get, Post, Body, Patch, Param, Delete, HttpCode, HttpStatus, UseGuards, ParseIntPipe, Req, Query } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiQuery } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../user-access-tokens/jwt.guard';
 import { TasksService } from './task.service';
 import { Task } from './task.entity';
 import { CreateTaskDto, CreateMultipleTasksDto } from './dto/create-task.dto';
 import { UpdateTaskDto } from './dto/update-task.dto';
+import { FilterTasksDto } from './dto/filter-tasks.dto';
 import { CustomRequest } from '../../common/interfaces/custom-request.interface';
 
 @ApiTags('tasks')
@@ -23,6 +24,45 @@ export class TasksController {
       throw new Error('User not authenticated.');
     }
     return this.tasksService.FindMyTasks(userId);
+  }
+
+  @Get('MyTasks/filtered')
+  @ApiOperation({ summary: 'Get my assigned tasks with filters and pagination' })
+  @ApiResponse({ 
+    status: 200, 
+    description: 'Filtered tasks retrieved successfully',
+    schema: {
+      type: 'object',
+      properties: {
+        tasks: { type: 'array', items: { $ref: '#/components/schemas/Task' } },
+        total: { type: 'number' },
+        page: { type: 'number' },
+        limit: { type: 'number' }
+      }
+    }
+  })
+  @ApiQuery({ name: 'search', required: false, type: String, description: 'Search in title, description, module or client name' })
+  @ApiQuery({ name: 'priority', required: false, enum: ['low', 'medium', 'high', 'urgent'], description: 'Filter by priority' })
+  @ApiQuery({ name: 'status', required: false, enum: ['pending', 'in_progress', 'completed', 'cancelled'], description: 'Filter by status' })
+  @ApiQuery({ name: 'dateFilter', required: false, enum: ['week', 'month', 'last_15_days', 'all_time'], description: 'Filter by date range' })
+  @ApiQuery({ name: 'startDate', required: false, type: String, description: 'Custom start date (ISO format)' })
+  @ApiQuery({ name: 'endDate', required: false, type: String, description: 'Custom end date (ISO format)' })
+  @ApiQuery({ name: 'module', required: false, type: String, description: 'Filter by case module' })
+  @ApiQuery({ name: 'clientName', required: false, type: String, description: 'Filter by client name' })
+  @ApiQuery({ name: 'page', required: false, type: Number, description: 'Page number (default: 1)' })
+  @ApiQuery({ name: 'limit', required: false, type: Number, description: 'Items per page (default: 10)' })
+  @ApiQuery({ name: 'sortBy', required: false, type: String, description: 'Sort by field (default: createdAt)' })
+  @ApiQuery({ name: 'sortOrder', required: false, enum: ['ASC', 'DESC'], description: 'Sort order (default: DESC)' })
+  @UseGuards(JwtAuthGuard)
+  async GetMyTasksFiltered(
+    @Req() request: CustomRequest,
+    @Query() filters: FilterTasksDto
+  ): Promise<{ tasks: Task[], total: number, page: number, limit: number }> {
+    const userId = request.user?.id;
+    if (!userId) {
+      throw new Error('User not authenticated.');
+    }
+    return this.tasksService.FindMyTasksWithFilters(userId, filters);
   }
 
   @Get(':id')

@@ -1,11 +1,13 @@
 <div class="card notifications-card">
     <div class="card-header">
-        <h3>Avisos</h3>
-        <button *ngIf="!showAllNotifications && displayedNotifications.length > 5"
-                class="view-all-btn"
-                (click)="ViewAllNotifications()">
-            Ver todas las notificaciones
-        </button>
+        <div class="header-content">
+            <h3>Avisos</h3>
+            <button *ngIf="!showAllNotifications"
+                    class="btn btn-outline-primary btn-view-all-notifications"
+                    (click)="ViewAllNotifications()">
+                Ver todas las notificaciones
+            </button>
+        </div>
     </div>
     <div class="card-content">
         <div class="scrollable-content" 

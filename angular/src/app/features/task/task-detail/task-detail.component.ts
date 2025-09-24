@@ -4,11 +4,12 @@ import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { TaskService } from '@app/core/services/task.service';
 import { ToastService } from '@app/core/services/toast.service';
 import { Task, TaskDocument, TaskRequirement } from '@app/core/models/task.model';
+import { PageHeaderComponent, BreadcrumbItem } from '@app/shared/components/page-header/page-header.component';
 
 @Component({
   selector: 'app-task-detail',
   standalone: true,
-  imports: [CommonModule, RouterModule],
+  imports: [CommonModule, RouterModule, PageHeaderComponent],
   templateUrl: './task-detail.component.html',
   styleUrls: ['./task-detail.component.scss']
 })
@@ -22,6 +23,11 @@ export class TaskDetailComponent implements OnInit {
   protected readonly task = signal<Task | null>(null);
   protected readonly isLoading = signal<boolean>(true);
   protected readonly isTimerRunning = signal<boolean>(false);
+
+  protected breadcrumbs: BreadcrumbItem[] = [
+    { label: 'Home', route: '/dashboard', isActive: false },
+    { label: 'Tarea', isActive: true }
+  ];
   protected readonly timerTime = signal<string>('00:00');
   protected readonly requirements = signal<TaskRequirement[]>([]);
   protected readonly documents = signal<TaskDocument[]>([]);

@@ -119,7 +119,6 @@ $priorities: (
   padding-top: 1rem;
 }
 
-// Estilo del botón para que coincida con el diseño
 .btn-view-all {
   width: 100%;
   border: 1px solid #e5e7eb;
@@ -130,5 +129,35 @@ $priorities: (
 
   &:hover {
     background-color: #f9fafb; // Un gris muy claro al pasar el cursor
+  }
+}
+
+  .btn-view-all-tasks {
+    width: 100%;
+    padding: 0.5rem 1rem;
+    border: 1px solid #2563eb;
+    color: #2563eb;
+    font-weight: 500;
+    background-color: white;
+    border-radius: 0.5rem;
+    transition: all 0.2s ease-in-out;
+    font-size: 0.875rem;
+    margin-bottom: 1.5rem;
+    margin-top: 0.5rem;
+
+  &:hover {
+    background-color: #2563eb;
+    color: white;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 8px rgba(37, 99, 235, 0.2);
+  }
+
+  &:active {
+    transform: translateY(0);
+  }
+
+  &:focus {
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+    outline: none;
   }
 }

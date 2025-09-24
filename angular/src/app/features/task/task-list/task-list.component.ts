@@ -50,4 +50,8 @@ LoadTasks(): void {
   ToggleShowAll(): void {
     this.showingAllTasks = !this.showingAllTasks;
   }
+
+  ViewAllTasks(): void {
+    this.router.navigate(['/tasks']); 
+  }
 }

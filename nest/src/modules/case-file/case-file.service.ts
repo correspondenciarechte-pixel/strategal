@@ -8,6 +8,8 @@ import { PayloadDto } from '../user-access-tokens/dto/payload.dto';
 import { FilesService } from '../file/file.service';
 import { DocumentsService } from '../document/document.service';
 import { CaseFileRequirement } from './case-file-requirement.entity';
+import { Task } from '../task/task.entity';
+import { StatusTask } from '../status-task/status-task.entity';
 import { Alert } from '../alert/alert.entity';
 
 
@@ -22,6 +24,10 @@ export class CaseFilesService {
     private documentsService: DocumentsService,
     @InjectRepository(CaseFileRequirement)
     private caseFileRequirementRepo: Repository<CaseFileRequirement>,
+    @InjectRepository(Task)
+    private taskRepository: Repository<Task>,
+    @InjectRepository(StatusTask)
+    private statusTaskRepository: Repository<StatusTask>,
     @InjectRepository(Alert)
     private alertRepository: Repository<Alert>,
   ) {}
@@ -172,6 +178,42 @@ export class CaseFilesService {
 
   return result;
 }
+
+
+  async GetCasesCountByUser(userId: number): Promise<number> {
+    const count = await this.caseFilesRepository
+      .createQueryBuilder('caseFile')
+      .innerJoin('caseFile.users', 'user')
+      .where('user.id = :userId', { userId })
+      .getCount();
+
+    return count;
+  }
+
+
+  async GetPendingTasksCountByUser(userId: number): Promise<number> {
+    const count = await this.taskRepository
+      .createQueryBuilder('task')
+      .innerJoin('task.statusTask', 'statusTask')
+      .where('task.assignedTo = :userId', { userId })
+      .andWhere('statusTask.name IN (:...statuses)', { statuses: ['Asignada', 'En revisión'] })
+      .getCount();
+
+    return count;
+  }
+
+ 
+  async GetDashboardCounts(userId: number): Promise<{ totalCases: number; pendingTasks: number }> {
+    const [totalCases, pendingTasks] = await Promise.all([
+      this.GetCasesCountByUser(userId),
+      this.GetPendingTasksCountByUser(userId)
+    ]);
+
+    return {
+      totalCases,
+      pendingTasks
+    };
+  }
 
 
 }
