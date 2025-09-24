@@ -3,13 +3,14 @@ import { Component, computed, inject, OnInit } from '@angular/core';
 import { Router, RouterModule } from '@angular/router';
 import { ToastService } from '@app/core/services/toast.service';
 import { NotificationCardComponent } from '@app/shared/components/notification-card/notification-card.component';
+import { CasesStatsCardComponent } from '@app/shared/components/cases-stats-card/cases-stats-card.component';
 import { TaskService } from '@app/core/services/task.service';
 import { Task } from '@app/core/models/task.model';
 import { TaskListComponent } from '../task/task-list/task-list.component';
 
 @Component({
     selector: 'app-dashboard',
-    imports: [CommonModule, TaskListComponent, RouterModule, NotificationCardComponent],
+    imports: [CommonModule, TaskListComponent, RouterModule, NotificationCardComponent, CasesStatsCardComponent],
     templateUrl: './dashboard.component.html',
     styleUrls: ['./dashboard.component.scss']
 })
