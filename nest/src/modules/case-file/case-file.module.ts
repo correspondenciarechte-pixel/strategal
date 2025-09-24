@@ -24,6 +24,7 @@ import { FilesModule } from '../file/file.module';
 import { DocumentsModule } from '../document/document.module';
 import { File } from '../file/file.entity';
 import { StatusTask } from '../status-task/status-task.entity';
+import { AlertModule } from '../alert/alert.module';
 
 
 @Module({
@@ -52,7 +53,8 @@ import { StatusTask } from '../status-task/status-task.entity';
     UserAccessTokensModule,
     RoleModule,
     FilesModule,
-    DocumentsModule
+    DocumentsModule,
+    AlertModule
   ],
   controllers: [CaseFilesController],
   providers: [CaseFilesService],

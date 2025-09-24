@@ -1,6 +1,6 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { map, Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { ApiResponse } from '../models/api-response.model';
 import { CacheService } from './cache.service';
@@ -64,4 +64,5 @@ export class ApiService {
 
     return this.http.post<ApiResponse<T>>(`${this.baseUrl}/${endpoint}`, formData);
   }
+
 } 

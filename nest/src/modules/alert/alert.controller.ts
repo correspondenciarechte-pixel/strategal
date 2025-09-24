@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, HttpCode, HttpStatus } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, HttpCode, HttpStatus, Query } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { AlertsService } from './alert.service';
 import { Alert } from './alert.entity';
@@ -26,5 +26,20 @@ export class AlertsController {
   ): Promise<Alert> {
     return this.alertsService.SendCaseAssignmentNotification(+userId, +caseFileId);
   }
+
+  @Get('user')
+async getUserNotifications(
+  @Query('userId') userId: number,
+  @Query('limit') limit = 5
+) {
+  const notifications = await this.alertsService.getRecentNotificationsForUser(userId, limit);
+
+  return {
+    success: true,
+    message: 'Notificaciones cargadas correctamente',
+    data: notifications,
+  };
+}
+
 
 }
