@@ -1,15 +1,15 @@
-import { CommonModule, TitleCasePipe } from '@angular/common';
+import { CommonModule } from '@angular/common';
 import { Component, computed, inject, OnInit } from '@angular/core';
 import { Router, RouterModule } from '@angular/router';
 import { ToastService } from '@app/core/services/toast.service';
-import { RoleBadgeComponent } from '@app/shared/components/role-badge/role-badge.component';
+import { NotificationCardComponent } from '@app/shared/components/notification-card/notification-card.component';
 import { TaskService } from '@app/core/services/task.service';
 import { Task } from '@app/core/models/task.model';
 import { TaskListComponent } from '../task/task-list/task-list.component';
 
 @Component({
     selector: 'app-dashboard',
-    imports: [CommonModule, RoleBadgeComponent, TitleCasePipe, TaskListComponent, RouterModule],
+    imports: [CommonModule, TaskListComponent, RouterModule, NotificationCardComponent],
     templateUrl: './dashboard.component.html',
     styleUrls: ['./dashboard.component.scss']
 })
