@@ -55,6 +55,6 @@ import { AlertModule } from '../alert/alert.module';
   ],
   controllers: [CaseFilesController],
   providers: [CaseFilesService],
-  exports: [CaseFilesService],
+  exports: [TypeOrmModule, CaseFilesService],
 })
 export class CaseFilesModule {}

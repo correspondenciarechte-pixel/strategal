@@ -58,20 +58,6 @@ async function bootstrap() {
   // ✅ Environment-based API prefix
   const apiPrefix = configService.get('API_PREFIX') || 'api';
   app.setGlobalPrefix(apiPrefix);
-
-  // ✅ Additional CORS middleware for complex requests
-  app.use((req, res, next) => {
-    res.header('Access-Control-Allow-Origin', req.headers.origin);
-    res.header('Access-Control-Allow-Methods', 'GET,PUT,POST,DELETE,PATCH,OPTIONS');
-    res.header('Access-Control-Allow-Headers', 'Origin, X-Requested-With, Content-Type, Accept, Authorization, Cache-Control, Pragma');
-    res.header('Access-Control-Allow-Credentials', 'true');
-    
-    if (req.method === 'OPTIONS') {
-      res.sendStatus(204);
-    } else {
-      next();
-    }
-  });
   
   // ✅ Global Exception Filter
   app.useGlobalFilters(new HttpExceptionFilter());

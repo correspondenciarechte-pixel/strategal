@@ -1,0 +1,134 @@
+// Variables para un diseño consistente
+$priority-high: #dc2626;
+$priority-medium: #ea580c;
+$priority-low: #16a34a;
+
+$text-primary: #111827;
+$text-secondary: #374151;
+$text-muted: #6b7280;
+$brand-color: #2563eb; // Azul para el identificador
+$border-color: #e5e7eb;
+
+// Mapa de prioridades para no repetir código
+$priorities: (
+  high: $priority-high,
+  medium: $priority-medium,
+  low: $priority-low
+);
+
+// Estilo del contenedor principal de la lista
+.task-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem; // Espacio entre cada tarea
+}
+
+// Estilo para cada tarjeta de tarea
+.task-item {
+  display: flex;
+  align-items: stretch;
+  cursor: pointer;
+  transition: transform 0.2s ease-in-out;
+
+  &:hover {
+    transform: translateY(-2px);
+  }
+}
+
+// Barra lateral de color
+.task-priority-bar {
+  width: 4px;
+  border-radius: 2px;
+  margin-right: 0.75rem;
+  flex-shrink: 0;
+
+  @each $name, $color in $priorities {
+    &.priority-#{$name} {
+      background-color: $color;
+    }
+  }
+}
+
+// Contenedor del texto de la tarea
+.task-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+// Nombre del cliente/caso en azul
+.task-identifier {
+  color: $brand-color;
+  font-weight: 600;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+}
+
+// Título principal de la tarea
+.task-title {
+  font-weight: 500;
+  color: $text-primary;
+  margin: 0;
+  line-height: 1.4;
+}
+
+// Entidad o descripción secundaria
+.task-entity {
+  font-size: 0.875rem;
+  color: $text-secondary;
+  font-weight: 600;
+  margin: 0;
+}
+
+// Pie de la tarjeta de tarea (fecha e insignia)
+.task-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 0.5rem;
+}
+
+// Fecha de vencimiento
+.task-due-date {
+  font-size: 0.8rem;
+  color: $text-muted;
+}
+
+// Insignia de prioridad
+.task-priority-badge {
+  padding: 0.125rem 0.6rem;
+  border-radius: 1rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: white;
+  text-transform: capitalize;
+
+  @each $name, $color in $priorities {
+    &.priority-#{$name} {
+      background-color: $color;
+    }
+  }
+}
+
+// Contenedor del botón para centrarlo y darle espacio
+.view-all-container {
+  text-align: center;
+  margin-top: 1.5rem;
+  border-top: 1px solid #f3f4f6; // Línea divisoria sutil
+  padding-top: 1rem;
+}
+
+// Estilo del botón para que coincida con el diseño
+.btn-view-all {
+  width: 100%;
+  border: 1px solid #e5e7eb;
+  color: #4b5563;
+  font-weight: 500;
+  background-color: white;
+  transition: background-color 0.2s;
+
+  &:hover {
+    background-color: #f9fafb; // Un gris muy claro al pasar el cursor
+  }
+}
