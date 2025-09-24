@@ -1,11 +1,6 @@
 <div class="task-container">
-  <header class="page-header">
-    <nav class="breadcrumb">
-      <a (click)="GoBack()">Home</a>
-      <span class="separator">/</span>
-      <span>Tarea</span>
-    </nav>
-  </header>
+  <app-page-header 
+  [breadcrumbs]="breadcrumbs">
 
   @if (isLoading()) {
     <div class="loading-container">
@@ -169,4 +164,5 @@
       </div>
     }
   }
+  </app-page-header>
 </div>

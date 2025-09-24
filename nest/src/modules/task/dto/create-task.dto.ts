@@ -45,6 +45,11 @@ export class CreateTaskDto {
   @IsOptional()
   @IsNumber()
   assignedToId?: number;
+
+  @ApiProperty({ description: 'User ID who assigned the task', required: false })
+  @IsOptional()
+  @IsNumber()
+  assignedById?: number;
 }
 
 export class CreateMultipleTasksDto {

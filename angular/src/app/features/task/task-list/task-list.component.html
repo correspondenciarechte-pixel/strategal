@@ -3,15 +3,20 @@
     <h5 class="card-title mb-1 fw-bold">Tareas Recientes</h5>
     <p class="card-subtitle text-muted small mb-0">Tareas asignadas por el abogado titular</p>
   </div>
-
-  <div class="card-body p-4">
+  
+  <div class="card-body px-4 pb-4 pt-2">
     @if (isLoading) {
       <div class="text-center text-muted py-4">
-        </div>
+      </div>
     } @else if (tasks.length === 0) {
       <div class="text-center text-muted py-4">
-        </div>
+      </div>
     } @else {
+      <div class="text-center">
+        <button class="btn btn-outline-primary btn-view-all-tasks" (click)="ViewAllTasks()">
+          Ver todas las tareas
+        </button>
+      </div>
       <div class="task-list">
         @for (task of tasks | slice:0:(showingAllTasks ? tasks.length : 3); track task.id) {
           <div class="task-item" (click)="NavigateToTask(task.id)">
@@ -33,13 +38,7 @@
         }
       </div>
 
-      @if (tasks.length > 3) {
-        <div class="view-all-container">
-          <button class="btn btn-view-all" (click)="ToggleShowAll()">
-            {{ showingAllTasks ? 'Mostrar menos tareas' : 'Ver todas las tareas' }}
-          </button>
-        </div>
-      }
+  
     }
   </div>
 </div>

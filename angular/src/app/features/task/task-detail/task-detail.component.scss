@@ -11,6 +11,7 @@
   --yellow-tag: #fff3cd;
   --yellow-text: #856404;
   --font-family: 'Segoe UI', 'Roboto', sans-serif;
+  --background-light: #f8fafc;
 
   font-family: var(--font-family);
   background-color: var(--background-color);
@@ -20,10 +21,13 @@
 
 /* --- Contenedor Principal --- */
 .task-container {
-  max-width: 1400px;
-  margin: 0 auto;
-  padding: 1rem;
-  background-color: var(--background-color);
+  min-height: 100vh;
+  background-color: var(--background-light);
+  padding: 1.5rem;
+
+  @media (max-width: 768px) {
+    padding: 1rem;
+  }
 }
 
 .page-header {
@@ -48,7 +52,6 @@
   }
 }
 
-/* --- Sección Superior (Card BIOPAPEL + Info + Timer) --- */
 .top-section {
   display: flex;
   gap: 2rem;
@@ -87,7 +90,6 @@
   }
 }
 
-/* --- Card BIOPAPEL (lado izquierdo) --- */
 .case-card {
   flex-shrink: 0;
   text-align: center;
@@ -110,7 +112,6 @@
   }
 }
 
-/* --- Información de la Tarea (centro) --- */
 .task-info-section {
   flex: 1;
   

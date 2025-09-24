@@ -1,0 +1,48 @@
+<div class="notifications-page">
+  <app-page-header 
+    [title]="pageTitle"
+    [subtitle]="pageSubtitle"
+    [breadcrumbs]="breadcrumbs">
+
+    <div class="notifications-container">
+      <div class="notifications-content">
+      <!-- Empty State -->
+      <div *ngIf="notifications.length === 0" class="empty-state">
+          <div class="empty-icon">
+            <i class="bi bi-bell-slash" aria-hidden="true"></i>
+          </div>
+          <h3 class="empty-title">No hay notificaciones</h3>
+          <p class="empty-message">
+            No tienes notificaciones disponibles en este momento.
+          </p>
+        </div>
+
+      <!-- Notifications List -->
+      <div *ngIf="notifications.length > 0" class="notifications-list">
+          <div *ngFor="let notification of notifications; trackBy: trackByNotificationId" 
+               class="notification-item">
+            
+            <!-- Priority Indicator -->
+            <div class="notification-indicator">
+              <div class="priority-dot priority-high"></div>
+            </div>
+
+            <div class="notification-content">
+              <div class="notification-header">
+                <h4 class="notification-title">{{ notification.reason }}</h4>
+                <span class="notification-case" *ngIf="notification.caseFile">
+                  {{ notification.caseFile.module }} - {{ notification.caseFile.caseNumber }}
+                </span>
+              </div>
+              
+              <div class="notification-meta">
+                <span class="notification-date">{{ notification.createdAt | date:'short' }}</span>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+    </div>
+  </app-page-header>
+</div>

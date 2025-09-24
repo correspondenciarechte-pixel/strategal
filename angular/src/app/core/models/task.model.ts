@@ -5,6 +5,7 @@ export interface Task {
   priority: 'low' | 'medium' | 'high' | 'urgent';
   status: 'pending' | 'in_progress' | 'completed' | 'cancelled';
   assignedTo: SimpleUser | null;
+  assignedBy: SimpleUser | null;
   createdBy: number;
   dueDate?: Date;
   createdAt: Date;

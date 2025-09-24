@@ -14,50 +14,53 @@ async function bootstrap() {
   
   // ✅ Environment-based CORS configuration
   const corsOrigins = configService.get('CORS_ORIGINS')?.split(',') || [
-    'http://localhost:4200',
+    'http://localhost:4205',
     'http://127.0.0.1:4200',
     'http://localhost:3000',
-    'http://127.0.0.1:3000'
+    'http://127.0.0.1:3000',
+    'http://localhost:3000/api/docs',
+    'http://127.0.0.1:3000/api/docs'
   ];
   const isProduction = configService.get('NODE_ENV') === 'production';
   
-  // ✅ Enhanced CORS configuration for development
+  // ✅ Environment-aware CORS configuration
   app.enableCors({
-    origin: isProduction ? corsOrigins : (origin, callback) => {
-      // Allow requests with no origin (mobile apps, curl, postman)
-      if (!origin) return callback(null, true);
-      
-      // Allow localhost and 127.0.0.1 with any port in development
-      if (origin.includes('localhost') || origin.includes('127.0.0.1')) {
-        return callback(null, true);
-      }
-      
-      // Check if origin is in allowed list
-      if (corsOrigins.includes(origin)) {
-        return callback(null, true);
-      }
-      
-      return callback(new Error('Not allowed by CORS'), false);
-    },
+    origin: isProduction ? corsOrigins : true, 
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS', 'HEAD'],
-    allowedHeaders: [
+    allowedHeaders: isProduction ? [
       'Origin',
-      'X-Requested-With',
+      'X-Requested-With', 
       'Content-Type',
       'Accept',
       'Authorization',
       'Cache-Control',
       'Pragma'
-    ],
+    ] : '*', // Headers específicos en producción, todos en desarrollo
     exposedHeaders: ['Authorization'],
     credentials: true,
     preflightContinue: false,
-    optionsSuccessStatus: 204
+    optionsSuccessStatus: 200
   });
   
   // ✅ Environment-based API prefix
   const apiPrefix = configService.get('API_PREFIX') || 'api';
   app.setGlobalPrefix(apiPrefix);
+
+  // ✅ Conditional CORS middleware (solo en desarrollo)
+  if (!isProduction) {
+    app.use((req, res, next) => {
+      res.header('Access-Control-Allow-Origin', '*');
+      res.header('Access-Control-Allow-Methods', 'GET,PUT,POST,DELETE,PATCH,OPTIONS');
+      res.header('Access-Control-Allow-Headers', '*');
+      res.header('Access-Control-Allow-Credentials', 'true');
+      
+      if (req.method === 'OPTIONS') {
+        res.sendStatus(200);
+      } else {
+        next();
+      }
+    });
+  }
   
   // ✅ Global Exception Filter
   app.useGlobalFilters(new HttpExceptionFilter());
@@ -92,10 +95,24 @@ async function bootstrap() {
     
     const document = SwaggerModule.createDocument(app, config);
     SwaggerModule.setup(`${apiPrefix}/docs`, app, document, {
-      customSiteTitle: 'Auth Template API Documentation',
+      customSiteTitle: 'Strategal API Documentation',
       swaggerOptions: {
         persistAuthorization: true,
+        tryItOutEnabled: true,
+        requestInterceptor: (req) => {
+          // Fix CORS issues in Swagger
+          req.headers['Access-Control-Allow-Origin'] = '*';
+          return req;
+        },
+        responseInterceptor: (res) => {
+          // Handle CORS in responses
+          return res;
+        }
       },
+      customCss: `
+        .swagger-ui .topbar { display: none }
+        .swagger-ui .info { margin: 20px 0 }
+      `
     });
   }
   
@@ -106,9 +123,13 @@ async function bootstrap() {
   
   console.log(`🚀 Backend server running on: http://${host}:${port}/${apiPrefix}`);
   console.log(`🌍 Environment: ${configService.get('NODE_ENV') || 'development'}`);
+  console.log(`🔒 CORS Mode: ${isProduction ? 'RESTRICTIVE (Production)' : 'PERMISSIVE (Development)'}`);
   
   if (!isProduction) {
     console.log(`📚 API documentation available at: http://${host}:${port}/${apiPrefix}/docs`);
+    console.log(`⚠️  CORS permite TODOS los orígenes en desarrollo`);
+  } else {
+    console.log(`✅ CORS limitado a: ${corsOrigins.join(', ')}`);
   }
 }
 bootstrap();

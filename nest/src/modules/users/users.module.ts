@@ -11,6 +11,7 @@ import { PasswordResetPinModule } from '../password-reset-pin/password-reset-pin
 import { RoleMappingModule } from '../roles-mapping/role-mapping.module';
 import { SeedService } from './seed.service';
 import { RoleModule } from '../role/role.module';
+import { StatusTaskModule } from '../status-task/status-task.module';
 
 @Module({
   imports: [
@@ -19,6 +20,7 @@ import { RoleModule } from '../role/role.module';
     PasswordResetPinModule,
     RoleMappingModule,
     RoleModule,
+    StatusTaskModule,
   ],
   providers: [UsersService, UsersCrudService, SeedService,],
   controllers: [UsersController],
