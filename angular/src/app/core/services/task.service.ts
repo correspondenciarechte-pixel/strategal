@@ -11,7 +11,6 @@ export interface TaskFilters {
   dateFilter?: 'week' | 'month' | 'last_15_days' | 'all_time';
   startDate?: string;
   endDate?: string;
-  module?: string;
   clientName?: string;
   page?: number;
   limit?: number;
@@ -60,7 +59,6 @@ export class TaskService {
     if (filters.dateFilter) params['dateFilter'] = filters.dateFilter;
     if (filters.startDate) params['startDate'] = filters.startDate;
     if (filters.endDate) params['endDate'] = filters.endDate;
-    if (filters.module) params['module'] = filters.module;
     if (filters.clientName) params['clientName'] = filters.clientName;
     if (filters.page) params['page'] = filters.page.toString();
     if (filters.limit) params['limit'] = filters.limit.toString();

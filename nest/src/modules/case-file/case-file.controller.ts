@@ -54,14 +54,13 @@ export class CaseFilesController{
       } catch (parseError) {
       }
       const data: CreateCaseFileDto = {
-        module: body.module,
         caseNumber: body.caseNumber,
         currentStage: body.currentStage || '',
         observations: body.observations || '',
         userId: userId
       };
 
-      if (!data.module || !data.caseNumber) throw new BadRequestException('Faltan campos requeridos: module y caseNumber');
+      if (!data.caseNumber) throw new BadRequestException('Faltan campos requeridos: caseNumber');
       if (!Array.isArray(data.userId) || data.userId.length === 0) throw new BadRequestException('Se debe asignar al menos un usuario');
 
       const requirementFiles = files?.filter(f => f.originalname.includes('requisito')) || [];
@@ -90,7 +89,6 @@ export class CaseFilesController{
       data: {
         id: result.caseFile.id,
         caseNumber: result.caseFile.caseNumber,
-        module: result.caseFile.module
       },
       timestamp: new Date().toISOString()
     };

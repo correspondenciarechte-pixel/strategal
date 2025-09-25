@@ -259,9 +259,6 @@ export class TasksService {
       queryBuilder.andWhere('task.status = :status', { status: filters.status });
     }
 
-    if (filters.module) {
-      queryBuilder.andWhere('LOWER(caseFile.module) LIKE LOWER(:module)', { module: `%${filters.module}%` });
-    }
 
     if (filters.clientName) {
       queryBuilder.andWhere('LOWER(client.name) LIKE LOWER(:clientName)', { clientName: `%${filters.clientName}%` });

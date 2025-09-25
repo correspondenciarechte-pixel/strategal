@@ -15,7 +15,7 @@
     </div>
   </div>
 
-  <form [formGroup]="caseForm" (ngSubmit)="OnSubmit()">
+  <form [formGroup]="taskForm" (ngSubmit)="OnSubmit()">
     <div class="row g-4">
 
       <div class="col-md-4">
@@ -24,57 +24,19 @@
             <h6 class="mb-0 text-muted">Nueva tarea</h6>
           </div>
           <div class="card-body">
-            <div class="form-group mb-3">
-              <label class="form-label text-muted">Módulo</label>
-              <select class="form-select" formControlName="module" 
-                      [class.is-invalid]="caseForm.get('module')?.invalid && caseForm.get('module')?.touched">
-                <option value="">-- Seleccionar módulo --</option>
-                <option value="TJAJAL">TJAJAL</option>
-                <option value="IMPI">IMPI</option>
-                <option value="TFJA">TFJA</option>
-                <option value="FEDERAL_JUDICIAL_CT">FEDERAL JUDICIAL CT</option>
-                <option value="TJAJAL_COMPLIEANCE">TJAJAL COMPLIEANCE</option>
-                <option value="CORPORATE">CORPORATE</option>
-              </select>
-              <div *ngIf="caseForm.get('module')?.invalid && caseForm.get('module')?.touched" 
-                  class="invalid-feedback">
-                El módulo es requerido
-              </div>
-            </div>
 
             <div class="form-group mb-3">
-              <select class="d-none" 
-                      formControlName="userId" 
-                      multiple>
-                <option *ngFor="let user of users" [value]="user.id"></option>
+              <label class="form-label fw-semibold mb-2">Asignar a usuario</label>
+              <select class="form-select" 
+                      formControlName="assignedToId"
+                      [class.is-invalid]="taskForm.get('assignedToId')?.invalid && taskForm.get('assignedToId')?.touched"
+                      [disabled]="loading || submitting">
+                <option value="">Seleccionar usuario</option>
+                <option *ngFor="let user of users" [value]="user.id">
+                  {{ user.name || (user.firstName + ' ' + user.lastName) || user.email }}
+                </option>
               </select>
-
-              <label class="form-label fw-semibold mb-2">Asignar usuarios</label>
-              <div class="custom-multi-select" 
-                  [class.is-invalid]="caseForm.get('userId')?.invalid && caseForm.get('userId')?.touched"
-                  [class.disabled]="loading || submitting">
-                  
-                <div *ngFor="let user of users" 
-                    class="user-item"
-                    [class.selected]="isSelected(user.id)"
-                    [class.disabled]="loading || submitting"
-                    (click)="!loading && !submitting && toggleUser(user.id)">
-                  
-                  <div class="user-checkbox">
-                    <i class="bi bi-check-lg" *ngIf="isSelected(user.id)"></i>
-                  </div>
-                  
-                  <div class="user-info">
-                    <span class="user-name">{{ user.name || (user.firstName + ' ' + user.lastName) || user.email }}</span>
-                  </div>
-                </div>
-                
-                <div class="text-muted text-center py-3" *ngIf="users.length === 0 && !loading">
-                  <i class="bi bi-person-x me-2"></i>
-                  No hay usuarios disponibles
-                </div>
-              </div>
-
+              
               <div *ngIf="error && !loading && users.length <= 2" class="mt-2">
                 <button type="button" class="btn btn-sm btn-outline-warning" (click)="RetryLoadUsers()">
                   <i class="bi bi-arrow-clockwise me-1"></i>
@@ -94,25 +56,37 @@
                 <i class="bi bi-exclamation-triangle me-1"></i>
                 Usando datos de prueba ({{ users.length }} usuarios)
               </small>
-
-              <div *ngIf="caseForm.get('userId')?.invalid && caseForm.get('userId')?.touched"
-                  class="invalid-feedback">
-                Debes asignar la tarea a un usuario
+            </div>
+            
+            <div class="form-group mb-3">
+              <label class="form-label fw-semibold mb-2">Título de la tarea</label>
+              <input type="text" class="form-control" formControlName="title" 
+                     placeholder="Nombre de la tarea"
+                     [class.is-invalid]="taskForm.get('title')?.invalid && taskForm.get('title')?.touched">
+              <div *ngIf="taskForm.get('title')?.invalid && taskForm.get('title')?.touched" 
+                   class="invalid-feedback">
+                El título de la tarea es requerido
               </div>
             </div>
             
             <div class="form-group mb-3">
-              <input type="text" class="form-control" formControlName="caseNumber" 
-                     placeholder="Nombre de la tarea"
-                     [class.is-invalid]="caseForm.get('caseNumber')?.invalid && caseForm.get('caseNumber')?.touched">
-              <div *ngIf="caseForm.get('caseNumber')?.invalid && caseForm.get('caseNumber')?.touched" 
-                   class="invalid-feedback">
-                El nombre de la tarea es requerido
-              </div>
-            </div>
-            <div class="form-group mb-3">
-              <textarea class="form-control" formControlName="observations" rows="4" 
+              <label class="form-label fw-semibold mb-2">Descripción</label>
+              <textarea class="form-control" formControlName="description" rows="4" 
                         placeholder="Descripción de la tarea"></textarea>
+            </div>
+            
+            <div class="form-group mb-3">
+              <label class="form-label fw-semibold mb-2">Prioridad</label>
+              <select class="form-select" formControlName="priority">
+                <option value="baja">Baja</option>
+                <option value="media">Media</option>
+                <option value="alta">Alta</option>
+              </select>
+            </div>
+            
+            <div class="form-group mb-3">
+              <label class="form-label fw-semibold mb-2">Fecha de vencimiento</label>
+              <input type="date" class="form-control" formControlName="dueDate">
             </div>
           </div>
         </div>
@@ -359,12 +333,12 @@
             Cancelar
           </button>
           <button type="submit" class="btn btn-primary" 
-                  [disabled]="caseForm.invalid || submitting || loading">
+                  [disabled]="taskForm.invalid || submitting || loading">
             <span *ngIf="submitting" class="spinner-border spinner-border-sm me-2" role="status">
               <span class="visually-hidden">Loading...</span>
             </span>
             <i *ngIf="!submitting" class="bi bi-save me-2"></i>
-            {{ submitting ? 'Guardando...' : 'Guardar Caso' }}
+            {{ submitting ? 'Guardando...' : 'Crear Tarea' }}
           </button>
         </div>
       </div>

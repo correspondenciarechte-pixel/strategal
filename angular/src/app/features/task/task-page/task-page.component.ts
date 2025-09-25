@@ -138,15 +138,4 @@ private BuildCurrentFilters(): TaskFilters {
     return labels[priority] || priority;
   }
 
-  getAuthorityFromModule(module: string | undefined): string {
-    if (!module) return 'GENERAL';
-    
-    const authorities: { [key: string]: string } = {
-      'ELITE': 'TJAJAL',
-      'Contratos NBNL': 'TFJA',
-      'IXCUINTLA': 'IMPI'
-    };
-    
-    return authorities[module] || 'GENERAL';
-  }
 }

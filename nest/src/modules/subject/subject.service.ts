@@ -10,29 +10,19 @@ export class SubjectService {
     private subjectRepository: Repository<Subject>,
   ) {}
 
-  async findAll(): Promise<Subject[]> {
+  async GetAll(): Promise<Subject[]> {
     return this.subjectRepository.find();
   }
 
-  async findOne(id: number): Promise<Subject> {
-    return this.subjectRepository.findOne({ where: { id } });
-  }
 
-  async findByName(name: string): Promise<Subject> {
-    return this.subjectRepository.findOne({ where: { name } });
-  }
-
-  async create(name: string): Promise<Subject> {
+  async Create(name: string): Promise<Subject> {
     const subject = this.subjectRepository.create({ name });
     return this.subjectRepository.save(subject);
   }
 
-  async update(id: number, name: string): Promise<Subject> {
-    await this.subjectRepository.update(id, { name });
-    return this.findOne(id);
+  async FindByName(name: string): Promise<Subject> {
+    return this.subjectRepository.findOne({ where: { name } });
   }
 
-  async remove(id: number): Promise<void> {
-    await this.subjectRepository.delete(id);
-  }
+  
 }

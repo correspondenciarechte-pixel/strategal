@@ -94,6 +94,7 @@ export interface CreateTaskDto {
   priority: 'alta' | 'media' | 'baja';
   status: 'pendiente' | 'en_progreso' | 'completada' | 'cancelada';
   dueDate?: string;
+  assignedToId?: number;
 }
 
 export interface UpdateTaskDto {

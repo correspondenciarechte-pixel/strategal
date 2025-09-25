@@ -1,5 +1,4 @@
 import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, JoinColumn, OneToMany, CreateDateColumn, UpdateDateColumn, Index, ManyToMany, JoinTable } from 'typeorm';
-import { Module } from '../../enums/module.enum';
 import { Client } from '../client/client.entity'
 import { User } from '../users/users.entity';
 import { Document } from '../document/document.entity';
@@ -15,14 +14,11 @@ import { Subject } from '../subject/subject.entity';
 import { Authority } from '../authority/authority.entity';
 
 @Entity('CaseFiles')
-@Index(['module', 'caseNumber'])
+@Index(['caseNumber'])
 @Index(['lastUpdateDate'])
 export class CaseFile {
   @PrimaryGeneratedColumn()
   id: number;
-
-  @Column({ type: 'enum', enum: Module })
-  module: Module;
 
   @ManyToOne(() => Client, client => client.caseFiles)
   @JoinColumn({ name: 'clientId' })

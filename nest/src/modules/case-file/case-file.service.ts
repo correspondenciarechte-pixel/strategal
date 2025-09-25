@@ -34,8 +34,7 @@ export class CaseFilesService {
     private alertRepository: Repository<Alert>,
     @InjectRepository(Subject)
     private subjectRepository: Repository<Subject>,
-    @InjectRepository(Authority)
-    private authorityRepository: Repository<Authority>,
+
   ) {}
 
 
@@ -69,7 +68,7 @@ export class CaseFilesService {
     this.checkUserRoles(loggedUser);
 
   const existingCaseFile = await this.caseFilesRepository.findOne({
-    where: { caseNumber: caseFileData.caseNumber, module: caseFileData.module },
+    where: { caseNumber: caseFileData.caseNumber },
   });
 
     if (existingCaseFile) {
@@ -78,11 +77,13 @@ export class CaseFilesService {
 
     let subject: Subject | undefined;
     if (caseFileData.subjectId) {
-      subject = await this.subjectRepository.findOne({ where: { id: caseFileData.subjectId } });
-      if (!subject) {
-        throw new NotFoundException(`Subject con ID ${caseFileData.subjectId} no encontrado`);
-      }
+      subject = await this.subjectRepository.findOne({ where: { id: caseFileData.subjectId }, relations: ['authorities'] });
+      if (!subject)  throw new NotFoundException(`Subject con ID ${caseFileData.subjectId} no encontrado`);
+      if (subject.authorities.length === 0)  throw new NotFoundException(`Subject con ID ${caseFileData.subjectId} no tiene autoridades`);
+        throw new NotFoundException(`Subject con ID ${caseFileData.subjectId} no tiene autoridades`);
     }
+
+
 
     const newCaseFile = this.caseFilesRepository.create({
       ...caseFileData,
@@ -106,17 +107,6 @@ export class CaseFilesService {
 
     const savedCaseFile = await this.caseFilesRepository.save(newCaseFile);
 
-    // Asociar autoridades si se proporcionan
-    if (caseFileData.authorityIds && caseFileData.authorityIds.length > 0) {
-      for (const authorityId of caseFileData.authorityIds) {
-        const authority = await this.authorityRepository.findOne({ where: { id: authorityId } });
-        if (authority) {
-          // Actualizar la autoridad para asociarla con este expediente
-          authority.caseFile = savedCaseFile;
-          await this.authorityRepository.save(authority);
-        }
-      }
-    }
 
     for (const user of usersToAssign) {
       const alert = this.alertRepository.create({
@@ -244,10 +234,6 @@ export class CaseFilesService {
       totalCases,
       pendingTasks
     };
-  }
-
-  async GetDocumentsByCaseFileId(caseFileId: number) {
-    return await this.documentsService.findByCaseFile(caseFileId);
   }
 
 

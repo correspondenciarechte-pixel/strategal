@@ -7,4 +7,9 @@ export class SubjectController {
   constructor(private readonly subjectService: SubjectService) {}
 
 
+  @Get('GetAllSubjects')
+  GetAll(): Promise<Subject[]> {
+    return this.subjectService.GetAll();
+  }
+
 }

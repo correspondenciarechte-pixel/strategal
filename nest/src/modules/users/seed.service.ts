@@ -6,13 +6,10 @@ import { User } from './users.entity';
 import { RoleMapping } from '../roles-mapping/role-mapping.entity';
 import { getSeedConfig } from '../../config/seed.config';
 import * as bcrypt from 'bcryptjs';
-import { RoleModule } from '../role/role.module';
 import { RoleService } from '../role/role.service';
 import { StatusTaskService } from '../status-task/status-task.service';
 import { SubjectService } from '../subject/subject.service';
 import { AuthoritiesService } from '../authority/authority.service';
-import { Subject } from '../subject/subject.entity';
-import { Authority } from '../authority/authority.entity';
 import { PriorityService } from '../priority/priority.service';
 import { DocumentTypeService } from '../document-type/document-type.service';
 
@@ -280,9 +277,9 @@ export class SeedService implements OnModuleInit {
         ];
 
         for (const subjectData of subjectsData) {
-            const existingSubject = await this.subjectService.findByName(subjectData.name);
+            const existingSubject = await this.subjectService.FindByName(subjectData.name);
             if (!existingSubject) {
-                await this.subjectService.create(subjectData.name);
+                await this.subjectService.Create(subjectData.name);
                 this.logger.log(`   Creada materia: ${subjectData.name}`);
             } else {
                 this.logger.log(`   Materia ya existe: ${subjectData.name}`);
@@ -329,11 +326,11 @@ export class SeedService implements OnModuleInit {
         ];
 
         for (const authorityData of authoritiesData) {
-            const existingAuthority = await this.authorityService.findByName(authorityData.name);
+            const existingAuthority = await this.authorityService.FindByName(authorityData.name);
             if (!existingAuthority) {
-                const subject = await this.subjectService.findByName(authorityData.subjectName);
+                const subject = await this.subjectService.FindByName(authorityData.subjectName);
                 if (subject) {
-                    await this.authorityService.create({
+                    await this.authorityService.Create({
                         name: authorityData.name,
                         type: authorityData.type,
                         subject: subject

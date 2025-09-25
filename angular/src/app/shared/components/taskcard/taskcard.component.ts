@@ -1,9 +1,11 @@
-import { ChangeDetectionStrategy, Component, OnInit, ChangeDetectorRef } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, ChangeDetectorRef, Input, Output, EventEmitter } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ApiService } from '../../../core/services/api.service';
+import { TaskService } from '../../../core/services/task.service';
 import { CommonModule } from '@angular/common';
 import { firstValueFrom, Observable } from 'rxjs';
 import { RouterModule } from '@angular/router';
+import { CreateTaskDto } from '../../../core/models/task.model';
 
 interface Requisito {
   id: string;
@@ -24,8 +26,10 @@ interface Requisito {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TaskcardComponent implements OnInit {
+  @Input() caseFileId?: number;
+  @Output() taskCreated = new EventEmitter<any>();
   
-  caseForm: FormGroup;
+  taskForm: FormGroup;
   users: any[] = [];
   loading = false;
   error: string | null = null;
@@ -36,14 +40,16 @@ export class TaskcardComponent implements OnInit {
   constructor(
     private fb: FormBuilder,
     private apiService: ApiService,
+    private taskService: TaskService,
     private cdr: ChangeDetectorRef
   ) {
-    this.caseForm = this.fb.group({
-      module: ['TJAJAL', Validators.required],
-      caseNumber: ['', Validators.required],
-      currentStage: [''],
-      observations: [''],
-      userId: [[], Validators.required],
+    this.taskForm = this.fb.group({
+      title: ['', Validators.required],
+      description: [''],
+      priority: ['media', Validators.required],
+      assignedToId: [null],
+      dueDate: [null],
+      status: ['pendiente']
     });
   }
 
@@ -190,72 +196,50 @@ export class TaskcardComponent implements OnInit {
   }
 
   OnSubmit(): void {
-    if (this.caseForm.valid) {
+    if (this.taskForm.valid) {
       this.submitting = true;
       this.error = null;
 
-      const formValues = this.caseForm.value;
-      const userIds = Array.isArray(formValues.userId)
-        ? formValues.userId.map((id: string | number) => Number(id))
-        : [];
-
-      const additionalData = {
-        module: formValues.module,
-        caseNumber: formValues.caseNumber,
-        currentStage: formValues.currentStage || '',
-        observations: formValues.observations || '',
-        userId: JSON.stringify(userIds)
-      }as any;
-
-      const allFiles: File[] = [];
+      const formValues = this.taskForm.value;
       
-      this.requisitos.forEach((req, index) => {
-        if (req.file) {
-          const newFile = new File([req.file], `requisito_${index}_${req.file.name}`, {
-            type: req.file.type,
-            lastModified: req.file.lastModified
-          });
-          allFiles.push(newFile);
-        }
-      });
+      const taskData: CreateTaskDto = {
+        title: formValues.title,
+        description: formValues.description || '',
+        priority: formValues.priority,
+        status: formValues.status,
+        assignedToId: formValues.assignedToId || undefined,
+        dueDate: formValues.dueDate ? new Date(formValues.dueDate).toISOString() : undefined
+      };
 
-      this.documentosApoyo.forEach((doc, index) => {
-        if (doc.file) {
-          const newFile = new File([doc.file], `apoyo_${index}_${doc.file.name}`, {
-            type: doc.file.type,
-            lastModified: doc.file.lastModified
-          });
-          allFiles.push(newFile);
-        }
-      });
-
-      const requisitosNames = this.requisitos
-      .filter(req => req.file)
-      .map(req => req.label);
-    
-    const documentosNames = this.documentosApoyo
-      .filter(doc => doc.file)
-      .map(doc => doc.label);
-
-    additionalData.requisitosNames = JSON.stringify(requisitosNames);
-    additionalData.documentosApoyoNames = JSON.stringify(documentosNames);
-
-      this.UploadMultipleFiles('case-files', allFiles, additionalData).subscribe({
-        next: (response) => {
-          try {
-            this.HandleSubmitSuccess(response);
-          } catch (err) {
-            this.HandleSubmitError('Error procesando la respuesta del servidor');
+      if (this.caseFileId) {
+        // Crear tarea para un caso específico
+        this.apiService.Post(`tasks/case-file/${this.caseFileId}`, taskData).subscribe({
+          next: (response) => {
+            this.HandleTaskSubmitSuccess(response);
+          },
+          error: (err) => {
+            this.HandleSubmitError(this.GetErrorMessage(err));
+          },
+          complete: () => {
+            this.submitting = false;
+            this.cdr.detectChanges();
           }
-        },
-        error: (err) => {
-          this.HandleSubmitError(this.GetErrorMessage(err));
-        },
-        complete: () => {
-          this.submitting = false;
-          this.cdr.detectChanges();
-        }
-      });
+        });
+      } else {
+        // Crear tarea general (sin caso específico)
+        this.apiService.Post('tasks', taskData).subscribe({
+          next: (response) => {
+            this.HandleTaskSubmitSuccess(response);
+          },
+          error: (err) => {
+            this.HandleSubmitError(this.GetErrorMessage(err));
+          },
+          complete: () => {
+            this.submitting = false;
+            this.cdr.detectChanges();
+          }
+        });
+      }
     } else {
       this.MarkFormGroupTouched();
       this.error = 'Por favor completa todos los campos requeridos';
@@ -279,14 +263,32 @@ export class TaskcardComponent implements OnInit {
     return this.apiService.Post(`${endpoint}`, formData);
   }
 
+  private HandleTaskSubmitSuccess(response: any): void {
+    const message = response?.message || 'Tarea creada correctamente';
+    
+    alert(message);
+    
+    this.taskForm.reset({
+      priority: 'media',
+      status: 'pendiente'
+    });
+    
+    this.requisitos = [];
+    this.documentosApoyo = [];
+    
+    this.error = null;
+    this.taskCreated.emit(response.data);
+    this.cdr.detectChanges();
+  }
+
   private HandleSubmitSuccess(response: any): void {
     const message = response?.message || 'Caso guardado correctamente';
     
     alert(message);
     
-    this.caseForm.reset({
-      module: 'TJAJAL',
-      userId: []
+    this.taskForm.reset({
+      priority: 'media',
+      status: 'pendiente'
     });
     
     this.requisitos = [];
@@ -339,8 +341,8 @@ export class TaskcardComponent implements OnInit {
   }
 
   private MarkFormGroupTouched(): void {
-    Object.keys(this.caseForm.controls).forEach(key => {
-      const control = this.caseForm.get(key);
+    Object.keys(this.taskForm.controls).forEach(key => {
+      const control = this.taskForm.get(key);
       if (control) {
         control.markAsTouched();
       }
@@ -357,21 +359,19 @@ export class TaskcardComponent implements OnInit {
   }
 
   isSelected(userId: any): boolean {
-    const currentValues = this.caseForm.get('userId')?.value || [];
-    return currentValues.includes(userId);
+    const currentValues = this.taskForm.get('assignedToId')?.value;
+    return currentValues === userId;
   }
 
   toggleUser(userId: any): void {
-    const currentValues = this.caseForm.get('userId')?.value || [];
-    const index = currentValues.indexOf(userId);
+    const currentValue = this.taskForm.get('assignedToId')?.value;
     
-    if (index === -1) {
-      currentValues.push(userId);
+    if (currentValue === userId) {
+      this.taskForm.get('assignedToId')?.setValue(null);
     } else {
-      currentValues.splice(index, 1);
+      this.taskForm.get('assignedToId')?.setValue(userId);
     }
     
-    this.caseForm.get('userId')?.setValue(currentValues);
-    this.caseForm.get('userId')?.markAsTouched();
+    this.taskForm.get('assignedToId')?.markAsTouched();
   }
 }

@@ -1,0 +1,155 @@
+<!-- Modal Overlay -->
+<div class="modal-overlay" *ngIf="isVisible" (click)="CloseModal()">
+  <!-- Modal Content -->
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <!-- Modal Header -->
+    <div class="modal-header">
+      <h4 class="modal-title">Crear caso nuevo</h4>
+      <button type="button" class="btn-close" (click)="CloseModal()">
+        <span class="material-symbols-outlined">close</span>
+      </button>
+    </div>
+
+    <!-- Modal Body -->
+    <div class="modal-body">
+      @if (isLoading) {
+        <div class="loading-container">
+          <div class="spinner-border text-primary" role="status">
+            <span class="visually-hidden">Cargando...</span>
+          </div>
+          <span class="ms-3">Cargando datos...</span>
+        </div>
+      } @else {
+        <form [formGroup]="caseForm" (ngSubmit)="OnSubmit()">
+          <!-- Error Message -->
+          @if (error) {
+            <div class="alert alert-danger" role="alert">
+              {{ error }}
+            </div>
+          }
+
+          <!-- Row 1: Subject and Authority -->
+          <div class="row mb-3">
+            <div class="col-md-6">
+              <label for="subjectId" class="form-label">Materia *</label>
+              <select 
+                class="form-select" 
+                id="subjectId" 
+                formControlName="subjectId"
+                [class.is-invalid]="GetFieldError('subjectId')"
+                [disabled]="isLoading"
+                (change)="OnSubjectChange()">
+                <option value="">-- Seleccionar materia --</option>
+                @if (isLoading) {
+                  <option value="" disabled>Cargando materias...</option>
+                } @else {
+                  @for (subject of subjects; track subject.id) {
+                    <option [value]="subject.id">{{ subject.name }}</option>
+                  }
+                }
+              </select>
+              @if (GetFieldError('subjectId')) {
+                <div class="invalid-feedback">{{ GetFieldError('subjectId') }}</div>
+              }
+            </div>
+            <div class="col-md-6">
+              <label for="authorityIds" class="form-label">Autoridad *</label>
+              <select 
+                class="form-select" 
+                id="authorityIds" 
+                formControlName="authorityIds"
+                [class.is-invalid]="GetFieldError('authorityIds')"
+                [disabled]="isLoading">
+                <option value="">-- Seleccionar autoridad --</option>
+                @if (isLoading) {
+                  <option value="" disabled>Cargando autoridades...</option>
+                } @else {
+                  @for (authority of filteredAuthorities; track authority.id) {
+                    <option [value]="authority.id">{{ authority.name }}</option>
+                  }
+                }
+              </select>
+              @if (GetFieldError('authorityIds')) {
+                <div class="invalid-feedback">{{ GetFieldError('authorityIds') }}</div>
+              }
+            </div>
+          </div>
+
+          <!-- Row 2: Case Number and Location -->
+          <div class="row mb-3">
+            <div class="col-md-6">
+              <label for="caseNumber" class="form-label">Número de caso *</label>
+              <input 
+                type="text" 
+                class="form-control" 
+                id="caseNumber" 
+                formControlName="caseNumber"
+                [class.is-invalid]="GetFieldError('caseNumber')"
+                placeholder="Ingrese el número de caso">
+              @if (GetFieldError('caseNumber')) {
+                <div class="invalid-feedback">{{ GetFieldError('caseNumber') }}</div>
+              }
+            </div>
+            <div class="col-md-6">
+              <label for="location" class="form-label">Ubicación</label>
+              <input 
+                type="text" 
+                class="form-control" 
+                id="location" 
+                formControlName="location"
+                placeholder="Ingrese la ubicación">
+            </div>
+          </div>
+
+          <!-- Row 3: Filing Date -->
+          <div class="row mb-3">
+            <div class="col-md-6">
+              <label for="filingDate" class="form-label">Fecha de presentación</label>
+              <input 
+                type="date" 
+                class="form-control" 
+                id="filingDate" 
+                formControlName="filingDate">
+            </div>
+          </div>
+
+          <!-- Row 4: Observations -->
+          <div class="row mb-3">
+            <div class="col-md-12">
+              <label for="observations" class="form-label">Descripción</label>
+              <textarea 
+                class="form-control" 
+                id="observations" 
+                formControlName="observations"
+                rows="4"
+                placeholder="Ingrese una descripción del caso"></textarea>
+            </div>
+          </div>
+        </form>
+      }
+    </div>
+
+    <!-- Modal Footer -->
+    <div class="modal-footer">
+      <button 
+        type="button" 
+        class="btn btn-outline-secondary" 
+        (click)="CloseModal()"
+        [disabled]="isSubmitting">
+        Cancelar
+      </button>
+      <button 
+        type="button" 
+        class="btn btn-primary" 
+        (click)="OnSubmit()"
+        [disabled]="isSubmitting || isLoading">
+        @if (isSubmitting) {
+          <span class="spinner-border spinner-border-sm me-2" role="status"></span>
+          Guardando...
+        } @else {
+          Guardar
+        }
+      </button>
+    </div>
+  </div>
+</div>
