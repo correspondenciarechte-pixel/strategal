@@ -17,6 +17,19 @@ interface Requisito {
   isRequirement?: boolean; 
 }
 
+interface Instruccion {
+  id: string;
+  titulo: string;
+  descripcion: string;
+  editing: boolean;
+}
+
+interface PoliticasProcedimientos {
+  fileName: string;
+  content: string;
+  contentLength: number;
+}
+
 @Component({
   selector: 'app-taskcard',
   standalone: true,
@@ -31,11 +44,17 @@ export class TaskcardComponent implements OnInit {
   
   taskForm: FormGroup;
   users: any[] = [];
+  filteredUsers: any[] = [];
+  selectedUsers: any[] = [];
+  searchQuery: string = '';
+  showUserDropdown: boolean = false;
   loading = false;
   error: string | null = null;
   submitting = false;
   requisitos: Requisito[] = [];
-  documentosApoyo: Requisito[] = []; 
+  documentosApoyo: Requisito[] = [];
+  instrucciones: Instruccion[] = [];
+  politicasProcedimientos: PoliticasProcedimientos | null = null;
 
   constructor(
     private fb: FormBuilder,
@@ -47,9 +66,7 @@ export class TaskcardComponent implements OnInit {
       title: ['', Validators.required],
       description: [''],
       priority: ['media', Validators.required],
-      assignedToId: [null],
-      dueDate: [null],
-      status: ['pendiente']
+      dueDate: [null]
     });
   }
 
@@ -68,6 +85,7 @@ export class TaskcardComponent implements OnInit {
       );
 
       this.users = response.data || [];
+      this.filteredUsers = [...this.users];
       this.error = null;
     } catch (err) {
       this.HandleUsersError(this.GetErrorMessage(err));
@@ -126,23 +144,42 @@ export class TaskcardComponent implements OnInit {
       };
       this.documentosApoyo.push(newDocumento);
       this.cdr.detectChanges();
+    } else if (section === 'instrucciones') {
+      const newId = `instruccion_${Date.now()}`;
+      const newInstruccion: Instruccion = {
+        id: newId,
+        titulo: '',
+        descripcion: '',
+        editing: true
+      };
+      this.instrucciones.push(newInstruccion);
+      this.cdr.detectChanges();
     }
   }
 
   RemoveRequisito(index: number, section: string = 'requisitos'): void {
     if (section === 'requisitos') {
       this.requisitos.splice(index, 1);
-    } else {
+    } else if (section === 'documentos-apoyo') {
       this.documentosApoyo.splice(index, 1);
+    } else if (section === 'instrucciones') {
+      this.instrucciones.splice(index, 1);
     }
+    this.cdr.detectChanges();
+  }
+
+  RemoveInstruccion(index: number): void {
+    this.instrucciones.splice(index, 1);
     this.cdr.detectChanges();
   }
 
   StartEdit(index: number, section: string = 'requisitos'): void {
     if (section === 'requisitos') {
       this.requisitos[index].editing = true;
-    } else {
+    } else if (section === 'documentos-apoyo') {
       this.documentosApoyo[index].editing = true;
+    } else if (section === 'instrucciones') {
+      this.instrucciones[index].editing = true;
     }
     this.cdr.detectChanges();
     
@@ -159,18 +196,30 @@ export class TaskcardComponent implements OnInit {
     if (section === 'requisitos') {
       this.requisitos[index].label = newLabel || this.requisitos[index].label;
       this.requisitos[index].editing = false;
-    } else {
+    } else if (section === 'documentos-apoyo') {
       this.documentosApoyo[index].label = newLabel || this.documentosApoyo[index].label;
       this.documentosApoyo[index].editing = false;
+    } else if (section === 'instrucciones') {
+      this.instrucciones[index].titulo = newLabel || this.instrucciones[index].titulo;
+      this.instrucciones[index].editing = false;
     }
+    this.cdr.detectChanges();
+  }
+
+  SaveInstruccion(index: number, titulo: string, descripcion: string): void {
+    this.instrucciones[index].titulo = titulo || this.instrucciones[index].titulo;
+    this.instrucciones[index].descripcion = descripcion || this.instrucciones[index].descripcion;
+    this.instrucciones[index].editing = false;
     this.cdr.detectChanges();
   }
 
   CancelEdit(index: number, section: string = 'requisitos'): void {
     if (section === 'requisitos') {
       this.requisitos[index].editing = false;
-    } else {
+    } else if (section === 'documentos-apoyo') {
       this.documentosApoyo[index].editing = false;
+    } else if (section === 'instrucciones') {
+      this.instrucciones[index].editing = false;
     }
     this.cdr.detectChanges();
   }
@@ -195,6 +244,167 @@ export class TaskcardComponent implements OnInit {
     }
   }
 
+  OnPoliticasFileSelected(event: any): void {
+    const file = event.target.files[0];
+    if (file) {
+      // Validar tipo de archivo
+      const allowedTypes = ['.txt', '.doc', '.docx'];
+      const fileExtension = '.' + file.name.split('.').pop()?.toLowerCase();
+      
+      if (!allowedTypes.includes(fileExtension)) {
+        this.error = 'Solo se permiten archivos TXT, DOC y DOCX';
+        this.cdr.detectChanges();
+        return;
+      }
+
+      // Validar tamaño (máximo 10MB)
+      const maxSize = 10 * 1024 * 1024; // 10MB
+      if (file.size > maxSize) {
+        this.error = 'El archivo no puede ser mayor a 10MB';
+        this.cdr.detectChanges();
+        return;
+      }
+
+      this.ReadFileContent(file);
+    }
+  }
+
+  private ReadFileContent(file: File): void {
+    const reader = new FileReader();
+    
+    reader.onload = (e) => {
+      try {
+        let content = '';
+        
+        if (file.name.toLowerCase().endsWith('.txt')) {
+          content = e.target?.result as string || '';
+        } else if (file.name.toLowerCase().endsWith('.doc') || file.name.toLowerCase().endsWith('.docx')) {
+          // Para archivos DOC/DOCX, por ahora solo mostramos el nombre
+          // En una implementación real, necesitarías una librería como mammoth.js
+          content = `[Archivo DOC/DOCX: ${file.name}]\n\nNota: Para extraer el contenido completo de archivos DOC/DOCX, se requiere una librería especializada como mammoth.js. Por ahora, solo se guarda el nombre del archivo.`;
+        }
+
+        this.politicasProcedimientos = {
+          fileName: file.name,
+          content: content,
+          contentLength: content.length
+        };
+
+        this.error = null;
+        this.cdr.detectChanges();
+      } catch (error) {
+        this.error = 'Error al leer el archivo';
+        this.cdr.detectChanges();
+      }
+    };
+
+    reader.onerror = () => {
+      this.error = 'Error al leer el archivo';
+      this.cdr.detectChanges();
+    };
+
+    if (file.name.toLowerCase().endsWith('.txt')) {
+      reader.readAsText(file, 'UTF-8');
+    } else {
+      // Para archivos DOC/DOCX, simulamos la lectura
+      reader.readAsText(file);
+    }
+  }
+
+  RemovePoliticasProcedimientos(): void {
+    this.politicasProcedimientos = null;
+    
+    const fileInput = document.getElementById('politicas-file') as HTMLInputElement;
+    if (fileInput) {
+      fileInput.value = '';
+    }
+    
+    this.cdr.detectChanges();
+  }
+
+  // Métodos para búsqueda y selección de usuarios
+  OnUserSearch(event: any): void {
+    this.searchQuery = event.target.value;
+    
+    if (this.searchQuery.length > 0) {
+      this.SearchUsersInBackend(this.searchQuery);
+      this.showUserDropdown = true;
+    } else {
+      this.filteredUsers = [...this.users];
+      this.showUserDropdown = false;
+    }
+    
+    this.cdr.detectChanges();
+  }
+
+  async SearchUsersInBackend(query: string): Promise<void> {
+    try {
+      this.loading = true;
+      
+      // Parámetros de búsqueda para el backend
+      const searchParams = {
+        search: query,
+        limit: 20 // Limitar resultados para mejor rendimiento
+      };
+
+      const response = await firstValueFrom(
+        this.apiService.Get<any[]>('users/GetAllUsersBySearch', searchParams, 300000)
+      );
+
+      this.filteredUsers = response.data || [];
+      this.error = null;
+    } catch (err) {
+      this.error = this.GetErrorMessage(err);
+      this.filteredUsers = [];
+    } finally {
+      this.loading = false;
+      this.cdr.detectChanges();
+    }
+  }
+
+  FilterUsers(): void {
+    if (!this.searchQuery.trim()) {
+      this.filteredUsers = [...this.users];
+      return;
+    }
+
+    const query = this.searchQuery.toLowerCase();
+    this.filteredUsers = this.users.filter(user => 
+      user.firstName?.toLowerCase().includes(query) ||
+      user.lastName?.toLowerCase().includes(query) ||
+      user.email?.toLowerCase().includes(query)
+    );
+  }
+
+  SelectUser(user: any): void {
+    if (!this.selectedUsers.find(u => u.id === user.id)) {
+      this.selectedUsers.push(user);
+    }
+    this.searchQuery = '';
+    this.showUserDropdown = false;
+    this.filteredUsers = [...this.users];
+    this.cdr.detectChanges();
+  }
+
+  RemoveSelectedUser(userId: number): void {
+    this.selectedUsers = this.selectedUsers.filter(u => u.id !== userId);
+    this.cdr.detectChanges();
+  }
+
+  OnUserInputFocus(): void {
+    if (this.searchQuery.length > 0) {
+      this.showUserDropdown = true;
+    }
+  }
+
+  OnUserInputBlur(): void {
+    // Delay para permitir clicks en el dropdown
+    setTimeout(() => {
+      this.showUserDropdown = false;
+      this.cdr.detectChanges();
+    }, 200);
+  }
+
   OnSubmit(): void {
     if (this.taskForm.valid) {
       this.submitting = true;
@@ -206,9 +416,10 @@ export class TaskcardComponent implements OnInit {
         title: formValues.title,
         description: formValues.description || '',
         priority: formValues.priority,
-        status: formValues.status,
-        assignedToId: formValues.assignedToId || undefined,
-        dueDate: formValues.dueDate ? new Date(formValues.dueDate).toISOString() : undefined
+        status: null as any,
+        assignedToIds: this.selectedUsers.length > 0 ? this.selectedUsers.map(u => u.id) : undefined,
+        dueDate: formValues.dueDate ? new Date(formValues.dueDate).toISOString() : undefined,
+        politicasProcedimientos: this.politicasProcedimientos?.content || undefined
       };
 
       if (this.caseFileId) {
@@ -269,12 +480,16 @@ export class TaskcardComponent implements OnInit {
     alert(message);
     
     this.taskForm.reset({
-      priority: 'media',
-      status: 'pendiente'
+      priority: 'media'
     });
     
     this.requisitos = [];
     this.documentosApoyo = [];
+    this.instrucciones = [];
+    this.politicasProcedimientos = null;
+    this.selectedUsers = [];
+    this.searchQuery = '';
+    this.showUserDropdown = false;
     
     this.error = null;
     this.taskCreated.emit(response.data);
@@ -287,12 +502,12 @@ export class TaskcardComponent implements OnInit {
     alert(message);
     
     this.taskForm.reset({
-      priority: 'media',
-      status: 'pendiente'
+      priority: 'media'
     });
     
     this.requisitos = [];
     this.documentosApoyo = [];
+    this.instrucciones = [];
     
     this.error = null;
     this.cdr.detectChanges();
