@@ -22,79 +22,75 @@ export class AuthService {
     }
 
     // ✅ Jarabesoft Standard: Complete auth implementation
-    async Login(credentials: { email: string; password: string }) {
-        try {
-            const { email, password } = credentials;
-            
-            // Find user with role mapping
-            const user = await this.userRepository.findOne({
-                where: { email },
-                relations: ['roleMapping', 'roleMapping.role']
-            });
+  async Login(credentials: { email: string; password: string }) {
+      try {
+          const { email, password } = credentials;
+          
+          const user = await this.userRepository.findOne({
+              where: { email },
+              relations: ['roleMapping', 'roleMapping.role']
+          });
 
-            if (!user) {
-                throw new BadRequestException('Invalid email or password');
-            }
+          if (!user) {
+              throw new BadRequestException('Invalid email or password');
+          }
 
-            if (!user.active) {
-                throw new BadRequestException('Account is deactivated');
-            }
+          if (!user.active) {
+              throw new BadRequestException('Account is deactivated');
+          }
 
-            // Verify password
-            const isPasswordValid = await bcrypt.compare(password, user.password);
-            if (!isPasswordValid) {
-                throw new BadRequestException('Invalid email or password');
-            }
+          const isPasswordValid = await bcrypt.compare(password, user.password);
+          if (!isPasswordValid) {
+              throw new BadRequestException('Invalid email or password');
+          }
 
-            // ✅ Generate real JWT token
-            const token = await this.userAccessTokensService.GenerateToken({ 
-                id: user.id, 
-                username: user.username 
-            });
+          const role = user.roleMapping?.role;
 
+          const token = await this.userAccessTokensService.GenerateToken({ 
+              id: user.id, 
+              username: user.username,
+              role: role
+          });
 
-            return {
-                success: true,
-                message: 'Login successful',
-                data: {
-                    user: {
-                        id: user.id.toString(),
-                        firstName: user.firstName,
-                        lastName: user.lastName,
-                        email: user.email,
-                        role: user.roleMapping?.role?.name || 'Usuario invitado',
-                        permissions: [],
-                        isEmailVerified: user.emailVerified,
-                        isActive: user.active,
-                        createdAt: new Date().toISOString(),
-                        updatedAt: new Date().toISOString(),
-                        lastLoginAt: new Date().toISOString()
-                    },
-                    token: token,
-                    refreshToken: 'refresh-' + token, 
-                    expiresIn: 18000 
-                },
-                timestamp: new Date().toISOString()
-            };
-        } catch (error) {
-            throw new BadRequestException(error.message || 'Login failed');
-        }
-    }
+          return {
+              success: true,
+              message: 'Login successful',
+              data: {
+                  user: {
+                      id: user.id.toString(),
+                      firstName: user.firstName,
+                      lastName: user.lastName,
+                      email: user.email,
+                      role: user.roleMapping?.role?.name || 'Usuario invitado',
+                      permissions: [],
+                      isEmailVerified: user.emailVerified,
+                      isActive: user.active,
+                      createdAt: new Date().toISOString(),
+                      updatedAt: new Date().toISOString(),
+                      lastLoginAt: new Date().toISOString()
+                  },
+                  token: token,
+                  refreshToken: 'refresh-' + token, 
+                  expiresIn: 18000 
+              },
+              timestamp: new Date().toISOString()
+          };
+      } catch (error) {
+          throw new BadRequestException(error.message || 'Login failed');
+      }
+  }
 
-    async Register(userData: { username: string; firstName: string; lastName: string; email: string; password: string }, role: string = 'Usuario invitado') {
+    async Register(userData: { username: string; firstName: string; lastName: string; email: string; password: string }, roleName: string = 'Usuario invitado') {
         try {
             const { username, firstName, lastName, email, password } = userData;
 
-            // Check if user already exists
             const existingUser = await this.userRepository.findOne({ where: { email } });
             if (existingUser) {
                 throw new BadRequestException('Email address is already registered');
             }
 
-            // Hash password
             const hashedPassword = await bcrypt.hash(password, 13);
 
-            // Create user
             const user = this.userRepository.create({
                 username,
                 firstName,
@@ -107,16 +103,13 @@ export class AuthService {
 
             const savedUser = await this.userRepository.save(user);
 
-            // ✅ Assign role mapping
-            await this.roleMappingService.NewRoleMapping(savedUser, role);
+            const roleMapping = await this.roleMappingService.NewRoleMapping(savedUser, roleName);
 
-            // ✅ Generate JWT token for automatic login
-            const token = await this.userAccessTokensService.GenerateToken({ 
-                id: savedUser.id, 
-                username: savedUser.username 
+            const token = await this.userAccessTokensService.GenerateToken({
+                id: savedUser.id,
+                username: savedUser.username,
+                role: roleMapping.role
             });
-
-            // ✅ Jarabesoft Standard: Use firstName and lastName directly from entity
 
             return {
                 success: true,
@@ -127,7 +120,7 @@ export class AuthService {
                         firstName: savedUser.firstName,
                         lastName: savedUser.lastName,
                         email: savedUser.email,
-                        role: role,
+                        role: roleName,
                         permissions: [],
                         isEmailVerified: savedUser.emailVerified,
                         isActive: savedUser.active,

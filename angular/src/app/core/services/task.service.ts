@@ -91,4 +91,18 @@ export class TaskService {
       })
     );
   }
+
+    UploadDocumentAndReview(taskId: number, file: File): Observable<Task> {
+    const formData = new FormData();
+    formData.append('file', file, file.name);
+
+    return this.ApiService.Post<Task>(`${this.tasksEndpoint}/${taskId}/upload-and-review`, formData).pipe(
+      map((response: ApiResponse<Task>) => {
+        if (!response.data) {
+          throw new Error('La respuesta de la API para la subida del archivo no contiene datos.');
+        }
+        return response.data;
+      })
+    );
+  }
 }

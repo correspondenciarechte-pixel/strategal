@@ -53,10 +53,10 @@
             <p class="description">Adjuntar toda la información necesaria para el caso</p>
             
             <div class="action-buttons">
-              <button class="btn-consult" (click)="MarkAsReviewed()">
+              <button class="btn-consult" (click)="OnSendToReview()">
                 Consultar expediente
               </button>
-              <button class="btn-complete" (click)="MarkAsReviewed()" [disabled]="currentTask.status === 'completed'">
+              <button class="btn-complete" (click)="OnSendToReview()" [disabled]="currentTask.status === 'completed'">
                 Mandar a revisión
               </button>
             </div>
@@ -89,11 +89,23 @@
              </div>
 
             <h4>Documentación del expediente</h4>
-            <button class="btn-attach" (click)="UploadFile()">
+
+            <input 
+              type="file" 
+              style="display: none" 
+              (change)="OnFileSelected($event)" 
+              #fileInput
+            >
+
+            <button class="btn-attach" (click)="fileInput.click()">
               <span class="material-symbols-outlined">attach_file</span>
               Adjuntar archivo
             </button>
-          </div>
+
+            <div *ngIf="selectedFile()" class="file-selected-info">
+              <p>Archivo seleccionado: <strong>{{ selectedFile()?.name }}</strong></p>
+            </div>
+          </div> <!-- Close column-center -->
 
           <div class="column-right">
             

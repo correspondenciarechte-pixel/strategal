@@ -74,7 +74,6 @@ export class CaseFilesController{
         requirementFiles,
         supportFiles,
         req.user,
-        this.usersRepository,
         requisitosNames,  
         documentosApoyoNames
       );

@@ -23,6 +23,7 @@ export class TaskDetailComponent implements OnInit {
   protected readonly task = signal<Task | null>(null);
   protected readonly isLoading = signal<boolean>(true);
   protected readonly isTimerRunning = signal<boolean>(false);
+  protected readonly selectedFile = signal<File | null>(null);
 
   protected breadcrumbs: BreadcrumbItem[] = [
     { label: 'Home', route: '/dashboard', isActive: false },
@@ -54,7 +55,6 @@ export class TaskDetailComponent implements OnInit {
         this.task.set(task);
         this.requirements.set(task.requirements || []);
         this.documents.set(task.documents || []);
-
         this.isLoading.set(false);
         this.cdr.detectChanges();
       },
@@ -68,13 +68,46 @@ export class TaskDetailComponent implements OnInit {
     });
   }
 
+  protected OnFileSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    if (input.files && input.files.length > 0) {
+      this.selectedFile.set(input.files[0]);
+    }
+  }
+
+  protected OnSendToReview(): void {
+    const currentTask = this.task();
+    const fileToUpload = this.selectedFile();
+
+    if (!currentTask) {
+      this.toastService.ShowError('No se ha podido identificar la tarea actual.');
+      return;
+    }
+    if (!fileToUpload) {
+      this.toastService.ShowError('Por favor, selecciona un archivo para enviar.');
+      return;
+    }
+
+    this.isLoading.set(true);
+    this.taskService.UploadDocumentAndReview(currentTask.id, fileToUpload).subscribe({
+      next: () => {
+        this.toastService.ShowSuccess('Tarea enviada a revisión con éxito.');
+        this.selectedFile.set(null);
+        this.LoadTaskDetails();
+      },
+      error: (err) => {
+        console.error('Error al enviar a revisión:', err);
+        this.toastService.ShowError('No se pudo enviar la tarea a revisión.');
+        this.isLoading.set(false);
+      }
+    });
+  }
 
   protected StartTimer(): void {
     if (this.isTimerRunning()) {
       this.StopTimer();
       return;
     }
-
     this.isTimerRunning.set(true);
     this.startTime = new Date();
     
@@ -118,10 +151,6 @@ export class TaskDetailComponent implements OnInit {
     });
   }
 
-  protected UploadFile(): void {
-    this.toastService.ShowInfo('Funcionalidad de subida de archivos no implementada.');
-  }
-
   protected DownloadDocument(document: TaskDocument): void {
     this.toastService.ShowInfo(`Descargando ${document.type}...`);
   }
@@ -139,7 +168,6 @@ export class TaskDetailComponent implements OnInit {
   protected IsInstructionExpanded(instructionId: string): boolean {
     return this.expandedInstructions().has(instructionId);
   }
-
 
   protected GoBack(): void {
     this.router.navigate(['/dashboard']);

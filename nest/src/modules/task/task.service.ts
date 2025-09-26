@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, BadRequestException, ForbiddenException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException, ForbiddenException, UnauthorizedException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Task } from './task.entity';
@@ -8,6 +8,10 @@ import { StatusTask } from '../status-task/status-task.entity';
 import { CreateTaskDto } from './dto/create-task.dto';
 import { UpdateTaskDto } from './dto/update-task.dto';
 import { FilterTasksDto, DateFilter } from './dto/filter-tasks.dto';
+import { FilesService } from '../file/file.service';
+import { DocumentsService } from '../document/document.service';
+import { Document } from '../document/document.entity';
+import { CustomRequest } from '../../common/interfaces/custom-request.interface';
 
 @Injectable()
 export class TasksService {
@@ -20,6 +24,8 @@ export class TasksService {
     private usersRepository: Repository<User>,
     @InjectRepository(StatusTask)
     private statusTaskRepository: Repository<StatusTask>,
+    private readonly documentsService: DocumentsService,
+    private readonly filesService: FilesService,
   ) {}
 
   private async GetDefaultStatus(): Promise<StatusTask> {
@@ -30,6 +36,16 @@ export class TasksService {
     if (!defaultStatus) throw new NotFoundException('Estado "Asignada" no encontrado. Ejecute el seed primero.');
     
     return defaultStatus;
+  }
+
+  private async GetReviewStatus(): Promise<StatusTask> {
+    const reviewStatus = await this.statusTaskRepository.findOne({
+      where: { name: 'En Revisión' }
+    });
+    
+    if (!reviewStatus) throw new NotFoundException('Estado "En Revisión" no encontrado. Ejecute el seed primero.');
+    
+    return reviewStatus;
   }
 
   async FindTaskById(id: number): Promise<Task> {
@@ -259,4 +275,45 @@ export class TasksService {
     task.assignedTo = assignedToUser;
     return this.tasksRepository.save(task);
   }
+
+  async UploadDocumentAndSendToReview(
+    taskId: number, 
+    file: Express.Multer.File, 
+    userPayload: CustomRequest['user']
+  ): Promise<Task> {
+    if (!userPayload || !userPayload.id) {
+      throw new UnauthorizedException('Token de usuario inválido.');
+    }
+
+    const userEntity = await this.usersRepository.findOne({ 
+      where: { id: userPayload.id } 
+    });
+
+    if (!userEntity) {
+      throw new NotFoundException(`Usuario con ID ${userPayload.id} no encontrado.`);
+    }
+
+    const task = await this.FindTaskById(taskId);
+    if (!task.caseFile) {
+        throw new BadRequestException(`La tarea ${taskId} no está asociada a ningún caso.`);
+    }
+
+    const uploadedFileResponse = await this.filesService.UploadFile(file);
+
+    const documentData: Partial<Document> = {
+        caseFile: task.caseFile,
+        task: task,
+        files: [uploadedFileResponse.file],
+        type: 'Documento de Tarea',
+        category: 'Tarea',
+        observations: uploadedFileResponse.file.name
+    };
+    await this.documentsService.create(documentData);
+
+    const reviewStatus = await this.GetReviewStatus();
+    task.statusTask = reviewStatus;
+    
+    return this.tasksRepository.save(task);
+  }
+
 }
