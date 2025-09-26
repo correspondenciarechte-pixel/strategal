@@ -83,6 +83,12 @@ export class SidebarComponent implements AfterViewInit {
                     name: 'Nuevo Expediente',
                     icon: 'bi-file-earmark-plus',
                     route: '/dashboard/create-casefile', 
+                },
+                {
+                    id: 'new-case',
+                    name: 'Plantilla de Tarea',
+                    icon: 'bi-file-earmark-plus',
+                    route: '/dashboard/task-template', 
                 }
 
             ]

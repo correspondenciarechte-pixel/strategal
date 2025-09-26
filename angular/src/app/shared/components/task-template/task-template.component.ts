@@ -1,0 +1,214 @@
+import { DatePipe, CommonModule } from '@angular/common';
+import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { ApiService } from '@app/core/services/api.service';
+import { BreadcrumbItem, PageHeaderComponent } from '../page-header/page-header.component';
+
+export interface TaskTemplate {
+  id: number;
+  name: string;
+  authority: string;
+  subject: string;
+  description: string;
+  createdAt: string;
+}
+
+export interface ApiResponse<T> {
+  success: boolean;
+  data?: T;
+  message: string;
+  error?: string;
+}
+
+@Component({
+  selector: 'app-task-template',
+  imports: [DatePipe, CommonModule, FormsModule, PageHeaderComponent],
+  templateUrl: './task-template.component.html',
+  styleUrls: ['./task-template.component.scss'],
+  standalone: true,
+})
+export class TaskTemplateComponent implements OnInit {
+  protected breadcrumbs: BreadcrumbItem[] = [
+    { label: 'Home', route: '/dashboard', isActive: false },
+    { label: 'Crear Plantillas', isActive: true }
+  ];
+
+  templates: TaskTemplate[] = [];
+  loading = true;
+  searchTerm = '';
+  selectedFilter = 'Prediseñados';
+  selectedDays = 'Todos';
+
+  filterOptions = ['Prediseñados', 'Todos'];
+  daysOptions = ['Todos', 'Últimos 7 días', 'Últimos 15 días', 'Últimos 30 días'];
+
+  showCreateForm = false;
+  isEditing = false;
+  editingTemplateId: number | null = null;
+  private isProcessingClick = false;
+  
+  formData = {
+    name: '',
+    authority: '',
+    subject: '',
+    description: ''
+  };
+
+  constructor(private apiService: ApiService, private cdr: ChangeDetectorRef) {}
+
+  ngOnInit(): void {
+    this.LoadTemplates();
+  }
+
+  LoadTemplates(lastDays?: number): void {
+    this.loading = true;
+    const params = lastDays ? { lastDays: lastDays.toString() } : {};
+
+    this.apiService.Get<TaskTemplate[]>('task-templates', params).subscribe({
+      next: (res: any) => {
+        const innerResponse = res.data;
+        this.templates = (innerResponse && innerResponse.success) ? innerResponse.data || [] : [];
+        this.loading = false;
+        this.cdr.detectChanges();
+      },
+      error: () => {
+        this.templates = [];
+        this.loading = false;
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  DeleteTemplate(id: number): void {
+    if (!confirm('¿Seguro que deseas eliminar esta plantilla?')) return;
+
+    this.apiService.Delete<null>(`task-templates/${id}`).subscribe({
+      next: (res: any) => {
+        const innerResponse = res.data;
+        if (innerResponse?.success) {
+          this.templates = this.templates.filter(t => t.id !== id);
+          this.cdr.detectChanges();
+        } else {
+          alert('Error al eliminar la plantilla: ' + (innerResponse?.message || 'Error desconocido'));
+        }
+      },
+      error: () => {
+        alert('Error al eliminar la plantilla. Por favor intenta de nuevo.');
+      }
+    });
+  }
+
+  async CreateTaskTemplate(): Promise<void> {
+    if (this.isProcessingClick || this.showCreateForm) return;
+
+    this.isProcessingClick = true;
+    try {
+      this.ResetForm();
+      await new Promise(resolve => setTimeout(resolve, 10));
+      this.showCreateForm = true;
+      this.cdr.detectChanges();
+    } finally {
+      setTimeout(() => { this.isProcessingClick = false; }, 100);
+    }
+  }
+
+  EditTemplate(id: number): void {
+    const template = this.templates.find(t => t.id === id);
+    if (!template) return;
+
+    this.isEditing = true;
+    this.editingTemplateId = id;
+    this.formData = {
+      name: template.name,
+      authority: template.authority,
+      subject: template.subject,
+      description: template.description
+    };
+    this.showCreateForm = true;
+    this.cdr.detectChanges();
+  }
+
+  SaveTemplate(): void {
+    if (!this.IsFormValid()) return;
+
+    if (this.isEditing && this.editingTemplateId) {
+      this.UpdateTemplate();
+    } else {
+      this.CreateTemplate();
+    }
+  }
+
+  private IsFormValid(): boolean {
+    return !!(this.formData.name?.trim() &&
+              this.formData.authority?.trim() &&
+              this.formData.subject?.trim());
+  }
+
+  private CreateTemplate(): void {
+    this.apiService.Post<TaskTemplate>('task-templates', this.formData).subscribe({
+      next: (res: any) => {
+        const innerResponse = res.data;
+        if (innerResponse && innerResponse.success && innerResponse.data) {
+          this.templates.unshift(innerResponse.data);
+          this.CloseForm();
+        } else {
+          alert('Error al crear la plantilla: ' + (innerResponse?.message || 'Error desconocido'));
+        }
+      },
+      error: () => {
+        alert('Error al crear la plantilla. Por favor intenta de nuevo.');
+      }
+    });
+  }
+
+  private UpdateTemplate(): void {
+    this.apiService.Put<TaskTemplate>(`task-templates/${this.editingTemplateId}`, this.formData).subscribe({
+      next: (res: any) => {
+        const innerResponse = res.data;
+        if (innerResponse && innerResponse.success && innerResponse.data) {
+          const index = this.templates.findIndex(t => t.id === this.editingTemplateId);
+          if (index !== -1) this.templates[index] = innerResponse.data;
+          this.CloseForm();
+        } else {
+          alert('Error al actualizar la plantilla: ' + (innerResponse?.message || 'Error desconocido'));
+        }
+      },
+      error: () => {
+        alert('Error al actualizar la plantilla. Por favor intenta de nuevo.');
+      }
+    });
+  }
+
+  async CloseForm(): Promise<void> {
+    this.showCreateForm = false;
+    await new Promise(resolve => setTimeout(resolve, 0));
+    this.ResetForm();
+    this.cdr.detectChanges();
+  }
+
+  private ResetForm(): void {
+    this.isEditing = false;
+    this.editingTemplateId = null;
+    this.isProcessingClick = false;
+    this.formData = { name: '', authority: '', subject: '', description: '' };
+  }
+
+  OnFilterChange(): void {
+    let lastDays: number | undefined;
+    switch (this.selectedDays) {
+      case 'Últimos 7 días': lastDays = 7; break;
+      case 'Últimos 15 días': lastDays = 15; break;
+      case 'Últimos 30 días': lastDays = 30; break;
+      default: lastDays = undefined;
+    }
+    this.LoadTemplates(lastDays);
+  }
+
+  OnFilterTypeChange(): void {
+    this.OnFilterChange();
+  }
+
+  get ResultCount(): number {
+    return this.templates.length;
+  }
+}
