@@ -3,6 +3,8 @@ import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 import { ApiService } from '@app/core/services/api.service';
+import { ToastService } from '@app/core/services/toast.service';
+import { AuthService } from '@app/core/services/auth.service';
 
 interface Subject {
   id: number;
@@ -12,22 +14,19 @@ interface Subject {
 interface Authority {
   id: number;
   name: string;
-  type?: string;
-  subjectId?: number;
 }
 
-
-interface CreateCaseFileRequest {
-  caseNumber: string;
-  location?: string;
-  filingDate?: Date;
-  observations?: string;
-  subjectId?: number;
-  authorityIds?: number[];
+interface User {
+  id: number;
+  firstName: string;
+  lastName: string;
+  email: string;
+  username: string;
 }
 
 @Component({
   selector: 'app-case-forms',
+  standalone: true,
   imports: [CommonModule, ReactiveFormsModule],
   templateUrl: './case-forms.component.html',
   styleUrl: './case-forms.component.scss',
@@ -37,6 +36,8 @@ export class CaseFormsComponent implements OnInit, OnChanges {
   private readonly apiService = inject(ApiService);
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly fb = inject(FormBuilder);
+  private readonly toastService = inject(ToastService);
+  private readonly authService = inject(AuthService);
 
   @Input() isVisible: boolean = false;
   @Output() isVisibleChange = new EventEmitter<boolean>();
@@ -46,9 +47,13 @@ export class CaseFormsComponent implements OnInit, OnChanges {
   protected subjects: Subject[] = [];
   protected authorities: Authority[] = [];
   protected filteredAuthorities: Authority[] = [];
+  protected users: User[] = [];
+  protected filteredUsers: User[] = [];
+  protected selectedUsers: User[] = [];
+  protected userSearchQuery: string = '';
+  protected showUserDropdown: boolean = false;
   protected isLoading: boolean = false;
   protected isSubmitting: boolean = false;
-  protected error: string | null = null;
 
   constructor() {
     this.caseForm = this.fb.group({
@@ -57,7 +62,8 @@ export class CaseFormsComponent implements OnInit, OnChanges {
       filingDate: [''],
       observations: [''],
       subjectId: ['', [Validators.required]],
-      authorityIds: ['', [Validators.required]]
+      authorityId: ['', [Validators.required]],
+      userId: ['', [Validators.required]]
     });
   }
 
@@ -75,7 +81,6 @@ export class CaseFormsComponent implements OnInit, OnChanges {
 
   protected async LoadInitialData(): Promise<void> {
     this.isLoading = true;
-    this.error = null;
 
     try {
       await Promise.all([
@@ -83,7 +88,8 @@ export class CaseFormsComponent implements OnInit, OnChanges {
         this.LoadAuthorities()
       ]);
     } catch (error) {
-      this.HandleError('Error al cargar los datos iniciales');
+      console.error('Error al cargar los datos iniciales:', error);
+      this.toastService.ShowError('Error al cargar los datos iniciales');
     } finally {
       this.isLoading = false;
       this.cdr.detectChanges();
@@ -92,10 +98,10 @@ export class CaseFormsComponent implements OnInit, OnChanges {
 
   private async LoadSubjects(): Promise<void> {
     try {
-      const response = await firstValueFrom(this.apiService.Get<Subject[]>('subjects'));
+      const response = await firstValueFrom(this.apiService.Get<Subject[]>('subjects/GetAllSubjects'));
       this.subjects = response.data || [];
-      console.log('Subjects loaded:', this.subjects);
     } catch (error) {
+      this.toastService.ShowError('Error al cargar las materias');
       console.error('Error loading subjects:', error);
       this.subjects = [];
     }
@@ -103,39 +109,107 @@ export class CaseFormsComponent implements OnInit, OnChanges {
 
   private async LoadAuthorities(): Promise<void> {
     try {
-      const response = await firstValueFrom(this.apiService.Get<Authority[]>('authorities'));
-      this.authorities = response.data || [];
-      this.filteredAuthorities = [...this.authorities];
-      console.log('Authorities loaded:', this.authorities);
+      const subjectId = this.caseForm.get('subjectId')?.value;
+      
+      if (subjectId) {
+        const endpoint = `Authorities/GetAllAuthoritiesBySubjectId/${subjectId}`;
+        const response = await firstValueFrom(this.apiService.Get<Authority[]>(endpoint));
+        this.authorities = response.data || [];
+        this.filteredAuthorities = [...this.authorities];
+      } else {
+        this.authorities = [];
+        this.filteredAuthorities = [];
+      }
     } catch (error) {
       console.error('Error loading authorities:', error);
+      this.toastService.ShowError('Error al cargar las autoridades');
       this.authorities = [];
       this.filteredAuthorities = [];
     }
   }
 
-
-  protected OnSubjectChange(): void {
-    const subjectId = this.caseForm.get('subjectId')?.value;
-    if (subjectId) {
-      this.filteredAuthorities = this.authorities.filter(auth => auth.subjectId === subjectId);
+  protected OnUserSearch(event: any): void {
+    this.userSearchQuery = event.target.value;
+    
+    if (this.userSearchQuery.length > 0) {
+      this.SearchUsersInBackend(this.userSearchQuery);
+      this.showUserDropdown = true;
     } else {
-      this.filteredAuthorities = [...this.authorities];
+      this.filteredUsers = [];
+      this.showUserDropdown = false;
     }
-    this.caseForm.get('authorityIds')?.setValue('');
+    
+    this.cdr.detectChanges();
+  }
+
+  async SearchUsersInBackend(query: string): Promise<void> {
+    try {
+      const searchParams = {
+        search: query,
+        limit: 20
+      };
+
+      const response = await firstValueFrom(
+        this.apiService.Get<User[]>('users/GetAllUsersBySearch', searchParams)
+      );
+
+      this.filteredUsers = response.data || [];
+      this.showUserDropdown = true;
+    } catch (err) {
+      console.error('Error al buscar usuarios:', err);
+      this.toastService.ShowError('Error al buscar usuarios');
+      this.filteredUsers = [];
+    } finally {
+      this.cdr.detectChanges();
+    }
+  }
+
+  SelectUser(user: User): void {
+    if (!this.selectedUsers.find(u => u.id === user.id)) {
+      this.selectedUsers.push(user);
+      this.caseForm.get('userId')?.setValue(this.selectedUsers.map(u => u.id));
+    }
+    this.userSearchQuery = '';
+    this.showUserDropdown = false;
+    this.filteredUsers = [];
+    this.cdr.detectChanges();
+  }
+
+  RemoveSelectedUser(userId: number): void {
+    this.selectedUsers = this.selectedUsers.filter(u => u.id !== userId);
+    this.caseForm.get('userId')?.setValue(this.selectedUsers.map(u => u.id));
+    this.cdr.detectChanges();
+  }
+
+  OnUserInputFocus(): void {
+    if (this.userSearchQuery.length > 0) {
+      this.showUserDropdown = true;
+    }
+  }
+
+  OnUserInputBlur(): void {
+    setTimeout(() => {
+      this.showUserDropdown = false;
+      this.cdr.detectChanges();
+    }, 200);
+  }
+
+  protected async OnSubjectChange(): Promise<void> {
+    this.caseForm.get('authorityId')?.setValue('');
+    await this.LoadAuthorities();
     this.cdr.detectChanges();
   }
 
   protected OnSubmit(): void {
     if (this.caseForm.valid) {
       this.isSubmitting = true;
-      this.error = null;
 
       const formData = this.BuildFormData();
       this.CreateCaseFile(formData);
     } else {
       this.MarkFormGroupTouched();
-      this.error = 'Por favor completa todos los campos requeridos';
+      console.warn('Formulario inválido - faltan campos requeridos');
+      this.toastService.ShowError('Formulario inválido - faltan campos requeridos');
     }
   }
 
@@ -143,19 +217,30 @@ export class CaseFormsComponent implements OnInit, OnChanges {
     const formValues = this.caseForm.value;
     const formData = new FormData();
 
-    // Agregar campos básicos
+    const userIds = this.AddCurrentUserToUserIdList();
+    if (userIds.length > 0) formData.append('userId', JSON.stringify(userIds));
+    
     formData.append('caseNumber', formValues.caseNumber);
     if (formValues.location) formData.append('location', formValues.location);
     if (formValues.filingDate) formData.append('filingDate', formValues.filingDate);
     if (formValues.observations) formData.append('observations', formValues.observations);
     if (formValues.subjectId) formData.append('subjectId', formValues.subjectId.toString());
-
-    // Agregar arrays
-    if (formValues.authorityIds) {
-      formData.append('authorityIds', JSON.stringify([formValues.authorityIds]));
+  
+    if (formValues.authorityId) {
+      formData.append('authorityId', formValues.authorityId.toString());
     }
 
     return formData;
+  }
+
+  private AddCurrentUserToUserIdList(): number[] {
+    const currentUser = this.authService.GetCurrentUser();
+    const selectedUserIds = this.caseForm.get('userId')?.value || [];
+    
+    const userIds = selectedUserIds.map((id: any) => parseInt(id, 10)).filter((id: number) => !isNaN(id));    
+    if (currentUser && !userIds.includes(currentUser.id))  userIds.push(currentUser.id);
+    
+    return userIds;
   }
 
   private async CreateCaseFile(formData: FormData): Promise<void> {
@@ -163,7 +248,8 @@ export class CaseFormsComponent implements OnInit, OnChanges {
       const response = await firstValueFrom(this.apiService.Post('case-files', formData));
       this.HandleSuccess(response);
     } catch (error) {
-      this.HandleError('Error al crear el caso');
+      this.toastService.ShowError('Error al crear el caso');
+      console.error('Error al crear el caso:', error);
     } finally {
       this.isSubmitting = false;
       this.cdr.detectChanges();
@@ -176,11 +262,6 @@ export class CaseFormsComponent implements OnInit, OnChanges {
     this.ResetForm();
   }
 
-  private HandleError(message: string): void {
-    this.error = message;
-    this.isSubmitting = false;
-  }
-
   protected CloseModal(): void {
     this.isVisible = false;
     this.isVisibleChange.emit(false);
@@ -189,8 +270,11 @@ export class CaseFormsComponent implements OnInit, OnChanges {
 
   private ResetForm(): void {
     this.caseForm.reset();
-    this.error = null;
     this.filteredAuthorities = [...this.authorities];
+    this.selectedUsers = [];
+    this.userSearchQuery = '';
+    this.showUserDropdown = false;
+    this.filteredUsers = [];
     
     if (this.subjects.length === 0) {
       this.LoadInitialData();
@@ -215,4 +299,9 @@ export class CaseFormsComponent implements OnInit, OnChanges {
     }
     return null;
   }
+
+  PreventInputBlur(event: MouseEvent): void {
+    event.preventDefault();
+  }
+
 }

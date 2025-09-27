@@ -20,7 +20,6 @@ export class Authority {
   @JoinColumn({ name: 'subjectId' })
   subject: Subject;
 
-  @ManyToOne(() => CaseFile, caseFile => caseFile.authorities)
-  @JoinColumn({ name: 'caseFileId' })
-  caseFile: CaseFile;
+  @OneToMany(() => CaseFile, caseFile => caseFile.authority)
+  caseFiles: CaseFile[];
 }

@@ -1,6 +1,6 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { map, Observable } from 'rxjs';
+import { map, Observable, catchError, throwError } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { ApiResponse } from '../models/api-response.model';
 import { CacheService } from './cache.service';
@@ -12,6 +12,11 @@ export class ApiService {
   private readonly http = inject(HttpClient);
   private readonly cacheService = inject(CacheService);
   private readonly baseUrl = environment.apiUrl;
+
+  private handleError(error: any): Observable<never> {
+    console.error('API Error:', error);
+    return throwError(() => error);
+  }
 
   // ✅ Cached GET method
   Get<T>(endpoint: string, params?: any, cacheTtlMs?: number): Observable<ApiResponse<T>> {
@@ -26,7 +31,8 @@ export class ApiService {
     }
 
     const cacheKey = `GET_${endpoint}_${httpParams.toString()}`;
-    const request = this.http.get<ApiResponse<T>>(`${this.baseUrl}/${endpoint}`, { params: httpParams });
+    const request = this.http.get<ApiResponse<T>>(`${this.baseUrl}/${endpoint}`, { params: httpParams })
+      .pipe(catchError(this.handleError.bind(this)));
 
     // ✅ Use cache if TTL is specified
     if (cacheTtlMs !== undefined) {
@@ -37,19 +43,23 @@ export class ApiService {
   }
 
   Post<T>(endpoint: string, data?: any): Observable<ApiResponse<T>> {
-    return this.http.post<ApiResponse<T>>(`${this.baseUrl}/${endpoint}`, data);
+    return this.http.post<ApiResponse<T>>(`${this.baseUrl}/${endpoint}`, data)
+      .pipe(catchError(this.handleError.bind(this)));
   }
 
   Put<T>(endpoint: string, data?: any): Observable<ApiResponse<T>> {
-    return this.http.put<ApiResponse<T>>(`${this.baseUrl}/${endpoint}`, data);
+    return this.http.put<ApiResponse<T>>(`${this.baseUrl}/${endpoint}`, data)
+      .pipe(catchError(this.handleError.bind(this)));
   }
 
   Patch<T>(endpoint: string, data?: any): Observable<ApiResponse<T>> {
-    return this.http.patch<ApiResponse<T>>(`${this.baseUrl}/${endpoint}`, data);
+    return this.http.patch<ApiResponse<T>>(`${this.baseUrl}/${endpoint}`, data)
+      .pipe(catchError(this.handleError.bind(this)));
   }
 
   Delete<T>(endpoint: string): Observable<ApiResponse<T>> {
-    return this.http.delete<ApiResponse<T>>(`${this.baseUrl}/${endpoint}`);
+    return this.http.delete<ApiResponse<T>>(`${this.baseUrl}/${endpoint}`)
+      .pipe(catchError(this.handleError.bind(this)));
   }
 
   UploadFile<T>(endpoint: string, file: File, additionalData?: any): Observable<ApiResponse<T>> {
@@ -62,7 +72,8 @@ export class ApiService {
       });
     }
 
-    return this.http.post<ApiResponse<T>>(`${this.baseUrl}/${endpoint}`, formData);
+    return this.http.post<ApiResponse<T>>(`${this.baseUrl}/${endpoint}`, formData)
+      .pipe(catchError(this.handleError.bind(this)));
   }
 
 } 

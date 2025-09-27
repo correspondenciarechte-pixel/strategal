@@ -12,21 +12,7 @@
 
     <!-- Modal Body -->
     <div class="modal-body">
-      @if (isLoading) {
-        <div class="loading-container">
-          <div class="spinner-border text-primary" role="status">
-            <span class="visually-hidden">Cargando...</span>
-          </div>
-          <span class="ms-3">Cargando datos...</span>
-        </div>
-      } @else {
         <form [formGroup]="caseForm" (ngSubmit)="OnSubmit()">
-          <!-- Error Message -->
-          @if (error) {
-            <div class="alert alert-danger" role="alert">
-              {{ error }}
-            </div>
-          }
 
           <!-- Row 1: Subject and Authority -->
           <div class="row mb-3">
@@ -53,12 +39,12 @@
               }
             </div>
             <div class="col-md-6">
-              <label for="authorityIds" class="form-label">Autoridad *</label>
+              <label for="authorityId" class="form-label">Autoridad *</label>
               <select 
                 class="form-select" 
-                id="authorityIds" 
-                formControlName="authorityIds"
-                [class.is-invalid]="GetFieldError('authorityIds')"
+                id="authorityId" 
+                formControlName="authorityId"
+                [class.is-invalid]="GetFieldError('authorityId')"
                 [disabled]="isLoading">
                 <option value="">-- Seleccionar autoridad --</option>
                 @if (isLoading) {
@@ -69,8 +55,8 @@
                   }
                 }
               </select>
-              @if (GetFieldError('authorityIds')) {
-                <div class="invalid-feedback">{{ GetFieldError('authorityIds') }}</div>
+              @if (GetFieldError('authorityId')) {
+                <div class="invalid-feedback">{{ GetFieldError('authorityId') }}</div>
               }
             </div>
           </div>
@@ -125,8 +111,74 @@
                 placeholder="Ingrese una descripción del caso"></textarea>
             </div>
           </div>
+
+          <!-- Row 5: Assign to Users -->
+          <div class="row mb-3">
+            <div class="col-md-12">
+              <label class="form-label">Asignar a *</label>
+              
+              <!-- Searchbar para usuarios -->
+              <div class="position-relative">
+                <input type="text" 
+                       class="form-control" 
+                       placeholder="Buscar usuarios..."
+                       [value]="userSearchQuery"
+                       (input)="OnUserSearch($event)"
+                       (focus)="OnUserInputFocus()"
+                       (blur)="OnUserInputBlur()"
+                       [class.is-invalid]="GetFieldError('userId')">
+                
+                <!-- Dropdown de usuarios -->
+                <div *ngIf="showUserDropdown && filteredUsers.length > 0" 
+                     class="dropdown-menu show w-100" 
+                     style="position: absolute; top: 100%; z-index: 1000;"
+                     (mousedown)="PreventInputBlur($event)">
+                  <div *ngFor="let user of filteredUsers" 
+                       class="dropdown-item" 
+                       (click)="SelectUser(user)"
+                       style="cursor: pointer;">
+                    <div class="d-flex align-items-center">
+                      <div class="flex-grow-1">
+                        <div class="fw-medium">{{ user.firstName }} {{ user.lastName }}</div>
+                        <div class="text-muted small">{{ user.email }}</div>
+                      </div>
+                      <i class="bi bi-plus-circle text-primary"></i>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Mensaje cuando no hay resultados -->
+                <div *ngIf="showUserDropdown && filteredUsers.length === 0 && userSearchQuery.length > 0" 
+                     class="dropdown-menu show w-100" 
+                     style="position: absolute; top: 100%; z-index: 1000;"
+                     (mousedown)="PreventInputBlur($event)">
+                  <div class="dropdown-item text-muted text-center">
+                    <i class="bi bi-search me-2"></i>
+                    No se encontraron usuarios
+                  </div>
+                </div>
+              </div>
+
+              <!-- Usuarios seleccionados -->
+              <div *ngIf="selectedUsers.length > 0" class="mt-2">
+                <div class="d-flex flex-wrap gap-2">
+                  <div *ngFor="let user of selectedUsers" 
+                       class="badge bg-primary d-flex align-items-center gap-1">
+                    <span>{{ user.firstName }} {{ user.lastName }}</span>
+                    <button type="button" 
+                            class="btn-close btn-close-white" 
+                            (click)="RemoveSelectedUser(user.id)"
+                            style="font-size: 0.7em;"></button>
+                  </div>
+                </div>
+              </div>
+
+              @if (GetFieldError('userId')) {
+                <div class="invalid-feedback">{{ GetFieldError('userId') }}</div>
+              }
+            </div>
+          </div>
         </form>
-      }
     </div>
 
     <!-- Modal Footer -->

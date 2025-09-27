@@ -2,13 +2,13 @@ import { Controller, Get, Post, Body, Patch, Param, Delete } from '@nestjs/commo
 import { SubjectService } from './subject.service';
 import { Subject } from './subject.entity';
 
-@Controller('subjects')
+@Controller('Subjects')
 export class SubjectController {
   constructor(private readonly subjectService: SubjectService) {}
 
 
   @Get('GetAllSubjects')
-  GetAll(): Promise<Subject[]> {
+  GetAllSubjects(): Promise<Subject[]> {
     return this.subjectService.GetAll();
   }
 

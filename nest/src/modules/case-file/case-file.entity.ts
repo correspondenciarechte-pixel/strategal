@@ -28,8 +28,9 @@ export class CaseFile {
   @JoinColumn({ name: 'subjectId' })
   subject: Subject;
 
-  @OneToMany(() => Authority, authority => authority.caseFile)
-  authorities: Authority[];
+  @ManyToOne(() => Authority, authority => authority.caseFiles)
+  @JoinColumn({ name: 'authorityId' })
+  authority: Authority;
 
   @ManyToMany(() => User, user => user.caseFiles)
   @JoinTable({

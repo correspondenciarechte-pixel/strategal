@@ -16,7 +16,16 @@ export class AuthoritiesService {
   }
 
   async GetAll(): Promise<Authority[]> {
-    return this.authoritiesRepository.find({ relations: ['subject', 'caseFile'] });
+    return this.authoritiesRepository.find({ relations: ['subject', 'caseFiles'] });
+  }
+
+  async GetBySubjectIds(subjectId: number): Promise<Authority[]> {
+    return this.authoritiesRepository
+      .createQueryBuilder('authority')
+      .leftJoinAndSelect('authority.subject', 'subject')
+      .leftJoinAndSelect('authority.caseFiles', 'caseFiles')
+      .where('authority.subjectId = :subjectId', { subjectId })
+      .getMany();
   }
 
   async FindByName(name: string): Promise<Authority> {

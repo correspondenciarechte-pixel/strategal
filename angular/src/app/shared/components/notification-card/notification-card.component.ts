@@ -93,6 +93,8 @@ export class NotificationCardComponent implements OnInit, AfterViewInit {
         this.displayedNotifications = this.MapAlertsToNotifications(alerts ?? []);
         this.cdr.detectChanges();
         this.isLoadingNotifications = false;
+        console.log(this.displayedNotifications);
+        
       },
       error: () => {
         this.isLoadingNotifications = false;
@@ -103,7 +105,7 @@ export class NotificationCardComponent implements OnInit, AfterViewInit {
   private MapAlertsToNotifications(alerts: any[]): Notification[] {
     return alerts.map((alert: any) => ({
       id: alert.id,
-      type: alert.caseFile?.module || 'Sin módulo',
+      type: alert.caseFile?.authority?.name || 'Sin módulo',
       title: alert.task?.title || alert.caseFile?.caseNumber || 'Sin título',
       date: alert.createdAt ? this.FormatDate(alert.createdAt) : '',
       description: alert.reason || '',

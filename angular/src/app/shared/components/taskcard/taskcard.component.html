@@ -34,6 +34,64 @@
                           placeholder="Descripción detallada de la tarea"></textarea>
               </div>
               
+              <!-- Asignar a caso -->
+              <div class="form-group mb-3">
+                <label class="form-label fw-semibold mb-2">Asignar a caso</label>
+                
+                <!-- Searchbar para casos -->
+                <div class="position-relative">
+                  <input type="text" 
+                         class="form-control" 
+                         placeholder="Buscar casos por número de expediente..."
+                         [value]="caseSearchQuery"
+                         (input)="OnCaseSearch($event)"
+                         (focus)="OnCaseInputFocus()"
+                         (blur)="OnCaseInputBlur()">
+                  
+                  <!-- Dropdown de casos -->
+                  <div *ngIf="showCaseDropdown && filteredCases.length > 0" 
+                       class="dropdown-menu show w-100" 
+                       style="position: absolute; top: 100%; z-index: 1000;">
+                    <div *ngFor="let caseItem of filteredCases" 
+                         class="dropdown-item" 
+                         (click)="SelectCase(caseItem)"
+                         style="cursor: pointer;">
+                      <div class="d-flex align-items-center">
+                        <div class="flex-grow-1">
+                          <div class="fw-medium">{{ caseItem.caseNumber }}</div>
+                          <div class="text-muted small">
+                            <span class="badge bg-secondary me-2">{{ caseItem.caseStatus }}</span>
+                            {{ caseItem.currentStage || 'Sin etapa definida' }}
+                          </div>
+                        </div>
+                        <i class="bi bi-plus-circle text-primary"></i>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Mensaje cuando no hay resultados -->
+                  <div *ngIf="showCaseDropdown && filteredCases.length === 0 && caseSearchQuery.length > 0" 
+                       class="dropdown-menu show w-100" 
+                       style="position: absolute; top: 100%; z-index: 1000;">
+                    <div class="dropdown-item text-muted text-center">
+                      <i class="bi bi-search me-2"></i>
+                      No se encontraron casos
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Caso seleccionado -->
+                <div *ngIf="selectedCase" class="mt-2">
+                  <div class="badge bg-success d-flex align-items-center gap-2">
+                    <span>{{ selectedCase.caseNumber }}</span>
+                    <button type="button" 
+                            class="btn-close btn-close-white" 
+                            (click)="RemoveSelectedCase()"
+                            style="font-size: 0.7em;"></button>
+                  </div>
+                </div>
+              </div>
+
               <div class="row">
                 <div class="col-md-6">
                   <div class="form-group mb-3">
@@ -91,7 +149,7 @@
                       </div>
 
                       <!-- Mensaje cuando no hay resultados -->
-                      <div *ngIf="showUserDropdown && filteredUsers.length === 0 && searchQuery.length > 0 && !loading" 
+                      <div *ngIf="showUserDropdown && filteredUsers.length === 0 && searchQuery.length > 0" 
                            class="dropdown-menu show w-100" 
                            style="position: absolute; top: 100%; z-index: 1000;">
                         <div class="dropdown-item text-muted text-center">
@@ -374,7 +432,7 @@
         <div class="col-12">
           <div class="d-flex justify-content-center mb-4">
             <button type="submit" class="btn btn-primary btn-lg px-5" 
-                    [disabled]="taskForm.invalid || submitting || loading">
+                    [disabled]="taskForm.invalid || submitting">
               <span *ngIf="submitting" class="spinner-border spinner-border-sm me-2" role="status">
                 <span class="visually-hidden">Loading...</span>
               </span>

@@ -137,7 +137,7 @@ export class AlertsService {
   async GetRecentNotificationsForUser(userId: number, limit = 5): Promise<Alert[]> {
   return this.alertRepository.find({
     where: { userId },
-    relations: ['caseFile', 'priority'],
+    relations: ['caseFile', 'priority', 'caseFile.authority'],
     order: { createdAt: 'DESC' },
     take: limit,
     });

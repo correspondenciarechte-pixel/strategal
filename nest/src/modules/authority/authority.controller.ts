@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, HttpCode, HttpStatus } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, HttpCode, HttpStatus, Query } from '@nestjs/common';
 import { AuthoritiesService } from './authority.service';
 import { Authority } from './authority.entity';
 
@@ -6,10 +6,9 @@ import { Authority } from './authority.entity';
 export class AuthoritiesController {
   constructor(private readonly authoritiesService: AuthoritiesService) {}
 
-
-  @Get('GetAllAuthorities')
-  GetAll(): Promise<Authority[]> {
-    return this.authoritiesService.GetAll();
+  @Get('GetAllAuthoritiesBySubjectId/:subjectId')
+  GetAllBySubjectId(@Param('subjectId') subjectId: number): Promise<Authority[]> {
+      return this.authoritiesService.GetBySubjectIds(subjectId);
   }
 
 }
