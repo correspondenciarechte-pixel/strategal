@@ -11,11 +11,17 @@ import { CaseFile } from '../case-file/case-file.entity';
 import { FilesModule } from '../file/file.module';
 import { DocumentsModule } from '../document/document.module';
 import { MulterModule } from '@nestjs/platform-express';
+import { Priority } from '../priority/priority.entity';
+import { Document } from '../document/document.entity';
+import { File } from '../file/file.entity';
+import { DocumentType } from '../document-type/document-type.entity';
+import { Instructions } from '../instructions/instructions.entity';
+import { DocumentsService } from '../document/document.service';
 import { FilesService } from '../file/file.service';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([Task, CaseFile, User, StatusTask]),
+    TypeOrmModule.forFeature([Task, CaseFile, User, StatusTask, Priority, Document, File, DocumentType, Instructions]),
     MulterModule.register(FilesService.GetMulterConfigStatic()),
     CaseFilesModule,
     UsersModule,
@@ -24,7 +30,7 @@ import { FilesService } from '../file/file.service';
     DocumentsModule,
   ],
   controllers: [TasksController],
-  providers: [TasksService],
+  providers: [TasksService, DocumentsService, FilesService],
   exports: [TasksService],
 })
 export class TasksModule {}

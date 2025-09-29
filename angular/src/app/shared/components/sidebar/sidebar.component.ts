@@ -71,20 +71,7 @@ export class SidebarComponent implements AfterViewInit {
                     name: 'Inicio',
                     icon: 'bi-speedometer2',
                     route: '/dashboard'
-                },
-                {
-                    id: 'overview',
-                    name: 'Resumen',
-                    icon: 'bi-graph-up',
-                    route: '/dashboard/overview'
-                },
-                {
-                    id: 'new-case',
-                    name: 'Nuevo Expediente',
-                    icon: 'bi-file-earmark-plus',
-                    route: '/dashboard/create-casefile', 
                 }
-
             ]
         },
         {

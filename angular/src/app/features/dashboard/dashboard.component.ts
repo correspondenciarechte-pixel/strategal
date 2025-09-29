@@ -4,13 +4,16 @@ import { Router, RouterModule } from '@angular/router';
 import { ToastService } from '@app/core/services/toast.service';
 import { NotificationCardComponent } from '@app/shared/components/notification-card/notification-card.component';
 import { CasesStatsCardComponent } from '@app/shared/components/cases-stats-card/cases-stats-card.component';
+import { CasesCardComponent } from '@app/shared/components/cases-card/cases-card.component';
+import { CaseFormsComponent } from '@app/shared/components/case-forms/case-forms.component';
 import { TaskService } from '@app/core/services/task.service';
 import { Task } from '@app/core/models/task.model';
 import { TaskListComponent } from '../task/task-list/task-list.component';
+import { TaskcardComponent } from '@app/shared/components/taskcard/taskcard.component';
 
 @Component({
     selector: 'app-dashboard',
-    imports: [CommonModule, TaskListComponent, RouterModule, NotificationCardComponent, CasesStatsCardComponent],
+    imports: [CommonModule, TaskListComponent, RouterModule, NotificationCardComponent, CasesStatsCardComponent, CasesCardComponent, CaseFormsComponent, TaskcardComponent],
     templateUrl: './dashboard.component.html',
     styleUrls: ['./dashboard.component.scss']
 })
@@ -21,14 +24,13 @@ export class DashboardComponent implements OnInit {
     private readonly router = inject(Router);
 
     protected recentTasks: Task[] = [];
-    protected isLoadingTasks: boolean = true;    
-
-  
-    
+    protected isLoadingTasks: boolean = true;
+    protected showCreateCaseModal: boolean = false;
+    protected showCreateTaskModal: boolean = false;
 
     ngOnInit(): void {
         this.GetRecentTasks();
-      }
+    }
 
     protected GetRecentTasks(): void {
         this.isLoadingTasks = true;
@@ -46,6 +48,25 @@ export class DashboardComponent implements OnInit {
     }  
 
 
+
+    protected OnCreateCase(): void {
+        this.showCreateCaseModal = true;
+    }
+
+    protected OnCreateTask(): void {
+        this.showCreateTaskModal = true;
+    }
+
+    protected OnTaskCreated(taskData: any): void {
+        this.toastService.ShowSuccess('Tarea creada exitosamente');
+        this.showCreateTaskModal = false;
+        this.GetRecentTasks(); // Recargar las tareas
+    }
+
+    protected OnCaseCreated(caseData: any): void {
+        this.toastService.ShowSuccess('Caso creado exitosamente');
+        // Aquí puedes agregar lógica adicional como recargar datos
+    }
 
     protected GetStatusIcon(status: string): string {
         switch (status.toLowerCase()) {

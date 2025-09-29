@@ -4,10 +4,12 @@ import { Repository } from 'typeorm';
 import { Alert } from './alert.entity';
 import { MailService } from '../mail/mail.service';
 import { UsersService } from '../users/users.service';
+import { PriorityService } from '../priority/priority.service';
 import { CreateNotificationDto } from './dto/create-notification.dto';
 import { NotificationResponseDto } from './dto/notification-response.dto';
 import { User } from '../users/users.entity';
 import { CaseFile } from '../case-file/case-file.entity';
+import { Priority } from '../priority/priority.entity';
 
 @Injectable()
 export class AlertsService {
@@ -18,9 +20,16 @@ export class AlertsService {
     private readonly caseFileRepository: Repository<CaseFile>,
     private readonly usersService: UsersService,
     private readonly mailService: MailService,
+    private readonly priorityService: PriorityService,
   ) {}
 
-  
+  private async GetLowPriority(): Promise<Priority> {
+    const lowPriority = await this.priorityService.findByName('Baja');
+    if (!lowPriority) {
+      throw new NotFoundException('Prioridad "Baja" no encontrada. Ejecute el seed primero.');
+    }
+    return lowPriority;
+  }
 
   async CreateNotification(dto: CreateNotificationDto): Promise<NotificationResponseDto> {
     const user: User | null = await this.usersService.findOne(dto.userId);
@@ -38,11 +47,14 @@ export class AlertsService {
       }
     }
 
+    const priority = await this.GetLowPriority();
+
     const alert = this.alertRepository.create({
       userId: dto.userId,
       caseFileId: dto.caseFileId,
       taskId: dto.taskId,
       caseFile: caseFile || undefined,
+      priority: priority,
       reason: dto.caseFileId
         ? `Se le ha asignado el expediente ${caseFile?.caseNumber || dto.caseFileId}`
         : `Se le ha asignado la tarea ${dto.taskId}`,
@@ -91,8 +103,13 @@ export class AlertsService {
       throw new NotFoundException(`CaseFile with ID ${caseFileId} not found`);
     }
 
+    const priority = await this.GetLowPriority();
+
     const alert = this.alertRepository.create({
+      userId: userId,
+      caseFileId: caseFileId,
       caseFile: caseFile || undefined,
+      priority: priority,
       reason: `Se le ha asignado el expediente ${caseFile?.caseNumber || caseFileId}`,
       generationDate: new Date(),
       channel: 'email',
@@ -117,10 +134,10 @@ export class AlertsService {
     return savedAlert;
   }
 
-  async getRecentNotificationsForUser(userId: number, limit = 5): Promise<Alert[]> {
+  async GetRecentNotificationsForUser(userId: number, limit = 5): Promise<Alert[]> {
   return this.alertRepository.find({
     where: { userId },
-    relations: ['caseFile'],
+    relations: ['caseFile', 'priority', 'caseFile.authority'],
     order: { createdAt: 'DESC' },
     take: limit,
     });

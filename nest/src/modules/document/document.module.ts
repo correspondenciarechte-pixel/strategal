@@ -4,26 +4,23 @@ import { DocumentsService } from './document.service';
 import { DocumentsController } from './document.controller';
 import { Document } from './document.entity';
 import { CaseFile } from '../case-file/case-file.entity';
-import { Promotion } from '../promotion/promotion.entity';
-import { Appeal } from '../appeal/appeal.entity';
-import { Suspension } from '../suspension/suspension.entity';
-import { CaseFileStage } from '../case-file-stage/case-file-stage.entity';
 import { File } from '../file/file.entity';
+import { DocumentType } from '../document-type/document-type.entity';
+import { FilesService } from '../file/file.service';
+import { User } from '../users/users.entity';
 
 @Module({
   imports: [
     TypeOrmModule.forFeature([
       Document,
       CaseFile,
-      Promotion,
-      Appeal,
-      Suspension,
-      CaseFileStage,
       File,
+      DocumentType,
+      User,
     ]),
   ],
   controllers: [DocumentsController],
-  providers: [DocumentsService],
+  providers: [DocumentsService, FilesService],
   exports: [TypeOrmModule, DocumentsService],
 })
 export class DocumentsModule {}
