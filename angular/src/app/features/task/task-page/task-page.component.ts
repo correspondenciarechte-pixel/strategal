@@ -129,13 +129,17 @@ private BuildCurrentFilters(): TaskFilters {
     this.router.navigate(['/dashboard']);
   }
 
-  getPriorityLabel(priority: string): string {
+  getPriorityLabel(priority: any): string {
+    const priorityName = priority?.name || priority;
     const labels: { [key: string]: string } = {
       'high': 'Alta',
-      'medium': 'Media', 
-      'low': 'Baja'
+      'alta': 'Alta',
+      'medium': 'Media',
+      'media': 'Media', 
+      'low': 'Baja',
+      'baja': 'Baja'
     };
-    return labels[priority] || priority;
+    return labels[priorityName?.toLowerCase()] || priorityName || 'Sin prioridad';
   }
 
 }

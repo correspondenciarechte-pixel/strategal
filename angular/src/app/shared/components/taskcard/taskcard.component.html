@@ -40,45 +40,52 @@
                 
                 <!-- Searchbar para casos -->
                 <div class="position-relative">
-                  <input type="text" 
-                         class="form-control" 
-                         placeholder="Buscar casos por número de expediente..."
-                         [value]="caseSearchQuery"
-                         (input)="OnCaseSearch($event)"
-                         (focus)="OnCaseInputFocus()"
-                         (blur)="OnCaseInputBlur()">
+                  <div class="input-group">
+                    <input type="text" 
+                           class="form-control" 
+                           placeholder="Buscar casos por número de expediente"
+                           [value]="caseSearchQuery"
+                           (input)="OnCaseSearch($event)"
+                           (focus)="OnCaseInputFocus()"
+                           (blur)="OnCaseInputBlur()"
+                           autocomplete="off">
+                    <span class="input-group-text" *ngIf="caseSearchQuery.length >= 2">
+                      <i class="bi bi-search text-primary" title="Buscando..."></i>
+                    </span>
+                  </div>
                   
                   <!-- Dropdown de casos -->
                   <div *ngIf="showCaseDropdown && filteredCases.length > 0" 
-                       class="dropdown-menu show w-100" 
-                       style="position: absolute; top: 100%; z-index: 1000;">
+                       class="dropdown-menu show w-100 border shadow-sm" 
+                       style="position: absolute; top: 100%; z-index: 9999; max-height: 200px; overflow-y: auto; display: block !important; background: white;">
                     <div *ngFor="let caseItem of filteredCases" 
                          class="dropdown-item" 
                          (click)="SelectCase(caseItem)"
-                         style="cursor: pointer;">
+                         style="cursor: pointer; border-bottom: 1px solid #f0f0f0;">
                       <div class="d-flex align-items-center">
                         <div class="flex-grow-1">
-                          <div class="fw-medium">{{ caseItem.caseNumber }}</div>
+                          <div class="fw-medium text-primary">{{ caseItem.caseNumber }}</div>
                           <div class="text-muted small">
                             <span class="badge bg-secondary me-2">{{ caseItem.caseStatus }}</span>
                             {{ caseItem.currentStage || 'Sin etapa definida' }}
                           </div>
                         </div>
-                        <i class="bi bi-plus-circle text-primary"></i>
+                        <i class="bi bi-plus-circle text-success"></i>
                       </div>
                     </div>
                   </div>
 
                   <!-- Mensaje cuando no hay resultados -->
-                  <div *ngIf="showCaseDropdown && filteredCases.length === 0 && caseSearchQuery.length > 0" 
-                       class="dropdown-menu show w-100" 
+                  <div *ngIf="showCaseDropdown && filteredCases.length === 0 && caseSearchQuery.length >= 2" 
+                       class="dropdown-menu show w-100 border" 
                        style="position: absolute; top: 100%; z-index: 1000;">
                     <div class="dropdown-item text-muted text-center">
                       <i class="bi bi-search me-2"></i>
-                      No se encontraron casos
+                      No se encontraron casos con "{{ caseSearchQuery }}"
                     </div>
                   </div>
                 </div>
+
 
                 <!-- Caso seleccionado -->
                 <div *ngIf="selectedCase" class="mt-2">
@@ -96,10 +103,16 @@
                 <div class="col-md-6">
                   <div class="form-group mb-3">
                     <label class="form-label fw-semibold mb-2">Prioridad</label>
-                    <select class="form-select" formControlName="priority">
-                      <option value="baja">Baja</option>
-                      <option value="media">Media</option>
-                      <option value="alta">Alta</option>
+                    <select class="form-select" formControlName="priority" [disabled]="loadingPriorities">
+                      <option value="" disabled *ngIf="loadingPriorities">Cargando prioridades...</option>
+                      <option *ngFor="let priority of priorities" 
+                              [value]="priority.id"
+                              [style.color]="priority.color">
+                        {{ priority.name }}
+                      </option>
+                      <option value="" disabled *ngIf="!loadingPriorities && priorities.length === 0">
+                        No hay prioridades disponibles
+                      </option>
                     </select>
                   </div>
                 </div>
@@ -118,58 +131,71 @@
                 <div class="col-12">
                   <!-- Asignar a - Espacio completo -->
                   <div class="form-group mb-3">
-                    <label class="form-label fw-semibold mb-2">Asignar a</label>
+                    <label class="form-label fw-semibold mb-2">Asignar a usuario</label>
+                  
                     
                     <!-- Searchbar -->
                     <div class="position-relative">
-                      <input type="text" 
-                             class="form-control" 
-                             placeholder="Buscar usuarios..."
-                             [value]="searchQuery"
-                             (input)="OnUserSearch($event)"
-                             (focus)="OnUserInputFocus()"
-                             (blur)="OnUserInputBlur()">
+                      <div class="input-group">
+                        <input type="text" 
+                               class="form-control" 
+                               [class.bg-light]="selectedUsers.length > 0"
+                               placeholder="Buscar y seleccionar un usuario"
+                               [value]="searchQuery"
+                               [disabled]="selectedUsers.length > 0"
+                               (input)="OnUserSearch($event)"
+                               (focus)="OnUserInputFocus()"
+                               (blur)="OnUserInputBlur()"
+                               autocomplete="off">
+                        <span class="input-group-text" *ngIf="searchQuery.length >= 2">
+                          <i class="bi bi-search text-primary" title="Buscando..."></i>
+                        </span>
+                      </div>
                       
-                      <!-- Dropdown de usuarios -->
-                      <div *ngIf="showUserDropdown && filteredUsers.length > 0" 
-                           class="dropdown-menu show w-100" 
-                           style="position: absolute; top: 100%; z-index: 1000;">
+                      <!-- Dropdown de usuarios  -->
+                      <div *ngIf="showUserDropdown && filteredUsers.length > 0 && selectedUsers.length === 0" 
+                           class="dropdown-menu show w-100 border shadow-sm" 
+                           style="position: absolute; top: 100%; z-index: 9999; max-height: 200px; overflow-y: auto; display: block !important; background: white;">
                         <div *ngFor="let user of filteredUsers" 
                              class="dropdown-item" 
                              (click)="SelectUser(user)"
-                             style="cursor: pointer;">
+                             style="cursor: pointer; border-bottom: 1px solid #f0f0f0;">
                           <div class="d-flex align-items-center">
                             <div class="flex-grow-1">
-                              <div class="fw-medium">{{ user.firstName }} {{ user.lastName }}</div>
+                              <div class="fw-medium text-primary">{{ user.firstName }} {{ user.lastName }}</div>
                               <div class="text-muted small">{{ user.email }}</div>
                             </div>
-                            <i class="bi bi-plus-circle text-primary"></i>
+                            <i class="bi bi-plus-circle text-success"></i>
                           </div>
                         </div>
                       </div>
+                      
 
                       <!-- Mensaje cuando no hay resultados -->
-                      <div *ngIf="showUserDropdown && filteredUsers.length === 0 && searchQuery.length > 0" 
-                           class="dropdown-menu show w-100" 
+                      <div *ngIf="showUserDropdown && filteredUsers.length === 0 && searchQuery.length >= 2" 
+                           class="dropdown-menu show w-100 border" 
                            style="position: absolute; top: 100%; z-index: 1000;">
                         <div class="dropdown-item text-muted text-center">
                           <i class="bi bi-search me-2"></i>
-                          No se encontraron usuarios
+                          No se encontraron usuarios con "{{ searchQuery }}"
                         </div>
                       </div>
                     </div>
 
-                    <!-- Usuarios seleccionados - Ahora abajo del searchbar -->
+
+                    <!-- Usuario seleccionado -->
                     <div *ngIf="selectedUsers.length > 0" class="mt-2">
-                      <div class="d-flex flex-wrap gap-2">
-                        <div *ngFor="let user of selectedUsers" 
-                             class="badge bg-primary d-flex align-items-center gap-1">
-                          <span>{{ user.firstName }} {{ user.lastName }}</span>
-                          <button type="button" 
-                                  class="btn-close btn-close-white" 
-                                  (click)="RemoveSelectedUser(user.id)"
-                                  style="font-size: 0.7em;"></button>
+                      <div class="alert alert-info d-flex align-items-center justify-content-between" role="alert">
+                        <div class="d-flex align-items-center">
+                          <i class="bi bi-person-check me-2"></i>
+                          <span><strong>Tarea asignada a:</strong> {{ selectedUsers[0].firstName }} {{ selectedUsers[0].lastName }}</span>
                         </div>
+                        <button type="button" 
+                                class="btn btn-sm btn-outline-danger" 
+                                (click)="RemoveSelectedUser(selectedUsers[0].id)"
+                                title="Quitar usuario asignado">
+                          <i class="bi bi-x-lg"></i>
+                        </button>
                       </div>
                     </div>
                   </div>

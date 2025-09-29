@@ -6,9 +6,14 @@ import { CaseFile } from '../case-file/case-file.entity';
 import { User } from '../users/users.entity';
 import { StatusTask } from '../status-task/status-task.entity';
 import { Priority } from '../priority/priority.entity';
+import { Document } from '../document/document.entity';
+import { File } from '../file/file.entity';
+import { Instructions } from '../instructions/instructions.entity';
 import { CreateTaskDto } from './dto/create-task.dto';
 import { UpdateTaskDto } from './dto/update-task.dto';
 import { FilterTasksDto, DateFilter } from './dto/filter-tasks.dto';
+import { DocumentsService } from '../document/document.service';
+import { FilesService } from '../file/file.service';
 
 @Injectable()
 export class TasksService {
@@ -23,6 +28,14 @@ export class TasksService {
     private statusTaskRepository: Repository<StatusTask>,
     @InjectRepository(Priority)
     private priorityRepository: Repository<Priority>,
+    @InjectRepository(Document)
+    private documentRepository: Repository<Document>,
+    @InjectRepository(File)
+    private fileRepository: Repository<File>,
+    @InjectRepository(Instructions)
+    private instructionsRepository: Repository<Instructions>,
+    private documentsService: DocumentsService,
+    private filesService: FilesService,
   ) {}
 
   private async GetDefaultStatus(): Promise<StatusTask> {
@@ -51,8 +64,35 @@ export class TasksService {
     });
   }
 
+  /**
+   * Guarda las instrucciones de una tarea en la base de datos
+   * @param task - Tarea a la que se vincularán las instrucciones
+   * @param instructions - Array de instrucciones a guardar
+   * @returns Promise<void>
+   */
+  private async SaveTaskInstructions(task: Task, instructions: any[]): Promise<void> {
+    try {
+      const instructionsPromises = instructions.map(async (instruction) => {
+        const instructionData = {
+          title: instruction.title,
+          description: instruction.description,
+          order: instruction.order,
+          isActive: true,
+          task: task
+        };
+        
+        const newInstruction = this.instructionsRepository.create(instructionData);
+        return this.instructionsRepository.save(newInstruction);
+      });
+      
+      await Promise.all(instructionsPromises);
+    } catch (error) {
+      console.error(`Error guardando instructions para la tarea ${task.id}:`, error);
+    }
+  }
+
   async FindTaskById(id: number): Promise<Task> {
-    const task = await this.tasksRepository.findOne({ where: { id }, relations: ['caseFile', 'caseFile.documents', 'assignedTo', 'caseFile.client', 'documents', 'requirements'] });
+    const task = await this.tasksRepository.findOne({ where: { id }, relations: ['caseFile',  'assignedTo', 'caseFile.client', 'documents', 'documents.files', 'requirements', 'priority', 'statusTask', 'instructions', 'assignedBy', 'caseFile.authority', 'statusTask', 'caseFile.authority'] });
 
     if (!task) {
       throw new NotFoundException(`Task with ID ${id} not found`);
@@ -62,57 +102,69 @@ export class TasksService {
 
   
 
-  async CreateTaskForCaseFile(caseFileId: number, taskData: CreateTaskDto): Promise<Task> {
+  async CreateTaskForCaseFile(caseFileId: number, taskData: CreateTaskDto, files?: Express.Multer.File[]): Promise<Task> {
     try {
       const caseFile = await this.caseFileRepository.findOne({ where: { id: caseFileId } });
       if (!caseFile) {
         throw new NotFoundException(`CaseFile with ID ${caseFileId} not found`);
       }
 
-      const defaultStatus = await this.GetDefaultStatus();
-      const defaultPriority = await this.GetDefaultPriority();
+      let priority: Priority | undefined;
+      if (taskData.priorityId) priority = await this.priorityRepository.findOne({ where: { id: taskData.priorityId } });
+      else priority = await this.GetDefaultPriority();
+    
 
-      // Mapear priority del DTO a la entidad Priority
-      let priority = defaultPriority;
-      if (taskData.priority) {
-        const priorityMap = {
-          'low': 'Baja',
-          'medium': 'Media', 
-          'high': 'Alta',
-          'urgent': 'Alta'
-        };
-        const priorityName = priorityMap[taskData.priority] || 'Media';
-        const foundPriority = await this.GetPriorityByName(priorityName);
-        if (foundPriority) {
-          priority = foundPriority;
-        }
-      }
-
-      // Obtener usuarios si se proporcionan IDs
       let assignedTo: User | undefined;
-      let assignedBy: User | undefined;
-
       if (taskData.assignedToId) {
         assignedTo = await this.usersRepository.findOne({ where: { id: taskData.assignedToId } });
+        if (!assignedTo) throw new NotFoundException(`User with ID ${taskData.assignedToId} not found`);
       }
 
+      let assignedBy: User | undefined;
       if (taskData.assignedById) {
         assignedBy = await this.usersRepository.findOne({ where: { id: taskData.assignedById } });
+        if (!assignedBy) throw new NotFoundException(`User with ID ${taskData.assignedById} not found`);
       }
       
       const newTask = this.tasksRepository.create({
         title: taskData.title,
         description: taskData.description,
-        policiesAndProcedures: null, // Se puede agregar al DTO si es necesario
+        policiesAndProcedures: taskData.politicasProcedimientos || null,
         caseFile: caseFile,
-        statusTask: defaultStatus,
+        statusTask: await this.GetDefaultStatus(),
         priority: priority,
         assignedTo: assignedTo,
-        assignedBy: assignedBy,
+        assignedBy: assignedBy, 
         dueDate: taskData.dueDate ? new Date(taskData.dueDate) : null
       });
       
-      return await this.tasksRepository.save(newTask);
+      const savedTask = await this.tasksRepository.save(newTask);
+
+      if (taskData.instructions && taskData.instructions.length > 0)  await this.SaveTaskInstructions(savedTask, taskData.instructions);
+
+      if (files && files.length > 0) {
+        
+        try {
+          for (const file of files) {
+            const documentData = {
+              type: 'Documento de Apoyo',
+              category: 'Tarea',
+              isDelivered: false,
+              observations: `Archivo subido para la tarea ${savedTask.id}`,
+              caseFile: caseFile,
+              task: savedTask,
+              documentTypeName: 'Documento de Apoyo'
+            };
+            
+            await this.documentsService.CreateWithType(documentData, file, caseFile.caseNumber);
+            
+          }
+        } catch (error) {
+          throw new BadRequestException(`Error procesando archivos para la tarea ${savedTask.id}: ${error.message}`);
+        }
+      }
+
+      return savedTask;
     } catch (error) {
         throw new BadRequestException(`Failed to create task for CaseFile ${caseFileId}: ${error.message}`);
     }
@@ -129,28 +181,20 @@ export class TasksService {
       const defaultPriority = await this.GetDefaultPriority();
 
       const tasks = await Promise.all(tasksData.map(async (taskData) => {
-        // Mapear priority del DTO a la entidad Priority
         let priority = defaultPriority;
-        if (taskData.priority) {
-          const priorityMap = {
-            'low': 'Baja',
-            'medium': 'Media', 
-            'high': 'Alta',
-            'urgent': 'Alta'
-          };
-          const priorityName = priorityMap[taskData.priority] || 'Media';
-          const foundPriority = await this.GetPriorityByName(priorityName);
+        if (taskData.priorityId) {
+          const foundPriority = await this.priorityRepository.findOne({ where: { id: taskData.priorityId } });
           if (foundPriority) {
             priority = foundPriority;
           }
         }
 
-        // Obtener usuarios si se proporcionan IDs
         let assignedTo: User | undefined;
         let assignedBy: User | undefined;
 
         if (taskData.assignedToId) {
           assignedTo = await this.usersRepository.findOne({ where: { id: taskData.assignedToId } });
+          if (!assignedTo) throw new NotFoundException(`User with ID ${taskData.assignedToId} not found`);
         }
 
         if (taskData.assignedById) {
@@ -230,7 +274,7 @@ export class TasksService {
   async FindMyTasks(userId: number): Promise<Task[]> {
     const tasks = await this.tasksRepository.find({
       where: { assignedTo: { id: userId } },
-      relations: ['assignedTo', 'assignedBy', 'caseFile', 'caseFile.client', 'statusTask'],
+      relations: ['assignedTo', 'assignedBy', 'caseFile', 'caseFile.authority', 'statusTask', 'priority'],
     });
     return tasks;
   }

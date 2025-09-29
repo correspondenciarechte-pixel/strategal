@@ -80,7 +80,7 @@
                   {{ task.createdAt | date:'EEEE dd/MM/yyyy' }}
                 </td>
                 <td class="priority-cell">
-                  <span class="priority-badge" [class]="'priority-' + task.priority">
+                  <span class="priority-badge" [class]="'priority-' + task.priority?.name">
                     {{ getPriorityLabel(task.priority) }}
                   </span>
                 </td>

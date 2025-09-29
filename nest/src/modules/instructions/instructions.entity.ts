@@ -12,9 +12,6 @@ export class Instructions {
   @Column({ type: 'text', nullable: true })
   description: string;
 
-  @Column({ type: 'longtext', nullable: true })
-  content: string;
-
   @Column({ type: 'int', default: 1 })
   order: number;
 

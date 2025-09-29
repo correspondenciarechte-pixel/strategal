@@ -34,15 +34,44 @@ export class FilesService {
       throw new HttpException('No se ha subido ningún archivo', HttpStatus.BAD_REQUEST);
     }
 
-    let filePath = file.path || `./uploads/${file.filename}`;
+    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
+    const fileExtension = file.originalname ? file.originalname.split('.').pop() : 'bin';
+    const generatedFileName = `file-${uniqueSuffix}.${fileExtension}`;
+    
+    let filePath = file.path || `./uploads/${generatedFileName}`;
+    
+    const uploadsDir = './uploads';
+    if (!fs.existsSync(uploadsDir)) {
+      fs.mkdirSync(uploadsDir, { recursive: true });
+    }
     
     if (caseNumber) {
       const caseFolder = this.EnsureCaseFolderExists(caseNumber);
-      const fileName = path.basename(filePath);
+      const fileName = file.originalname || generatedFileName;
       const newFilePath = path.join(caseFolder, fileName);
       
-      fs.renameSync(filePath, newFilePath);
-      filePath = newFilePath;
+      if (fs.existsSync(filePath)) {
+        fs.renameSync(filePath, newFilePath);
+        filePath = newFilePath;
+      } else {
+        if (file.buffer) {
+          fs.writeFileSync(newFilePath, new Uint8Array(file.buffer));
+        } else if (fs.existsSync(filePath)) {
+          fs.copyFileSync(filePath, newFilePath);
+        } else {
+          throw new HttpException('No se pudo procesar el archivo', HttpStatus.INTERNAL_SERVER_ERROR);
+        }
+        filePath = newFilePath;
+      }
+    } else {
+      if (!filePath.startsWith('./uploads/')) {
+        const fileName = path.basename(filePath);
+        const newFilePath = path.join(uploadsDir, fileName);
+        if (fs.existsSync(filePath)) {
+          fs.renameSync(filePath, newFilePath);
+          filePath = newFilePath;
+        }
+      }
     }
 
     const fileData: Partial<File> = {
@@ -77,7 +106,7 @@ export class FilesService {
         cb(null, true);
       },
       limits: {
-        fileSize: 1024 * 1024 * 5, // 5MB
+        fileSize: 1024 * 1024 * 5, 
       },
     };
   }

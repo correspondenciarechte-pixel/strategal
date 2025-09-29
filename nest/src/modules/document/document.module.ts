@@ -6,6 +6,8 @@ import { Document } from './document.entity';
 import { CaseFile } from '../case-file/case-file.entity';
 import { File } from '../file/file.entity';
 import { DocumentType } from '../document-type/document-type.entity';
+import { FilesService } from '../file/file.service';
+import { User } from '../users/users.entity';
 
 @Module({
   imports: [
@@ -14,10 +16,11 @@ import { DocumentType } from '../document-type/document-type.entity';
       CaseFile,
       File,
       DocumentType,
+      User,
     ]),
   ],
   controllers: [DocumentsController],
-  providers: [DocumentsService],
+  providers: [DocumentsService, FilesService],
   exports: [TypeOrmModule, DocumentsService],
 })
 export class DocumentsModule {}

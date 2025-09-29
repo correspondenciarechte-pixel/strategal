@@ -9,16 +9,22 @@ import { UserAccessTokensModule } from '../user-access-tokens/user-access-tokens
 import { StatusTask } from '../status-task/status-task.entity';
 import { CaseFile } from '../case-file/case-file.entity';
 import { Priority } from '../priority/priority.entity';
+import { Document } from '../document/document.entity';
+import { File } from '../file/file.entity';
+import { DocumentType } from '../document-type/document-type.entity';
+import { Instructions } from '../instructions/instructions.entity';
+import { DocumentsService } from '../document/document.service';
+import { FilesService } from '../file/file.service';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([Task, CaseFile, User, StatusTask, Priority]),
+    TypeOrmModule.forFeature([Task, CaseFile, User, StatusTask, Priority, Document, File, DocumentType, Instructions]),
     CaseFilesModule,
     UsersModule,
     UserAccessTokensModule,
   ],
   controllers: [TasksController],
-  providers: [TasksService],
+  providers: [TasksService, DocumentsService, FilesService],
   exports: [TasksService],
 })
 export class TasksModule {}
