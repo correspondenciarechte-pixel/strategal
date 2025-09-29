@@ -285,7 +285,9 @@ export class TasksService {
       .leftJoinAndSelect('task.assignedBy', 'assignedBy')
       .leftJoinAndSelect('task.caseFile', 'caseFile')
       .leftJoinAndSelect('caseFile.client', 'client')
+      .leftJoinAndSelect('caseFile.authority', 'authority')
       .leftJoinAndSelect('task.statusTask', 'statusTask')
+      .leftJoinAndSelect('task.priority', 'priority')
       .where('task.assignedTo = :userId', { userId });
 
     if (filters.search && filters.search.trim()) {
@@ -296,7 +298,7 @@ export class TasksService {
     }
 
     if (filters.priority) {
-      queryBuilder.andWhere('task.priority = :priority', { priority: filters.priority });
+      queryBuilder.andWhere('priority.name = :priority', { priority: filters.priority });
     }
 
     if (filters.status) {

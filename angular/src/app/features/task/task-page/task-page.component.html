@@ -21,9 +21,9 @@
         <div class="col-md-3">
           <select class="form-select filter-select" [value]="selectedPriority" (change)="OnPriorityChange($event)">
             <option value="all">Todas las prioridades</option>
-            <option value="high">Alta prioridad</option>
-            <option value="medium">Prioridad media</option>
-            <option value="low">Baja prioridad</option>
+            <option value="high">Alta</option>
+            <option value="medium">Media</option>
+            <option value="low">Baja</option>
           </select>
         </div>
         <div class="col-md-3">
@@ -80,18 +80,18 @@
                   {{ task.createdAt | date:'EEEE dd/MM/yyyy' }}
                 </td>
                 <td class="priority-cell">
-                  <span class="priority-badge" [class]="'priority-' + task.priority?.name">
-                    {{ getPriorityLabel(task.priority) }}
+                  <span class="priority-badge" [class]="getPriorityClass(task.priority?.name)">
+                    {{ task.priority?.name || 'Sin prioridad' }}
                   </span>
                 </td>
                 <td class="case-name">
-                  {{ task.caseFile?.module || 'GENERAL' }}
+                  {{ task.caseFile?.caseNumber || 'GENERAL' }}
                 </td>
                 <td class="description">
-                  {{ task.title }}
+                  {{ task.caseFile?.authority?.name || 'GENERAL' }}
                 </td>
                 <td class="assigned-by">
-                  {{ task.assignedBy?.fullName || 'ANDRES PALACIOS' }}
+                  {{ task.assignedBy?.fullName || 'Sin información' }}
                 </td>
                 <td class="due-date">
                   {{ task.dueDate | date:'dd/MM/yyyy' }}

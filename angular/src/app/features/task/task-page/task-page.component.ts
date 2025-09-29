@@ -25,12 +25,10 @@ export class TaskPageComponent implements OnInit {
   protected selectedPriority: string = 'all';
   protected selectedStatus: string = 'all';
   
-  // Paginación y filtros
   protected totalTasks: number = 0;
   protected currentPage: number = 1;
   protected tasksPerPage: number = 10;
 
-  // Page header configuration
   protected pageTitle = 'Tareas';
   protected pageSubtitle = 'Tareas asignadas por el abogado titular';
   protected breadcrumbs: BreadcrumbItem[] = [
@@ -129,17 +127,19 @@ private BuildCurrentFilters(): TaskFilters {
     this.router.navigate(['/dashboard']);
   }
 
-  getPriorityLabel(priority: any): string {
-    const priorityName = priority?.name || priority;
-    const labels: { [key: string]: string } = {
-      'high': 'Alta',
-      'alta': 'Alta',
-      'medium': 'Media',
-      'media': 'Media', 
-      'low': 'Baja',
-      'baja': 'Baja'
+  getPriorityClass(priority: any): string {
+    const priorityName = priority?.toLowerCase() || '';
+    const classMap: { [key: string]: string } = {
+      'high': 'priority-high',
+      'alta': 'priority-high',
+      'urgent': 'priority-high',
+      'urgente': 'priority-high',
+      'medium': 'priority-medium',
+      'media': 'priority-medium',
+      'low': 'priority-low',
+      'baja': 'priority-low'
     };
-    return labels[priorityName?.toLowerCase()] || priorityName || 'Sin prioridad';
+    return classMap[priorityName] || '';
   }
 
 }
