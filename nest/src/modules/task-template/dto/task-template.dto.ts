@@ -1,4 +1,4 @@
-import { IsNotEmpty, IsString, MaxLength } from 'class-validator';
+import { IsNotEmpty, IsOptional, IsString, MaxLength } from 'class-validator';
 
 export class TaskTemplateDto {
   @IsString()
@@ -18,4 +18,9 @@ export class TaskTemplateDto {
 
   @IsString()
   description: string;
+
+  @IsString()
+  @MaxLength(255)
+  @IsOptional() 
+  taskData?: string | null;
 }

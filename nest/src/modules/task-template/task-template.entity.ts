@@ -5,8 +5,11 @@ export class TaskTemplate {
   @PrimaryGeneratedColumn()
   id: number;
 
-  @Column({ type: 'text' })
-  taskData: string;
+  @Column({ type: 'text', nullable: true })
+  taskData: string | null;
+
+  @Column({ type: 'varchar', length: 255, nullable: true })
+  type?: string | null;
 
   @Column({ type: 'varchar', length: 255 })
   name: string;

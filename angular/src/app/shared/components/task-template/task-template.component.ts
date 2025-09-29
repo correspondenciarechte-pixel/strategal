@@ -34,6 +34,7 @@ export class TaskTemplateComponent implements OnInit {
   ];
 
   templates: TaskTemplate[] = [];
+  filteredTemplates: TaskTemplate[] = [];
   loading = true;
   searchTerm = '';
   selectedFilter = 'Prediseñados';
@@ -68,15 +69,35 @@ export class TaskTemplateComponent implements OnInit {
       next: (res: any) => {
         const innerResponse = res.data;
         this.templates = (innerResponse && innerResponse.success) ? innerResponse.data || [] : [];
+        this.ApplyFilters();
         this.loading = false;
         this.cdr.detectChanges();
       },
       error: () => {
         this.templates = [];
+        this.filteredTemplates = [];
         this.loading = false;
         this.cdr.detectChanges();
       }
     });
+  }
+
+  OnSearchChange(): void {
+    this.ApplyFilters();
+  }
+
+  private ApplyFilters(): void {
+    let result = [...this.templates];
+
+    if (this.searchTerm.trim()) {
+      const searchLower = this.searchTerm.toLowerCase().trim();
+      result = result.filter(template => 
+        template.name.toLowerCase().includes(searchLower)
+      );
+    }
+
+    this.filteredTemplates = result;
+    this.cdr.detectChanges();
   }
 
   DeleteTemplate(id: number): void {
@@ -87,13 +108,14 @@ export class TaskTemplateComponent implements OnInit {
         const innerResponse = res.data;
         if (innerResponse?.success) {
           this.templates = this.templates.filter(t => t.id !== id);
+          this.ApplyFilters();
           this.cdr.detectChanges();
         } else {
           alert('Error al eliminar la plantilla: ' + (innerResponse?.message || 'Error desconocido'));
         }
       },
       error: () => {
-        alert('Error al eliminar la plantilla. Por favor intenta de nuevo.');
+        alert('Error al eliminar la plantilla. Por favor intenta de nuevo. ');
       }
     });
   }
@@ -150,6 +172,7 @@ export class TaskTemplateComponent implements OnInit {
         const innerResponse = res.data;
         if (innerResponse && innerResponse.success && innerResponse.data) {
           this.templates.unshift(innerResponse.data);
+          this.ApplyFilters();
           this.CloseForm();
         } else {
           alert('Error al crear la plantilla: ' + (innerResponse?.message || 'Error desconocido'));
@@ -168,6 +191,7 @@ export class TaskTemplateComponent implements OnInit {
         if (innerResponse && innerResponse.success && innerResponse.data) {
           const index = this.templates.findIndex(t => t.id === this.editingTemplateId);
           if (index !== -1) this.templates[index] = innerResponse.data;
+          this.ApplyFilters();
           this.CloseForm();
         } else {
           alert('Error al actualizar la plantilla: ' + (innerResponse?.message || 'Error desconocido'));
@@ -209,6 +233,6 @@ export class TaskTemplateComponent implements OnInit {
   }
 
   get ResultCount(): number {
-    return this.templates.length;
+    return this.filteredTemplates.length;
   }
 }

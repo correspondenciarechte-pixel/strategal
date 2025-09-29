@@ -72,8 +72,8 @@
     <div class="search-filters">
       <div class="search-box">
         <i class="bi bi-search search-icon"></i>
-        <input type="text" placeholder="Buscar casos" [(ngModel)]="searchTerm"
-               class="search-input" disabled>
+        <input type="text" placeholder="Buscar por nombre de plantilla" [(ngModel)]="searchTerm"
+               (ngModelChange)="OnSearchChange()" class="search-input">
       </div>
       <div class="filters">
         <select [(ngModel)]="selectedFilter" (change)="OnFilterTypeChange()" class="filter-select" disabled>
@@ -91,7 +91,7 @@
       Cargando...
     </div>
 
-    <div *ngIf="!loading && templates.length > 0" class="table-scroll-container">
+    <div *ngIf="!loading && filteredTemplates.length > 0" class="table-scroll-container">
       <div class="table-container">
         <table class="data-table">
           <thead>
@@ -105,7 +105,7 @@
             </tr>
           </thead>
           <tbody>
-            <tr *ngFor="let template of templates">
+            <tr *ngFor="let template of filteredTemplates">
               <td><strong>{{ template.name }}</strong></td>
               <td>{{ template.authority }}</td>
               <td><span class="subject-badge">{{ template.subject }}</span></td>
@@ -122,6 +122,10 @@
           </tbody>
         </table>
       </div>
+    </div>
+
+    <div *ngIf="!loading && filteredTemplates.length === 0 && templates.length > 0" class="empty-state">
+      <p>No se encontraron plantillas que coincidan con tu búsqueda.</p>
     </div>
 
     <div *ngIf="!loading && templates.length === 0" class="empty-state">
