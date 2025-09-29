@@ -16,7 +16,7 @@ import { ToastComponent } from './shared/components/toast/toast.component';
     ],
     template: `
         <app-layout></app-layout>
-        <app-loading-spinner></app-loading-spinner>
+        <!-- <app-loading-spinner></app-loading-spinner> -->
         <app-toast></app-toast>
     `,
     styles: [`

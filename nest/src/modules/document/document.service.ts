@@ -2,12 +2,17 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Document } from './document.entity';
+import { DocumentType } from '../document-type/document-type.entity';
+import { FilesService } from '../file/file.service';
 
 @Injectable()
 export class DocumentsService {
   constructor(
     @InjectRepository(Document)
     private documentsRepository: Repository<Document>,
+    @InjectRepository(DocumentType)
+    private documentTypeRepository: Repository<DocumentType>,
+    private filesService: FilesService,
   ) {}
 
   async create(data: Partial<Document>): Promise<Document> {
@@ -15,33 +20,48 @@ export class DocumentsService {
     return this.documentsRepository.save(newDocument);
   }
 
-  async findAll(): Promise<Document[]> {
-    return this.documentsRepository.find({
-      relations: ['caseFile', 'promotion', 'appeal', 'suspension', 'stage', 'files'],
-    });
-  }
-
-  async findOne(id: number): Promise<Document> {
-    const document = await this.documentsRepository.findOne({
-      where: { id },
-      relations: ['caseFile', 'promotion', 'appeal', 'suspension', 'stage', 'files'],
-    });
-    if (!document) {
-      throw new NotFoundException(`Document with ID ${id} not found`);
+  /**
+   * Crear documento con tipo opcional y archivo opcional
+   * @param data - Datos del documento
+   * @param file - Archivo opcional a subir
+   * @param caseNumber - Número del caso para organizar archivos 
+   * @returns Promise<Document> - Documento creado
+   */
+  async CreateWithType(
+    data: Partial<Document> & { documentTypeName?: string },
+    file?: Express.Multer.File,
+    caseNumber?: string
+  ): Promise<Document> {
+    let documentType: DocumentType | null = null;
+    
+    if (data.documentTypeName) {
+      documentType = await this.documentTypeRepository.findOne({
+        where: { name: data.documentTypeName }
+      });
     }
-    return document;
-  }
 
-  async update(id: number, data: Partial<Document>): Promise<Document> {
-    const document = await this.findOne(id);
-    this.documentsRepository.merge(document, data);
-    return this.documentsRepository.save(document);
-  }
-
-  async remove(id: number): Promise<void> {
-    const result = await this.documentsRepository.delete(id);
-    if (result.affected === 0) {
-      throw new NotFoundException(`Document with ID ${id} not found`);
+    const { documentTypeName, ...documentData } = data;
+    
+    let uploadedFile = null;
+    if (file && caseNumber) {
+      const uploadResult = await this.filesService.UploadFile(file, caseNumber);
+      documentData.folderLink = uploadResult.file.url;
+      documentData.observations = documentData.observations || `Archivo subido automáticamente: ${file.originalname}`;
+      uploadedFile = uploadResult.file;
     }
+    
+    const newDocument = this.documentsRepository.create({
+      ...documentData,
+      documentType: documentType
+    });
+    
+    const savedDocument = await this.documentsRepository.save(newDocument);
+    
+    if (uploadedFile) {
+      uploadedFile.document = savedDocument;
+      await this.filesService.create(uploadedFile);
+    }
+    
+    return savedDocument;
   }
 }

@@ -122,8 +122,12 @@ export class TaskDetailComponent implements OnInit {
     this.toastService.ShowInfo('Funcionalidad de subida de archivos no implementada.');
   }
 
-  protected DownloadDocument(document: TaskDocument): void {
-    this.toastService.ShowInfo(`Descargando ${document.type}...`);
+
+
+  protected DownloadFile(file: any): void {
+    const fileUrl = `http://localhost:3000/${file.url}`;
+    window.open(fileUrl, '_blank');
+    this.toastService.ShowInfo(`Descargando ${file.name}...`);
   }
 
   protected ToggleInstruction(instructionId: string): void {
@@ -147,18 +151,22 @@ export class TaskDetailComponent implements OnInit {
 
   protected GetSupportDocuments(): TaskDocument[] {
     const task = this.task();
-    if (!task?.caseFile?.documents) {
-      return [];
-    }
-    return task.caseFile.documents.filter(doc => doc.category === 'Apoyo');
+    if (!task?.documents) return [];
+    
+    const supportDocs = task.documents.filter(doc => doc.type === 'Documento de Apoyo');
+    return supportDocs;
   }
 
-  protected GetPriorityClass(priority?: string): string {
-    switch (priority?.toLowerCase()) {
+  protected GetPriorityClass(priority?: any): string {
+    const priorityName = priority?.name || priority;
+    switch (priorityName?.toLowerCase()) {
+      case 'alta':
       case 'high':
         return 'priority-urgent';
+      case 'media':
       case 'medium':
         return 'priority-high';
+      case 'baja':
       case 'low':
         return 'priority-medium';
       default:

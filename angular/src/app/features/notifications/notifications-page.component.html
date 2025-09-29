@@ -24,7 +24,9 @@
             
             <!-- Priority Indicator -->
             <div class="notification-indicator">
-              <div class="priority-dot priority-high"></div>
+              <div class="priority-dot" 
+                   [ngClass]="GetPriorityClass(notification.priority)">
+              </div>
             </div>
 
             <div class="notification-content">
