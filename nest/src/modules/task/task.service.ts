@@ -424,17 +424,18 @@ export class TasksService {
         throw new BadRequestException(`La tarea ${taskId} no está asociada a ningún caso.`);
     }
 
-    const uploadedFileResponse = await this.filesService.UploadFile(file);
-
-    const documentData: Partial<Document> = {
+    await this.documentsService.CreateWithType(
+      {
         caseFile: task.caseFile,
         task: task,
-        files: [uploadedFileResponse.file],
         type: 'Documento de Tarea',
         category: 'Tarea',
-        observations: uploadedFileResponse.file.name
-    };
-    await this.documentsService.create(documentData);
+        observations: file?.originalname || 'Archivo de tarea',
+        documentTypeName: 'Documento de Tarea'
+      },
+      file, 
+      task.caseFile.caseNumber
+    );
 
     const reviewStatus = await this.GetReviewStatus();
     task.statusTask = reviewStatus;
