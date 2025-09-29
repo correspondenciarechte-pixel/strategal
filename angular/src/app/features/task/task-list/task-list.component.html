@@ -20,17 +20,17 @@
       <div class="task-list">
         @for (task of tasks | slice:0:(showingAllTasks ? tasks.length : 3); track task.id) {
           <div class="task-item" (click)="NavigateToTask(task.id)">
-            <div class="task-priority-bar" [class]="'priority-' + task.priority"></div>
+            <div class="task-priority-bar" [class]="'priority-' + task.priority?.name"></div>
             <div class="task-content">
               <div class="task-header">
-                <span class="task-identifier">{{ task.caseFile?.module || 'Módulo General' }}</span>
+                <span class="task-identifier">{{ task.caseFile?.authority?.name || 'Autoridad no especificada' }}</span>
               </div>
                 <p class="task-title">{{ task.title }}</p>
-                <p class="task-entity">{{ task.caseFile?.client?.name || 'Cliente no especificado' }}</p>
+                <p class="task-entity">{{ task.statusTask?.name || 'Estado no especificado' }}</p>
               <div class="task-footer">
                 <span class="task-due-date">Vence: {{ task.dueDate | date:'dd-MM-yyyy' }}</span>
-                <span class="task-priority-badge" [class]="'priority-' + task.priority">
-                  {{ task.priority }}
+                <span class="task-priority-badge" [class]="'priority-' + task.priority?.name">
+                  {{ task.priority?.name || 'Sin prioridad' }}
                 </span>
               </div>
             </div>

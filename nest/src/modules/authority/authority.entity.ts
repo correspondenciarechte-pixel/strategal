@@ -1,5 +1,6 @@
-import { Entity, PrimaryGeneratedColumn, Column, OneToMany } from 'typeorm';
-import { AuthorityCompliance } from '../authority-compliance/authority-compliance.entity';
+import { Entity, PrimaryGeneratedColumn, Column, OneToMany, ManyToOne, JoinColumn } from 'typeorm';
+import { CaseFile } from '../case-file/case-file.entity';
+import { Subject } from '../subject/subject.entity';
 
 @Entity('Authorities')
 export class Authority {
@@ -15,6 +16,10 @@ export class Authority {
   @Column({ type: 'boolean', default: true })
   isActive: boolean;
 
-  @OneToMany(() => AuthorityCompliance, ac => ac.authority)
-  authorityCompliances: AuthorityCompliance[];
+  @ManyToOne(() => Subject, subject => subject.authorities)
+  @JoinColumn({ name: 'subjectId' })
+  subject: Subject;
+
+  @OneToMany(() => CaseFile, caseFile => caseFile.authority)
+  caseFiles: CaseFile[];
 }

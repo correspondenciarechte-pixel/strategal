@@ -17,7 +17,13 @@ import { CaseFilesModule } from './modules/case-file/case-file.module';
 import { TasksModule } from './modules/task/task.module';
 import { AlertModule } from './modules/alert/alert.module';
 import { StatusTaskModule } from './modules/status-task/status-task.module';
+import { SubjectModule } from './modules/subject/subject.module';
+import { InstructionsModule } from './modules/instructions/instructions.module';
+import { TaskCommentsModule } from './modules/task-comments/task-comments.module';
+import { PriorityModule } from './modules/priority/priority.module';
+import { DocumentTypeModule } from './modules/document-type/document-type.module';
 import { TaskTemplateModule } from './modules/task-template/task-template.module';
+
 
 @Module({
   imports: [
@@ -59,7 +65,13 @@ import { TaskTemplateModule } from './modules/task-template/task-template.module
     TasksModule,
     AlertModule,
     StatusTaskModule,
+    SubjectModule,
+    InstructionsModule,
+    TaskCommentsModule,
+    PriorityModule,
+    DocumentTypeModule,
     TaskTemplateModule,
+
 
   
   ],

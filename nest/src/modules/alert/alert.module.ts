@@ -6,12 +6,14 @@ import { Alert } from './alert.entity';
 import { CaseFile } from '../case-file/case-file.entity';
 import { MailModule } from '../mail/mail.module';
 import { UsersModule } from '../users/users.module';
+import { PriorityModule } from '../priority/priority.module';
 
 @Module({
   imports: [
     TypeOrmModule.forFeature([Alert, CaseFile]),
     MailModule,
     forwardRef(() => UsersModule),
+    PriorityModule,
   ],
   controllers: [AlertsController],
   providers: [AlertsService],
