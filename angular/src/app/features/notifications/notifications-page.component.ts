@@ -67,4 +67,23 @@ export class NotificationsPageComponent implements OnInit {
   protected trackByNotificationId(index: number, notification: any): number {
     return notification.id || index;
   }
+
+  protected GetPriorityClass(priority: any): string {
+    if (!priority?.name) {
+      return 'priority-baja';
+    }
+    
+    const priorityName = priority.name.toLowerCase();
+    switch (priorityName) {
+      case 'alta':
+        return 'priority-alta';
+      case 'media':
+        return 'priority-media';
+      case 'baja':
+        return 'priority-baja';
+      default:
+        return 'priority-baja';
+    }
+  }
+
 }

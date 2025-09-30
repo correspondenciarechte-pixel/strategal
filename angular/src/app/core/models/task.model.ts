@@ -2,7 +2,7 @@ export interface Task {
   id: number;
   title: string;
   description: string;
-  priority: 'low' | 'medium' | 'high' | 'urgent';
+  priority: SimplePriority | null;
   status: 'pending' | 'in_progress' | 'completed' | 'cancelled';
   assignedTo: SimpleUser | null;
   assignedBy: SimpleUser | null;
@@ -18,6 +18,9 @@ export interface Task {
   entity?: string;
   dueDay?: string;
   caseFile: SimpleCaseFile | null;
+  statusTask?: SimpleStatusTask | null;
+  policiesAndProcedures?: string;
+  instructions?: SimpleInstruction[];
   requirements?: TaskRequirement[];
   documents?: TaskDocument[];
 }
@@ -59,6 +62,7 @@ export interface SimpleCaseFile {
   module?: string;
   caseNumber?: string;
   client?: SimpleClient | null;
+  authority?: SimpleAuthority | null;
   documents?: TaskDocument[];
 }
 
@@ -72,6 +76,38 @@ export interface SimpleClient {
   name: string;
 }
 
+export interface SimpleAuthority {
+  id: number;
+  name: string;
+  type?: string;
+  isActive?: boolean;
+}
+
+export interface SimpleStatusTask {
+  id: number;
+  name: string;
+  isActive?: boolean;
+}
+
+export interface SimplePriority {
+  id: number;
+  name: string;
+  description?: string;
+  color?: string;
+  order?: number;
+  isActive?: boolean;
+}
+
+export interface SimpleInstruction {
+  id: number;
+  title: string;
+  description: string;
+  order: number;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface TaskDocument {
   id: number;
   type: string;
@@ -81,6 +117,17 @@ export interface TaskDocument {
   observations?: string;
   createdAt: string;
   files?: TaskFile[];
+
+}
+
+export interface TaskDocumentFile {
+  id: number;
+  name: string;
+  mime: string;
+  url: string;
+  weightBytes: string;
+  tags?: string;
+  createdAt: string;
 }
 
 export interface TaskRequirement {
@@ -99,10 +146,28 @@ export interface TaskRequirement {
 export interface CreateTaskDto {
   title: string;
   description?: string;
-  priority: 'alta' | 'media' | 'baja';
-  status: 'pendiente' | 'en_progreso' | 'completada' | 'cancelada';
+  status?: 'pending' | 'in_progress' | 'completed' | 'cancelled';
+  priorityId?: number;
   dueDate?: string;
+  assignedToId?: number;
+  politicasProcedimientos?: string;
+  instructions?: any[];
+  documentosApoyo?: File[];
+  assignedById?: number;
 }
+
+
+export interface CreateTaskFormData {
+  title: string;
+  description?: string;
+  priorityId?: string; // FormData siempre envía strings
+  dueDate?: string;
+  assignedToId?: string;
+  politicasProcedimientos?: string;
+  instructions?: any[]; // Array de objetos con title, description, order
+  assignedById?: string;
+}
+
 
 export interface UpdateTaskDto {
   title?: string;

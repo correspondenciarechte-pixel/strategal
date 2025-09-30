@@ -1,9 +1,15 @@
-import { ChangeDetectionStrategy, Component, OnInit, ChangeDetectorRef } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, OnDestroy, AfterViewInit, ChangeDetectorRef, Input, Output, EventEmitter } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ApiService } from '../../../core/services/api.service';
+import { TaskService } from '../../../core/services/task.service';
+import { FileContentService } from '../../../core/services/file-content.service';
 import { CommonModule } from '@angular/common';
-import { firstValueFrom, Observable } from 'rxjs';
+import { firstValueFrom, Observable, Subject, of, EMPTY } from 'rxjs';
+import { debounceTime, distinctUntilChanged, switchMap, catchError } from 'rxjs/operators';
 import { RouterModule } from '@angular/router';
+import { CreateTaskDto } from '../../../core/models/task.model';
+import { ToastService } from '../../../core/services/toast.service';
+import { AuthService } from '../../../core/services/auth.service';
 
 interface Requisito {
   id: string;
@@ -15,65 +21,163 @@ interface Requisito {
   isRequirement?: boolean; 
 }
 
+interface Instruccion {
+  id: string;
+  titulo: string;
+  descripcion: string;
+  editing: boolean;
+}
+
+interface PoliticasProcedimientos {
+  fileName: string;
+  content: string;
+  contentLength: number;
+}
+
 @Component({
   selector: 'app-taskcard',
   standalone: true,
   imports: [CommonModule, ReactiveFormsModule, RouterModule],
   templateUrl: './taskcard.component.html',
   styleUrl: './taskcard.component.scss',
-  changeDetection: ChangeDetectionStrategy.OnPush,
+   changeDetection: ChangeDetectionStrategy.OnPush, 
 })
-export class TaskcardComponent implements OnInit {
+export class TaskcardComponent implements OnInit, AfterViewInit, OnDestroy {
+  @Input() caseFileId?: number;
+  @Output() taskCreated = new EventEmitter<any>();
   
-  caseForm: FormGroup;
+  taskForm: FormGroup;
   users: any[] = [];
+  filteredUsers: any[] = [];
+  selectedUsers: any[] = [];
+  searchQuery: string = '';
+  showUserDropdown: boolean = false;
+  
+  priorities: any[] = [];
+  loadingPriorities = false;
+  
+  cases: any[] = [];
+  filteredCases: any[] = [];
+  selectedCase: any = null;
+  caseSearchQuery: string = '';
+  showCaseDropdown: boolean = false;
   loading = false;
-  error: string | null = null;
   submitting = false;
   requisitos: Requisito[] = [];
-  documentosApoyo: Requisito[] = []; 
+  documentosApoyo: Requisito[] = [];
+  instrucciones: Instruccion[] = [];
+  politicasProcedimientos: PoliticasProcedimientos | null = null;
+  
+  private userSearchSubject = new Subject<string>();
+  private caseSearchSubject = new Subject<string>();
+  
+  private userSearchTimeout: any;
+  private caseSearchTimeout: any;
+  private userBlurTimeout: any;
+  private caseBlurTimeout: any;
 
   constructor(
     private fb: FormBuilder,
     private apiService: ApiService,
-    private cdr: ChangeDetectorRef
+    private taskService: TaskService,
+    private fileContentService: FileContentService,
+    private cdr: ChangeDetectorRef,
+    private toastService: ToastService,
+    private authService: AuthService
   ) {
-    this.caseForm = this.fb.group({
-      module: ['TJAJAL', Validators.required],
-      caseNumber: ['', Validators.required],
-      currentStage: [''],
-      observations: [''],
-      userId: [[], Validators.required],
+    this.taskForm = this.fb.group({
+      title: ['', Validators.required],
+      description: [''],
+      priority: ['medium', Validators.required],
+      dueDate: [null],
+      caseId: [null]
     });
   }
 
   ngOnInit(): void {
     this.users = [];
-    this.LoadUsers();
+    this.LoadPriorities();
+    this.SetupSearchDebounce();
   }
 
-  async LoadUsers(): Promise<void> {
-    this.loading = true;
-    this.error = null;
+  ngAfterViewInit(): void {
+    setTimeout(() => {
+      this.cdr.detectChanges();
+    }, 100);
+  }
+
+
+  ngOnDestroy(): void {
+    this.userSearchSubject.complete();
+    this.caseSearchSubject.complete();
+    
+    if (this.userSearchTimeout) clearTimeout(this.userSearchTimeout);
+    if (this.caseSearchTimeout) clearTimeout(this.caseSearchTimeout);
+    if (this.caseBlurTimeout) clearTimeout(this.caseBlurTimeout);
+    if (this.userBlurTimeout) clearTimeout(this.userBlurTimeout);
+    if (this.caseBlurTimeout) clearTimeout(this.caseBlurTimeout);
+  }
+
+  SetupSearchDebounce(): void {
+    this.userSearchSubject.pipe(
+      debounceTime(300),
+      distinctUntilChanged(),
+      switchMap(query => {
+        if (query.length >= 2) {
+          return this.apiService.Get<any[]>('users/GetAllUsersBySearch', { search: query, limit: 20 });
+        }
+        return of({ data: [] });
+      }),
+      catchError(err => {
+        console.error('Error in user search:', err);
+        this.toastService.ShowError('Error al buscar usuarios');
+        return of({ data: [] });
+      })
+    ).subscribe({
+      next: (response) => {
+        this.filteredUsers = response?.data || [];
+        this.cdr.detectChanges();
+      }
+    });
+
+    this.caseSearchSubject.pipe(
+      debounceTime(300),
+      distinctUntilChanged(),
+      switchMap(query => {
+        if (query.length >= 2) {
+          return this.apiService.Get<any[]>('case-files/GetCaseBySearch', { search: query });
+        }
+        return of({ data: [] });
+      }),
+      catchError(err => {
+        console.error('Error in case search:', err);
+        this.toastService.ShowError('Error al buscar casos');
+        return of({ data: [] });
+      })
+    ).subscribe({
+      next: (response) => {
+        this.filteredCases = response?.data || [];
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  async LoadPriorities(): Promise<void> {
+    this.loadingPriorities = true;
 
     try {
       const response = await firstValueFrom(
-        this.apiService.Get<any[]>('users', null, 300000)
+        this.apiService.Get<any[]>('priorities', null, 300000)
       );
 
-      this.users = response.data || [];
-      this.error = null;
+      this.priorities = response.data || [];
     } catch (err) {
-      this.HandleUsersError(this.GetErrorMessage(err));
+      console.error('Error loading priorities:', err);
+      this.toastService.ShowError('Error al cargar prioridades');
     } finally {
-      this.loading = false;
+      this.loadingPriorities = false;
       this.cdr.detectChanges();
     }
-  }
-
-  private HandleUsersError(errorMessage: string): void {
-    this.error = errorMessage;
-    this.loading = false;
   }
 
   OnFileSelected(event: any, section: string): void {
@@ -81,9 +185,7 @@ export class TaskcardComponent implements OnInit {
     if (file) {
       let requisito = this.requisitos.find(r => r.id === section);
       
-      if (!requisito) {
-        requisito = this.documentosApoyo.find(r => r.id === section);
-      }
+      if (!requisito) requisito = this.documentosApoyo.find(r => r.id === section);
       
       if (requisito) {
         requisito.file = file;
@@ -120,23 +222,42 @@ export class TaskcardComponent implements OnInit {
       };
       this.documentosApoyo.push(newDocumento);
       this.cdr.detectChanges();
+    } else if (section === 'instrucciones') {
+      const newId = `instruccion_${Date.now()}`;
+      const newInstruccion: Instruccion = {
+        id: newId,
+        titulo: '',
+        descripcion: '',
+        editing: true
+      };
+      this.instrucciones.push(newInstruccion);
+      this.cdr.detectChanges();
     }
   }
 
   RemoveRequisito(index: number, section: string = 'requisitos'): void {
     if (section === 'requisitos') {
       this.requisitos.splice(index, 1);
-    } else {
+    } else if (section === 'documentos-apoyo') {
       this.documentosApoyo.splice(index, 1);
+    } else if (section === 'instrucciones') {
+      this.instrucciones.splice(index, 1);
     }
+    this.cdr.detectChanges();
+  }
+
+  RemoveInstruccion(index: number): void {
+    this.instrucciones.splice(index, 1);
     this.cdr.detectChanges();
   }
 
   StartEdit(index: number, section: string = 'requisitos'): void {
     if (section === 'requisitos') {
       this.requisitos[index].editing = true;
-    } else {
+    } else if (section === 'documentos-apoyo') {
       this.documentosApoyo[index].editing = true;
+    } else if (section === 'instrucciones') {
+      this.instrucciones[index].editing = true;
     }
     this.cdr.detectChanges();
     
@@ -153,18 +274,30 @@ export class TaskcardComponent implements OnInit {
     if (section === 'requisitos') {
       this.requisitos[index].label = newLabel || this.requisitos[index].label;
       this.requisitos[index].editing = false;
-    } else {
+    } else if (section === 'documentos-apoyo') {
       this.documentosApoyo[index].label = newLabel || this.documentosApoyo[index].label;
       this.documentosApoyo[index].editing = false;
+    } else if (section === 'instrucciones') {
+      this.instrucciones[index].titulo = newLabel || this.instrucciones[index].titulo;
+      this.instrucciones[index].editing = false;
     }
+    this.cdr.detectChanges();
+  }
+
+  SaveInstruccion(index: number, titulo: string, descripcion: string): void {
+    this.instrucciones[index].titulo = titulo || this.instrucciones[index].titulo;
+    this.instrucciones[index].descripcion = descripcion || this.instrucciones[index].descripcion;
+    this.instrucciones[index].editing = false;
     this.cdr.detectChanges();
   }
 
   CancelEdit(index: number, section: string = 'requisitos'): void {
     if (section === 'requisitos') {
       this.requisitos[index].editing = false;
-    } else {
+    } else if (section === 'documentos-apoyo') {
       this.documentosApoyo[index].editing = false;
+    } else if (section === 'instrucciones') {
+      this.instrucciones[index].editing = false;
     }
     this.cdr.detectChanges();
   }
@@ -189,117 +322,313 @@ export class TaskcardComponent implements OnInit {
     }
   }
 
-  OnSubmit(): void {
-    if (this.caseForm.valid) {
-      this.submitting = true;
-      this.error = null;
+  async OnPoliticasFileSelected(event: any): Promise<void> {
+    const file = event.target.files[0];
+    if (file) {
+      if (!this.fileContentService.ValidateFileType(file)) {
+        return;
+      }
 
-      const formValues = this.caseForm.value;
-      const userIds = Array.isArray(formValues.userId)
-        ? formValues.userId.map((id: string | number) => Number(id))
-        : [];
+      if (!this.fileContentService.ValidateFileSize(file, 10)) {
+        return;
+      }
 
-      const additionalData = {
-        module: formValues.module,
-        caseNumber: formValues.caseNumber,
-        currentStage: formValues.currentStage || '',
-        observations: formValues.observations || '',
-        userId: JSON.stringify(userIds)
-      }as any;
+      await this.ReadFileContent(file);
+    }
+  }
 
-      const allFiles: File[] = [];
-      
-      this.requisitos.forEach((req, index) => {
-        if (req.file) {
-          const newFile = new File([req.file], `requisito_${index}_${req.file.name}`, {
-            type: req.file.type,
-            lastModified: req.file.lastModified
-          });
-          allFiles.push(newFile);
-        }
-      });
+  private async ReadFileContent(file: File): Promise<void> {
+    try {
+      const content = await this.fileContentService.ReadFileContent(file);
+      const fileInfo = this.fileContentService.GetFileInfo(file);
 
-      this.documentosApoyo.forEach((doc, index) => {
-        if (doc.file) {
-          const newFile = new File([doc.file], `apoyo_${index}_${doc.file.name}`, {
-            type: doc.file.type,
-            lastModified: doc.file.lastModified
-          });
-          allFiles.push(newFile);
-        }
-      });
+      this.politicasProcedimientos = {
+        fileName: fileInfo.name,
+        content: content,
+        contentLength: content.length
+      };
 
-      const requisitosNames = this.requisitos
-      .filter(req => req.file)
-      .map(req => req.label);
+      this.cdr.detectChanges();
+    } catch (error) {
+      console.error('Error al leer el archivo:', error);
+    }
+  }
+
+
+
+  RemovePoliticasProcedimientos(): void {
+    this.politicasProcedimientos = null;
     
-    const documentosNames = this.documentosApoyo
-      .filter(doc => doc.file)
-      .map(doc => doc.label);
+    const fileInput = document.getElementById('politicas-file') as HTMLInputElement;
+    if (fileInput) {
+      fileInput.value = '';
+    }
+    
+    this.cdr.detectChanges();
+  }
 
-    additionalData.requisitosNames = JSON.stringify(requisitosNames);
-    additionalData.documentosApoyoNames = JSON.stringify(documentosNames);
-
-      this.UploadMultipleFiles('case-files', allFiles, additionalData).subscribe({
-        next: (response) => {
-          try {
-            this.HandleSubmitSuccess(response);
-          } catch (err) {
-            this.HandleSubmitError('Error procesando la respuesta del servidor');
-          }
-        },
-        error: (err) => {
-          this.HandleSubmitError(this.GetErrorMessage(err));
-        },
-        complete: () => {
-          this.submitting = false;
-          this.cdr.detectChanges();
-        }
-      });
+  OnUserSearch(event: any): void {
+    this.searchQuery = event.target.value;
+    
+    if (this.userSearchTimeout) clearTimeout(this.userSearchTimeout);
+    
+    if (this.searchQuery.length >= 2) {
+      this.showUserDropdown = true;
+      this.cdr.detectChanges();
+      
+      this.userSearchTimeout = setTimeout(() => {
+        this.SearchUsersDirect(this.searchQuery);
+      }, 300);
     } else {
-      this.MarkFormGroupTouched();
-      this.error = 'Por favor completa todos los campos requeridos';
+      this.filteredUsers = [];
+      this.showUserDropdown = false;
+    }
+    
+    this.cdr.detectChanges();
+  }
+
+
+  async SearchUsersDirect(query: string): Promise<void> {
+    try {
+      const searchParams = { search: query, limit: 20 };
+      const response = await firstValueFrom(
+        this.apiService.Get<any[]>('users/GetAllUsersBySearch', searchParams)
+      );
+      this.filteredUsers = response.data || [];
+      
+      if (this.filteredUsers.length > 0) {
+        this.showUserDropdown = true;
+      }
+    } catch (err) {
+      console.error('Error searching users:', err);
+      this.filteredUsers = [];
+    } finally {
       this.cdr.detectChanges();
     }
   }
 
-  private UploadMultipleFiles(endpoint: string, files: File[], additionalData?: any): Observable<any> {
-    const formData = new FormData();
-    
-    files.forEach(file => {
-      formData.append('files', file, file.name);
-    });
-
-    if (additionalData) {
-      Object.keys(additionalData).forEach(key => {
-        formData.append(key, additionalData[key]);
-      });
+  async SearchCasesDirect(query: string): Promise<void> {
+    try {
+      const searchParams = { search: query };
+      const response = await firstValueFrom(
+        this.apiService.Get<any[]>('case-files/GetCaseBySearch', searchParams)
+      );
+      this.filteredCases = response.data || [];
+      
+      if (this.filteredCases.length > 0) {
+        this.showCaseDropdown = true;
+      }
+    } catch (err) {
+      console.error('Error searching cases:', err);
+      this.filteredCases = [];
+    } finally {
+      this.cdr.detectChanges();
     }
-
-    return this.apiService.Post(`${endpoint}`, formData);
   }
 
-  private HandleSubmitSuccess(response: any): void {
-    const message = response?.message || 'Caso guardado correctamente';
+  FilterUsers(): void {
+    if (!this.searchQuery.trim()) {
+      this.filteredUsers = [...this.users];
+      return;
+    }
+
+    const query = this.searchQuery.toLowerCase();
+    this.filteredUsers = this.users.filter(user => 
+      user.firstName?.toLowerCase().includes(query) ||
+      user.lastName?.toLowerCase().includes(query) ||
+      user.email?.toLowerCase().includes(query)
+    );
+  }
+
+  SelectUser(user: any): void {
+    if (this.userBlurTimeout) {
+      clearTimeout(this.userBlurTimeout);
+    }
+    
+    this.selectedUsers = [user];
+    this.searchQuery = '';
+    this.showUserDropdown = false;
+    this.filteredUsers = [];
+    this.cdr.detectChanges();
+  }
+
+  RemoveSelectedUser(userId: number): void {
+    this.selectedUsers = [];
+    this.cdr.detectChanges();
+  }
+
+  OnUserInputFocus(): void {
+    console.log(this.searchQuery);
+    
+    if (this.searchQuery.length > 0) {
+      this.showUserDropdown = true;
+    }
+  }
+
+  OnUserInputBlur(): void {
+    if (this.selectedUsers.length === 0) {
+      if (this.userBlurTimeout)  clearTimeout(this.userBlurTimeout);
+      
+      this.userBlurTimeout = setTimeout(() => {
+        if (this.filteredUsers.length === 0 || this.searchQuery.length < 2) {
+          this.showUserDropdown = false;
+          this.cdr.detectChanges();
+        }
+      }, 300); 
+    }
+  }
+
+  OnCaseSearch(event: any): void {
+    this.caseSearchQuery = event.target.value;
+    
+    if (this.caseSearchTimeout) clearTimeout(this.caseSearchTimeout);
+    
+    if (this.caseSearchQuery.length >= 2) {
+      this.showCaseDropdown = true;
+      this.cdr.detectChanges();
+      
+      this.caseSearchTimeout = setTimeout(() => {
+        this.SearchCasesDirect(this.caseSearchQuery);
+      }, 300);
+    } else {
+      this.filteredCases = [];
+      this.showCaseDropdown = false;
+    }
+    
+    this.cdr.detectChanges();
+  }
+
+
+  SelectCase(caseItem: any): void {
+    if (this.caseBlurTimeout) clearTimeout(this.caseBlurTimeout);
+    
+    this.selectedCase = caseItem;
+    this.taskForm.get('caseId')?.setValue(caseItem.id);
+    this.caseSearchQuery = caseItem.caseNumber;
+    this.showCaseDropdown = false;
+    this.filteredCases = [];
+    this.cdr.detectChanges();
+  }
+
+  RemoveSelectedCase(): void {
+    this.selectedCase = null;
+    this.taskForm.get('caseId')?.setValue(null);
+    this.caseSearchQuery = '';
+    this.cdr.detectChanges();
+  }
+
+  OnCaseInputFocus(): void {
+    if (this.caseSearchQuery.length > 0) {
+      this.showCaseDropdown = true;
+    }
+  }
+
+  OnCaseInputBlur(): void {
+    if (!this.selectedCase) {
+      if (this.caseBlurTimeout) clearTimeout(this.caseBlurTimeout);
+      
+      this.caseBlurTimeout = setTimeout(() => {
+        if (this.filteredCases.length === 0 || this.caseSearchQuery.length < 2) {
+          this.showCaseDropdown = false;
+          this.cdr.detectChanges();
+        }
+      }, 300); 
+    }
+  }
+
+  OnSubmit(): void {
+    if (this.taskForm.valid) {
+      this.submitting = true;
+
+      const formValues = this.taskForm.value;
+      const priorityId = formValues.priority;
+
+      const currentUser = this.authService.GetCurrentUser();
+      if (!currentUser) {
+        console.error('Usuario no autenticado');
+        this.toastService.ShowError('Usuario no autenticado');
+        this.submitting = false;
+        this.cdr.detectChanges();
+        return;
+      }
+      
+      const taskData = this.taskService.BuildTaskData(
+        formValues,
+        this.selectedUsers[0], 
+        this.politicasProcedimientos,
+        this.instrucciones,
+        this.documentosApoyo,
+        priorityId,
+        parseInt(currentUser.id, 10)
+      );
+      
+
+      if (!this.taskService.ValidateTaskData(taskData)) {
+        console.error('Por favor completa todos los campos requeridos');
+        this.submitting = false;
+        this.cdr.detectChanges();
+        return;
+      }
+
+      const caseIdToUse = this.ResolveCaseId(formValues);
+
+      if (caseIdToUse) {
+        this.taskService.CreateTaskForCaseFileWithFiles(caseIdToUse, taskData).subscribe({
+          next: (response) => {
+            this.HandleTaskSubmitSuccess({ data: response, message: 'Tarea creada correctamente' });
+          },
+          error: (err) => {
+            console.error('Error al crear la tarea:', err);
+            this.toastService.ShowError(this.GetErrorMessage(err));
+          },
+          complete: () => {
+            this.submitting = false;
+            this.cdr.detectChanges();
+          }
+        });
+       } else {
+         console.error('No se pudo determinar el ID del caso');
+         this.submitting = false;
+         this.cdr.detectChanges();
+       }
+    } else {
+      this.MarkFormGroupTouched();
+      Object.keys(this.taskForm.controls).forEach(key => {
+        const control = this.taskForm.get(key);
+        if (control && control.errors) {
+          console.log(`${key} errors:`, control.errors);
+          this.toastService.ShowError(`${key} errors: ${control.errors}`);
+        }
+      });
+    }
+  }
+
+  private HandleTaskSubmitSuccess(response: any): void {
+    const message = response?.message || 'Tarea creada correctamente';
     
     alert(message);
     
-    this.caseForm.reset({
-      module: 'TJAJAL',
-      userId: []
+    this.taskForm.reset({
+      priority: 'medium'
     });
     
     this.requisitos = [];
     this.documentosApoyo = [];
+    this.instrucciones = [];
+    this.politicasProcedimientos = null;
+    this.selectedUsers = [];
+    this.searchQuery = '';
+    this.showUserDropdown = false;
+    this.selectedCase = null;
+    this.caseSearchQuery = '';
+    this.showCaseDropdown = false;
+    this.filteredCases = [];
     
-    this.error = null;
+    this.taskCreated.emit(response.data);
     this.cdr.detectChanges();
   }
 
-  private HandleSubmitError(errorMessage: string): void {
-    this.error = errorMessage;
-    alert(`Error al guardar el caso: ${errorMessage}`);
-  }
+
 
   private GetErrorMessage(error: any): string {
     if (error?.error?.message) {
@@ -339,39 +668,25 @@ export class TaskcardComponent implements OnInit {
   }
 
   private MarkFormGroupTouched(): void {
-    Object.keys(this.caseForm.controls).forEach(key => {
-      const control = this.caseForm.get(key);
+    Object.keys(this.taskForm.controls).forEach(key => {
+      const control = this.taskForm.get(key);
       if (control) {
         control.markAsTouched();
       }
     });
   }
 
-  RetryLoadUsers(): void {
-    this.LoadUsers();
+  /**
+   *  Resuelve el ID del caso a usar para la tarea
+   * @param formValues - Valores del formulario
+   * @returns number | null - ID del caso o null si no se encuentra
+   */
+  private ResolveCaseId(formValues: any): number | null {
+    if (this.caseFileId) return this.caseFileId;
+    if (formValues.caseId) return formValues.caseId; 
+    if (this.selectedCase?.id) return this.selectedCase.id;
+
+    return null;
   }
 
-  ClearError(): void {
-    this.error = null;
-    this.cdr.detectChanges();
-  }
-
-  isSelected(userId: any): boolean {
-    const currentValues = this.caseForm.get('userId')?.value || [];
-    return currentValues.includes(userId);
-  }
-
-  toggleUser(userId: any): void {
-    const currentValues = this.caseForm.get('userId')?.value || [];
-    const index = currentValues.indexOf(userId);
-    
-    if (index === -1) {
-      currentValues.push(userId);
-    } else {
-      currentValues.splice(index, 1);
-    }
-    
-    this.caseForm.get('userId')?.setValue(currentValues);
-    this.caseForm.get('userId')?.markAsTouched();
-  }
 }

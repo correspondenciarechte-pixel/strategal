@@ -1,14 +1,38 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, HttpCode, HttpStatus, ParseIntPipe, Req, UseGuards, UseInterceptors, UploadedFiles, BadRequestException, ForbiddenException, NotFoundException, UnauthorizedException } from '@nestjs/common';
+import { 
+  Controller, 
+  Get, 
+  Post, 
+  Body, 
+  Patch, 
+  Param, 
+  Delete, 
+  HttpCode, 
+  HttpStatus, 
+  ParseIntPipe, 
+  Req, 
+  UseGuards, 
+  UseInterceptors, 
+  UploadedFiles, 
+  BadRequestException, 
+  ForbiddenException, 
+  NotFoundException, 
+  UnauthorizedException, 
+  Query,
+  UsePipes,
+  ValidationPipe
+} from '@nestjs/common';
 import { CaseFilesService } from './case-file.service';
 import { CaseFile } from './case-file.entity';
 import { CreateCaseFileDto } from './dto/case-file.dto';
-import { ApiBearerAuth, ApiOperation, ApiResponse, ApiParam, ApiBody, ApiConsumes  } from '@nestjs/swagger';
+import { CreateCaseFileRequestDto } from './dto/create-case-file-request.dto';
+import { ApiBearerAuth, ApiOperation, ApiResponse, ApiParam, ApiBody, ApiConsumes } from '@nestjs/swagger';
 import { Repository } from 'typeorm';
 import { User } from '../users/users.entity';
 import { InjectRepository } from '@nestjs/typeorm';
 import { CustomRequest } from '../../common/interfaces/custom-request.interface';
 import { AuthGuard } from '../user-access-tokens/jwt.guard';
 import { FilesInterceptor } from '@nestjs/platform-express';
+import { PayloadDto } from '../user-access-tokens/dto/payload.dto';
 
 @Controller('case-files')
 @UseGuards(AuthGuard)
@@ -22,6 +46,7 @@ export class CaseFilesController{
   @Post('')
   @Post('CreateCaseFile')
   @UseInterceptors(FilesInterceptor('files'))
+  @UsePipes(new ValidationPipe({ transform: true, whitelist: true }))
   @ApiConsumes('multipart/form-data')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Crear nuevo expediente con archivos' })
@@ -30,84 +55,27 @@ export class CaseFilesController{
     description: 'Expediente creado exitosamente',
   })
   async CreateCaseFile(
-    @Body() body: any,
+    @Body() requestDto: CreateCaseFileRequestDto,
     @UploadedFiles() files: Express.Multer.File[],
-    @Req() req: any 
+    @Req() req: CustomRequest
   ) {
     try {
-      if (!req.user || !req.user.id) throw new UnauthorizedException('Usuario no autenticado');
+      this.caseFilesService.ValidateUser(req.user);
+      
+      const caseFileData = this.caseFilesService.MapToCreateCaseFileDto(requestDto);
+      
+      const result = await this.caseFilesService.FindOrCreateCasefile(
+        caseFileData,
+        req.user as unknown as PayloadDto);
 
-      let userId = [];
-      try {
-        userId = body.userId ? JSON.parse(body.userId) : [];
-      } catch (parseError) {
-        throw new BadRequestException('Formato inválido para userId');
-      }
+      return this.caseFilesService.BuildSuccessResponse(result);
 
-      let requisitosNames = [];
-      let documentosApoyoNames = [];
-
-      try {
-        requisitosNames = body.requisitosNames ? JSON.parse(body.requisitosNames) : [];
-        documentosApoyoNames = body.documentosApoyoNames ? JSON.parse(body.documentosApoyoNames) : [];
-
-      } catch (parseError) {
-      }
-      const data: CreateCaseFileDto = {
-        module: body.module,
-        caseNumber: body.caseNumber,
-        currentStage: body.currentStage || '',
-        observations: body.observations || '',
-        userId: userId
-      };
-
-      if (!data.module || !data.caseNumber) throw new BadRequestException('Faltan campos requeridos: module y caseNumber');
-      if (!Array.isArray(data.userId) || data.userId.length === 0) throw new BadRequestException('Se debe asignar al menos un usuario');
-
-      const requirementFiles = files?.filter(f => f.originalname.includes('requisito')) || [];
-      const supportFiles = files?.filter(f => !f.originalname.includes('requisito')) || [];
-
-      if (!this.usersRepository) throw new Error('Repository de usuarios no disponible');
-
-      const result = await this.caseFilesService.CreateWithDocuments(
-        data,
-        requirementFiles,
-        supportFiles,
-        req.user,
-        requisitosNames,  
-        documentosApoyoNames
-      );
-
-
-    const response = {
-      success: true,
-      statusCode: 201,
-      message: result.created 
-        ? 'Expediente creado exitosamente' 
-        : 'Expediente existente actualizado',
-      created: result.created,
-      data: {
-        id: result.caseFile.id,
-        caseNumber: result.caseFile.caseNumber,
-        module: result.caseFile.module
-      },
-      timestamp: new Date().toISOString()
-    };
-
-    return response;
-
-  } catch (error) {
-    
-    if (error instanceof BadRequestException || 
-        error instanceof UnauthorizedException ||
-        error instanceof ForbiddenException ||
-        error instanceof NotFoundException) {
-      throw error;
+    } catch (error) {
+      this.caseFilesService.HandleControllerError(error);
     }
-    
-    throw new Error(`Error interno del servidor: ${error.message}`);
   }
-}
+
+  
 
 
   @Patch(':id/AssignCaseFile')
@@ -168,6 +136,66 @@ export class CaseFilesController{
     }
   }
 
+  @Get('GetCaseBySearch')
+  @ApiBearerAuth()
+  @ApiOperation({ 
+    summary: 'Buscar casos por número de expediente',
+    description: 'Busca casos por número de expediente (caseNumber) usando parámetros de búsqueda'
+  })
+  @ApiParam({
+    name: 'search',
+    type: 'string',
+    description: 'Término de búsqueda para buscar por número de expediente',
+    example: 'EXP-2024-001'
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Casos encontrados exitosamente',
+    schema: {
+      type: 'object',
+      properties: {
+        success: { type: 'boolean', example: true },
+        statusCode: { type: 'number', example: 200 },
+        message: { type: 'string', example: 'Casos encontrados exitosamente' },
+        data: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              id: { type: 'number', example: 1 },
+              caseNumber: { type: 'string', example: 'EXP-2024-001' },
+              currentStage: { type: 'string', example: 'Inicial' },
+              caseStatus: { type: 'string', example: 'activo' },
+              filingDate: { type: 'string', format: 'date', example: '2024-01-15' },
+              lastUpdateDate: { type: 'string', format: 'date', example: '2024-01-20' }
+            }
+          }
+        },
+        timestamp: { type: 'string', format: 'date-time' }
+      }
+    }
+  })
+  async GetCaseBySearch(@Query('search') search: string, @Req() req: CustomRequest) {
+    try {
+      this.caseFilesService.ValidateUser(req.user);
+      if (!search || search.trim().length === 0)   throw new BadRequestException('El parámetro de búsqueda es requerido');
+
+      const cases = await this.caseFilesService.GetCaseBySearch(search.trim());
+
+      return {
+        success: true,
+        statusCode: 200,
+        message: 'Casos encontrados exitosamente',
+        data: cases,
+        timestamp: new Date().toISOString()
+      };
+
+    } catch (error) {
+      this.caseFilesService.HandleControllerError(error);
+    }
+      
+    }
+
   @Get('TasksAndCasesCounts/:userId')
   @ApiBearerAuth()
   @ApiOperation({ 
@@ -202,7 +230,7 @@ export class CaseFilesController{
   })
   async GetDashboardCounts(@Param('userId', ParseIntPipe) userId: number, @Req() req: CustomRequest) {
     try {
-      if (!req.user || !req.user.id) throw new UnauthorizedException('Usuario no autenticado');
+      this.caseFilesService.ValidateUser(req.user);
 
       const counts = await this.caseFilesService.GetDashboardCounts(userId);
 
@@ -215,11 +243,7 @@ export class CaseFilesController{
       };
 
     } catch (error) {
-      if (error instanceof UnauthorizedException) {
-        throw error;
-      }
-      
-      throw new Error(`Error interno del servidor: ${error.message}`);
+      this.caseFilesService.HandleControllerError(error);
     }
   }
 }

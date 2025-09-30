@@ -19,6 +19,10 @@ async function bootstrap() {
   const configService = app.get(ConfigService);
   const logger = new Logger('Bootstrap');
   
+  app.useStaticAssets(join(__dirname, '..', 'uploads'), {
+    prefix: '/uploads/',
+  });
+  
   // ✅ Environment-based CORS configuration
   const corsOrigins = configService.get('CORS_ORIGINS')?.split(',') || [
     'http://localhost:4205',

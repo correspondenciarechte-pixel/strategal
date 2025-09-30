@@ -10,11 +10,17 @@ import { UserAccessTokensModule } from '../user-access-tokens/user-access-tokens
 import { StatusTask } from '../status-task/status-task.entity';
 import { FilesModule } from '../file/file.module';
 import { DocumentsModule } from '../document/document.module';
+import { Priority } from '../priority/priority.entity';
+import { Document } from '../document/document.entity';
+import { File } from '../file/file.entity';
+import { DocumentType } from '../document-type/document-type.entity';
+import { Instructions } from '../instructions/instructions.entity';
+import { DocumentsService } from '../document/document.service';
 import { FilesService } from '../file/file.service';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([Task, StatusTask]),
+    TypeOrmModule.forFeature([Task, StatusTask, Priority, Document, File, DocumentType, Instructions]),
     MulterModule.register(FilesService.GetMulterConfigStatic()),
     UsersModule,
     UserAccessTokensModule,
@@ -23,7 +29,7 @@ import { FilesService } from '../file/file.service';
     forwardRef(() => DocumentsModule),
   ],
   controllers: [TasksController],
-  providers: [TasksService],
+  providers: [TasksService, DocumentsService, FilesService],
   exports: [TypeOrmModule, TasksService],
 })
 export class TasksModule {}
