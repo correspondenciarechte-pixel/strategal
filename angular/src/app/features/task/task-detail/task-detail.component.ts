@@ -5,7 +5,6 @@ import { TaskService } from '@app/core/services/task.service';
 import { ToastService } from '@app/core/services/toast.service';
 import { Task, TaskDocument, TaskRequirement } from '@app/core/models/task.model';
 import { PageHeaderComponent, BreadcrumbItem } from '@app/shared/components/page-header/page-header.component';
-import { finalize } from 'rxjs/operators';
 
 @Component({
   selector: 'app-task-detail',
@@ -90,13 +89,7 @@ export class TaskDetailComponent implements OnInit {
     }
 
     this.isLoading.set(true);
-    this.taskService.UploadDocumentAndReview(currentTask.id, fileToUpload)
-    .pipe(
-        finalize(() => {
-          this.isLoading.set(false); 
-        })
-      )
-    .subscribe({
+    this.taskService.UploadDocumentAndReview(currentTask.id, fileToUpload).subscribe({
       next: () => {
         this.toastService.ShowSuccess('Tarea enviada a revisión con éxito.');
         this.selectedFile.set(null);
@@ -105,6 +98,7 @@ export class TaskDetailComponent implements OnInit {
       error: (err) => {
         console.error('Error al enviar a revisión:', err);
         this.toastService.ShowError('No se pudo enviar la tarea a revisión.');
+        this.isLoading.set(false);
       }
     });
   }

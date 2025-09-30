@@ -17,7 +17,6 @@ import { CaseFilesModule } from './modules/case-file/case-file.module';
 import { TasksModule } from './modules/task/task.module';
 import { AlertModule } from './modules/alert/alert.module';
 import { StatusTaskModule } from './modules/status-task/status-task.module';
-import { DocumentsModule } from './modules/document/document.module';
 
 @Module({
   imports: [
@@ -59,7 +58,6 @@ import { DocumentsModule } from './modules/document/document.module';
     TasksModule,
     AlertModule,
     StatusTaskModule,
-    DocumentsModule,
 
   
   ],

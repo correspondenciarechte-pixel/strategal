@@ -49,25 +49,13 @@ export class TasksService {
   }
 
   async FindTaskById(id: number): Promise<Task> {
-    const task = await this.tasksRepository.findOne({ 
-      where: { id }, 
-      relations: [
-        'caseFile', 
-        'caseFile.documents', 
-        'caseFile.documents.files', // <-- Asegúrate de que esta relación esté aquí
-        'assignedTo', 
-        'caseFile.client', 
-        'documents', 
-        'documents.files', // ✅ AÑADE ESTA LÍNEA
-        'requirements'
-      ] 
-    });
+    const task = await this.tasksRepository.findOne({ where: { id }, relations: ['caseFile', 'caseFile.documents', 'assignedTo', 'caseFile.client', 'documents', 'requirements'] });
 
     if (!task) {
       throw new NotFoundException(`Task with ID ${id} not found`);
     }
     return task;
-}
+  }
 
   
 
@@ -310,32 +298,22 @@ export class TasksService {
         throw new BadRequestException(`La tarea ${taskId} no está asociada a ningún caso.`);
     }
 
-    const newDocument = await this.documentsService.create({
+    const uploadedFileResponse = await this.filesService.UploadFile(file);
+
+    const documentData: Partial<Document> = {
         caseFile: task.caseFile,
         task: task,
+        files: [uploadedFileResponse.file],
         type: 'Documento de Tarea',
         category: 'Tarea',
-        observations: file.originalname,
-    });
-
-    await this.filesService.create({
-        name: file.originalname,
-        mime: file.mimetype,
-        url: file.path,
-        weightBytes: file.size,
-        document: newDocument,
-    });
-
-    if (task.documents) {
-        task.documents.push(newDocument);
-    } else {
-        task.documents = [newDocument];
-    }
+        observations: uploadedFileResponse.file.name
+    };
+    await this.documentsService.create(documentData);
 
     const reviewStatus = await this.GetReviewStatus();
     task.statusTask = reviewStatus;
-
+    
     return this.tasksRepository.save(task);
-      }
+  }
 
 }

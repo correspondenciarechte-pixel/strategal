@@ -33,13 +33,6 @@ export interface TaskCreateRequest {
   estimatedHours?: number;
 }
 
-export interface TaskFile {
-  id: number;
-  name: string;
-  url: string;
-  mime: string;
-}
-
 export interface TaskUpdateRequest {
   title?: string;
   description?: string;
@@ -80,7 +73,6 @@ export interface TaskDocument {
   isDelivered: boolean;
   observations?: string;
   createdAt: string;
-  files?: TaskFile[];
 }
 
 export interface TaskRequirement {
