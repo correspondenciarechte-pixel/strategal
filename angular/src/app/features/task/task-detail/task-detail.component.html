@@ -56,9 +56,16 @@
               <button class="btn-consult" (click)="OnSendToReview()">
                 Consultar expediente
               </button>
-              <button class="btn-complete" (click)="OnSendToReview()" [disabled]="currentTask.status === 'completed'">
-                Mandar a revisión
-              </button>
+                <button class="btn-complete" (click)="OnSendToReview()" 
+                        [disabled]="isLoading() || !selectedFile() || currentTask.status === 'completed'">
+                  
+                  @if (isLoading()) {
+                    <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+                    <span>Enviando...</span>
+                  } @else {
+                    <span>Mandar a revisión</span>
+                  }
+                </button>
             </div>
 
           </div>
@@ -66,29 +73,52 @@
           <div class="column-center">
             <h3>Documentos de apoyo</h3>
             
-             <div class="document-list">
-               @if (currentTask.caseFile?.documents?.length) {
-                  @if (GetSupportDocuments().length > 0) {
-                    @for (document of GetSupportDocuments(); track document.id) {
-                     <div class="document-item">
-                       <span class="doc-label">{{ document.type }}</span>
-                       <a href="{{ document.folderLink || '#' }}" class="doc-link" target="_blank">
-                         {{ document.type }}.pdf
-                       </a>
-                       <button class="btn-download" (click)="DownloadDocument(document)">
-                         <span class="material-symbols-outlined">download</span>
-                       </button>
-                     </div>
-                   }
-                 }
-               } @else {
-                 <div class="no-documents">
-                   <p class="text-muted">No hay documentos disponibles</p>
-                 </div>
-               }
-             </div>
+            <div class="document-list">
+              @if (task(); as currentTask) {
+                @if (GetSupportDocuments().length > 0) {
+                  @for (document of GetSupportDocuments(); track document.id) {
+                    <div class="document-item">
+                      <span class="doc-label">{{ document.type }}</span>
+                      <a [href]="document.folderLink || '#'" class="doc-link" target="_blank">
+                        {{ document.type }}.pdf
+                      </a>
+                      <button class="btn-download" (click)="DownloadDocument(document)">
+                        <span class="material-symbols-outlined">download</span>
+                      </button>
+                    </div>
+                  }
+                } @else {
+                  <div class="no-documents">
+                    <p class="text-muted">No hay documentos de apoyo disponibles.</p>
+                  </div>
+                }
+              }
+            </div>
 
-            <h4>Documentación del expediente</h4>
+            <h4 class="mt-4">Documentos adjuntos a la tarea</h4>
+            @if (task()?.documents?.length) {
+              <div class="document-list">
+                @for (document of task()?.documents; track document.id) {
+                  @for (file of document.files; track file.id) {
+                    <div class="document-item">
+                      <span class="doc-label">{{ document.type }}</span>
+                      <a [href]="'http://localhost:3000/' + file.url" class="doc-link" target="_blank">
+                        {{ file.name }}
+                      </a>
+                      <a [href]="'http://localhost:3000/' + file.url" download class="btn-download">
+                        <span class="material-symbols-outlined">download</span>
+                      </a>
+                    </div>
+                  }
+                }
+              </div>
+            } @else {
+              <div class="no-documents mt-2">
+                <p class="text-muted">Aún no se han adjuntado documentos a esta tarea.</p>
+              </div>
+            }
+
+            <h4 class="mt-4">Documentación del expediente</h4>
 
             <input 
               type="file" 
@@ -97,15 +127,18 @@
               #fileInput
             >
 
-            <button class="btn-attach" (click)="fileInput.click()">
+            <button class="btn-attach" (click)="fileInput.click()" [disabled]="isLoading()">
               <span class="material-symbols-outlined">attach_file</span>
               Adjuntar archivo
             </button>
 
-            <div *ngIf="selectedFile()" class="file-selected-info">
-              <p>Archivo seleccionado: <strong>{{ selectedFile()?.name }}</strong></p>
-            </div>
-          </div> <!-- Close column-center -->
+            @if (selectedFile(); as file) {
+              <div class="file-selected-info mt-2">
+                <span>Archivo seleccionado: <strong>{{ file.name }}</strong></span>
+              </div>
+            }
+          </div>
+          <!-- Close column-center -->
 
           <div class="column-right">
             

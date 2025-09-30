@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { forwardRef, Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { CaseFilesService } from './case-file.service';
 import { CaseFilesController } from './case-file.controller';
@@ -25,7 +25,7 @@ import { DocumentsModule } from '../document/document.module';
 import { File } from '../file/file.entity';
 import { StatusTask } from '../status-task/status-task.entity';
 import { AlertModule } from '../alert/alert.module';
-
+import { TasksModule } from '../task/task.module';
 
 @Module({
   imports: [
@@ -46,15 +46,14 @@ import { AlertModule } from '../alert/alert.module';
       Role,
       CaseFileRequirement,
       File,
-      Document,
-      Task,
-      StatusTask
+      StatusTask,
     ]),
     UserAccessTokensModule,
     RoleModule,
     FilesModule,
-    DocumentsModule,
-    AlertModule
+    forwardRef(() => DocumentsModule),
+    forwardRef(() => TasksModule),
+    AlertModule,
   ],
   controllers: [CaseFilesController],
   providers: [CaseFilesService],
