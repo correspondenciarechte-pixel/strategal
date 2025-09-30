@@ -1,9 +1,12 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
+import { ApiService } from './api.service';
+import { Observable, map } from 'rxjs';
 
 @Injectable({
   providedIn: 'root'
 })
 export class FileContentService {
+  private apiService = inject(ApiService);
 
   constructor() { }
 
@@ -24,7 +27,7 @@ export class FileContentService {
           } else if (file.name.toLowerCase().endsWith('.doc') || file.name.toLowerCase().endsWith('.docx')) {
             // Para archivos DOC/DOCX, por ahora solo mostramos el nombre
             // En una implementación real, necesitarías una librería como mammoth.js
-            content = `[Archivo DOC/DOCX: ${file.name}]\n\nNota: Para extraer el contenido completo de archivos DOC/DOCX, se requiere una librería especializada como mammoth.js. Por ahora, solo se guarda el nombre del archivo.`;
+            content = `[ Archivo DOC/DOCX: ${file.name}]\n\nNota: Para extraer el contenido completo de archivos DOC/DOCX, se requiere una librería especializada como mammoth.js. Por ahora, solo se guarda el nombre del archivo.`;
           } else {
             // Para otros tipos de archivo, intentar leer como texto
             content = e.target?.result as string || '';
@@ -85,5 +88,14 @@ export class FileContentService {
       contentLength: 0 // Se calculará después de leer el contenido
     };
   }
-}
 
+ 
+  getContentFromServer(documentId: string): Observable<string> {
+    
+    return this.apiService.Get<{ content: string }>(`documents/content/${documentId}`)
+      .pipe(
+        map(apiResponse => apiResponse.data?.content || '')
+      );
+  }
+
+}
