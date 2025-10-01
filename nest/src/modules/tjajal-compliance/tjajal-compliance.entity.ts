@@ -1,6 +1,5 @@
 import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, JoinColumn, CreateDateColumn, OneToMany } from 'typeorm';
 import { CaseFile } from '../case-file/case-file.entity';
-import { AuthorityCompliance } from '../authority-compliance/authority-compliance.entity';
 import { PntRequest } from '../pnt-request/pnt-request.entity';
 import { TjajalPromotion } from '../tjajal-promotion/tjajal-promotion.entity';
 import { Setj } from '../setj/setj.entity';
@@ -38,9 +37,6 @@ export class TjajalCompliance {
 
   @Column({ type: 'date', nullable: true })
   lastReviewDate: Date;
-
-  @OneToMany(() => AuthorityCompliance, ac => ac.compliance)
-  authorityCompliances: AuthorityCompliance[];
 
   @OneToMany(() => PntRequest, request => request.compliance)
   pntRequests: PntRequest[];

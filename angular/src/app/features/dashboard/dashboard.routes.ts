@@ -9,10 +9,5 @@ export const DASHBOARD_ROUTES: Routes = [
     {
         path: 'overview',
         loadComponent: () => import('./overview/overview.component').then(m => m.OverviewComponent)
-    },
-    {
-        path: 'create-casefile',
-        loadComponent: () => import('../create-casefile/create-casefile.component').then(m => m.CreateCasefileComponent)
     }
-
 ];
