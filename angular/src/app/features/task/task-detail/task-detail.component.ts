@@ -5,6 +5,8 @@ import { TaskService } from '@app/core/services/task.service';
 import { ToastService } from '@app/core/services/toast.service';
 import { Task, TaskDocument, TaskRequirement } from '@app/core/models/task.model';
 import { PageHeaderComponent, BreadcrumbItem } from '@app/shared/components/page-header/page-header.component';
+import { finalize } from 'rxjs'
+import { environment } from '@environments/environment';
 
 @Component({
   selector: 'app-task-detail',
@@ -23,6 +25,7 @@ export class TaskDetailComponent implements OnInit {
   protected readonly task = signal<Task | null>(null);
   protected readonly isLoading = signal<boolean>(true);
   protected readonly isTimerRunning = signal<boolean>(false);
+  protected readonly selectedFile = signal<File | null>(null);
 
   protected breadcrumbs: BreadcrumbItem[] = [
     { label: 'Home', route: '/dashboard', isActive: false },
@@ -32,6 +35,7 @@ export class TaskDetailComponent implements OnInit {
   protected readonly requirements = signal<TaskRequirement[]>([]);
   protected readonly documents = signal<TaskDocument[]>([]);
   protected readonly expandedInstructions = signal<Set<string>>(new Set(['requisitos']));
+  protected readonly fileBaseUrl: string = environment.apiUrl.replace(/\/api$/, '');
 
   private timerInterval: any;
   private startTime: Date | null = null;
@@ -54,7 +58,6 @@ export class TaskDetailComponent implements OnInit {
         this.task.set(task);
         this.requirements.set(task.requirements || []);
         this.documents.set(task.documents || []);
-
         this.isLoading.set(false);
         this.cdr.detectChanges();
       },
@@ -68,13 +71,47 @@ export class TaskDetailComponent implements OnInit {
     });
   }
 
+  protected OnFileSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    if (input.files && input.files.length > 0) {
+      this.selectedFile.set(input.files[0]);
+    }
+  }
+
+  protected OnSendToReview(): void {
+    const currentTask = this.task();
+    const fileToUpload = this.selectedFile();
+
+    if (!currentTask || !fileToUpload) {
+      this.toastService.ShowError(!fileToUpload ? 'Por favor, selecciona un archivo para enviar.' : 'No se ha podido identificar la tarea actual.');
+      return;
+    }
+
+    this.isLoading.set(true); 
+    this.taskService.UploadDocumentAndReview(currentTask.id, fileToUpload)
+      .pipe(
+        finalize(() => {
+          this.isLoading.set(false);
+        })
+      )
+      .subscribe({
+        next: () => {
+          this.toastService.ShowSuccess('Tarea enviada a revisión con éxito.');
+          this.selectedFile.set(null);
+          this.LoadTaskDetails();
+        },
+        error: (err) => {
+          console.error('Error al enviar a revisión:', err);
+          this.toastService.ShowError('No se pudo enviar la tarea a revisión.');
+        }
+      });
+  }
 
   protected StartTimer(): void {
     if (this.isTimerRunning()) {
       this.StopTimer();
       return;
     }
-
     this.isTimerRunning.set(true);
     this.startTime = new Date();
     
@@ -118,14 +155,8 @@ export class TaskDetailComponent implements OnInit {
     });
   }
 
-  protected UploadFile(): void {
-    this.toastService.ShowInfo('Funcionalidad de subida de archivos no implementada.');
-  }
-
-
-
   protected DownloadFile(file: any): void {
-    const fileUrl = `http://localhost:3000/${file.url}`;
+    const fileUrl = `${this.fileBaseUrl}/${file.url}`;
     window.open(fileUrl, '_blank');
     this.toastService.ShowInfo(`Descargando ${file.name}...`);
   }
@@ -143,7 +174,6 @@ export class TaskDetailComponent implements OnInit {
   protected IsInstructionExpanded(instructionId: string): boolean {
     return this.expandedInstructions().has(instructionId);
   }
-
 
   protected GoBack(): void {
     this.router.navigate(['/dashboard']);
@@ -173,4 +203,13 @@ export class TaskDetailComponent implements OnInit {
         return 'priority-low';
     }
   }
+
+  protected getTaskDocuments(documents: TaskDocument[] | undefined): TaskDocument[] {
+  if (!documents) {
+    return [];
+  }
+  return documents.filter(doc => doc.type === 'Documento de Tarea');
+}
+
+
 }

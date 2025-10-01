@@ -17,13 +17,12 @@ export class RoleMappingService {
     // ✅ Jarabesoft Standard: Simple role mapping
     async NewRoleMapping(user: User, roleName: string): Promise<RoleMapping> {
         try {
-            const roleInfo = await this.roleService.FindRole(user.id);
+            const roleInfo = await this.roleService.findOrCreate({ name: roleName });
             
             if (!roleInfo) {
                 throw new BadRequestException(`Role '${roleName}' not found`);
             }
 
-            // ✅ Check if user already has a role mapping
             const existingMapping = await this.roleMappingRepository.findOne({
                 where: { user: { id: user.id } }
             });
@@ -34,9 +33,8 @@ export class RoleMappingService {
                 
                 return await this.roleMappingRepository.save(existingMapping);
             } else {
-                // Create new mapping
                 const newRoleMapping = this.roleMappingRepository.create({
-                    principalType: roleInfo.name, // ✅ Store actual role name
+                    principalType: roleInfo.name,
                     role: roleInfo,
                     user: user
                 });

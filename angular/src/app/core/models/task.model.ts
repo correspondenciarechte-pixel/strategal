@@ -109,7 +109,18 @@ export interface TaskDocument {
   isDelivered: boolean;
   observations?: string;
   createdAt: string;
-  files?: TaskDocumentFile[];
+  files?: TaskFile[];
+
+}
+
+export interface TaskFile {
+  id: number;
+  name: string;
+  mime: string;
+  url: string;
+  weightBytes: string;
+  tags?: string;
+  createdAt: string;
 }
 
 export interface TaskDocumentFile {

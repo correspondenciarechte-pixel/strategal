@@ -72,7 +72,7 @@ export class UsersService {
           if (!findUser) throw new Error('El usuario no existe');
           const validatePassword = await bcrypt.compare(password, findUser.password)
           if (!validatePassword) throw new Error('La contraseña es incorrecta');
-          await this.UserAccessToken.GenerateToken({ id: findUser.id, username: findUser.username })
+          await this.UserAccessToken.GenerateToken({ id: findUser.id, username: findUser.username, role: findUser.roleMapping?.role })
           const userInfo = await this.userRepository.findOne( { where: { email: email }, relations: ['accessTokens'] });
           return userInfo
         } catch (error) {
@@ -80,49 +80,5 @@ export class UsersService {
         }
       }
      
-
-    async Logout(token: any): Promise<object> {
-        try {
-          const tokenString = token.token          
-         const invalidToken = await this.UserAccessToken.InvalidateToken(tokenString)
-         return invalidToken
-        } catch (error) {
-          throw new BadRequestException(error.message);
-        }
-      }
-
-      
-    async RecoveryPassword(email: any): Promise<any> {
-        try {
-          const stringEmail = email.email
-           const findUser = await this.userRepository.findOne( { where: { email: stringEmail } });
-            if (!findUser) throw new Error('El correo no ha sido registrado');
-             const generateCode = customAlphabet('0123456789', 4);
-            const recoveryCode = generateCode().padStart(4, '0');
-            let expDate = moment().add(20, 'minutes').format();
-             const paswordResetPin = {
-              pin: recoveryCode,
-              email: findUser.email,
-              expDate 
-             }
-             return await this.passwordResetPinService.SavePin(paswordResetPin)
-        } catch (error) {
-          throw new BadRequestException(error.message);
-        }
-      }
-
-        async ChangePassword(user: any): Promise<any> {
-        try {
-          const findUser = await this.userRepository.findOne( { where: { email: user.email } });
-          if (!findUser) throw new Error('El correo no ha sido registrado');
-           const newPassword = await bcrypt.hash(user.password, 13);
-           findUser.password = newPassword
-            await this.userRepository.save(findUser);
-            return true
-        } catch (error) {
-          throw new BadRequestException(error.message);
-        }
-      }
-
 
     }    
