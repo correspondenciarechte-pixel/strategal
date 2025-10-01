@@ -54,4 +54,11 @@ export class TaskTemplateService {
     order: { createdAt: 'DESC' },
     });
   }
+
+
+  async saveTaskData(templateId: number, taskDataJson: string): Promise<TaskTemplate> {
+    const template = await this.findOne(templateId);
+    template.taskData = taskDataJson;
+    return await this.taskTemplateRepository.save(template);
+  }
 }

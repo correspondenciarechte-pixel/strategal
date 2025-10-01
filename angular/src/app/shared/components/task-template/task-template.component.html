@@ -5,8 +5,8 @@
   <div class="content">
     <div class="content-header">
       <div class="title-section">
-        <h2>Tareas</h2>
-        <p class="subtitle">Tareas asignadas por el abogado titular</p>
+        <h2>Crea plantillas de tarea</h2>
+        <p class="subtitle">Plantillas creadas para la asignación de tareas</p>
       </div>
       <div class="action-buttons">
         <button class="btn btn-outline" (click)="CreateTaskTemplate()">
@@ -61,11 +61,22 @@
         </div>
 
         <div class="form-actions">
-          <button type="button" class="btn btn-outline" (click)="CloseForm()">Cancelar</button>
-          <button type="submit" class="btn btn-primary" [disabled]="!templateForm.valid">
-            {{ isEditing ? 'Actualizar' : 'Crear' }} Plantilla
-          </button>
-        </div>
+        <button type="button" class="btn btn-outline" (click)="CloseForm()">Cancelar</button>
+        
+        <button type="button" 
+                class="btn btn-success" 
+                [disabled]="!templateForm.valid"
+                (click)="OpenTaskFormFromTemplate()"
+                title="Guarda esta plantilla y crea una tarea basada en ella">
+          <i class="bi bi-file-earmark-plus me-1"></i>
+          Crear Tarea desde Plantilla
+        </button>
+        
+        <button type="submit" class="btn btn-primary" [disabled]="!templateForm.valid">
+          <i class="bi bi-save me-1"></i>
+          {{ isEditing ? 'Actualizar' : 'Guardar' }} Plantilla
+        </button>
+      </div>
       </form>
     </div>
 
@@ -113,7 +124,10 @@
               <td>{{ template.description || 'Sin descripción' }}</td>
               <td class="actions">
                 <button class="btn btn-sm btn-outline" (click)="EditTemplate(template.id)">Editar</button>
-                <button class="btn btn-sm btn-primary" disabled title="Función no disponible">Utilizar</button>
+                <button class="btn btn-sm btn-primary" disabled title="Utilizar no disponible">
+                  <i class="bi bi-check-circle me-1"></i>
+                  Utilizar
+                </button>
                 <button class="btn btn-sm btn-danger" (click)="DeleteTemplate(template.id)" title="Eliminar plantilla">
                   <i class="bi bi-trash"></i>
                 </button>
@@ -137,4 +151,44 @@
     </div>
   </div>
   </app-page-header>
+
+<div *ngIf="showTaskForm" class="modal-overlay" (click)="OnTaskFormCancel()">
+  <div class="modal-container" (click)="$event.stopPropagation()">
+    <div class="modal-header-custom">
+      <h3>
+        <i class="bi bi-file-earmark-plus me-2"></i>
+        Crear Tarea desde Plantilla: {{ selectedTemplateForTask?.name }}
+      </h3>
+      <button class="btn-close-custom" (click)="OnTaskFormCancel()" title="Cerrar">
+        <i class="bi bi-x-lg"></i>
+      </button>
+    </div>
+    
+    <app-taskcard 
+      [templateData]="selectedTemplateForTask"
+      (taskCreated)="OnTaskCreated($event)">
+      </app-taskcard>
+    </div>
+  </div>
+
+<div *ngIf="showTaskFormModal" class="modal-overlay-task" (click)="OnTaskFormModalCancel()">
+  <div class="modal-container-task" (click)="$event.stopPropagation()">
+    <div class="modal-header-task">
+      <h3>
+        <i class="bi bi-file-earmark-plus me-2"></i>
+        Crear Plantilla de Tarea: {{ templateForTask?.name }}
+      </h3>
+      <button class="btn-close-task" (click)="OnTaskFormModalCancel()" title="Cerrar">
+        <i class="bi bi-x-lg"></i>
+      </button>
+    </div>
+    
+    <div class="modal-body-task">
+      <app-taskcard 
+        [templateData]="templateForTask"
+        (taskCreated)="OnTaskCreatedFromTemplate($event)">
+      </app-taskcard>
+    </div>
+  </div>
+</div>
 </div>

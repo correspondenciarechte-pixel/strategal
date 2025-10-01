@@ -128,4 +128,28 @@ export class TaskTemplateController {
       };
     }
   }
+
+
+
+  @Put(':id/taskdata')
+  async saveTaskData(
+    @Param('id') id: number,
+    @Body() body: { taskData: string },
+  ): Promise<TaskTemplateApiResponse<TaskTemplate>> {
+    try {
+      const data = await this.taskTemplateService.saveTaskData(id, body.taskData);
+      return {
+        success: true,
+        data,
+        message: 'Datos de tarea guardados correctamente',
+      };
+    } catch (error) {
+      return {
+        success: false,
+        data: null,
+        message: 'Error al guardar datos de tarea',
+        error: (error as Error).message,
+      };
+    }
+  }
 }

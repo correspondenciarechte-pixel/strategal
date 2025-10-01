@@ -10,6 +10,7 @@ import { RouterModule } from '@angular/router';
 import { CreateTaskDto } from '../../../core/models/task.model';
 import { ToastService } from '../../../core/services/toast.service';
 import { AuthService } from '../../../core/services/auth.service';
+import { TaskTemplate } from '../task-template/task-template.component';
 
 interface Requisito {
   id: string;
@@ -45,6 +46,8 @@ interface PoliticasProcedimientos {
 export class TaskcardComponent implements OnInit, AfterViewInit, OnDestroy {
   @Input() caseFileId?: number;
   @Output() taskCreated = new EventEmitter<any>();
+  @Input() templateData?: TaskTemplate;
+
   
   taskForm: FormGroup;
   users: any[] = [];
@@ -98,7 +101,12 @@ export class TaskcardComponent implements OnInit, AfterViewInit, OnDestroy {
     this.users = [];
     this.LoadPriorities();
     this.SetupSearchDebounce();
+
+    if (this.templateData && (this.templateData as any).parsedTaskData) {
+    this.LoadFromSavedTaskData((this.templateData as any).parsedTaskData); 
+    }
   }
+
 
   ngAfterViewInit(): void {
     setTimeout(() => {
@@ -117,6 +125,7 @@ export class TaskcardComponent implements OnInit, AfterViewInit, OnDestroy {
     if (this.userBlurTimeout) clearTimeout(this.userBlurTimeout);
     if (this.caseBlurTimeout) clearTimeout(this.caseBlurTimeout);
   }
+  
 
   SetupSearchDebounce(): void {
     this.userSearchSubject.pipe(
@@ -537,71 +546,77 @@ export class TaskcardComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   OnSubmit(): void {
-    if (this.taskForm.valid) {
-      this.submitting = true;
+  if (this.taskForm.valid) {
+    this.submitting = true;
+    const formValues = this.taskForm.value;
+    const priorityId = formValues.priority;
+    const currentUser = this.authService.GetCurrentUser();
+    
+    if (!currentUser) {
+      this.toastService.ShowError('Usuario no autenticado');
+      this.submitting = false;
+      this.cdr.detectChanges();
+      return;
+    }
+    
+    const taskData = this.taskService.BuildTaskData(
+      formValues,
+      this.selectedUsers[0], 
+      this.politicasProcedimientos,
+      this.instrucciones,
+      this.documentosApoyo,
+      priorityId,
+      parseInt(currentUser.id, 10)
+    );
 
-      const formValues = this.taskForm.value;
-      const priorityId = formValues.priority;
+    if (!this.taskService.ValidateTaskData(taskData)) {
+      this.toastService.ShowError('Por favor completa todos los campos requeridos');
+      this.submitting = false;
+      this.cdr.detectChanges();
+      return;
+    }
 
-      const currentUser = this.authService.GetCurrentUser();
-      if (!currentUser) {
-        console.error('Usuario no autenticado');
-        this.toastService.ShowError('Usuario no autenticado');
-        this.submitting = false;
-        this.cdr.detectChanges();
-        return;
-      }
-      
-      const taskData = this.taskService.BuildTaskData(
-        formValues,
-        this.selectedUsers[0], 
-        this.politicasProcedimientos,
-        this.instrucciones,
-        this.documentosApoyo,
-        priorityId,
-        parseInt(currentUser.id, 10)
-      );
-      
-
-      if (!this.taskService.ValidateTaskData(taskData)) {
-        console.error('Por favor completa todos los campos requeridos');
-        this.submitting = false;
-        this.cdr.detectChanges();
-        return;
-      }
-
+    if (this.templateData) {
+      this.SaveTaskDataToTemplate(taskData);
+    } else {
       const caseIdToUse = this.ResolveCaseId(formValues);
-
       if (caseIdToUse) {
         this.taskService.CreateTaskForCaseFileWithFiles(caseIdToUse, taskData).subscribe({
-          next: (response) => {
-            this.HandleTaskSubmitSuccess({ data: response, message: 'Tarea creada correctamente' });
-          },
-          error: (err) => {
-            console.error('Error al crear la tarea:', err);
-            this.toastService.ShowError(this.GetErrorMessage(err));
-          },
-          complete: () => {
-            this.submitting = false;
-            this.cdr.detectChanges();
-          }
+          next: (response) => this.HandleTaskSubmitSuccess({ data: response, message: 'Tarea creada correctamente' }),
+          error: (err) => this.toastService.ShowError(this.GetErrorMessage(err)),
+          complete: () => { this.submitting = false; this.cdr.detectChanges(); }
         });
-       } else {
-         console.error('No se pudo determinar el ID del caso');
-         this.submitting = false;
-         this.cdr.detectChanges();
-       }
-    } else {
-      this.MarkFormGroupTouched();
-      Object.keys(this.taskForm.controls).forEach(key => {
-        const control = this.taskForm.get(key);
-        if (control && control.errors) {
-          console.log(`${key} errors:`, control.errors);
-          this.toastService.ShowError(`${key} errors: ${control.errors}`);
-        }
-      });
+      } else {
+        this.toastService.ShowError('No se pudo determinar el ID del caso');
+        this.submitting = false;
+        this.cdr.detectChanges();
+      }
     }
+  } else {
+    this.MarkFormGroupTouched();
   }
+}
+
+private SaveTaskDataToTemplate(taskData: any): void {
+  const taskDataJson = JSON.stringify(taskData);
+  
+  this.apiService.Put(`task-templates/${this.templateData!.id}/taskdata`, { taskData: taskDataJson }).subscribe({
+    next: (response: any) => {
+      if (response?.success) {
+        this.HandleTaskSubmitSuccess({ data: response.data, message: 'Tarea guardada en plantilla correctamente' });
+      } else {
+        this.toastService.ShowError(response?.message || 'Error al guardar');
+        this.submitting = false;
+        this.cdr.detectChanges();
+      }
+    },
+    error: (err) => {
+      this.toastService.ShowError(this.GetErrorMessage(err));
+      this.submitting = false;
+      this.cdr.detectChanges();
+    }
+  });
+}
 
   private HandleTaskSubmitSuccess(response: any): void {
     const message = response?.message || 'Tarea creada correctamente';
@@ -687,6 +702,44 @@ export class TaskcardComponent implements OnInit, AfterViewInit, OnDestroy {
     if (this.selectedCase?.id) return this.selectedCase.id;
 
     return null;
+  }
+
+
+  private LoadFromSavedTaskData(savedData: any): void {
+    this.taskForm.patchValue({
+      title: savedData.title || '',
+      description: savedData.description || '',
+      priority: savedData.priorityId || 'medium',
+      dueDate: savedData.dueDate || null,
+      caseId: savedData.caseId || null
+    });
+
+    if (savedData.assignedToUserId && savedData.assignedToName) {
+      this.selectedUsers = [{
+        id: savedData.assignedToUserId,
+        firstName: savedData.assignedToName.split(' ')[0] || '',
+        lastName: savedData.assignedToName.split(' ').slice(1).join(' ') || '',
+        email: savedData.assignedToEmail || ''
+      }];
+    }
+
+    if (savedData.instructions && Array.isArray(savedData.instructions)) {
+      this.instrucciones = savedData.instructions;
+    }
+
+    if (savedData.supportDocuments && Array.isArray(savedData.supportDocuments)) {
+      this.documentosApoyo = savedData.supportDocuments;
+    }
+
+    if (savedData.policiesAndProcedures) {
+      this.politicasProcedimientos = {
+        fileName: 'Archivo cargado previamente',
+        content: savedData.policiesAndProcedures,
+        contentLength: savedData.policiesAndProcedures.length
+      };
+    }
+
+    this.cdr.detectChanges();
   }
 
 }
