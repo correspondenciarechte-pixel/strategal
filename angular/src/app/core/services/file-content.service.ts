@@ -1,12 +1,10 @@
-import { Injectable, inject } from '@angular/core';
-import { ApiService } from './api.service';
-import { Observable, map } from 'rxjs';
+import { Injectable } from '@angular/core';
+import * as mammoth from 'mammoth'; 
 
 @Injectable({
   providedIn: 'root'
 })
 export class FileContentService {
-  private apiService = inject(ApiService);
 
   constructor() { }
 
@@ -15,42 +13,49 @@ export class FileContentService {
    * @returns Promise<string> - El contenido del archivo como string
    */
   async ReadFileContent(file: File): Promise<string> {
+    const fileExtension = file.name.toLowerCase().split('.').pop();
+  
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
-      
-      reader.onload = (e) => {
+  
+      reader.onload = async (e: ProgressEvent<FileReader>) => {
         try {
-          let content = '';
-          
-          if (file.name.toLowerCase().endsWith('.txt')) {
-            content = e.target?.result as string || '';
-          } else if (file.name.toLowerCase().endsWith('.doc') || file.name.toLowerCase().endsWith('.docx')) {
-            // Para archivos DOC/DOCX, por ahora solo mostramos el nombre
-            // En una implementación real, necesitarías una librería como mammoth.js
-            content = `[ Archivo DOC/DOCX: ${file.name}]\n\nNota: Para extraer el contenido completo de archivos DOC/DOCX, se requiere una librería especializada como mammoth.js. Por ahora, solo se guarda el nombre del archivo.`;
-          } else {
-            // Para otros tipos de archivo, intentar leer como texto
-            content = e.target?.result as string || '';
+          const result = e.target?.result;
+          if (!result) {
+            return reject(new Error('No se pudo leer el archivo.'));
           }
-
-          resolve(content);
+  
+          if (fileExtension === 'txt') {
+            resolve(result as string);
+          }
+          else if (fileExtension === 'doc') {
+            return reject(new Error(
+              'El formato .doc no está soportado. Por favor convierta el archivo a .docx antes de subirlo.'
+            ));
+          } 
+           else if (fileExtension === 'docx') {
+            const arrayBuffer = result as ArrayBuffer;
+            const { value } = await mammoth.extractRawText({ arrayBuffer });
+            resolve(value);
+          } else {
+            resolve(`[Tipo de archivo .${fileExtension} no soportado para extracción de contenido]`);
+          }
         } catch (error) {
-          reject(new Error('Error al leer el archivo'));
+          console.error('Error procesando el archivo:', error);
+          reject(new Error('Error al procesar el archivo.'));
         }
       };
-
-      reader.onerror = () => {
-        reject(new Error('Error al leer el archivo'));
-      };
-
-      if (file.name.toLowerCase().endsWith('.txt')) {
-        reader.readAsText(file, 'UTF-8');
+  
+      reader.onerror = () => reject(new Error('Error al leer el archivo con FileReader.'));
+  
+      if (fileExtension === 'docx') {
+        reader.readAsArrayBuffer(file);
       } else {
-        // Para archivos DOC/DOCX y otros, simulamos la lectura
-        reader.readAsText(file);
+        reader.readAsText(file, 'UTF-8');
       }
     });
   }
+  
 
   /**
    * Valida el tipo de archivo permitido
@@ -58,7 +63,7 @@ export class FileContentService {
    * @returns boolean - True si el archivo es válido
    */
   ValidateFileType(file: File): boolean {
-    const allowedTypes = ['.txt', '.doc', '.docx'];
+    const allowedTypes = ['.txt', '.docx'];
     const fileExtension = '.' + file.name.split('.').pop()?.toLowerCase();
     return allowedTypes.includes(fileExtension);
   }
@@ -90,12 +95,5 @@ export class FileContentService {
   }
 
  
-  getContentFromServer(documentId: string): Observable<string> {
-    
-    return this.apiService.Get<{ content: string }>(`documents/content/${documentId}`)
-      .pipe(
-        map(apiResponse => apiResponse.data?.content || '')
-      );
-  }
-
 }
+
