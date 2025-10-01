@@ -565,6 +565,7 @@ export class TaskcardComponent implements OnInit, AfterViewInit, OnDestroy {
 
       if (!this.taskService.ValidateTaskData(taskData)) {
         console.error('Por favor completa todos los campos requeridos');
+        this.toastService.ShowError('Por favor completa todos los campos requeridos');
         this.submitting = false;
         this.cdr.detectChanges();
         return;
