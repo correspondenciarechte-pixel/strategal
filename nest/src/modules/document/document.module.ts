@@ -6,7 +6,6 @@ import { Document } from './document.entity';
 import { DocumentType } from '../document-type/document-type.entity';
 import { TasksModule } from '../task/task.module';
 import { CaseFilesModule } from '../case-file/case-file.module';
-import { FilesService } from '../file/file.service';
 import { FilesModule } from '../file/file.module'; 
 
 @Module({
@@ -15,13 +14,12 @@ import { FilesModule } from '../file/file.module';
       Document,
       DocumentType
     ]),
-    
     FilesModule,
     forwardRef(() => TasksModule),
     forwardRef(() => CaseFilesModule),
   ],
   controllers: [DocumentsController],
-  providers: [DocumentsService, FilesService],
+  providers: [DocumentsService],
   exports: [TypeOrmModule, DocumentsService],
 })
 export class DocumentsModule {}

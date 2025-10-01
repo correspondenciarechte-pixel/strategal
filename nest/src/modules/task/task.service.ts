@@ -102,7 +102,18 @@ export class TasksService {
   }
 
   async FindTaskById(id: number): Promise<Task> {
-    const task = await this.tasksRepository.findOne({ where: { id }, relations: ['caseFile', 'caseFile.documents', 'assignedTo', 'caseFile.client', 'documents', 'requirements'] });
+    const task = await this.tasksRepository.findOne({ 
+      where: { id }, 
+      relations: [
+        'caseFile', 
+        'caseFile.documents',
+        'assignedTo', 
+        'caseFile.client', 
+        'documents', 
+        'documents.files', 
+        'requirements'
+      ] 
+    });
 
     if (!task) {
       throw new NotFoundException(`Task with ID ${id} not found`);
@@ -402,44 +413,43 @@ export class TasksService {
     return this.tasksRepository.save(task);
   }
 
-  async UploadDocumentAndSendToReview(
-    taskId: number, 
-    file: Express.Multer.File, 
+  async UploadDocumentAndReview(
+    taskId: number,
+    file: Express.Multer.File,
     userPayload: CustomRequest['user']
   ): Promise<Task> {
-    if (!userPayload || !userPayload.id) {
-      throw new UnauthorizedException('Token de usuario inválido.');
-    }
-
-    const userEntity = await this.usersRepository.findOne({ 
-      where: { id: userPayload.id } 
-    });
-
-    if (!userEntity) {
-      throw new NotFoundException(`Usuario con ID ${userPayload.id} no encontrado.`);
-    }
 
     const task = await this.FindTaskById(taskId);
     if (!task.caseFile) {
-        throw new BadRequestException(`La tarea ${taskId} no está asociada a ningún caso.`);
+      throw new BadRequestException(`La tarea ${taskId} no está asociada a ningún caso.`);
     }
 
-    const uploadedFileResponse = await this.filesService.UploadFile(file);
+    const newDocument = await this.documentsService.create({
+      caseFile: task.caseFile,
+      task: task,
+      type: 'Documento de Tarea', 
+      category: 'Tarea',
+      observations: file.originalname,
+    });
 
-    const documentData: Partial<Document> = {
-        caseFile: task.caseFile,
-        task: task,
-        files: [uploadedFileResponse.file],
-        type: 'Documento de Tarea',
-        category: 'Tarea',
-        observations: uploadedFileResponse.file.name
-    };
-    await this.documentsService.create(documentData);
+    await this.filesService.create({
+      name: file.originalname,
+      mime: file.mimetype,
+      url: file.path,
+      weightBytes: file.size,
+      document: newDocument,
+    });
+
+    if (task.documents) {
+        task.documents.push(newDocument);
+    } else {
+        task.documents = [newDocument];
+    }
 
     const reviewStatus = await this.GetReviewStatus();
     task.statusTask = reviewStatus;
     
-    return this.tasksRepository.save(task);
+    return this.tasksRepository.save(task); // Ahora se guarda correctamente
   }
 
 }

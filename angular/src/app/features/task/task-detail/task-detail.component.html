@@ -55,9 +55,16 @@
               <button class="btn-consult" (click)="OnSendToReview()">
                 Consultar expediente
               </button>
-              <button class="btn-complete" (click)="OnSendToReview()" [disabled]="currentTask.status === 'completed'">
-                Mandar a revisión
-              </button>
+              <button class="btn-complete" (click)="OnSendToReview()" 
+                        [disabled]="isLoading() || !selectedFile() || currentTask.status === 'completed'">
+                  
+                  @if (isLoading()) {
+                    <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+                    <span>Enviando...</span>
+                  } @else {
+                    <span>Mandar a revisión</span>
+                  }
+                </button>
             </div>
 
           </div>
@@ -97,24 +104,31 @@
                  </div>
                }
              </div>
-            <div class="document-list">
-              @if (task(); as currentTask) {
-                @if (GetSupportDocuments().length > 0) {
-                  @for (document of GetSupportDocuments(); track document.id) {
-                    <div class="document-item">
-                      <span class="doc-label">{{ document.type }}</span>
-                      <a [href]="document.folderLink || '#'" class="doc-link" target="_blank">
-                        {{ document.type }}.pdf
-                      </a>
-                    </div>
+            <h4 class="mt-4">Documentos adjuntos a la tarea</h4>
+
+            @if (getTaskDocuments(currentTask.documents).length > 0) {
+              <div class="files-container">
+                
+                @for (document of getTaskDocuments(currentTask.documents); track document.id) {
+                  
+                  @if (document.files && document.files.length > 0) {
+                    @for (file of document.files; track file.id) {
+                      <div class="file-display-item">
+                        <a [href]="'http://localhost:3000/' + file.url" class="file-link" target="_blank">{{ file.name }}</a>
+                        <div class="file-actions">
+                          <a [href]="'http://localhost:3000/' + file.url" download class="action-icon"><span class="material-symbols-outlined">download</span></a>
+                          <a [href]="'http://localhost:3000/' + file.url" target="_blank" class="action-icon"><span class="material-symbols-outlined">open_in_new</span></a>
+                        </div>
+                      </div>
+                    }
                   }
-                } @else {
-                  <div class="no-documents">
-                    <p class="text-muted">No hay documentos de apoyo disponibles.</p>
-                  </div>
                 }
-              }
-            </div>
+              </div>
+            } @else {
+              <div class="no-documents mt-2">
+                <p class="text-muted">Aún no se han adjuntado documentos a esta tarea.</p>
+              </div>
+            }
 
             <h4>Documentación del expediente</h4>
 

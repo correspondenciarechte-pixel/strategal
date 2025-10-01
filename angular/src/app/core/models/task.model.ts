@@ -113,6 +113,16 @@ export interface TaskDocument {
 
 }
 
+export interface TaskFile {
+  id: number;
+  name: string;
+  mime: string;
+  url: string;
+  weightBytes: string;
+  tags?: string;
+  createdAt: string;
+}
+
 export interface TaskDocumentFile {
   id: number;
   name: string;

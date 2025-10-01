@@ -40,7 +40,7 @@ export class TasksController {
     @UploadedFile() file: Express.Multer.File,
     @Req() request: CustomRequest,
   ) {
-    return this.tasksService.UploadDocumentAndSendToReview(id, file, request.user);
+    return this.tasksService.UploadDocumentAndReview(id, file, request.user);
   }
 
 

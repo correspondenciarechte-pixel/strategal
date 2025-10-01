@@ -5,6 +5,7 @@ import { TaskService } from '@app/core/services/task.service';
 import { ToastService } from '@app/core/services/toast.service';
 import { Task, TaskDocument, TaskRequirement } from '@app/core/models/task.model';
 import { PageHeaderComponent, BreadcrumbItem } from '@app/shared/components/page-header/page-header.component';
+import { finalize } from 'rxjs'
 
 @Component({
   selector: 'app-task-detail',
@@ -79,28 +80,29 @@ export class TaskDetailComponent implements OnInit {
     const currentTask = this.task();
     const fileToUpload = this.selectedFile();
 
-    if (!currentTask) {
-      this.toastService.ShowError('No se ha podido identificar la tarea actual.');
-      return;
-    }
-    if (!fileToUpload) {
-      this.toastService.ShowError('Por favor, selecciona un archivo para enviar.');
+    if (!currentTask || !fileToUpload) {
+      this.toastService.ShowError(!fileToUpload ? 'Por favor, selecciona un archivo para enviar.' : 'No se ha podido identificar la tarea actual.');
       return;
     }
 
-    this.isLoading.set(true);
-    this.taskService.UploadDocumentAndReview(currentTask.id, fileToUpload).subscribe({
-      next: () => {
-        this.toastService.ShowSuccess('Tarea enviada a revisión con éxito.');
-        this.selectedFile.set(null);
-        this.LoadTaskDetails();
-      },
-      error: (err) => {
-        console.error('Error al enviar a revisión:', err);
-        this.toastService.ShowError('No se pudo enviar la tarea a revisión.');
-        this.isLoading.set(false);
-      }
-    });
+    this.isLoading.set(true); 
+    this.taskService.UploadDocumentAndReview(currentTask.id, fileToUpload)
+      .pipe(
+        finalize(() => {
+          this.isLoading.set(false);
+        })
+      )
+      .subscribe({
+        next: () => {
+          this.toastService.ShowSuccess('Tarea enviada a revisión con éxito.');
+          this.selectedFile.set(null);
+          this.LoadTaskDetails();
+        },
+        error: (err) => {
+          console.error('Error al enviar a revisión:', err);
+          this.toastService.ShowError('No se pudo enviar la tarea a revisión.');
+        }
+      });
   }
 
   protected StartTimer(): void {
@@ -199,4 +201,13 @@ export class TaskDetailComponent implements OnInit {
         return 'priority-low';
     }
   }
+
+  protected getTaskDocuments(documents: TaskDocument[] | undefined): TaskDocument[] {
+  if (!documents) {
+    return [];
+  }
+  return documents.filter(doc => doc.type === 'Documento de Tarea');
+}
+
+
 }
