@@ -12,6 +12,7 @@ import { CreateTaskDto } from './dto/create-task.dto';
 import { FilterTasksDto, DateFilter } from './dto/filter-tasks.dto';
 import { FilesService } from '../file/file.service';
 import { Document } from '../document/document.entity';
+import { DocumentType } from '../document-type/document-type.entity';
 import { DocumentsService } from '../document/document.service';
 import { CustomRequest } from '../../common/interfaces/custom-request.interface';
 
@@ -26,6 +27,8 @@ export class TasksService {
     private usersRepository: Repository<User>,
     @InjectRepository(StatusTask)
     private statusTaskRepository: Repository<StatusTask>,
+    @InjectRepository(DocumentType)
+    private documentTypeRepository: Repository<DocumentType>,
     private readonly documentsService: DocumentsService,
     private readonly filesService: FilesService,
     @InjectRepository(Priority)
@@ -164,7 +167,6 @@ export class TasksService {
       if (taskData.instructions && taskData.instructions.length > 0)  await this.SaveTaskInstructions(savedTask, taskData.instructions);
 
       if (files && files.length > 0) {
-        
         try {
           for (const file of files) {
             const documentData = {
@@ -174,11 +176,13 @@ export class TasksService {
               observations: `Archivo subido para la tarea ${savedTask.id}`,
               caseFile: caseFile,
               task: savedTask,
-              documentTypeName: 'Documento de Apoyo'
+              documentTypeName: 'Documento de Apoyo',
             };
-            
-            await this.documentsService.CreateWithType(documentData, file, caseFile.caseNumber);
-            
+
+            const created = await this.documentsService.CreateWithType(documentData, file, caseFile.caseNumber);
+
+            if (savedTask.documents) savedTask.documents.push(created);
+            else savedTask.documents = [created];
           }
         } catch (error) {
           throw new BadRequestException(`Error procesando archivos para la tarea ${savedTask.id}: ${error.message}`);
@@ -424,32 +428,26 @@ export class TasksService {
       throw new BadRequestException(`La tarea ${taskId} no está asociada a ningún caso.`);
     }
 
-    const newDocument = await this.documentsService.create({
-      caseFile: task.caseFile,
-      task: task,
-      type: 'Documento de Tarea', 
-      category: 'Tarea',
-      observations: file.originalname,
-    });
+    const createdDocument = await this.documentsService.CreateWithType(
+      {
+        caseFile: task.caseFile,
+        task: task,
+        type: 'Documento de Tarea',
+        category: 'Tarea',
+        observations: file.originalname,
+        documentTypeName: 'Documento de Tarea',
+      },
+      file,
+      task.caseFile.caseNumber,
+    );
 
-    await this.filesService.create({
-      name: file.originalname,
-      mime: file.mimetype,
-      url: file.path,
-      weightBytes: file.size,
-      document: newDocument,
-    });
-
-    if (task.documents) {
-        task.documents.push(newDocument);
-    } else {
-        task.documents = [newDocument];
-    }
+    if (task.documents) task.documents.push(createdDocument);
+    else task.documents = [createdDocument];
 
     const reviewStatus = await this.GetReviewStatus();
     task.statusTask = reviewStatus;
     
-    return this.tasksRepository.save(task); // Ahora se guarda correctamente
+    return this.tasksRepository.save(task);
   }
 
 }

@@ -21,7 +21,6 @@ export class AuthService {
         moment.tz.setDefault('America/Mexico_City');
     }
 
-    // ✅ Jarabesoft Standard: Complete auth implementation
   async Login(credentials: { email: string; password: string }) {
       try {
           const { email, password } = credentials;
@@ -175,7 +174,6 @@ export class AuthService {
             const user = await this.userRepository.findOne({ where: { email } });
             
             if (!user) {
-                // ✅ Security: Don't reveal if email exists
                 return {
                     success: true,
                     message: 'If this email is registered, you will receive reset instructions.',
@@ -183,7 +181,6 @@ export class AuthService {
                 };
             }
 
-            // ✅ Generate 4-digit PIN
             const generateCode = customAlphabet('0123456789', 4);
             const recoveryCode = generateCode().padStart(4, '0');
             const expDate = moment().add(20, 'minutes').format();
@@ -200,7 +197,7 @@ export class AuthService {
                 success: true,
                 message: 'If this email is registered, you will receive reset instructions.',
                 data: {
-                    pin: recoveryCode // TODO: Remove in production - send via email
+                    pin: recoveryCode
                 },
                 timestamp: new Date().toISOString()
             };
@@ -213,13 +210,11 @@ export class AuthService {
         try {
             const { email, pin, newPassword } = data;
             
-            // ✅ Validate PIN
             const isValidPin = await this.passwordResetPinService.ValidatePin(email, pin);
             if (!isValidPin) {
                 throw new BadRequestException('Invalid or expired recovery PIN');
             }
 
-            // ✅ Find user and update password
             const user = await this.userRepository.findOne({ where: { email } });
             if (!user) {
                 throw new BadRequestException('User not found');
@@ -229,7 +224,6 @@ export class AuthService {
             user.password = hashedPassword;
             await this.userRepository.save(user);
 
-            // ✅ Invalidate the PIN after successful use
             await this.passwordResetPinService.InvalidatePin(email, pin);
 
             return {
@@ -246,27 +240,24 @@ export class AuthService {
         try {
             const { refreshToken } = refreshTokenData;
             
-            // ✅ Simple refresh token validation
             if (!refreshToken || !refreshToken.startsWith('refresh-')) {
                 throw new BadRequestException('Invalid refresh token');
             }
 
             const originalToken = refreshToken.replace('refresh-', '');
             
-            // ✅ Verify original token exists and is valid
             const isValidToken = await this.userAccessTokensService.VerifyToken(originalToken);
             if (!isValidToken) {
                 throw new BadRequestException('Invalid refresh token');
             }
 
-            // ✅ For now, just return the same token - TODO: Implement proper refresh logic
             return {
                 success: true,
                 message: 'Token refreshed successfully',
                 data: {
                     token: originalToken,
                     refreshToken: refreshToken,
-                    expiresIn: 18000 // 5 hours (matches JWT configuration)
+                    expiresIn: 18000
                 },
                 timestamp: new Date().toISOString()
             };

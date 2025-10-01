@@ -6,6 +6,7 @@ import { ToastService } from '@app/core/services/toast.service';
 import { Task, TaskDocument, TaskRequirement } from '@app/core/models/task.model';
 import { PageHeaderComponent, BreadcrumbItem } from '@app/shared/components/page-header/page-header.component';
 import { finalize } from 'rxjs'
+import { environment } from '@environments/environment';
 
 @Component({
   selector: 'app-task-detail',
@@ -34,6 +35,7 @@ export class TaskDetailComponent implements OnInit {
   protected readonly requirements = signal<TaskRequirement[]>([]);
   protected readonly documents = signal<TaskDocument[]>([]);
   protected readonly expandedInstructions = signal<Set<string>>(new Set(['requisitos']));
+  protected readonly fileBaseUrl: string = environment.apiUrl.replace(/\/api$/, '');
 
   private timerInterval: any;
   private startTime: Date | null = null;
@@ -154,7 +156,7 @@ export class TaskDetailComponent implements OnInit {
   }
 
   protected DownloadFile(file: any): void {
-    const fileUrl = `http://localhost:3000/${file.url}`;
+    const fileUrl = `${this.fileBaseUrl}/${file.url}`;
     window.open(fileUrl, '_blank');
     this.toastService.ShowInfo(`Descargando ${file.name}...`);
   }

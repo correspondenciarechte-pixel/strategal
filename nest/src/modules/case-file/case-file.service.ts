@@ -94,7 +94,6 @@ export class CaseFilesService {
 
     let usersToAssign: User[] = [];
     if (caseFileData.userId?.length) {
-      // Usamos In() para buscar todos los usuarios en una sola consulta
       usersToAssign = await this.userRepository.find({
         where: { id: In(caseFileData.userId) },
         relations: ['role', 'roleMapping', 'roleMapping.role']

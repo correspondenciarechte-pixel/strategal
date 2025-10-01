@@ -80,7 +80,7 @@
                        <span class="doc-label">{{ document.type }}</span>
                        @if (document.files && document.files.length > 0) {
                          @for (file of document.files; track file.id) {
-                           <a href="http://localhost:3000/{{ file.url || '#' }}" class="doc-link" target="_blank">
+                           <a [href]="fileBaseUrl + '/' + (file.url || '#')" class="doc-link" target="_blank">
                              {{ file.name }}
                            </a>
                            <button class="btn-download" (click)="DownloadFile(file)">
@@ -104,7 +104,7 @@
                  </div>
                }
              </div>
-            <h4 class="mt-4">Documentos adjuntos a la tarea</h4>
+             <h3>Documentación del expediente</h3>
 
             @if (getTaskDocuments(currentTask.documents).length > 0) {
               <div class="files-container">
@@ -114,10 +114,10 @@
                   @if (document.files && document.files.length > 0) {
                     @for (file of document.files; track file.id) {
                       <div class="file-display-item">
-                        <a [href]="'http://localhost:3000/' + file.url" class="file-link" target="_blank">{{ file.name }}</a>
+                        <a [href]="fileBaseUrl + '/' + file.url" class="file-link" target="_blank">{{ file.name }}</a>
                         <div class="file-actions">
-                          <a [href]="'http://localhost:3000/' + file.url" download class="action-icon"><span class="material-symbols-outlined">download</span></a>
-                          <a [href]="'http://localhost:3000/' + file.url" target="_blank" class="action-icon"><span class="material-symbols-outlined">open_in_new</span></a>
+                          <a [href]="fileBaseUrl + '/' + file.url" download class="action-icon"><span class="material-symbols-outlined">download</span></a>
+                          <a [href]="fileBaseUrl + '/' + file.url" target="_blank" class="action-icon"><span class="material-symbols-outlined">open_in_new</span></a>
                         </div>
                       </div>
                     }
@@ -129,8 +129,6 @@
                 <p class="text-muted">Aún no se han adjuntado documentos a esta tarea.</p>
               </div>
             }
-
-            <h4>Documentación del expediente</h4>
 
             <input 
               type="file" 

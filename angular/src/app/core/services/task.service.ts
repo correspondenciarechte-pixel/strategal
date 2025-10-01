@@ -94,7 +94,7 @@ export class TaskService {
     const formData = new FormData();
     formData.append('file', file, file.name);
 
-    return this.ApiService.Post<Task>(`${this.tasksEndpoint}/${taskId}/upload-and-review`, formData).pipe(
+    return this.ApiService.Post<Task>(`${this.tasksEndpoint}/${taskId}/UploadAndReview`, formData).pipe(
       map((response: ApiResponse<Task>) => {
         if (!response.data) {
           throw new Error('La respuesta de la API para la subida del archivo no contiene datos.');

@@ -25,7 +25,7 @@ export class TasksController {
   ) {}
 
 
-  @Post(':id/upload-and-review')
+  @Post(':id/UploadAndReview')
   @ApiOperation({ summary: 'Upload a document for a task and send it for review' })
   @ApiConsumes('multipart/form-data')
   @ApiParam({ name: 'id', description: 'ID of the task' })
