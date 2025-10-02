@@ -66,8 +66,7 @@ export class CaseFilesController{
       
       const result = await this.caseFilesService.FindOrCreateCasefile(
         caseFileData,
-        req.user as unknown as PayloadDto,
-        this.usersRepository);
+        req.user as unknown as PayloadDto);
 
       return this.caseFilesService.BuildSuccessResponse(result);
 

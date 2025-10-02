@@ -1,30 +1,42 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { MulterModule } from '@nestjs/platform-express';
 import { TasksService } from './task.service';
 import { TasksController } from './task.controller';
-import { Task } from './task.entity';
-import { CaseFilesModule } from '../case-file/case-file.module';
-import { User, UsersModule } from '../users/users.module';
 import { UserAccessTokensModule } from '../user-access-tokens/user-access-tokens.module';
+import { FilesModule } from '../file/file.module';
+import { DocumentsModule } from '../document/document.module';
+import { FilesService } from '../file/file.service';
+import { Task } from './task.entity';
 import { StatusTask } from '../status-task/status-task.entity';
-import { CaseFile } from '../case-file/case-file.entity';
 import { Priority } from '../priority/priority.entity';
+import { Instructions } from '../instructions/instructions.entity';
+import { CaseFile } from '../case-file/case-file.entity';
+import { User } from '../users/users.entity';
 import { Document } from '../document/document.entity';
 import { File } from '../file/file.entity';
 import { DocumentType } from '../document-type/document-type.entity';
-import { Instructions } from '../instructions/instructions.entity';
-import { DocumentsService } from '../document/document.service';
-import { FilesService } from '../file/file.service';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([Task, CaseFile, User, StatusTask, Priority, Document, File, DocumentType, Instructions]),
-    CaseFilesModule,
-    UsersModule,
+    TypeOrmModule.forFeature([
+      Task,
+      StatusTask,
+      Priority,
+      Instructions,
+      CaseFile,
+      User,
+      Document,
+      File,
+      DocumentType,
+    ]),
+    MulterModule.register(FilesService.GetMulterConfigStatic()),
     UserAccessTokensModule,
+    FilesModule,
+    DocumentsModule,
   ],
   controllers: [TasksController],
-  providers: [TasksService, DocumentsService, FilesService],
-  exports: [TasksService],
+  providers: [TasksService, FilesService],
+  exports: [TypeOrmModule, TasksService],
 })
 export class TasksModule {}

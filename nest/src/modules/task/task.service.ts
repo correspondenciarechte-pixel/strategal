@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, BadRequestException, ForbiddenException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException, ForbiddenException, UnauthorizedException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Task } from './task.entity';
@@ -6,14 +6,15 @@ import { CaseFile } from '../case-file/case-file.entity';
 import { User } from '../users/users.entity';
 import { StatusTask } from '../status-task/status-task.entity';
 import { Priority } from '../priority/priority.entity';
-import { Document } from '../document/document.entity';
 import { File } from '../file/file.entity';
 import { Instructions } from '../instructions/instructions.entity';
 import { CreateTaskDto } from './dto/create-task.dto';
-import { UpdateTaskDto } from './dto/update-task.dto';
 import { FilterTasksDto, DateFilter } from './dto/filter-tasks.dto';
-import { DocumentsService } from '../document/document.service';
 import { FilesService } from '../file/file.service';
+import { Document } from '../document/document.entity';
+import { DocumentType } from '../document-type/document-type.entity';
+import { DocumentsService } from '../document/document.service';
+import { CustomRequest } from '../../common/interfaces/custom-request.interface';
 
 @Injectable()
 export class TasksService {
@@ -26,6 +27,10 @@ export class TasksService {
     private usersRepository: Repository<User>,
     @InjectRepository(StatusTask)
     private statusTaskRepository: Repository<StatusTask>,
+    @InjectRepository(DocumentType)
+    private documentTypeRepository: Repository<DocumentType>,
+    private readonly documentsService: DocumentsService,
+    private readonly filesService: FilesService,
     @InjectRepository(Priority)
     private priorityRepository: Repository<Priority>,
     @InjectRepository(Document)
@@ -34,8 +39,6 @@ export class TasksService {
     private fileRepository: Repository<File>,
     @InjectRepository(Instructions)
     private instructionsRepository: Repository<Instructions>,
-    private documentsService: DocumentsService,
-    private filesService: FilesService,
   ) {}
 
   private async GetDefaultStatus(): Promise<StatusTask> {
@@ -46,6 +49,16 @@ export class TasksService {
     if (!defaultStatus) throw new NotFoundException('Estado "Asignada" no encontrado. Ejecute el seed primero.');
     
     return defaultStatus;
+  }
+
+  private async GetReviewStatus(): Promise<StatusTask> {
+    const reviewStatus = await this.statusTaskRepository.findOne({
+      where: { name: 'En Revisión' }
+    });
+    
+    if (!reviewStatus) throw new NotFoundException('Estado "En Revisión" no encontrado. Ejecute el seed primero.');
+    
+    return reviewStatus;
   }
 
   private async GetDefaultPriority(): Promise<Priority> {
@@ -92,7 +105,18 @@ export class TasksService {
   }
 
   async FindTaskById(id: number): Promise<Task> {
-    const task = await this.tasksRepository.findOne({ where: { id }, relations: ['caseFile',  'assignedTo', 'caseFile.client', 'documents', 'documents.files', 'requirements', 'priority', 'statusTask', 'instructions', 'assignedBy', 'caseFile.authority', 'statusTask', 'caseFile.authority'] });
+    const task = await this.tasksRepository.findOne({ 
+      where: { id }, 
+      relations: [
+        'caseFile', 
+        'caseFile.documents',
+        'assignedTo', 
+        'caseFile.client', 
+        'documents', 
+        'documents.files', 
+        'requirements'
+      ] 
+    });
 
     if (!task) {
       throw new NotFoundException(`Task with ID ${id} not found`);
@@ -143,7 +167,6 @@ export class TasksService {
       if (taskData.instructions && taskData.instructions.length > 0)  await this.SaveTaskInstructions(savedTask, taskData.instructions);
 
       if (files && files.length > 0) {
-        
         try {
           for (const file of files) {
             const documentData = {
@@ -153,11 +176,13 @@ export class TasksService {
               observations: `Archivo subido para la tarea ${savedTask.id}`,
               caseFile: caseFile,
               task: savedTask,
-              documentTypeName: 'Documento de Apoyo'
+              documentTypeName: 'Documento de Apoyo',
             };
-            
-            await this.documentsService.CreateWithType(documentData, file, caseFile.caseNumber);
-            
+
+            const created = await this.documentsService.CreateWithType(documentData, file, caseFile.caseNumber);
+
+            if (savedTask.documents) savedTask.documents.push(created);
+            else savedTask.documents = [created];
           }
         } catch (error) {
           throw new BadRequestException(`Error procesando archivos para la tarea ${savedTask.id}: ${error.message}`);
@@ -391,4 +416,38 @@ export class TasksService {
     task.assignedTo = assignedToUser;
     return this.tasksRepository.save(task);
   }
+
+  async UploadDocumentAndReview(
+    taskId: number,
+    file: Express.Multer.File,
+    userPayload: CustomRequest['user']
+  ): Promise<Task> {
+
+    const task = await this.FindTaskById(taskId);
+    if (!task.caseFile) {
+      throw new BadRequestException(`La tarea ${taskId} no está asociada a ningún caso.`);
+    }
+
+    const createdDocument = await this.documentsService.CreateWithType(
+      {
+        caseFile: task.caseFile,
+        task: task,
+        type: 'Documento de Tarea',
+        category: 'Tarea',
+        observations: file.originalname,
+        documentTypeName: 'Documento de Tarea',
+      },
+      file,
+      task.caseFile.caseNumber,
+    );
+
+    if (task.documents) task.documents.push(createdDocument);
+    else task.documents = [createdDocument];
+
+    const reviewStatus = await this.GetReviewStatus();
+    task.statusTask = reviewStatus;
+    
+    return this.tasksRepository.save(task);
+  }
+
 }

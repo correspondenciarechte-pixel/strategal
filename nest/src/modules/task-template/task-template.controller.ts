@@ -1,4 +1,6 @@
-import { Controller, Get, Post, Put, Delete, Param, Body, Query } from '@nestjs/common';
+import { Controller, Get, Post, Put, Delete, Param, Body, Query, HttpCode, HttpStatus } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiQuery, ApiBody } from '@nestjs/swagger';
+
 import { TaskTemplateService } from './task-template.service';
 import { TaskTemplate } from './task-template.entity';
 import { TaskTemplateDto } from './dto/task-template.dto';
@@ -6,17 +8,22 @@ import { UpdateTaskTemplateDto } from './dto/update-task-template.dto';
 
 interface TaskTemplateApiResponse<T> {
   success: boolean;
-  data: T | null;   
+  data: T | null;
   message: string;
   error?: string;
 }
 
+@ApiTags('task-templates')
 @Controller('task-templates')
 export class TaskTemplateController {
   constructor(private readonly taskTemplateService: TaskTemplateService) {}
 
   @Get()
-  async findAll(
+  @ApiOperation({ summary: 'Obtener todas las plantillas de tareas' })
+  @ApiQuery({ name: 'lastDays', required: false, description: 'Número de días para filtrar plantillas recientes' })
+  @ApiResponse({ status: 200, description: 'Plantillas obtenidas correctamente' })
+  @ApiResponse({ status: 500, description: 'Error interno del servidor' })
+  async GetAll(
     @Query('lastDays') lastDays?: string,
   ): Promise<TaskTemplateApiResponse<TaskTemplate[]>> {
     try {
@@ -24,9 +31,9 @@ export class TaskTemplateController {
 
       if (lastDays) {
         const daysNumber = parseInt(lastDays, 10);
-        data = await this.taskTemplateService.findLastDays(daysNumber);
+        data = await this.taskTemplateService.GetLastDays(daysNumber);
       } else {
-        data = await this.taskTemplateService.findAll();
+        data = await this.taskTemplateService.GetAll();
       }
 
       return {
@@ -45,11 +52,16 @@ export class TaskTemplateController {
   }
 
   @Get(':id')
-  async findOne(
+  @ApiOperation({ summary: 'Obtener plantilla de tarea por ID' })
+  @ApiParam({ name: 'id', description: 'ID de la plantilla' })
+  @ApiResponse({ status: 200, description: 'Plantilla encontrada correctamente' })
+  @ApiResponse({ status: 404, description: 'Plantilla no encontrada' })
+  @ApiResponse({ status: 500, description: 'Error interno del servidor' })
+  async GetById(
     @Param('id') id: number,
   ): Promise<TaskTemplateApiResponse<TaskTemplate>> {
     try {
-      const data = await this.taskTemplateService.findOne(id);
+      const data = await this.taskTemplateService.GetById(id);
       return {
         success: true,
         data,
@@ -66,11 +78,17 @@ export class TaskTemplateController {
   }
 
   @Post()
-  async create(
+  @HttpCode(HttpStatus.CREATED)
+  @ApiOperation({ summary: 'Crear nueva plantilla de tarea' })
+  @ApiBody({ type: TaskTemplateDto })
+  @ApiResponse({ status: 201, description: 'Plantilla creada correctamente' })
+  @ApiResponse({ status: 400, description: 'Datos de entrada inválidos' })
+  @ApiResponse({ status: 500, description: 'Error interno del servidor' })
+  async Create(
     @Body() dto: TaskTemplateDto,
   ): Promise<TaskTemplateApiResponse<TaskTemplate>> {
     try {
-      const data = await this.taskTemplateService.create(dto);
+      const data = await this.taskTemplateService.Create(dto);
       return {
         success: true,
         data,
@@ -87,12 +105,18 @@ export class TaskTemplateController {
   }
 
   @Put(':id')
-  async update(
+  @ApiOperation({ summary: 'Actualizar plantilla de tarea' })
+  @ApiParam({ name: 'id', description: 'ID de la plantilla' })
+  @ApiBody({ type: UpdateTaskTemplateDto })
+  @ApiResponse({ status: 200, description: 'Plantilla actualizada correctamente' })
+  @ApiResponse({ status: 404, description: 'Plantilla no encontrada' })
+  @ApiResponse({ status: 500, description: 'Error interno del servidor' })
+  async Update(
     @Param('id') id: number,
     @Body() dto: UpdateTaskTemplateDto,
   ): Promise<TaskTemplateApiResponse<TaskTemplate>> {
     try {
-      const data = await this.taskTemplateService.update(id, dto);
+      const data = await this.taskTemplateService.Update(id, dto);
       return {
         success: true,
         data,
@@ -109,11 +133,16 @@ export class TaskTemplateController {
   }
 
   @Delete(':id')
-  async remove(
+  @ApiOperation({ summary: 'Eliminar plantilla de tarea' })
+  @ApiParam({ name: 'id', description: 'ID de la plantilla' })
+  @ApiResponse({ status: 200, description: 'Plantilla eliminada correctamente' })
+  @ApiResponse({ status: 404, description: 'Plantilla no encontrada' })
+  @ApiResponse({ status: 500, description: 'Error interno del servidor' })
+  async Delete(
     @Param('id') id: number,
   ): Promise<TaskTemplateApiResponse<null>> {
     try {
-      await this.taskTemplateService.remove(id);
+      await this.taskTemplateService.Delete(id);
       return {
         success: true,
         data: null,
@@ -129,15 +158,19 @@ export class TaskTemplateController {
     }
   }
 
-
-
   @Put(':id/taskdata')
-  async saveTaskData(
+  @ApiOperation({ summary: 'Guardar datos de tarea en plantilla' })
+  @ApiParam({ name: 'id', description: 'ID de la plantilla' })
+  @ApiBody({ schema: { type: 'object', properties: { taskData: { type: 'string' } } } })
+  @ApiResponse({ status: 200, description: 'Datos de tarea guardados correctamente' })
+  @ApiResponse({ status: 404, description: 'Plantilla no encontrada' })
+  @ApiResponse({ status: 500, description: 'Error interno del servidor' })
+  async SaveTaskData(
     @Param('id') id: number,
     @Body() body: { taskData: string },
   ): Promise<TaskTemplateApiResponse<TaskTemplate>> {
     try {
-      const data = await this.taskTemplateService.saveTaskData(id, body.taskData);
+      const data = await this.taskTemplateService.SaveTaskData(id, body.taskData);
       return {
         success: true,
         data,

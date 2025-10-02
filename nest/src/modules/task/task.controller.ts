@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, HttpCode, HttpStatus, UseGuards, ParseIntPipe, Req, Query, UseInterceptors, UploadedFiles } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, HttpCode, HttpStatus, UseGuards, ParseIntPipe, Req, Query, UseInterceptors, UploadedFiles, UploadedFile } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiQuery, ApiConsumes } from '@nestjs/swagger';
 import { AnyFilesInterceptor } from '@nestjs/platform-express';
 import { JwtAuthGuard } from '../user-access-tokens/jwt.guard';
@@ -7,12 +7,41 @@ import { Task } from './task.entity';
 import { CreateMultipleTasksDto } from './dto/create-task.dto';
 import { FilterTasksDto } from './dto/filter-tasks.dto';
 import { CustomRequest } from '../../common/interfaces/custom-request.interface';
+import { FileInterceptor } from '@nestjs/platform-express/multer/interceptors/file.interceptor';
+import { RoleGuard } from 'src/auth/decorators/guards/roles.guard';
+import { Role } from 'src/auth/role.decorator';
+import { User } from '../users/users.entity';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
 import { CreateTaskDto } from './dto/create-task.dto';
 
 @ApiTags('tasks')
 @Controller('tasks')
 export class TasksController {
-  constructor(private readonly tasksService: TasksService) {}
+  constructor(
+    private readonly tasksService: TasksService,
+    @InjectRepository(User)
+    private readonly usersRepository: Repository<User>,
+  ) {}
+
+
+  @Post(':id/UploadAndReview')
+  @ApiOperation({ summary: 'Upload a document for a task and send it for review' })
+  @ApiConsumes('multipart/form-data')
+  @ApiParam({ name: 'id', description: 'ID of the task' })
+  @ApiResponse({ status: 200, description: 'Document uploaded and task sent for review successfully' })
+  @ApiResponse({ status: 403, description: 'Forbidden resource' })
+  @ApiResponse({ status: 404, description: 'Task not found' })
+  @UseGuards(JwtAuthGuard, RoleGuard)
+  @Role('Abogado', 'Auxiliar jurídico')
+  @UseInterceptors(FileInterceptor('file'))
+  async UploadAndReview(
+    @Param('id', ParseIntPipe) id: number,
+    @UploadedFile() file: Express.Multer.File,
+    @Req() request: CustomRequest,
+  ) {
+    return this.tasksService.UploadDocumentAndReview(id, file, request.user);
+  }
 
 
   @Get('MyTasks')
@@ -157,4 +186,6 @@ export class TasksController {
   async GetTasksForCaseFile(@Param('CaseFileId', ParseIntPipe) caseFileId: number) {
     return this.tasksService.FindTasksByCaseFileId(caseFileId);
   }
+
+  
 }
