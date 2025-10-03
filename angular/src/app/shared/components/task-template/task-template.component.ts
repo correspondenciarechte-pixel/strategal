@@ -15,7 +15,7 @@ export interface TaskTemplate {
   description: string;
   createdAt: string;
   parsedTaskData?: any;
-  taskData?: string; // JSON string of the task data
+  taskData?: string; 
 }
 
 export interface ApiResponse<T> {
@@ -133,9 +133,7 @@ export class TaskTemplateComponent implements OnInit {
   }
 
 
-  // ✅ Método para el botón "Utilizar" de la tabla
 UseTemplate(template: TaskTemplate): void {
-  // Parsear taskData si existe
   if (template.taskData) {
     try {
       (template as any).parsedTaskData = JSON.parse(template.taskData);
@@ -149,14 +147,12 @@ UseTemplate(template: TaskTemplate): void {
   this.cdr.detectChanges();
 }
 
-// ✅ Cerrar modal "Utilizar"
 CloseUtilizarModal(): void {
   this.showUtilizarModal = false;
   this.selectedTemplateForUse = undefined;
   this.cdr.detectChanges();
 }
 
-// ✅ Cuando se crea tarea desde "Utilizar"
 OnTaskCreatedFromUtilizar(taskData: any): void {
   console.log('Tarea creada desde Utilizar:', taskData);
   this.toastService.ShowSuccess('Tarea creada exitosamente desde plantilla');

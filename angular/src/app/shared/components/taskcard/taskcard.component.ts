@@ -183,7 +183,6 @@ export class TaskcardComponent implements OnInit, AfterViewInit, OnDestroy {
 
       this.priorities = response.data || [];
     } catch (err) {
-      console.error('Error loading priorities:', err);
       this.toastService.ShowError('Error al cargar prioridades');
     } finally {
       this.loadingPriorities = false;
@@ -361,7 +360,6 @@ export class TaskcardComponent implements OnInit, AfterViewInit, OnDestroy {
 
       this.cdr.detectChanges();
     } catch (error) {
-      console.error('Error al leer el archivo:', error);
     }
   }
 
@@ -411,7 +409,6 @@ export class TaskcardComponent implements OnInit, AfterViewInit, OnDestroy {
         this.showUserDropdown = true;
       }
     } catch (err) {
-      console.error('Error searching users:', err);
       this.filteredUsers = [];
     } finally {
       this.cdr.detectChanges();
@@ -430,7 +427,6 @@ export class TaskcardComponent implements OnInit, AfterViewInit, OnDestroy {
         this.showCaseDropdown = true;
       }
     } catch (err) {
-      console.error('Error searching cases:', err);
       this.filteredCases = [];
     } finally {
       this.cdr.detectChanges();
@@ -468,9 +464,7 @@ export class TaskcardComponent implements OnInit, AfterViewInit, OnDestroy {
     this.cdr.detectChanges();
   }
 
-  OnUserInputFocus(): void {
-    console.log(this.searchQuery);
-    
+  OnUserInputFocus(): void {    
     if (this.searchQuery.length > 0) {
       this.showUserDropdown = true;
     }
@@ -583,28 +577,12 @@ export class TaskcardComponent implements OnInit, AfterViewInit, OnDestroy {
       this.cdr.detectChanges();
       return;
     }
-
-    // ✅ UNA SOLA DECLARACIÓN CON LOGS
-    console.log('=== DEBUG SUBMIT ===');
-    console.log('templateData:', this.templateData);
-    console.log('templateData.taskData:', this.templateData?.taskData);
-    console.log('templateData.parsedTaskData:', (this.templateData as any)?.parsedTaskData);
     
     const shouldSaveToTemplate = this.mode === 'save-to-template';
-    console.log('shouldSaveToTemplate:', shouldSaveToTemplate);
-    console.log('===================');
-    
     if (shouldSaveToTemplate) {
-      // Guardar taskData en la plantilla
       this.SaveTaskDataToTemplate(taskData);
     } else {
-  // Crear tarea directamente
   const caseIdToUse = this.ResolveCaseId(formValues);
-  
-  // ✅ AGREGAR ESTE LOG
-  console.log('caseIdToUse:', caseIdToUse);
-  console.log('formValues.caseId:', formValues.caseId);
-  console.log('selectedCase:', this.selectedCase);
   
   if (caseIdToUse) {
     this.taskService.CreateTaskForCaseFileWithFiles(caseIdToUse, taskData).subscribe({
@@ -613,16 +591,15 @@ export class TaskcardComponent implements OnInit, AfterViewInit, OnDestroy {
       complete: () => { this.submitting = false; this.cdr.detectChanges(); }
     });
   } else {
-    console.log('❌ NO HAY CASO ASIGNADO');
     this.toastService.ShowError('Debes asignar la tarea a un caso');
     this.submitting = false;
     this.cdr.detectChanges();
+    }
   }
-}
-  } else {
-    this.MarkFormGroupTouched();
+    } else {
+      this.MarkFormGroupTouched();
+    }
   }
-}
 
 private SaveTaskDataToTemplate(taskData: any): void {
   const taskDataJson = JSON.stringify(taskData);
@@ -732,98 +709,91 @@ private SaveTaskDataToTemplate(taskData: any): void {
   }
 
 
-  private LoadFromSavedTaskData(savedData: any): void {
-  console.log('savedData recibido:', savedData);
+    private LoadFromSavedTaskData(savedData: any): void {
 
-  this.taskForm.patchValue({
-    title: savedData.title || '',
-    description: savedData.description || '',
-    priority: savedData.priorityId || 'medium',
-    dueDate: savedData.dueDate ? savedData.dueDate.split('T')[0] : null,
-  });
+    this.taskForm.patchValue({
+      title: savedData.title || '',
+      description: savedData.description || '',
+      priority: savedData.priorityId || 'medium',
+      dueDate: savedData.dueDate ? savedData.dueDate.split('T')[0] : null,
+    });
 
-  if (savedData.caseId) {
-  console.log('Cargando caso con ID:', savedData.caseId);
-  this.taskForm.patchValue({ caseId: savedData.caseId });
-  
-  this.apiService.Get(`case-files/${savedData.caseId}`).subscribe({
-    next: (response: any) => {
-      if (response?.data) {
-        this.selectedCase = response.data;
-        this.caseSearchQuery = response.data.caseNumber || '';
-        console.log('✅ Caso cargado:', this.selectedCase.caseNumber);
+    if (savedData.caseId) {
+    this.taskForm.patchValue({ caseId: savedData.caseId });
+    
+    this.apiService.Get(`case-files/${savedData.caseId}`).subscribe({
+      next: (response: any) => {
+        if (response?.data) {
+          this.selectedCase = response.data;
+          this.caseSearchQuery = response.data.caseNumber || '';
+          this.cdr.detectChanges();
+        }
+      },
+      error: (err) => {
+        this.selectedCase = {
+          id: savedData.caseId,
+          caseNumber: `Caso ID: ${savedData.caseId}`
+        };
+        this.caseSearchQuery = `Caso ID: ${savedData.caseId}`;
         this.cdr.detectChanges();
       }
-    },
-    error: (err) => {
-      console.error('❌ Error cargando caso, usando fallback:', err);
-      this.selectedCase = {
-        id: savedData.caseId,
-        caseNumber: `Caso ID: ${savedData.caseId}`
-      };
-      this.caseSearchQuery = `Caso ID: ${savedData.caseId}`;
-      this.cdr.detectChanges();
+    });
+  }
+
+    if (savedData.assignedToId) {
+      this.apiService.Get(`users/${savedData.assignedToId}`).subscribe({
+        next: (response: any) => {
+          if (response?.data) {
+            this.selectedUsers = [response.data];
+            this.cdr.detectChanges();
+          }
+        },
+        error: (err) => console.error('Error cargando usuario:', err)
+      });
     }
-  });
-}
 
-  if (savedData.assignedToId) {
-    this.apiService.Get(`users/${savedData.assignedToId}`).subscribe({
-      next: (response: any) => {
-        if (response?.data) {
-          this.selectedUsers = [response.data];
-          this.cdr.detectChanges();
-        }
-      },
-      error: (err) => console.error('Error cargando usuario:', err)
-    });
+    if (savedData.assignedToId) {
+      this.apiService.Get(`users/${savedData.assignedToId}`).subscribe({
+        next: (response: any) => {
+          if (response?.data) {
+            this.selectedUsers = [response.data];
+            this.cdr.detectChanges();
+          }
+        },
+        error: (err) => console.error('Error cargando usuario:', err)
+      });
+    }
+
+    if (savedData.instructions?.length) {
+      this.instrucciones = savedData.instructions.map((inst: any, index: number) => ({
+        id: `instruccion_${Date.now()}_${index}`,
+        titulo: inst.title || inst.titulo || '', // Soporta ambos nombres
+        descripcion: inst.description || inst.descripcion || '',
+        editing: false
+      }));
+    }
+
+    if (savedData.supportDocuments?.length) {
+      this.documentosApoyo = savedData.supportDocuments.map((doc: any, index: number) => ({
+        id: `apoyo_${Date.now()}_${index}`,
+        label: doc.label || doc.name || 'Documento',
+        checked: doc.checked || false,
+        editing: false,
+        file: null,
+        fileName: doc.fileName || '',
+        isRequirement: false
+      }));
+    }
+
+    if (savedData.policiesAndProcedures) {
+      this.politicasProcedimientos = {
+        fileName: 'Archivo cargado previamente',
+        content: savedData.policiesAndProcedures,
+        contentLength: savedData.policiesAndProcedures.length
+      };
+    }
+
+    this.cdr.detectChanges();
   }
-
-  if (savedData.assignedToId) {
-    this.apiService.Get(`users/${savedData.assignedToId}`).subscribe({
-      next: (response: any) => {
-        if (response?.data) {
-          this.selectedUsers = [response.data];
-          this.cdr.detectChanges();
-        }
-      },
-      error: (err) => console.error('Error cargando usuario:', err)
-    });
-  }
-
-  if (savedData.instructions?.length) {
-    this.instrucciones = savedData.instructions.map((inst: any, index: number) => ({
-      id: `instruccion_${Date.now()}_${index}`,
-      titulo: inst.title || inst.titulo || '', // Soporta ambos nombres
-      descripcion: inst.description || inst.descripcion || '',
-      editing: false
-    }));
-    console.log('Instrucciones cargadas:', this.instrucciones);
-  }
-
-  if (savedData.supportDocuments?.length) {
-    this.documentosApoyo = savedData.supportDocuments.map((doc: any, index: number) => ({
-      id: `apoyo_${Date.now()}_${index}`,
-      label: doc.label || doc.name || 'Documento',
-      checked: doc.checked || false,
-      editing: false,
-      file: null,
-      fileName: doc.fileName || '',
-      isRequirement: false
-    }));
-    console.log('Documentos de apoyo cargados:', this.documentosApoyo);
-  }
-
-  if (savedData.policiesAndProcedures) {
-    this.politicasProcedimientos = {
-      fileName: 'Archivo cargado previamente',
-      content: savedData.policiesAndProcedures,
-      contentLength: savedData.policiesAndProcedures.length
-    };
-    console.log('Políticas cargadas');
-  }
-
-  this.cdr.detectChanges();
-}
 
 }
