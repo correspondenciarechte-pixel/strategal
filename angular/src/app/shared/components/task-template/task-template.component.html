@@ -124,7 +124,7 @@
                   <td>{{ template.description || 'Sin descripción' }}</td>
                   <td class="actions">
                     <button class="btn btn-sm btn-outline" (click)="EditTemplate(template.id)">Editar</button>
-                    <button class="btn btn-sm btn-primary" disabled title="Utilizar no disponible">
+                    <button class="btn btn-sm btn-primary" (click)="UseTemplate(template)">
                       <i class="bi bi-check-circle me-1"></i>
                       Utilizar
                     </button>
@@ -166,6 +166,7 @@
         
         <app-taskcard 
           [templateData]="selectedTemplateForTask"
+          [mode]="'save-to-template'"
           (taskCreated)="OnTaskCreated($event)">
           </app-taskcard>
         </div>
@@ -186,7 +187,30 @@
         <div class="modal-body-task">
           <app-taskcard 
             [templateData]="templateForTask"
+            [mode]="'save-to-template'"
             (taskCreated)="OnTaskCreatedFromTemplate($event)">
+          </app-taskcard>
+        </div>
+      </div>
+    </div>
+    <!-- Modal para botón "Utilizar" (desde la tabla) -->
+    <div *ngIf="showUtilizarModal" class="modal-overlay-utilizar" (click)="CloseUtilizarModal()">
+      <div class="modal-container-utilizar" (click)="$event.stopPropagation()">
+        <div class="modal-header-utilizar">
+          <h3>
+            <i class="bi bi-file-earmark-plus me-2"></i>
+            Crear Tarea desde Plantilla: {{ selectedTemplateForUse?.name }}
+          </h3>
+          <button class="btn-close-utilizar" (click)="CloseUtilizarModal()" title="Cerrar">
+            <i class="bi bi-x-lg"></i>
+          </button>
+        </div>
+        
+        <div class="modal-body-utilizar">
+          <app-taskcard 
+            [templateData]="selectedTemplateForUse"
+            [mode]="'use-template'"
+            (taskCreated)="OnTaskCreatedFromUtilizar($event)">
           </app-taskcard>
         </div>
       </div>

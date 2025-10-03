@@ -462,7 +462,7 @@
                 <span class="visually-hidden">Loading...</span>
               </span>
               <i *ngIf="!submitting" class="bi bi-plus-circle me-2"></i>
-              {{ submitting ? 'Guardando...' : (templateData ? 'Crear plantilla' : 'Crear tarea') }}
+              {{ submitting ? 'Guardando...' : (mode === 'save-to-template' ? 'Guardar en plantilla' : 'Crear tarea') }}
             </button>
           </div>
         </div>

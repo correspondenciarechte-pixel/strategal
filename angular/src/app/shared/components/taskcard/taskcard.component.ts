@@ -47,6 +47,8 @@ export class TaskcardComponent implements OnInit, AfterViewInit, OnDestroy {
   @Input() caseFileId?: number;
   @Output() taskCreated = new EventEmitter<any>();
   @Input() templateData?: TaskTemplate;
+  @Input() mode: 'create-task' | 'save-to-template' | 'use-template' = 'create-task'; 
+
 
   
   taskForm: FormGroup;
@@ -488,24 +490,24 @@ export class TaskcardComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   OnCaseSearch(event: any): void {
-    this.caseSearchQuery = event.target.value;
-    
-    if (this.caseSearchTimeout) clearTimeout(this.caseSearchTimeout);
-    
-    if (this.caseSearchQuery.length >= 2) {
-      this.showCaseDropdown = true;
-      this.cdr.detectChanges();
-      
-      this.caseSearchTimeout = setTimeout(() => {
-        this.SearchCasesDirect(this.caseSearchQuery);
-      }, 300);
-    } else {
-      this.filteredCases = [];
-      this.showCaseDropdown = false;
-    }
-    
+  this.caseSearchQuery = event.target.value;
+  
+  if (this.caseSearchTimeout) clearTimeout(this.caseSearchTimeout);
+  
+  if (this.caseSearchQuery.length >= 2) {
+    this.showCaseDropdown = true;
     this.cdr.detectChanges();
+    
+    this.caseSearchTimeout = setTimeout(() => {
+      this.SearchCasesDirect(this.caseSearchQuery);
+    }, 500); 
+  } else {
+    this.filteredCases = [];
+    this.showCaseDropdown = false;
   }
+  
+  this.cdr.detectChanges();
+}
 
 
   SelectCase(caseItem: any): void {
@@ -558,6 +560,8 @@ export class TaskcardComponent implements OnInit, AfterViewInit, OnDestroy {
       this.cdr.detectChanges();
       return;
     }
+
+    const caseIdToUse = this.ResolveCaseId(formValues);
     
     const taskData = this.taskService.BuildTaskData(
       formValues,
@@ -569,6 +573,10 @@ export class TaskcardComponent implements OnInit, AfterViewInit, OnDestroy {
       parseInt(currentUser.id, 10)
     );
 
+    if (caseIdToUse) {
+      (taskData as any).caseId = caseIdToUse;
+    }
+
     if (!this.taskService.ValidateTaskData(taskData)) {
       this.toastService.ShowError('Por favor completa todos los campos requeridos');
       this.submitting = false;
@@ -576,22 +584,41 @@ export class TaskcardComponent implements OnInit, AfterViewInit, OnDestroy {
       return;
     }
 
-    if (this.templateData) {
+    // ✅ UNA SOLA DECLARACIÓN CON LOGS
+    console.log('=== DEBUG SUBMIT ===');
+    console.log('templateData:', this.templateData);
+    console.log('templateData.taskData:', this.templateData?.taskData);
+    console.log('templateData.parsedTaskData:', (this.templateData as any)?.parsedTaskData);
+    
+    const shouldSaveToTemplate = this.mode === 'save-to-template';
+    console.log('shouldSaveToTemplate:', shouldSaveToTemplate);
+    console.log('===================');
+    
+    if (shouldSaveToTemplate) {
+      // Guardar taskData en la plantilla
       this.SaveTaskDataToTemplate(taskData);
     } else {
-      const caseIdToUse = this.ResolveCaseId(formValues);
-      if (caseIdToUse) {
-        this.taskService.CreateTaskForCaseFileWithFiles(caseIdToUse, taskData).subscribe({
-          next: (response) => this.HandleTaskSubmitSuccess({ data: response, message: 'Tarea creada correctamente' }),
-          error: (err) => this.toastService.ShowError(this.GetErrorMessage(err)),
-          complete: () => { this.submitting = false; this.cdr.detectChanges(); }
-        });
-      } else {
-        this.toastService.ShowError('No se pudo determinar el ID del caso');
-        this.submitting = false;
-        this.cdr.detectChanges();
-      }
-    }
+  // Crear tarea directamente
+  const caseIdToUse = this.ResolveCaseId(formValues);
+  
+  // ✅ AGREGAR ESTE LOG
+  console.log('caseIdToUse:', caseIdToUse);
+  console.log('formValues.caseId:', formValues.caseId);
+  console.log('selectedCase:', this.selectedCase);
+  
+  if (caseIdToUse) {
+    this.taskService.CreateTaskForCaseFileWithFiles(caseIdToUse, taskData).subscribe({
+      next: (response) => this.HandleTaskSubmitSuccess({ data: response, message: 'Tarea creada correctamente' }),
+      error: (err) => this.toastService.ShowError(this.GetErrorMessage(err)),
+      complete: () => { this.submitting = false; this.cdr.detectChanges(); }
+    });
+  } else {
+    console.log('❌ NO HAY CASO ASIGNADO');
+    this.toastService.ShowError('Debes asignar la tarea a un caso');
+    this.submitting = false;
+    this.cdr.detectChanges();
+  }
+}
   } else {
     this.MarkFormGroupTouched();
   }
@@ -716,17 +743,39 @@ private SaveTaskDataToTemplate(taskData: any): void {
   });
 
   if (savedData.caseId) {
-    this.taskForm.patchValue({ caseId: savedData.caseId });
-    
-    this.apiService.Get(`case-files/${savedData.caseId}`).subscribe({
+  console.log('Cargando caso con ID:', savedData.caseId);
+  this.taskForm.patchValue({ caseId: savedData.caseId });
+  
+  this.apiService.Get(`case-files/${savedData.caseId}`).subscribe({
+    next: (response: any) => {
+      if (response?.data) {
+        this.selectedCase = response.data;
+        this.caseSearchQuery = response.data.caseNumber || '';
+        console.log('✅ Caso cargado:', this.selectedCase.caseNumber);
+        this.cdr.detectChanges();
+      }
+    },
+    error: (err) => {
+      console.error('❌ Error cargando caso, usando fallback:', err);
+      this.selectedCase = {
+        id: savedData.caseId,
+        caseNumber: `Caso ID: ${savedData.caseId}`
+      };
+      this.caseSearchQuery = `Caso ID: ${savedData.caseId}`;
+      this.cdr.detectChanges();
+    }
+  });
+}
+
+  if (savedData.assignedToId) {
+    this.apiService.Get(`users/${savedData.assignedToId}`).subscribe({
       next: (response: any) => {
         if (response?.data) {
-          this.selectedCase = response.data;
-          this.caseSearchQuery = response.data.caseNumber || '';
+          this.selectedUsers = [response.data];
           this.cdr.detectChanges();
         }
       },
-      error: (err) => console.error('Error cargando caso:', err)
+      error: (err) => console.error('Error cargando usuario:', err)
     });
   }
 

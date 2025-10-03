@@ -15,6 +15,7 @@ export interface TaskTemplate {
   description: string;
   createdAt: string;
   parsedTaskData?: any;
+  taskData?: string; // JSON string of the task data
 }
 
 export interface ApiResponse<T> {
@@ -36,6 +37,9 @@ export class TaskTemplateComponent implements OnInit {
     { label: 'Home', route: '/dashboard', isActive: false },
     { label: 'Crear Plantillas', isActive: true }
   ];
+
+  showUtilizarModal = false;
+  selectedTemplateForUse?: TaskTemplate;
 
   templates: TaskTemplate[] = [];
   filteredTemplates: TaskTemplate[] = [];
@@ -129,9 +133,35 @@ export class TaskTemplateComponent implements OnInit {
   }
 
 
-  UseTemplate(template: TaskTemplate): void {
-  this.selectedTemplateForTask = template;
-  this.showTaskForm = true;
+  // ✅ Método para el botón "Utilizar" de la tabla
+UseTemplate(template: TaskTemplate): void {
+  // Parsear taskData si existe
+  if (template.taskData) {
+    try {
+      (template as any).parsedTaskData = JSON.parse(template.taskData);
+    } catch (e) {
+      console.error('Error parsing taskData:', e);
+    }
+  }
+  
+  this.selectedTemplateForUse = template;
+  this.showUtilizarModal = true;
+  this.cdr.detectChanges();
+}
+
+// ✅ Cerrar modal "Utilizar"
+CloseUtilizarModal(): void {
+  this.showUtilizarModal = false;
+  this.selectedTemplateForUse = undefined;
+  this.cdr.detectChanges();
+}
+
+// ✅ Cuando se crea tarea desde "Utilizar"
+OnTaskCreatedFromUtilizar(taskData: any): void {
+  console.log('Tarea creada desde Utilizar:', taskData);
+  this.toastService.ShowSuccess('Tarea creada exitosamente desde plantilla');
+  this.showUtilizarModal = false;
+  this.selectedTemplateForUse = undefined;
   this.cdr.detectChanges();
 }
 

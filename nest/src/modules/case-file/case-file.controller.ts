@@ -136,6 +136,7 @@ export class CaseFilesController{
     }
   }
 
+
   @Get('GetCaseBySearch')
   @ApiBearerAuth()
   @ApiOperation({ 
@@ -194,6 +195,44 @@ export class CaseFilesController{
       this.caseFilesService.HandleControllerError(error);
     }
       
+    }
+
+    @Get(':id')
+    @ApiBearerAuth()
+    @ApiOperation({ 
+      summary: 'Obtener caso por ID',
+      description: 'Obtiene los detalles de un caso específico por su ID'
+    })
+    @ApiParam({
+      name: 'id',
+      type: 'number',
+      description: 'ID del caso',
+      example: 1
+    })
+    @ApiResponse({
+      status: 200,
+      description: 'Caso encontrado exitosamente'
+    })
+    async GetById(@Param('id', ParseIntPipe) id: number, @Req() req: CustomRequest) {
+      try {
+        this.caseFilesService.ValidateUser(req.user);
+        
+        const caseFile = await this.caseFilesService.FindOne(id);
+        
+        if (!caseFile) {
+          throw new NotFoundException(`Caso con ID ${id} no encontrado`);
+        }
+        
+        return {
+          success: true,
+          statusCode: 200,
+          message: 'Caso encontrado exitosamente',
+          data: caseFile,
+          timestamp: new Date().toISOString()
+        };
+      } catch (error) {
+        this.caseFilesService.HandleControllerError(error);
+      }
     }
 
   @Get('TasksAndCasesCounts/:userId')
