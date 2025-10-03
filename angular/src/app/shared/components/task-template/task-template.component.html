@@ -1,0 +1,194 @@
+<div class="task-container">
+  
+  <app-page-header [breadcrumbs]="breadcrumbs">
+  
+  <div class="content">
+    <div class="content-header">
+      <div class="title-section">
+        <h2>Crea plantillas de tarea</h2>
+        <p class="subtitle">Plantillas creadas para la asignación de tareas</p>
+      </div>
+      <div class="action-buttons">
+        <button class="btn btn-outline" (click)="CreateTaskTemplate()">
+          <i class="bi bi-plus-lg"></i>
+          Crear plantilla de tarea
+        </button>
+        <button class="btn btn-primary" disabled title="Función no disponible">
+          <i class="bi bi-file-text"></i>
+          Crear nueva tarea
+        </button>
+      </div>
+    </div>
+
+    <div [style.display]="showCreateForm ? 'block' : 'none'" class="form-container">
+      <div class="form-header">
+        <h3>
+          <i class="bi {{ isEditing ? 'bi-pencil' : 'bi-plus-lg' }}"></i>
+          {{ isEditing ? 'Editar Plantilla' : 'Nueva Plantilla de Tarea' }}
+        </h3>
+        <button class="btn-close" (click)="CloseForm()" title="Cerrar">
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </div>
+      
+      <form (ngSubmit)="SaveTemplate()" #templateForm="ngForm" class="template-form">
+        <div class="form-row">
+          <div class="form-group">
+            <label for="name">Nombre de la plantilla *</label>
+            <input type="text" id="name" [(ngModel)]="formData.name" name="name"
+                   class="form-control" placeholder="Ej: Demanda Civil, Recurso de Apelación..." 
+                   required maxlength="100">
+          </div>
+          <div class="form-group">
+            <label for="authority">Autoridad *</label>
+            <input type="text" id="authority" [(ngModel)]="formData.authority" name="authority"
+                   class="form-control" placeholder="Ej: TJAL, TFJA, SCJN..." required maxlength="50">
+          </div>
+          <div class="form-group">
+            <label for="subject">Materia *</label>
+            <input type="text" id="subject" [(ngModel)]="formData.subject" name="subject"
+                   class="form-control" placeholder="Ej: Civil, Penal, Laboral..." required maxlength="50">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group full-width">
+            <label for="description">Descripción</label>
+            <textarea id="description" [(ngModel)]="formData.description" name="description"
+                      class="form-control" rows="3"
+                      placeholder="Describe brevemente el propósito de esta plantilla..." maxlength="500"></textarea>
+          </div>
+        </div>
+
+        <div class="form-actions">
+        <button type="button" class="btn btn-outline" (click)="CloseForm()">Cancelar</button>
+        
+        <button type="button" 
+                class="btn btn-success" 
+                [disabled]="!templateForm.valid"
+                (click)="OpenTaskFormFromTemplate()"
+                title="Guarda esta plantilla y crea una tarea basada en ella">
+          <i class="bi bi-file-earmark-plus me-1"></i>
+          Crear Tarea desde Plantilla
+        </button>
+        
+        <button type="submit" class="btn btn-primary" [disabled]="!templateForm.valid">
+          <i class="bi bi-save me-1"></i>
+          {{ isEditing ? 'Actualizar' : 'Guardar' }} Plantilla
+        </button>
+      </div>
+      </form>
+    </div>
+
+    <div class="search-filters">
+      <div class="search-box">
+        <i class="bi bi-search search-icon"></i>
+        <input type="text" placeholder="Buscar por nombre de plantilla" [(ngModel)]="searchTerm"
+               (ngModelChange)="OnSearchChange()" class="search-input">
+      </div>
+      <div class="filters">
+        <select [(ngModel)]="selectedFilter" (change)="OnFilterTypeChange()" class="filter-select" disabled>
+          <option *ngFor="let option of filterOptions" [value]="option">{{ option }}</option>
+        </select>
+        <select [(ngModel)]="selectedDays" (change)="OnFilterChange()" class="filter-select">
+          <option *ngFor="let option of daysOptions" [value]="option">{{ option }}</option>
+        </select>
+      </div>
+      <div class="results-count">{{ ResultCount }} resultados</div>
+    </div>
+
+    <div *ngIf="loading" class="loading">
+      <div class="loading-spinner"></div>
+      Cargando...
+    </div>
+
+    <div *ngIf="!loading && filteredTemplates.length > 0" class="table-scroll-container">
+      <div class="table-container">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Nombre de plantilla</th>
+              <th>Autoridad</th>
+              <th>Materia</th>
+              <th>Fecha de creación</th>
+              <th>Descripción</th>
+              <th>Acción</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let template of filteredTemplates">
+              <td><strong>{{ template.name }}</strong></td>
+              <td>{{ template.authority }}</td>
+              <td><span class="subject-badge">{{ template.subject }}</span></td>
+              <td>{{ template.createdAt | date: 'dd/MM/yy' }}</td>
+              <td>{{ template.description || 'Sin descripción' }}</td>
+              <td class="actions">
+                <button class="btn btn-sm btn-outline" (click)="EditTemplate(template.id)">Editar</button>
+                <button class="btn btn-sm btn-primary" disabled title="Utilizar no disponible">
+                  <i class="bi bi-check-circle me-1"></i>
+                  Utilizar
+                </button>
+                <button class="btn btn-sm btn-danger" (click)="DeleteTemplate(template.id)" title="Eliminar plantilla">
+                  <i class="bi bi-trash"></i>
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div *ngIf="!loading && filteredTemplates.length === 0 && templates.length > 0" class="empty-state">
+      <p>No se encontraron plantillas que coincidan con tu búsqueda.</p>
+    </div>
+
+    <div *ngIf="!loading && templates.length === 0" class="empty-state">
+      <p>No hay plantillas disponibles.</p>
+      <button class="btn btn-primary" (click)="CreateTaskTemplate()">
+        <i class="bi bi-plus-lg"></i>
+        Crear primera plantilla
+      </button>
+    </div>
+  </div>
+  </app-page-header>
+
+<div *ngIf="showTaskForm" class="modal-overlay" (click)="OnTaskFormCancel()">
+  <div class="modal-container" (click)="$event.stopPropagation()">
+    <div class="modal-header-custom">
+      <h3>
+        <i class="bi bi-file-earmark-plus me-2"></i>
+        Crear Tarea desde Plantilla: {{ selectedTemplateForTask?.name }}
+      </h3>
+      <button class="btn-close-custom" (click)="OnTaskFormCancel()" title="Cerrar">
+        <i class="bi bi-x-lg"></i>
+      </button>
+    </div>
+    
+    <app-taskcard 
+      [templateData]="selectedTemplateForTask"
+      (taskCreated)="OnTaskCreated($event)">
+      </app-taskcard>
+    </div>
+  </div>
+
+<div *ngIf="showTaskFormModal" class="modal-overlay-task" (click)="OnTaskFormModalCancel()">
+  <div class="modal-container-task" (click)="$event.stopPropagation()">
+    <div class="modal-header-task">
+      <h3>
+        <i class="bi bi-file-earmark-plus me-2"></i>
+        Crear Plantilla de Tarea: {{ templateForTask?.name }}
+      </h3>
+      <button class="btn-close-task" (click)="OnTaskFormModalCancel()" title="Cerrar">
+        <i class="bi bi-x-lg"></i>
+      </button>
+    </div>
+    
+    <div class="modal-body-task">
+      <app-taskcard 
+        [templateData]="templateForTask"
+        (taskCreated)="OnTaskCreatedFromTemplate($event)">
+      </app-taskcard>
+    </div>
+  </div>
+</div>
+</div>

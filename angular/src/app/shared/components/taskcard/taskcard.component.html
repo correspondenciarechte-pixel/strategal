@@ -362,7 +362,6 @@
       </div>
     </div>
 
-    <!-- Instrucciones -->
     <div class="card mb-4">
       <div class="card-header bg-light d-flex justify-content-between align-items-center">
         <h6 class="mb-0 text-muted">
@@ -453,7 +452,7 @@
         </div>
       </div>
 
-      <!-- Botón principal de acción -->
+      
       <div class="row">
         <div class="col-12">
           <div class="d-flex justify-content-center mb-4">
@@ -463,12 +462,11 @@
                 <span class="visually-hidden">Loading...</span>
               </span>
               <i *ngIf="!submitting" class="bi bi-plus-circle me-2"></i>
-              {{ submitting ? 'Creando...' : 'Crear tarea' }}
+              {{ submitting ? 'Guardando...' : (templateData ? 'Crear plantilla' : 'Crear tarea') }}
             </button>
           </div>
         </div>
       </div>
-      
     </div>
   </form>
 </div>

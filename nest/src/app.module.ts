@@ -21,6 +21,7 @@ import { InstructionsModule } from './modules/instructions/instructions.module';
 import { TaskCommentsModule } from './modules/task-comments/task-comments.module';
 import { PriorityModule } from './modules/priority/priority.module';
 import { DocumentTypeModule } from './modules/document-type/document-type.module';
+import { TaskTemplateModule } from './modules/task-template/task-template.module';
 import { DocumentsModule } from './modules/document/document.module';
 
 @Module({
@@ -68,6 +69,7 @@ import { DocumentsModule } from './modules/document/document.module';
     TaskCommentsModule,
     PriorityModule,
     DocumentTypeModule,
+    TaskTemplateModule,
     DocumentsModule,
 
   
