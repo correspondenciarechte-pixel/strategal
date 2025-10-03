@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { ApiService } from '@app/core/services/api.service';
 import { BreadcrumbItem, PageHeaderComponent } from '../page-header/page-header.component';
 import { TaskcardComponent } from '../taskcard/taskcard.component'; 
+import { ToastService } from '@app/core/services/toast.service';
 
 
 export interface TaskTemplate {
@@ -60,7 +61,9 @@ export class TaskTemplateComponent implements OnInit {
 
   private pendingTemplateId: number | null = null;
 
-  constructor(private apiService: ApiService, private cdr: ChangeDetectorRef) {}
+  constructor(private apiService: ApiService, 
+    private cdr: ChangeDetectorRef,
+    private toastService: ToastService) {}
 
   ngOnInit(): void {
     this.LoadTemplates();
@@ -326,9 +329,8 @@ OpenTaskFormFromTemplate(): void {
 }
 
   OnTaskCreatedFromTemplate(taskData: any): void {
-  console.log('Tarea creada desde plantilla:', taskData);
   this.pendingTemplateId = null; 
-  alert('Plantilla creada y tarea guardada exitosamente');
+  this.toastService.ShowSuccess('Plantilla creada y tarea guardada exitosamente');
   this.showTaskFormModal = false;
   this.templateForTask = undefined;
   this.ResetForm();
