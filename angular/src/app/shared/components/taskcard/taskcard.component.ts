@@ -706,40 +706,75 @@ private SaveTaskDataToTemplate(taskData: any): void {
 
 
   private LoadFromSavedTaskData(savedData: any): void {
-    this.taskForm.patchValue({
-      title: savedData.title || '',
-      description: savedData.description || '',
-      priority: savedData.priorityId || 'medium',
-      dueDate: savedData.dueDate || null,
-      caseId: savedData.caseId || null
+  console.log('savedData recibido:', savedData);
+
+  this.taskForm.patchValue({
+    title: savedData.title || '',
+    description: savedData.description || '',
+    priority: savedData.priorityId || 'medium',
+    dueDate: savedData.dueDate ? savedData.dueDate.split('T')[0] : null,
+  });
+
+  if (savedData.caseId) {
+    this.taskForm.patchValue({ caseId: savedData.caseId });
+    
+    this.apiService.Get(`case-files/${savedData.caseId}`).subscribe({
+      next: (response: any) => {
+        if (response?.data) {
+          this.selectedCase = response.data;
+          this.caseSearchQuery = response.data.caseNumber || '';
+          this.cdr.detectChanges();
+        }
+      },
+      error: (err) => console.error('Error cargando caso:', err)
     });
-
-    if (savedData.assignedToUserId && savedData.assignedToName) {
-      this.selectedUsers = [{
-        id: savedData.assignedToUserId,
-        firstName: savedData.assignedToName.split(' ')[0] || '',
-        lastName: savedData.assignedToName.split(' ').slice(1).join(' ') || '',
-        email: savedData.assignedToEmail || ''
-      }];
-    }
-
-    if (savedData.instructions && Array.isArray(savedData.instructions)) {
-      this.instrucciones = savedData.instructions;
-    }
-
-    if (savedData.supportDocuments && Array.isArray(savedData.supportDocuments)) {
-      this.documentosApoyo = savedData.supportDocuments;
-    }
-
-    if (savedData.policiesAndProcedures) {
-      this.politicasProcedimientos = {
-        fileName: 'Archivo cargado previamente',
-        content: savedData.policiesAndProcedures,
-        contentLength: savedData.policiesAndProcedures.length
-      };
-    }
-
-    this.cdr.detectChanges();
   }
+
+  if (savedData.assignedToId) {
+    this.apiService.Get(`users/${savedData.assignedToId}`).subscribe({
+      next: (response: any) => {
+        if (response?.data) {
+          this.selectedUsers = [response.data];
+          this.cdr.detectChanges();
+        }
+      },
+      error: (err) => console.error('Error cargando usuario:', err)
+    });
+  }
+
+  if (savedData.instructions?.length) {
+    this.instrucciones = savedData.instructions.map((inst: any, index: number) => ({
+      id: `instruccion_${Date.now()}_${index}`,
+      titulo: inst.title || inst.titulo || '', // Soporta ambos nombres
+      descripcion: inst.description || inst.descripcion || '',
+      editing: false
+    }));
+    console.log('Instrucciones cargadas:', this.instrucciones);
+  }
+
+  if (savedData.supportDocuments?.length) {
+    this.documentosApoyo = savedData.supportDocuments.map((doc: any, index: number) => ({
+      id: `apoyo_${Date.now()}_${index}`,
+      label: doc.label || doc.name || 'Documento',
+      checked: doc.checked || false,
+      editing: false,
+      file: null,
+      fileName: doc.fileName || '',
+      isRequirement: false
+    }));
+    console.log('Documentos de apoyo cargados:', this.documentosApoyo);
+  }
+
+  if (savedData.policiesAndProcedures) {
+    this.politicasProcedimientos = {
+      fileName: 'Archivo cargado previamente',
+      content: savedData.policiesAndProcedures,
+      contentLength: savedData.policiesAndProcedures.length
+    };
+    console.log('Políticas cargadas');
+  }
+
+  this.cdr.detectChanges();
+}
 
 }
