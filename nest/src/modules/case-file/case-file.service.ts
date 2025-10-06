@@ -252,5 +252,17 @@ export class CaseFilesService {
     throw new BadRequestException(`Error interno del servidor: ${error.message}`);
   }
 
+  async FindOne(id: number): Promise<CaseFile> {
+  const caseFile = await this.caseFilesRepository.findOne({ 
+    where: { id }
+  });
+  
+  if (!caseFile) {
+    throw new NotFoundException(`Caso con ID ${id} no encontrado`);
+  }
+  
+  return caseFile;
+}
+
 
 }
