@@ -12,11 +12,17 @@ import { RoleMappingModule } from './modules/roles-mapping/role-mapping.module';
 import { MailModule } from './modules/mail/mail.module';
 import { FilesModule } from './modules/file/file.module';
 import { ImpiAlertsModule } from './modules/impi-alerts/impi-alerts.module';
-
 import { CaseFilesModule } from './modules/case-file/case-file.module';
 import { TasksModule } from './modules/task/task.module';
 import { AlertModule } from './modules/alert/alert.module';
 import { StatusTaskModule } from './modules/status-task/status-task.module';
+import { SubjectModule } from './modules/subject/subject.module';
+import { InstructionsModule } from './modules/instructions/instructions.module';
+import { TaskCommentsModule } from './modules/task-comments/task-comments.module';
+import { PriorityModule } from './modules/priority/priority.module';
+import { DocumentTypeModule } from './modules/document-type/document-type.module';
+import { TaskTemplateModule } from './modules/task-template/task-template.module';
+import { DocumentsModule } from './modules/document/document.module';
 
 @Module({
   imports: [
@@ -58,6 +64,13 @@ import { StatusTaskModule } from './modules/status-task/status-task.module';
     TasksModule,
     AlertModule,
     StatusTaskModule,
+    SubjectModule,
+    InstructionsModule,
+    TaskCommentsModule,
+    PriorityModule,
+    DocumentTypeModule,
+    TaskTemplateModule,
+    DocumentsModule,
 
   
   ],

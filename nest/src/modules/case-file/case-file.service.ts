@@ -1,6 +1,6 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { In, Repository } from 'typeorm';
 import { CaseFile } from './case-file.entity';
 import { CreateCaseFileDto } from './dto/case-file.dto';
 import { User } from '../users/users.entity';
@@ -11,7 +11,9 @@ import { CaseFileRequirement } from './case-file-requirement.entity';
 import { Task } from '../task/task.entity';
 import { StatusTask } from '../status-task/status-task.entity';
 import { Alert } from '../alert/alert.entity';
-
+import { Subject } from '../subject/subject.entity';
+import { Authority } from '../authority/authority.entity';
+import { CreateCaseFileRequestDto } from './dto/create-case-file-request.dto';
 
 @Injectable()
 export class CaseFilesService {
@@ -30,13 +32,17 @@ export class CaseFilesService {
     private statusTaskRepository: Repository<StatusTask>,
     @InjectRepository(Alert)
     private alertRepository: Repository<Alert>,
+    @InjectRepository(Subject)
+    private subjectRepository: Repository<Subject>,
+    @InjectRepository(Authority)
+    private authorityRepository: Repository<Authority>,
+
   ) {}
 
-
-  async GetUserOrFail(usersRepository: Repository<User>, id: number): Promise<User> {
-    const user = await usersRepository.findOne({
+  private async GetUserOrFail(id: number): Promise<User> {
+    const user = await this.userRepository.findOne({
       where: { id },
-      relations: ['role', 'rolesMapping'],
+      relations: ['role', 'roleMapping', 'roleMapping.role'],
     });
     if (!user) {
       throw new NotFoundException(`Usuario con ID ${id} no encontrado`);
@@ -44,50 +50,64 @@ export class CaseFilesService {
     return user;
   }
 
-  private checkUserRoles(user: User) {
-    const rolesAutorizados = ['Gerente', 'Socio', 'SuperAdmin', 'Admin'];
+  private CheckUserRoles(user: User) {
+    const rolesAutorizados = ['Gerente', 'Socio', 'SuperAdmin', 'Admin', 'Abogado'];
     const userRoleName = user.role?.name || user.roleMapping?.principalType;
     if (!rolesAutorizados.includes(userRoleName)) {
       throw new ForbiddenException('No tienes autorización para crear expedientes.');
     }
   }
 
-  /** --- Lógica principal --- */
   async FindOrCreateCasefile(
-  caseFileData: CreateCaseFileDto,
-  userPayload: PayloadDto,
-  usersRepository: Repository<User>
-): Promise<{ caseFile: CaseFile; created: boolean }> {
+    caseFileData: CreateCaseFileDto,
+    userPayload: PayloadDto,
+  ): Promise<{ caseFile: CaseFile; created: boolean }> {
 
-    const loggedUser = await this.GetUserOrFail(usersRepository, userPayload.id);
-    this.checkUserRoles(loggedUser);
+    const loggedUser = await this.GetUserOrFail(userPayload.id);
+    this.CheckUserRoles(loggedUser);
 
   const existingCaseFile = await this.caseFilesRepository.findOne({
-    where: { caseNumber: caseFileData.caseNumber, module: caseFileData.module },
+    where: { caseNumber: caseFileData.caseNumber },
   });
 
     if (existingCaseFile) {
       return { caseFile: existingCaseFile, created: false };
     }
 
-    const newCaseFile = this.caseFilesRepository.create(caseFileData);
+    let subject: Subject | undefined;
+    if (caseFileData.subjectId) {
+      subject = await this.subjectRepository.findOne({ where: { id: caseFileData.subjectId }, relations: ['authorities'] });
+      if (!subject) throw new NotFoundException(`Subject con ID ${caseFileData.subjectId} no encontrado`);
+    }
+
+    let authority: Authority | undefined;
+    if (caseFileData.authorityId) {
+      authority = await this.authorityRepository.findOne({ where: { id: caseFileData.authorityId } });
+      if (!authority) throw new NotFoundException(`Authority con ID ${caseFileData.authorityId} no encontrada`);
+    }
+
+    const newCaseFile = this.caseFilesRepository.create({
+      ...caseFileData,
+      subject: subject,
+      authority: authority
+    });
 
     let usersToAssign: User[] = [];
     if (caseFileData.userId?.length) {
-      for (const id of caseFileData.userId) {
-        const user = await this.GetUserOrFail(usersRepository, id);
-        usersToAssign.push(user);
-      }
+      usersToAssign = await this.userRepository.find({
+        where: { id: In(caseFileData.userId) },
+        relations: ['role', 'roleMapping', 'roleMapping.role']
+      });
     } else {
-      usersToAssign.push(loggedUser); 
+      usersToAssign.push(loggedUser);
     }
 
     newCaseFile.users = usersToAssign;
-
     if (!newCaseFile.caseStatus) newCaseFile.caseStatus = 'activo';
     if (!newCaseFile.statusColor) newCaseFile.statusColor = 'green';
 
     const savedCaseFile = await this.caseFilesRepository.save(newCaseFile);
+
 
     for (const user of usersToAssign) {
       const alert = this.alertRepository.create({
@@ -105,21 +125,19 @@ export class CaseFilesService {
 
   async AssignCaseFile(id: number, assigneeIds: number[]): Promise<CaseFile> {
     const caseFile = await this.caseFilesRepository.findOne({ where: { id } });
-
     if (!caseFile) throw new NotFoundException(`Expediente con ID ${id} no encontrado.`);
-    if (assigneeIds.length === 0) throw new BadRequestException('Debe proporcionar al menos un ID de usuario para asignar.');
+    
+    if (!assigneeIds || assigneeIds.length === 0) {
+      throw new BadRequestException('Debe proporcionar al menos un ID de usuario para asignar.');
+    }
 
+    const assigneeUsers = await this.userRepository.find({
+      where: { id: In(assigneeIds) },
+      relations: ['role', 'roleMapping', 'roleMapping.role']
+    });
 
-    const assigneeUsers: User[] = [];
-    for (const assigneeId of assigneeIds) {
-      const assigneeUser = await this.userRepository.findOne({
-        where: { id: assigneeId },
-        relations: ['role']
-      });
-
-      if (!assigneeUser) throw new NotFoundException(`Usuario con ID ${assigneeId} no encontrado.`);    
-
-      assigneeUsers.push(assigneeUser);
+    if (assigneeUsers.length !== assigneeIds.length) {
+      throw new NotFoundException(`Uno o más IDs de usuario no fueron encontrados.`);
     }
 
     caseFile.users = assigneeUsers;
@@ -127,81 +145,23 @@ export class CaseFilesService {
     return this.caseFilesRepository.save(caseFile);
   }
 
-  async CreateWithDocuments(
-    caseFileData: CreateCaseFileDto,
-    requirementFiles: Express.Multer.File[],
-    supportFiles: Express.Multer.File[],
-    userPayload: any,
-    usersRepository: Repository<User>,
-    requisitosNames: string[] = [],      
-    documentosApoyoNames: string[] = []  
-    ): Promise<{ caseFile: CaseFile; created: boolean }> {
-
-  const result = await this.FindOrCreateCasefile(caseFileData, userPayload, usersRepository);
-  const savedCaseFile = result.caseFile;
-
-  for (const [index, file] of requirementFiles.entries()) {
-    const customName = requisitosNames[index] || `Requisito ${index + 1}`;
-    
-    const uploadedFile = await this.filesService.UploadFile(file);
-    const document = await this.documentsService.create({
-      caseFile: savedCaseFile,
-      type: 'Requisito',
-      category: 'Requisito',
-      observations: customName  
-    });
-    uploadedFile.file.document = document;
-    await this.filesService.create(uploadedFile.file);
-
-    const requirement = this.caseFileRequirementRepo.create({
-      caseFileId: savedCaseFile.id,
-      requirementType: 'default',
-      documentId: document.id,
-    });
-    await this.caseFileRequirementRepo.save(requirement);
-  }
-
-
-  for (const [index, file] of supportFiles.entries()) {
-    const customName = documentosApoyoNames[index] || `Documento de apoyo ${index + 1}`;
-    
-    const uploadedFile = await this.filesService.UploadFile(file);
-    const document = await this.documentsService.create({
-      caseFile: savedCaseFile,
-      type: 'Documento de apoyo',
-      category: 'Apoyo',
-      observations: customName  
-    });
-    uploadedFile.file.document = document;
-    await this.filesService.create(uploadedFile.file);
-  }
-
-  return result;
-}
-
 
   async GetCasesCountByUser(userId: number): Promise<number> {
-    const count = await this.caseFilesRepository
+    return this.caseFilesRepository
       .createQueryBuilder('caseFile')
       .innerJoin('caseFile.users', 'user')
       .where('user.id = :userId', { userId })
       .getCount();
-
-    return count;
   }
 
-
   async GetPendingTasksCountByUser(userId: number): Promise<number> {
-    const count = await this.taskRepository
+    return this.taskRepository
       .createQueryBuilder('task')
       .innerJoin('task.statusTask', 'statusTask')
       .where('task.assignedTo = :userId', { userId })
       .andWhere('statusTask.name IN (:...statuses)', { statuses: ['Asignada', 'En revisión'] })
       .getCount();
-
-    return count;
   }
-
  
   async GetDashboardCounts(userId: number): Promise<{ totalCases: number; pendingTasks: number }> {
     const [totalCases, pendingTasks] = await Promise.all([
@@ -209,11 +169,100 @@ export class CaseFilesService {
       this.GetPendingTasksCountByUser(userId)
     ]);
 
+    return { totalCases, pendingTasks };
+  }
+
+  async GetCaseBySearch(searchTerm: string): Promise<CaseFile[]> {
+    try {
+      const cases = await this.caseFilesRepository
+      .createQueryBuilder('caseFile')
+      .select([
+        'caseFile.id',
+        'caseFile.caseNumber',
+        'caseFile.currentStage',
+        'caseFile.caseStatus',
+        'caseFile.filingDate',
+        'caseFile.lastUpdateDate',
+        'caseFile.statusColor',
+        'caseFile.observations'
+      ])
+      .where('LOWER(caseFile.caseNumber) LIKE LOWER(:searchTerm)', { searchTerm: `%${searchTerm}%` })
+      .orderBy('caseFile.caseNumber', 'ASC')
+      .limit(10) 
+      .getMany();
+      
+      return cases;
+    } catch (error) {
+      throw new Error(`Error al buscar casos: ${error.message}`);
+    }
+  }
+
+   ValidateUser(user: any): void {
+    if (!user?.id) {
+      throw new UnauthorizedException('Usuario no autenticado');
+    }
+  }
+
+   MapToCreateCaseFileDto(request: CreateCaseFileRequestDto): CreateCaseFileDto {
     return {
-      totalCases,
-      pendingTasks
+      caseNumber: request.caseNumber,
+      location: request.location || '',
+      filingDate: request.filingDate ? new Date(request.filingDate) : undefined,
+      observations: request.observations || '',
+      subjectId: request.subjectId,
+      authorityId: request.authorityId,
+      userId: request.userId
     };
   }
+
+   ProcessFiles(files: Express.Multer.File[] = []): any {
+    const requirementFiles = files.filter(f => f.originalname.includes('requisito'));
+    const supportFiles = files.filter(f => !f.originalname.includes('requisito'));
+
+    return {
+      requirementFiles,
+      supportFiles
+    };
+  }
+
+   BuildSuccessResponse(result: any): any {
+    return {
+      success: true,
+      statusCode: 201,
+      message: result.created 
+        ? 'Expediente creado exitosamente' 
+        : 'Expediente existente actualizado',
+      created: result.created,
+      data: {
+        id: result.caseFile.id,
+        caseNumber: result.caseFile.caseNumber,
+      },
+      timestamp: new Date().toISOString()
+    };
+  }
+
+   HandleControllerError(error: any): never {
+    if (error instanceof BadRequestException || 
+        error instanceof UnauthorizedException ||
+        error instanceof ForbiddenException ||
+        error instanceof NotFoundException) {
+      throw error;
+    }
+    
+    throw new BadRequestException(`Error interno del servidor: ${error.message}`);
+  }
+
+  async FindOne(id: number): Promise<CaseFile> {
+  const caseFile = await this.caseFilesRepository.findOne({ 
+    where: { id }
+  });
+  
+  if (!caseFile) {
+    throw new NotFoundException(`Caso con ID ${id} no encontrado`);
+  }
+  
+  return caseFile;
+}
 
 
 }

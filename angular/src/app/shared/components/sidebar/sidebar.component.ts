@@ -73,18 +73,11 @@ export class SidebarComponent implements AfterViewInit {
                     route: '/dashboard'
                 },
                 {
-                    id: 'overview',
-                    name: 'Resumen',
-                    icon: 'bi-graph-up',
-                    route: '/dashboard/overview'
-                },
-                {
                     id: 'new-case',
-                    name: 'Nuevo Expediente',
+                    name: 'Plantilla de Tarea',
                     icon: 'bi-file-earmark-plus',
-                    route: '/dashboard/create-casefile', 
+                    route: '/dashboard/task-template', 
                 }
-
             ]
         },
         {

@@ -1,0 +1,207 @@
+<!-- Modal Overlay -->
+<div class="modal-overlay" *ngIf="isVisible" (click)="CloseModal()">
+  <!-- Modal Content -->
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <!-- Modal Header -->
+    <div class="modal-header">
+      <h4 class="modal-title">Crear caso nuevo</h4>
+      <button type="button" class="btn-close" (click)="CloseModal()">
+        <span class="material-symbols-outlined">close</span>
+      </button>
+    </div>
+
+    <!-- Modal Body -->
+    <div class="modal-body">
+        <form [formGroup]="caseForm" (ngSubmit)="OnSubmit()">
+
+          <!-- Row 1: Subject and Authority -->
+          <div class="row mb-3">
+            <div class="col-md-6">
+              <label for="subjectId" class="form-label">Materia *</label>
+              <select 
+                class="form-select" 
+                id="subjectId" 
+                formControlName="subjectId"
+                [class.is-invalid]="GetFieldError('subjectId')"
+                [disabled]="isLoading"
+                (change)="OnSubjectChange()">
+                <option value="">-- Seleccionar materia --</option>
+                @if (isLoading) {
+                  <option value="" disabled>Cargando materias...</option>
+                } @else {
+                  @for (subject of subjects; track subject.id) {
+                    <option [value]="subject.id">{{ subject.name }}</option>
+                  }
+                }
+              </select>
+              @if (GetFieldError('subjectId')) {
+                <div class="invalid-feedback">{{ GetFieldError('subjectId') }}</div>
+              }
+            </div>
+            <div class="col-md-6">
+              <label for="authorityId" class="form-label">Autoridad *</label>
+              <select 
+                class="form-select" 
+                id="authorityId" 
+                formControlName="authorityId"
+                [class.is-invalid]="GetFieldError('authorityId')"
+                [disabled]="isLoading">
+                <option value="">-- Seleccionar autoridad --</option>
+                @if (isLoading) {
+                  <option value="" disabled>Cargando autoridades...</option>
+                } @else {
+                  @for (authority of filteredAuthorities; track authority.id) {
+                    <option [value]="authority.id">{{ authority.name }}</option>
+                  }
+                }
+              </select>
+              @if (GetFieldError('authorityId')) {
+                <div class="invalid-feedback">{{ GetFieldError('authorityId') }}</div>
+              }
+            </div>
+          </div>
+
+          <!-- Row 2: Case Number and Location -->
+          <div class="row mb-3">
+            <div class="col-md-6">
+              <label for="caseNumber" class="form-label">Número de caso *</label>
+              <input 
+                type="text" 
+                class="form-control" 
+                id="caseNumber" 
+                formControlName="caseNumber"
+                [class.is-invalid]="GetFieldError('caseNumber')"
+                placeholder="Ingrese el número de caso">
+              @if (GetFieldError('caseNumber')) {
+                <div class="invalid-feedback">{{ GetFieldError('caseNumber') }}</div>
+              }
+            </div>
+            <div class="col-md-6">
+              <label for="location" class="form-label">Ubicación</label>
+              <input 
+                type="text" 
+                class="form-control" 
+                id="location" 
+                formControlName="location"
+                placeholder="Ingrese la ubicación">
+            </div>
+          </div>
+
+          <!-- Row 3: Filing Date -->
+          <div class="row mb-3">
+            <div class="col-md-6">
+              <label for="filingDate" class="form-label">Fecha de presentación</label>
+              <input 
+                type="date" 
+                class="form-control" 
+                id="filingDate" 
+                formControlName="filingDate">
+            </div>
+          </div>
+
+          <!-- Row 4: Observations -->
+          <div class="row mb-3">
+            <div class="col-md-12">
+              <label for="observations" class="form-label">Descripción</label>
+              <textarea 
+                class="form-control" 
+                id="observations" 
+                formControlName="observations"
+                rows="4"
+                placeholder="Ingrese una descripción del caso"></textarea>
+            </div>
+          </div>
+
+          <!-- Row 5: Assign to Users -->
+          <div class="row mb-3">
+            <div class="col-md-12">
+              <label class="form-label">Asignar a *</label>
+              
+              <!-- Searchbar para usuarios -->
+              <div class="position-relative">
+                <input type="text" 
+                       class="form-control" 
+                       placeholder="Buscar usuarios..."
+                       [value]="userSearchQuery"
+                       (input)="OnUserSearch($event)"
+                       (focus)="OnUserInputFocus()"
+                       (blur)="OnUserInputBlur()"
+                       [class.is-invalid]="GetFieldError('userId')">
+                
+                <!-- Dropdown de usuarios -->
+                <div *ngIf="showUserDropdown && filteredUsers.length > 0" 
+                     class="dropdown-menu show w-100" 
+                     style="position: absolute; top: 100%; z-index: 1000;"
+                     (mousedown)="PreventInputBlur($event)">
+                  <div *ngFor="let user of filteredUsers" 
+                       class="dropdown-item" 
+                       (click)="SelectUser(user)"
+                       style="cursor: pointer;">
+                    <div class="d-flex align-items-center">
+                      <div class="flex-grow-1">
+                        <div class="fw-medium">{{ user.firstName }} {{ user.lastName }}</div>
+                        <div class="text-muted small">{{ user.email }}</div>
+                      </div>
+                      <i class="bi bi-plus-circle text-primary"></i>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Mensaje cuando no hay resultados -->
+                <div *ngIf="showUserDropdown && filteredUsers.length === 0 && userSearchQuery.length > 0" 
+                     class="dropdown-menu show w-100" 
+                     style="position: absolute; top: 100%; z-index: 1000;"
+                     (mousedown)="PreventInputBlur($event)">
+                  <div class="dropdown-item text-muted text-center">
+                    <i class="bi bi-search me-2"></i>
+                    No se encontraron usuarios
+                  </div>
+                </div>
+              </div>
+
+              <!-- Usuarios seleccionados -->
+              <div *ngIf="selectedUsers.length > 0" class="mt-2">
+                <div class="d-flex flex-wrap gap-2">
+                  <div *ngFor="let user of selectedUsers" 
+                       class="badge bg-primary d-flex align-items-center gap-1">
+                    <span>{{ user.firstName }} {{ user.lastName }}</span>
+                    <button type="button" 
+                            class="btn-close btn-close-white" 
+                            (click)="RemoveSelectedUser(user.id)"
+                            style="font-size: 0.7em;"></button>
+                  </div>
+                </div>
+              </div>
+
+              @if (GetFieldError('userId')) {
+                <div class="invalid-feedback">{{ GetFieldError('userId') }}</div>
+              }
+            </div>
+          </div>
+        </form>
+    </div>
+
+    <!-- Modal Footer -->
+    <div class="modal-footer">
+      <button 
+        type="button" 
+        class="btn btn-outline-secondary" 
+        (click)="CloseModal()"
+        [disabled]="isSubmitting">
+        Cancelar
+      </button>
+      <button 
+        type="button" 
+        class="btn btn-primary" 
+        (click)="OnSubmit()"
+        [disabled]="isSubmitting || isLoading">
+        @if (isSubmitting) {
+          <span class="spinner-border spinner-border-sm me-2" role="status"></span>
+          Guardando...
+        } @else {
+          Guardar
+        }
+      </button>
+    </div>
+  </div>
+</div>

@@ -32,7 +32,7 @@ async getUserNotifications(
   @Query('userId') userId: number,
   @Query('limit') limit = 5
 ) {
-  const notifications = await this.alertsService.getRecentNotificationsForUser(userId, limit);
+  const notifications = await this.alertsService.GetRecentNotificationsForUser(userId, limit);
 
   return {
     success: true,

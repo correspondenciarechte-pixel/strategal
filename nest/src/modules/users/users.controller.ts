@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Post, Put, Delete, Param } from '@nestjs/common';
+import { Body, Controller, Get, Post, Put, Delete, Param, Query } from '@nestjs/common';
 import { UsersCrudService } from './users-crud.service';
 
 @Controller('users')
@@ -6,8 +6,11 @@ export class UsersController {
     constructor(private readonly usersCrudService: UsersCrudService) {}
     
     // ✅ Jarabesoft Standard: Users controller only for user management, not auth
-    @Get()
-    GetAllUsers() {
+    @Get('GetAllUsersBySearch')
+    GetAllUsers(@Query('search') search?: string, @Query('limit') limit?: number) {
+        if (search) {
+            return this.usersCrudService.SearchUsers(search, limit);
+        }
         return this.usersCrudService.GetAllUsers();
     }
 

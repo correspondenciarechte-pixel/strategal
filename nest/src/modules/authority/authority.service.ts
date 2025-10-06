@@ -10,33 +10,25 @@ export class AuthoritiesService {
     private authoritiesRepository: Repository<Authority>,
   ) {}
 
-  async create(data: Partial<Authority>): Promise<Authority> {
+  async Create(data: Partial<Authority>): Promise<Authority> {
     const newAuthority = this.authoritiesRepository.create(data);
     return this.authoritiesRepository.save(newAuthority);
   }
 
-  async findAll(): Promise<Authority[]> {
-    return this.authoritiesRepository.find({ relations: ['authorityCompliances'] });
+  async GetAll(): Promise<Authority[]> {
+    return this.authoritiesRepository.find({ relations: ['subject', 'caseFiles'] });
   }
 
-  async findOne(id: number): Promise<Authority> {
-    const authority = await this.authoritiesRepository.findOne({ where: { id }, relations: ['authorityCompliances'] });
-    if (!authority) {
-      throw new NotFoundException(`Authority with ID ${id} not found`);
-    }
-    return authority;
+  async GetBySubjectIds(subjectId: number): Promise<Authority[]> {
+    return this.authoritiesRepository
+      .createQueryBuilder('authority')
+      .leftJoinAndSelect('authority.subject', 'subject')
+      .leftJoinAndSelect('authority.caseFiles', 'caseFiles')
+      .where('authority.subjectId = :subjectId', { subjectId })
+      .getMany();
   }
 
-  async update(id: number, data: Partial<Authority>): Promise<Authority> {
-    const authority = await this.findOne(id);
-    this.authoritiesRepository.merge(authority, data);
-    return this.authoritiesRepository.save(authority);
-  }
-
-  async remove(id: number): Promise<void> {
-    const result = await this.authoritiesRepository.delete(id);
-    if (result.affected === 0) {
-      throw new NotFoundException(`Authority with ID ${id} not found`);
-    }
+  async FindByName(name: string): Promise<Authority> {
+    return this.authoritiesRepository.findOne({ where: { name } });
   }
 }

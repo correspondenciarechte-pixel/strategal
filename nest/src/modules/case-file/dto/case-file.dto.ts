@@ -1,9 +1,6 @@
-import { IsEnum, IsOptional, IsString, IsDateString, IsNumber, IsArray } from 'class-validator';
-import { Module } from '../../../enums/module.enum'; 
+import { IsOptional, IsString, IsDateString, IsNumber, IsArray } from 'class-validator';
 
 export class CreateCaseFileDto {
-  @IsEnum(Module)
-  module: Module;
 
   @IsString()
   caseNumber: string;
@@ -46,6 +43,14 @@ export class CreateCaseFileDto {
   @IsOptional()
   @IsNumber({}, { each: true })
   @IsArray()
-  userId?: number[]; 
+  userId?: number[];
+
+  @IsOptional()
+  @IsNumber()
+  subjectId?: number;
+
+  @IsOptional()
+  @IsNumber()
+  authorityId?: number;
 }
 

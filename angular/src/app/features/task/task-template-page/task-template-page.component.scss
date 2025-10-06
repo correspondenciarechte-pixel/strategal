@@ -1,0 +1,10 @@
+.task-template-page {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    min-height: 100vh;
+    background-color: var(--background-light);
+    padding: 1.5rem;
+  
+    @media (max-width: 768px) {
+      padding: 1rem;
+    }
+}

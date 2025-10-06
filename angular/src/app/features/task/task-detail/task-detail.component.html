@@ -25,8 +25,7 @@
               }
             </div>
             <div class="task-meta">
-              <span class="module">{{ currentTask.caseFile?.module || 'BIOPAPEL' }}</span>
-              <span class="status pending">1 pendiente</span>
+              <span class="module">{{ currentTask.caseFile?.authority?.name || 'GENERAL' }}</span>
               <span class="due-date">Vence: {{ (currentTask.dueDate | date:'dd-MM-yy') || '01-15' }}</span>
             </div>
           </div>
@@ -53,12 +52,19 @@
             <p class="description">Adjuntar toda la información necesaria para el caso</p>
             
             <div class="action-buttons">
-              <button class="btn-consult" (click)="MarkAsReviewed()">
+              <button class="btn-consult" (click)="OnSendToReview()">
                 Consultar expediente
               </button>
-              <button class="btn-complete" (click)="MarkAsReviewed()" [disabled]="currentTask.status === 'completed'">
-                Mandar a revisión
-              </button>
+              <button class="btn-complete" (click)="OnSendToReview()" 
+                        [disabled]="isLoading() || !selectedFile() || currentTask.status === 'completed'">
+                  
+                  @if (isLoading()) {
+                    <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+                    <span>Enviando...</span>
+                  } @else {
+                    <span>Mandar a revisión</span>
+                  }
+                </button>
             </div>
 
           </div>
@@ -67,17 +73,28 @@
             <h3>Documentos de apoyo</h3>
             
              <div class="document-list">
-               @if (currentTask.caseFile?.documents?.length) {
+            @if (currentTask.documents?.length) {
                   @if (GetSupportDocuments().length > 0) {
                     @for (document of GetSupportDocuments(); track document.id) {
                      <div class="document-item">
                        <span class="doc-label">{{ document.type }}</span>
-                       <a href="{{ document.folderLink || '#' }}" class="doc-link" target="_blank">
-                         {{ document.type }}.pdf
-                       </a>
-                       <button class="btn-download" (click)="DownloadDocument(document)">
-                         <span class="material-symbols-outlined">download</span>
-                       </button>
+                       @if (document.files && document.files.length > 0) {
+                         @for (file of document.files; track file.id) {
+                           <a [href]="fileBaseUrl + '/' + (file.url || '#')" class="doc-link" target="_blank">
+                             {{ file.name }}
+                           </a>
+                           <button class="btn-download" (click)="DownloadFile(file)">
+                             <span class="material-symbols-outlined">download</span>
+                           </button>
+                         }
+                       } @else {
+                         <a href="{{ document.folderLink || '#' }}" class="doc-link" target="_blank">
+                           {{ document.type }}.pdf
+                         </a>
+                         <button class="btn-download" (click)="DownloadFile(document)">
+                           <span class="material-symbols-outlined">download</span>
+                         </button>
+                       }
                      </div>
                    }
                  }
@@ -87,73 +104,82 @@
                  </div>
                }
              </div>
+             <h3>Documentación del expediente</h3>
 
-            <h4>Documentación del expediente</h4>
-            <button class="btn-attach" (click)="UploadFile()">
+            @if (getTaskDocuments(currentTask.documents).length > 0) {
+              <div class="files-container">
+                
+                @for (document of getTaskDocuments(currentTask.documents); track document.id) {
+                  
+                  @if (document.files && document.files.length > 0) {
+                    @for (file of document.files; track file.id) {
+                      <div class="file-display-item">
+                        <a [href]="fileBaseUrl + '/' + file.url" class="file-link" target="_blank">{{ file.name }}</a>
+                        <div class="file-actions">
+                          <a [href]="fileBaseUrl + '/' + file.url" download class="action-icon"><span class="material-symbols-outlined">download</span></a>
+                          <a [href]="fileBaseUrl + '/' + file.url" target="_blank" class="action-icon"><span class="material-symbols-outlined">open_in_new</span></a>
+                        </div>
+                      </div>
+                    }
+                  }
+                }
+              </div>
+            } @else {
+              <div class="no-documents mt-2">
+                <p class="text-muted">Aún no se han adjuntado documentos a esta tarea.</p>
+              </div>
+            }
+
+            <input 
+              type="file" 
+              style="display: none" 
+              (change)="OnFileSelected($event)" 
+              #fileInput
+            >
+
+            <button class="btn-attach" (click)="fileInput.click()">
               <span class="material-symbols-outlined">attach_file</span>
               Adjuntar archivo
             </button>
-          </div>
+
+            <div *ngIf="selectedFile()" class="file-selected-info">
+              <p>Archivo seleccionado: <strong>{{ selectedFile()?.name }}</strong></p>
+            </div>
+          </div> <!-- Close column-center -->
 
           <div class="column-right">
             
             <div class="policies-section">
               <h3>Políticas y procedimientos</h3>
               <div class="policies-content">
-                <p>Lorem ipsum dolor sit amet consectetur adipiscing elit. Quisque faucibus ex sapien vitae pellentesque sem placerat. In id cursus mi pretium tellus duis convallis. Tempus leo eu aenean sed etiam ut tempor. Pulvinar vivamus fringilla lacus nec metus bibendum egestas. Iaculis massa nisl malesuada lacinia integer. Ut hendrerit semper vel class aptent taciti sociosqu. Ad litora torquent per conubia nostra inceptos himenaeos.</p>
-                <p>Lorem ipsum dolor sit amet consectetur adipiscing elit. Quisque faucibus ex sapien vitae pellentesque sem placerat. In id cursus mi pretium tellus duis convallis. Tempus leo eu aenean sed etiam ut tempor. Pulvinar vivamus fringilla lacus nec metus bibendum egestas. Iaculis massa nisl malesuada lacinia integer. Ut hendrerit semper vel class aptent taciti sociosqu. Ad litora torquent per conubia nostra inceptos himenaeos.</p>
-                <p>Lorem ipsum dolor sit amet consectetur adipiscing elit. Quisque faucibus ex sapien vitae pellentesque sem placerat.</p>
+                <p>{{ currentTask.policiesAndProcedures || 'No hay políticas y procedimientos cargadas' }}</p>
               </div>
             </div>
 
             <!-- Instrucciones -->
             <div class="instructions-section">
               <h3>Instrucciones</h3>
-              <div class="accordion">
-                <div class="accordion-item" [class.active]="IsInstructionExpanded('requisitos')">
-                  <button class="accordion-header" (click)="ToggleInstruction('requisitos')">
-                    Requisitos
-                    <span class="material-symbols-outlined">
-                      {{ IsInstructionExpanded('requisitos') ? 'expand_less' : 'expand_more' }}
-                    </span>
-                  </button>
-                  @if (IsInstructionExpanded('requisitos')) {
-                    <div class="accordion-content">
-                      <p>En la lista de requisitos se deben adjuntar todos los archivos pendientes.</p>
-                      <ul>
-                        <li>• Interés jurídico</li>
-                        <li>• Existencia</li>
-                      </ul>
+              @if (currentTask.instructions && currentTask.instructions.length > 0) {
+                <div class="accordion">
+                  @for (instruction of currentTask.instructions; track instruction.id) {
+                    <div class="accordion-item" [class.active]="IsInstructionExpanded(instruction.id.toString())">
+                      <button class="accordion-header" (click)="ToggleInstruction(instruction.id.toString())">
+                        {{ instruction.title }}
+                        <span class="material-symbols-outlined">
+                          {{ IsInstructionExpanded(instruction.id.toString()) ? 'expand_less' : 'expand_more' }}
+                        </span>
+                      </button>
+                      @if (IsInstructionExpanded(instruction.id.toString())) {
+                        <div class="accordion-content">
+                          <p><strong>Descripción:</strong> {{ instruction.description }}</p>
+                        </div>
+                      }
                     </div>
                   }
                 </div>
-                <div class="accordion-item" [class.active]="IsInstructionExpanded('borrador')">
-                  <button class="accordion-header" (click)="ToggleInstruction('borrador')">
-                    Elaborar borrador de demanda
-                    <span class="material-symbols-outlined">
-                      {{ IsInstructionExpanded('borrador') ? 'expand_less' : 'expand_more' }}
-                    </span>
-                  </button>
-                  @if (IsInstructionExpanded('borrador')) {
-                    <div class="accordion-content">
-                      <p>Instrucciones para elaborar el borrador de la demanda.</p>
-                    </div>
-                  }
-                </div>
-                <div class="accordion-item" [class.active]="IsInstructionExpanded('vobo')">
-                  <button class="accordion-header" (click)="ToggleInstruction('vobo')">
-                    VoBo de la demanda
-                    <span class="material-symbols-outlined">
-                      {{ IsInstructionExpanded('vobo') ? 'expand_less' : 'expand_more' }}
-                    </span>
-                  </button>
-                  @if (IsInstructionExpanded('vobo')) {
-                    <div class="accordion-content">
-                      <p>Proceso de visto bueno de la demanda.</p>
-                    </div>
-                  }
-                </div>
-              </div>
+              } @else {
+                <p class="no-instructions">No hay instrucciones disponibles para esta tarea.</p>
+              }
             </div>
           </div>
         </div>

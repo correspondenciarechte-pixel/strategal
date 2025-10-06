@@ -1,17 +1,47 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, HttpCode, HttpStatus, UseGuards, ParseIntPipe, Req, Query } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiQuery } from '@nestjs/swagger';
+import { Controller, Get, Post, Body, Patch, Param, Delete, HttpCode, HttpStatus, UseGuards, ParseIntPipe, Req, Query, UseInterceptors, UploadedFiles, UploadedFile } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiQuery, ApiConsumes } from '@nestjs/swagger';
+import { AnyFilesInterceptor } from '@nestjs/platform-express';
 import { JwtAuthGuard } from '../user-access-tokens/jwt.guard';
 import { TasksService } from './task.service';
 import { Task } from './task.entity';
-import { CreateTaskDto, CreateMultipleTasksDto } from './dto/create-task.dto';
-import { UpdateTaskDto } from './dto/update-task.dto';
+import { CreateMultipleTasksDto } from './dto/create-task.dto';
 import { FilterTasksDto } from './dto/filter-tasks.dto';
 import { CustomRequest } from '../../common/interfaces/custom-request.interface';
+import { FileInterceptor } from '@nestjs/platform-express/multer/interceptors/file.interceptor';
+import { RoleGuard } from 'src/auth/decorators/guards/roles.guard';
+import { Role } from 'src/auth/role.decorator';
+import { User } from '../users/users.entity';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
+import { CreateTaskDto } from './dto/create-task.dto';
 
 @ApiTags('tasks')
 @Controller('tasks')
 export class TasksController {
-  constructor(private readonly tasksService: TasksService) {}
+  constructor(
+    private readonly tasksService: TasksService,
+    @InjectRepository(User)
+    private readonly usersRepository: Repository<User>,
+  ) {}
+
+
+  @Post(':id/UploadAndReview')
+  @ApiOperation({ summary: 'Upload a document for a task and send it for review' })
+  @ApiConsumes('multipart/form-data')
+  @ApiParam({ name: 'id', description: 'ID of the task' })
+  @ApiResponse({ status: 200, description: 'Document uploaded and task sent for review successfully' })
+  @ApiResponse({ status: 403, description: 'Forbidden resource' })
+  @ApiResponse({ status: 404, description: 'Task not found' })
+  @UseGuards(JwtAuthGuard, RoleGuard)
+  @Role('Abogado', 'Auxiliar jurídico')
+  @UseInterceptors(FileInterceptor('file'))
+  async UploadAndReview(
+    @Param('id', ParseIntPipe) id: number,
+    @UploadedFile() file: Express.Multer.File,
+    @Req() request: CustomRequest,
+  ) {
+    return this.tasksService.UploadDocumentAndReview(id, file, request.user);
+  }
 
 
   @Get('MyTasks')
@@ -97,16 +127,28 @@ export class TasksController {
 
   @Post('case-file/:CaseFileId')
   @HttpCode(HttpStatus.CREATED)
+  @UseInterceptors(AnyFilesInterceptor())
   @ApiOperation({ summary: 'Create a task for a specific case file' })
   @ApiParam({ name: 'CaseFileId', description: 'Case file ID' })
+  @ApiConsumes('multipart/form-data')
   @ApiResponse({ status: 201, description: 'Task created successfully' })
   @ApiResponse({ status: 404, description: 'Case file not found' })
   @UseGuards(JwtAuthGuard)
   async CreateTaskForCaseFile(
     @Param('CaseFileId', ParseIntPipe) caseFileId: number,
-    @Body() createTaskDto: CreateTaskDto,
+    @Body() formData: CreateTaskDto,
+    @UploadedFiles() files?: Express.Multer.File[],
   ) {
-    return this.tasksService.CreateTaskForCaseFile(caseFileId, createTaskDto);
+    if (typeof formData.instructions === 'string') {
+      try {
+        formData.instructions = JSON.parse(formData.instructions);
+      } catch (error) {
+        console.error('Error parsing instructions JSON:', error);
+        formData.instructions = [];
+      }
+    }
+    
+    return this.tasksService.CreateTaskForCaseFile(caseFileId, formData, files);
   }
 
   @Post('case-file/:CaseFileId/multiple')
@@ -144,4 +186,6 @@ export class TasksController {
   async GetTasksForCaseFile(@Param('CaseFileId', ParseIntPipe) caseFileId: number) {
     return this.tasksService.FindTasksByCaseFileId(caseFileId);
   }
+
+  
 }

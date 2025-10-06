@@ -3,12 +3,15 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { FilesService } from './file.service';
 import { FilesController } from './file.controller';
 import { File } from './file.entity';
-import { User } from '../users/users.entity'; 
+import { UsersModule } from '../users/users.module';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([File, User])],
+  imports: [
+    TypeOrmModule.forFeature([File]),
+    UsersModule,
+  ],
   controllers: [FilesController],
   providers: [FilesService],
-  exports: [FilesService]
+  exports: [TypeOrmModule, FilesService],
 })
 export class FilesModule {}

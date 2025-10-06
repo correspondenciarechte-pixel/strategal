@@ -1,6 +1,21 @@
 import { IsString, IsOptional, IsEnum, IsDateString, IsArray, ValidateNested, IsNumber } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
+import { Type, Transform } from 'class-transformer';
+
+export class InstructionDto {
+  @ApiProperty({ description: 'Instruction title' })
+  @IsString()
+  title: string;
+
+  @ApiProperty({ description: 'Instruction description' })
+  @IsString()
+  description: string;
+
+  @ApiProperty({ description: 'Instruction order' })
+  @Transform(({ value }) => parseInt(value))
+  @IsNumber()
+  order: number;
+}
 
 export enum TaskStatus {
   PENDING = 'pending',
@@ -31,10 +46,11 @@ export class CreateTaskDto {
   @IsEnum(TaskStatus)
   status?: TaskStatus;
 
-  @ApiProperty({ enum: TaskPriority, description: 'Task priority', required: false, default: TaskPriority.MEDIUM })
+  @ApiProperty({ description: 'Priority ID', required: false })
   @IsOptional()
-  @IsEnum(TaskPriority)
-  priority?: TaskPriority;
+  @Transform(({ value }) => parseInt(value))
+  @IsNumber()
+  priorityId?: number;
 
   @ApiProperty({ description: 'Due date for the task', required: false })
   @IsOptional()
@@ -43,11 +59,29 @@ export class CreateTaskDto {
 
   @ApiProperty({ description: 'User ID to assign the task to', required: false })
   @IsOptional()
+  @Transform(({ value }) => parseInt(value))
   @IsNumber()
   assignedToId?: number;
 
+  @ApiProperty({ description: 'Policies and procedures content', required: false })
+  @IsOptional()
+  @IsString()
+  politicasProcedimientos?: string;
+
+  @ApiProperty({ description: 'Instructions array', type: [InstructionDto], required: false })
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => InstructionDto)
+  instructions?: InstructionDto[];
+
+  @ApiProperty({ description: 'Support documents files', required: false })
+  @IsOptional()
+  documentosApoyo?: Express.Multer.File[];
+
   @ApiProperty({ description: 'User ID who assigned the task', required: false })
   @IsOptional()
+  @Transform(({ value }) => parseInt(value))
   @IsNumber()
   assignedById?: number;
 }
