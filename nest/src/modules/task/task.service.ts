@@ -110,11 +110,16 @@ export class TasksService {
       relations: [
         'caseFile', 
         'caseFile.documents',
+        'caseFile.authority',
         'assignedTo', 
         'caseFile.client', 
         'documents', 
         'documents.files', 
-        'requirements'
+        'requirements',
+        'statusTask',
+        'priority',
+        'assignedBy',
+        'instructions',
       ] 
     });
 
