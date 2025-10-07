@@ -101,7 +101,6 @@ export class TasksController {
     @Req() request: CustomRequest,
     @Query() filters: FilterTasksDto
   ) {
-    console.log('PETICIÓN RECIBIDA DE ANGULAR. Usuario:', request.user);
 
     if (!request.user?.id) {
       throw new UnauthorizedException('User not authenticated or user ID is missing.');

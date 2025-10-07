@@ -62,7 +62,6 @@ export class TaskDetailComponent implements OnInit {
     this.isLoading.set(true);
     this.taskService.GetTaskById(+taskId).subscribe({
       next: (task: Task) => {
-        console.log('DATOS CRUDOS RECIBIDOS DEL BACKEND:', task);
         this.task.set(task);
         this.requirements.set(task.requirements || []);
         this.documents.set(task.documents || []);
@@ -70,7 +69,6 @@ export class TaskDetailComponent implements OnInit {
         this.cdr.detectChanges();
       },
       error: (error: any) => {
-        console.error('Error al cargar la tarea:', error);
         this.toastService.ShowError('Error al cargar los detalles de la tarea');
         this.isLoading.set(false);
         this.cdr.detectChanges();

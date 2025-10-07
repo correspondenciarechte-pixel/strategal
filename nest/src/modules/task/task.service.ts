@@ -106,7 +106,6 @@ export class TasksService {
       
       await Promise.all(instructionsPromises);
     } catch (error) {
-      console.error(`Error guardando instructions para la tarea ${task.id}:`, error);
     }
   }
 
