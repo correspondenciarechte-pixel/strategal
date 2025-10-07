@@ -23,6 +23,18 @@ export interface Task {
   instructions?: SimpleInstruction[];
   requirements?: TaskRequirement[];
   documents?: TaskDocument[];
+  taskComments: TaskComment[];
+}
+
+export interface TaskComment {
+  id: number;
+  comment: string;
+  createdAt: string;
+  user: {
+    id: number;
+    firstName: string;
+    lastName: string;
+  };
 }
 
 export interface TaskCreateRequest {

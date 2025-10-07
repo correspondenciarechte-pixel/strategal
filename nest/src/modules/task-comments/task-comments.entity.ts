@@ -13,6 +13,9 @@ export class TaskComments {
   @Column({ type: 'boolean', default: true })
   isActive: boolean;
 
+  @Column({ nullable: false })
+  taskId: number;
+
   @ManyToOne(() => Task, task => task.taskComments)
   @JoinColumn({ name: 'taskId' })
   task: Task;

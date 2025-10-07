@@ -51,21 +51,32 @@
             <h3>Completar requisitos</h3>
             <p class="description">Adjuntar toda la información necesaria para el caso</p>
             
-            <div class="action-buttons">
-              <button class="btn-consult" (click)="OnSendToReview()">
-                Consultar expediente
+          <div class="action-buttons">
+            <button class="btn-consult" (click)="OnSendToReview()">
+              Consultar expediente
+            </button>
+
+            @if (userRole === 'Gerente' || userRole === 'Abogado') {
+              <button 
+                class="btn-complete" 
+                (click)="openReviewModal()"
+                [disabled]="task()?.statusTask?.name !== 'En revisión'"> 
+                Revisar Tarea
               </button>
-              <button class="btn-complete" (click)="OnSendToReview()" 
-                        [disabled]="isLoading() || !selectedFile() || currentTask.status === 'completed'">
-                  
+            } @else {
+              <button 
+                class="btn-complete" 
+                (click)="OnSendToReview()"
+                [disabled]="isLoading() || !selectedFile() || task()?.statusTask?.name === 'Completada'">
                   @if (isLoading()) {
                     <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
                     <span>Enviando...</span>
                   } @else {
                     <span>Mandar a revisión</span>
                   }
-                </button>
-            </div>
+              </button>
+            }
+          </div>
 
           </div>
 
@@ -182,6 +193,27 @@
               }
             </div>
           </div>
+
+          <div class="column-comments"> <div class="comments-section">
+              <h3>Comentarios</h3>
+              @if (task()?.taskComments && task()!.taskComments.length > 0) {
+                <div class="comment-list">
+                  @for (comment of task()!.taskComments; track comment.id) {
+                    <div class="comment-item">
+                      <div class="comment-header">
+                        <span class="comment-author">{{ comment.user.firstName }} {{ comment.user.lastName }}</span>
+                        <span class="comment-date">{{ comment.createdAt | date:'short' }}</span>
+                      </div>
+                      <p class="comment-body">{{ comment.comment }}</p>
+                    </div>
+                  }
+                </div>
+              } @else {
+                <p class="no-comments">No hay comentarios para esta tarea.</p>
+              }
+            </div>
+          </div>
+
         </div>
       </main>
     } @else {

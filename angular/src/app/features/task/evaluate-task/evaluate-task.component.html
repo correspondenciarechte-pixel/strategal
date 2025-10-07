@@ -1,0 +1,30 @@
+<div class="modal-container">
+  <div class="modal-header">
+    <h2>Evaluar tarea</h2>
+    <button class="close-btn" (click)="OnCancel()">×</button>
+  </div>
+
+  <form [formGroup]="EvaluateForm" (ngSubmit)="OnSubmit()">
+    <div class="form-field">
+      <label for="status">Marcar como</label>
+      <select id="status" formControlName="statusTaskId">
+        @for (option of StatusOptions; track option.value) {
+          <option [value]="option.value">
+            {{ option.viewValue }}
+          </option>
+        }
+      </select>
+    </div>
+
+    <div class="form-field">
+      <label for="comments">Comentarios</label>
+      <textarea id="comments" formControlName="comments" placeholder="Añade tus comentarios aquí..."></textarea>
+    </div>
+
+    <div class="form-actions">
+      <button class="submit-btn" type="submit" [disabled]="EvaluateForm.invalid">
+        Enviar
+      </button>
+    </div>
+  </form>
+</div>

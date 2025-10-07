@@ -7,6 +7,9 @@ import { Task, TaskDocument, TaskRequirement } from '@app/core/models/task.model
 import { PageHeaderComponent, BreadcrumbItem } from '@app/shared/components/page-header/page-header.component';
 import { finalize } from 'rxjs'
 import { environment } from '@environments/environment';
+import { MatDialog, MatDialogModule } from '@angular/material/dialog';
+import { AuthService } from '@app/core/services/auth.service';
+import { EvaluateTaskComponent } from '../evaluate-task/evaluate-task.component';
 
 @Component({
   selector: 'app-task-detail',
@@ -21,11 +24,14 @@ export class TaskDetailComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly cdr = inject(ChangeDetectorRef);
+  private readonly authService = inject(AuthService);
+  private readonly dialog = inject(MatDialog);
 
   protected readonly task = signal<Task | null>(null);
   protected readonly isLoading = signal<boolean>(true);
   protected readonly isTimerRunning = signal<boolean>(false);
   protected readonly selectedFile = signal<File | null>(null);
+  protected userRole: string | null = null;
 
   protected breadcrumbs: BreadcrumbItem[] = [
     { label: 'Home', route: '/dashboard', isActive: false },
@@ -41,6 +47,7 @@ export class TaskDetailComponent implements OnInit {
   private startTime: Date | null = null;
 
   ngOnInit(): void {
+    this.userRole = this.authService.userRole(); 
     this.LoadTaskDetails();
   }
 
@@ -55,6 +62,7 @@ export class TaskDetailComponent implements OnInit {
     this.isLoading.set(true);
     this.taskService.GetTaskById(+taskId).subscribe({
       next: (task: Task) => {
+        console.log('DATOS CRUDOS RECIBIDOS DEL BACKEND:', task);
         this.task.set(task);
         this.requirements.set(task.requirements || []);
         this.documents.set(task.documents || []);
@@ -68,6 +76,26 @@ export class TaskDetailComponent implements OnInit {
         this.cdr.detectChanges();
         this.router.navigate(['/dashboard']);
       }
+    });
+  }
+
+   protected openReviewModal(): void {
+    const currentTask = this.task();
+    if (!currentTask) {
+        this.toastService.ShowError('No se ha podido identificar la tarea actual.');
+        return;
+    }
+
+    const dialogRef = this.dialog.open(EvaluateTaskComponent, {
+        width: '450px',
+        data: { taskId: currentTask.id }
+    });
+
+    dialogRef.afterClosed().subscribe(result => {
+        if (result === true) {
+            this.toastService.ShowSuccess('Tarea actualizada. Recargando...');
+            this.LoadTaskDetails();
+        }
     });
   }
 
