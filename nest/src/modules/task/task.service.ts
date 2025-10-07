@@ -115,16 +115,19 @@ export class TasksService {
       where: { id }, 
       relations: [
         'caseFile', 
+        'caseFile.documents',
+        'caseFile.authority',  
         'assignedTo', 
         'assignedBy',
         'statusTask',
         'priority',
-        'documents',  
+        'documents',      
         'documents.files', 
         'instructions',
-        'taskComments',     
+        'requirements', 
+        'taskComments',       
         'taskComments.user' 
-    ] 
+      ] 
     });
 
     if (!task) {

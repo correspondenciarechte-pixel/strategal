@@ -9,6 +9,22 @@ export interface DashboardCounts {
   pendingTasks: number;
 }
 
+export interface AuthoritySummary {
+  id: number;
+  name: string;
+  type: string;
+  casesCount: number;
+  pendingTasksCount: number;
+}
+
+export interface SubjectSummary {
+  id: number;
+  name: string;
+  totalCases: number;
+  pendingTasksCount: number;
+  authorities: AuthoritySummary[];
+}
+
 
 @Injectable({
   providedIn: 'root'
@@ -24,6 +40,15 @@ export class CaseFileService {
    */
   GetDashboardCounts(userId: number): Observable<ApiResponse<DashboardCounts>> {
     return this.apiService.Get<DashboardCounts>(`case-files/TasksAndCasesCounts/${userId}`);
+  }
+
+  /**
+   * Obtiene el resumen de materias y autoridades con estadísticas de casos y tareas por usuario
+   * @param userId ID del usuario para filtrar los datos
+   * @returns Observable con el resumen de materias, autoridades y sus estadísticas filtradas por usuario
+   */
+  GetSubjectsAndAuthoritiesSummary(userId: number): Observable<ApiResponse<SubjectSummary[]>> {
+    return this.apiService.Get<SubjectSummary[]>(`case-files/SubjectsAndAuthoritiesSummary/${userId}`);
   }
 
 }

@@ -252,5 +252,98 @@ export class CaseFilesService {
     throw new BadRequestException(`Error interno del servidor: ${error.message}`);
   }
 
+  async FindOne(id: number): Promise<CaseFile> {
+  const caseFile = await this.caseFilesRepository.findOne({ 
+    where: { id }
+  });
+  
+  if (!caseFile) {
+    throw new NotFoundException(`Caso con ID ${id} no encontrado`);
+  }
+  
+  return caseFile;
+}
+
+  /**
+   * Obtiene el resumen de materias y autoridades con conteo de casos y tareas pendientes por usuario
+   * @param userId ID del usuario para filtrar los datos
+   * @returns Array de materias con sus autoridades y estadísticas filtradas por usuario
+   */
+  async GetSubjectsAndAuthoritiesSummary(userId: number): Promise<any[]> {
+    try {
+      const subjects = await this.subjectRepository.find({
+        relations: ['authorities'],
+        order: { name: 'ASC' }
+      });
+
+      const result = [];
+
+      for (const subject of subjects) {
+        const userCasesCount = await this.caseFilesRepository
+          .createQueryBuilder('caseFile')
+          .innerJoin('caseFile.users', 'user')
+          .where('caseFile.subjectId = :subjectId', { subjectId: subject.id })
+          .andWhere('user.id = :userId', { userId })
+          .getCount();
+
+        // Contar tareas pendientes del usuario (Asignada = 1, Con Comentarios = 4) para esta materia
+        const pendingTasksCount = await this.taskRepository
+          .createQueryBuilder('task')
+          .innerJoin('task.caseFile', 'caseFile')
+          .innerJoin('caseFile.users', 'user')
+          .innerJoin('task.statusTask', 'statusTask')
+          .where('caseFile.subjectId = :subjectId', { subjectId: subject.id })
+          .andWhere('user.id = :userId', { userId })
+          .andWhere('task.assignedToId = :userId', { userId })
+          .andWhere('statusTask.id IN (:...statusIds)', { statusIds: [1, 4] })
+          .getCount();
+
+        const authoritiesWithStats = [];
+        
+        if (subject.authorities && subject.authorities.length > 0) {
+          for (const authority of subject.authorities) {
+            const authorityCasesCount = await this.caseFilesRepository
+              .createQueryBuilder('caseFile')
+              .innerJoin('caseFile.users', 'user')
+              .where('caseFile.authorityId = :authorityId', { authorityId: authority.id })
+              .andWhere('user.id = :userId', { userId })
+              .getCount();
+
+            const authorityPendingTasks = await this.taskRepository
+              .createQueryBuilder('task')
+              .innerJoin('task.caseFile', 'caseFile')
+              .innerJoin('caseFile.users', 'user')
+              .innerJoin('task.statusTask', 'statusTask')
+              .where('caseFile.authorityId = :authorityId', { authorityId: authority.id })
+              .andWhere('user.id = :userId', { userId })
+              .andWhere('task.assignedToId = :userId', { userId })
+              .andWhere('statusTask.id IN (:...statusIds)', { statusIds: [1, 4] })
+              .getCount();
+
+            authoritiesWithStats.push({
+              id: authority.id,
+              name: authority.name,
+              type: authority.type,
+              casesCount: authorityCasesCount,
+              pendingTasksCount: authorityPendingTasks
+            });
+          }
+        }
+
+        result.push({
+          id: subject.id,
+          name: subject.name,
+          totalCases: userCasesCount,
+          pendingTasksCount,
+          authorities: authoritiesWithStats
+        });
+      }
+
+      return result;
+    } catch (error) {
+      throw new Error(`Error al obtener resumen de materias y autoridades: ${error.message}`);
+    }
+  }
+
 
 }

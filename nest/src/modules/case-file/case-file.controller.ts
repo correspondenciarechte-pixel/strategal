@@ -136,6 +136,7 @@ export class CaseFilesController{
     }
   }
 
+
   @Get('GetCaseBySearch')
   @ApiBearerAuth()
   @ApiOperation({ 
@@ -196,6 +197,44 @@ export class CaseFilesController{
       
     }
 
+    @Get(':id')
+    @ApiBearerAuth()
+    @ApiOperation({ 
+      summary: 'Obtener caso por ID',
+      description: 'Obtiene los detalles de un caso específico por su ID'
+    })
+    @ApiParam({
+      name: 'id',
+      type: 'number',
+      description: 'ID del caso',
+      example: 1
+    })
+    @ApiResponse({
+      status: 200,
+      description: 'Caso encontrado exitosamente'
+    })
+    async GetById(@Param('id', ParseIntPipe) id: number, @Req() req: CustomRequest) {
+      try {
+        this.caseFilesService.ValidateUser(req.user);
+        
+        const caseFile = await this.caseFilesService.FindOne(id);
+        
+        if (!caseFile) {
+          throw new NotFoundException(`Caso con ID ${id} no encontrado`);
+        }
+        
+        return {
+          success: true,
+          statusCode: 200,
+          message: 'Caso encontrado exitosamente',
+          data: caseFile,
+          timestamp: new Date().toISOString()
+        };
+      } catch (error) {
+        this.caseFilesService.HandleControllerError(error);
+      }
+    }
+
   @Get('TasksAndCasesCounts/:userId')
   @ApiBearerAuth()
   @ApiOperation({ 
@@ -239,6 +278,78 @@ export class CaseFilesController{
         statusCode: 200,
         message: 'Conteos obtenidos exitosamente',
         data: counts,
+        timestamp: new Date().toISOString()
+      };
+
+    } catch (error) {
+      this.caseFilesService.HandleControllerError(error);
+    }
+  }
+
+  @Get('SubjectsAndAuthoritiesSummary/:userId')
+  @ApiBearerAuth()
+  @ApiOperation({ 
+    summary: 'Obtener resumen de materias y autoridades por usuario',
+    description: 'Obtiene todas las materias (subjects) con sus autoridades y estadísticas de casos y tareas pendientes filtradas por usuario específico'
+  })
+  @ApiParam({
+    name: 'userId',
+    type: 'number',
+    description: 'ID del usuario para filtrar los datos',
+    example: 1
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Resumen obtenido exitosamente',
+    schema: {
+      type: 'object',
+      properties: {
+        success: { type: 'boolean', example: true },
+        statusCode: { type: 'number', example: 200 },
+        message: { type: 'string', example: 'Resumen de materias y autoridades obtenido exitosamente' },
+        data: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              id: { type: 'number', example: 1 },
+              name: { type: 'string', example: 'PROPIEDAD INTELECTUAL' },
+              totalCases: { type: 'number', example: 12, description: 'Casos asignados al usuario en esta materia' },
+              pendingTasksCount: { type: 'number', example: 6, description: 'Tareas pendientes del usuario en esta materia' },
+              authorities: {
+                type: 'array',
+                items: {
+                  type: 'object',
+                  properties: {
+                    id: { type: 'number', example: 1 },
+                    name: { type: 'string', example: 'IMPI - Instituto Mexicano de la Propiedad Industrial' },
+                    type: { type: 'string', example: 'Federal' },
+                    casesCount: { type: 'number', example: 12, description: 'Casos del usuario en esta autoridad' },
+                    pendingTasksCount: { type: 'number', example: 6, description: 'Tareas pendientes del usuario en esta autoridad' }
+                  }
+                }
+              }
+            }
+          }
+        },
+        timestamp: { type: 'string', format: 'date-time' }
+      }
+    }
+  })
+  async GetSubjectsAndAuthoritiesSummary(
+    @Param('userId', ParseIntPipe) userId: number, 
+    @Req() req: CustomRequest
+  ) {
+    try {
+      this.caseFilesService.ValidateUser(req.user);
+
+      const summary = await this.caseFilesService.GetSubjectsAndAuthoritiesSummary(userId);
+
+      return {
+        success: true,
+        statusCode: 200,
+        message: 'Resumen de materias y autoridades obtenido exitosamente',
+        data: summary,
         timestamp: new Date().toISOString()
       };
 

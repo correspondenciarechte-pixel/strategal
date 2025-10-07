@@ -47,6 +47,8 @@ export class TaskcardComponent implements OnInit, AfterViewInit, OnDestroy {
   @Input() caseFileId?: number;
   @Output() taskCreated = new EventEmitter<any>();
   @Input() templateData?: TaskTemplate;
+  @Input() mode: 'create-task' | 'save-to-template' | 'use-template' = 'create-task'; 
+
 
   
   taskForm: FormGroup;
@@ -181,7 +183,6 @@ export class TaskcardComponent implements OnInit, AfterViewInit, OnDestroy {
 
       this.priorities = response.data || [];
     } catch (err) {
-      console.error('Error loading priorities:', err);
       this.toastService.ShowError('Error al cargar prioridades');
     } finally {
       this.loadingPriorities = false;
@@ -359,7 +360,6 @@ export class TaskcardComponent implements OnInit, AfterViewInit, OnDestroy {
 
       this.cdr.detectChanges();
     } catch (error) {
-      console.error('Error al leer el archivo:', error);
     }
   }
 
@@ -409,7 +409,6 @@ export class TaskcardComponent implements OnInit, AfterViewInit, OnDestroy {
         this.showUserDropdown = true;
       }
     } catch (err) {
-      console.error('Error searching users:', err);
       this.filteredUsers = [];
     } finally {
       this.cdr.detectChanges();
@@ -428,7 +427,6 @@ export class TaskcardComponent implements OnInit, AfterViewInit, OnDestroy {
         this.showCaseDropdown = true;
       }
     } catch (err) {
-      console.error('Error searching cases:', err);
       this.filteredCases = [];
     } finally {
       this.cdr.detectChanges();
@@ -466,9 +464,7 @@ export class TaskcardComponent implements OnInit, AfterViewInit, OnDestroy {
     this.cdr.detectChanges();
   }
 
-  OnUserInputFocus(): void {
-    console.log(this.searchQuery);
-    
+  OnUserInputFocus(): void {    
     if (this.searchQuery.length > 0) {
       this.showUserDropdown = true;
     }
@@ -488,24 +484,24 @@ export class TaskcardComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   OnCaseSearch(event: any): void {
-    this.caseSearchQuery = event.target.value;
-    
-    if (this.caseSearchTimeout) clearTimeout(this.caseSearchTimeout);
-    
-    if (this.caseSearchQuery.length >= 2) {
-      this.showCaseDropdown = true;
-      this.cdr.detectChanges();
-      
-      this.caseSearchTimeout = setTimeout(() => {
-        this.SearchCasesDirect(this.caseSearchQuery);
-      }, 300);
-    } else {
-      this.filteredCases = [];
-      this.showCaseDropdown = false;
-    }
-    
+  this.caseSearchQuery = event.target.value;
+  
+  if (this.caseSearchTimeout) clearTimeout(this.caseSearchTimeout);
+  
+  if (this.caseSearchQuery.length >= 2) {
+    this.showCaseDropdown = true;
     this.cdr.detectChanges();
+    
+    this.caseSearchTimeout = setTimeout(() => {
+      this.SearchCasesDirect(this.caseSearchQuery);
+    }, 500); 
+  } else {
+    this.filteredCases = [];
+    this.showCaseDropdown = false;
   }
+  
+  this.cdr.detectChanges();
+}
 
 
   SelectCase(caseItem: any): void {
@@ -558,6 +554,8 @@ export class TaskcardComponent implements OnInit, AfterViewInit, OnDestroy {
       this.cdr.detectChanges();
       return;
     }
+
+    const caseIdToUse = this.ResolveCaseId(formValues);
     
     const taskData = this.taskService.BuildTaskData(
       formValues,
@@ -569,33 +567,39 @@ export class TaskcardComponent implements OnInit, AfterViewInit, OnDestroy {
       parseInt(currentUser.id, 10)
     );
 
+    if (caseIdToUse) {
+      (taskData as any).caseId = caseIdToUse;
+    }
+
     if (!this.taskService.ValidateTaskData(taskData)) {
       this.toastService.ShowError('Por favor completa todos los campos requeridos');
       this.submitting = false;
       this.cdr.detectChanges();
       return;
     }
-
-    if (this.templateData) {
+    
+    const shouldSaveToTemplate = this.mode === 'save-to-template';
+    if (shouldSaveToTemplate) {
       this.SaveTaskDataToTemplate(taskData);
     } else {
-      const caseIdToUse = this.ResolveCaseId(formValues);
-      if (caseIdToUse) {
-        this.taskService.CreateTaskForCaseFileWithFiles(caseIdToUse, taskData).subscribe({
-          next: (response) => this.HandleTaskSubmitSuccess({ data: response, message: 'Tarea creada correctamente' }),
-          error: (err) => this.toastService.ShowError(this.GetErrorMessage(err)),
-          complete: () => { this.submitting = false; this.cdr.detectChanges(); }
-        });
-      } else {
-        this.toastService.ShowError('No se pudo determinar el ID del caso');
-        this.submitting = false;
-        this.cdr.detectChanges();
-      }
-    }
+  const caseIdToUse = this.ResolveCaseId(formValues);
+  
+  if (caseIdToUse) {
+    this.taskService.CreateTaskForCaseFileWithFiles(caseIdToUse, taskData).subscribe({
+      next: (response) => this.HandleTaskSubmitSuccess({ data: response, message: 'Tarea creada correctamente' }),
+      error: (err) => this.toastService.ShowError(this.GetErrorMessage(err)),
+      complete: () => { this.submitting = false; this.cdr.detectChanges(); }
+    });
   } else {
-    this.MarkFormGroupTouched();
+    this.toastService.ShowError('Debes asignar la tarea a un caso');
+    this.submitting = false;
+    this.cdr.detectChanges();
+    }
   }
-}
+    } else {
+      this.MarkFormGroupTouched();
+    }
+  }
 
 private SaveTaskDataToTemplate(taskData: any): void {
   const taskDataJson = JSON.stringify(taskData);
@@ -705,30 +709,80 @@ private SaveTaskDataToTemplate(taskData: any): void {
   }
 
 
-  private LoadFromSavedTaskData(savedData: any): void {
+    private LoadFromSavedTaskData(savedData: any): void {
+
     this.taskForm.patchValue({
       title: savedData.title || '',
       description: savedData.description || '',
       priority: savedData.priorityId || 'medium',
-      dueDate: savedData.dueDate || null,
-      caseId: savedData.caseId || null
+      dueDate: savedData.dueDate ? savedData.dueDate.split('T')[0] : null,
     });
 
-    if (savedData.assignedToUserId && savedData.assignedToName) {
-      this.selectedUsers = [{
-        id: savedData.assignedToUserId,
-        firstName: savedData.assignedToName.split(' ')[0] || '',
-        lastName: savedData.assignedToName.split(' ').slice(1).join(' ') || '',
-        email: savedData.assignedToEmail || ''
-      }];
+    if (savedData.caseId) {
+    this.taskForm.patchValue({ caseId: savedData.caseId });
+    
+    this.apiService.Get(`case-files/${savedData.caseId}`).subscribe({
+      next: (response: any) => {
+        if (response?.data) {
+          this.selectedCase = response.data;
+          this.caseSearchQuery = response.data.caseNumber || '';
+          this.cdr.detectChanges();
+        }
+      },
+      error: (err) => {
+        this.selectedCase = {
+          id: savedData.caseId,
+          caseNumber: `Caso ID: ${savedData.caseId}`
+        };
+        this.caseSearchQuery = `Caso ID: ${savedData.caseId}`;
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+    if (savedData.assignedToId) {
+      this.apiService.Get(`users/${savedData.assignedToId}`).subscribe({
+        next: (response: any) => {
+          if (response?.data) {
+            this.selectedUsers = [response.data];
+            this.cdr.detectChanges();
+          }
+        },
+        error: (err) => console.error('Error cargando usuario:', err)
+      });
     }
 
-    if (savedData.instructions && Array.isArray(savedData.instructions)) {
-      this.instrucciones = savedData.instructions;
+    if (savedData.assignedToId) {
+      this.apiService.Get(`users/${savedData.assignedToId}`).subscribe({
+        next: (response: any) => {
+          if (response?.data) {
+            this.selectedUsers = [response.data];
+            this.cdr.detectChanges();
+          }
+        },
+        error: (err) => console.error('Error cargando usuario:', err)
+      });
     }
 
-    if (savedData.supportDocuments && Array.isArray(savedData.supportDocuments)) {
-      this.documentosApoyo = savedData.supportDocuments;
+    if (savedData.instructions?.length) {
+      this.instrucciones = savedData.instructions.map((inst: any, index: number) => ({
+        id: `instruccion_${Date.now()}_${index}`,
+        titulo: inst.title || inst.titulo || '', // Soporta ambos nombres
+        descripcion: inst.description || inst.descripcion || '',
+        editing: false
+      }));
+    }
+
+    if (savedData.supportDocuments?.length) {
+      this.documentosApoyo = savedData.supportDocuments.map((doc: any, index: number) => ({
+        id: `apoyo_${Date.now()}_${index}`,
+        label: doc.label || doc.name || 'Documento',
+        checked: doc.checked || false,
+        editing: false,
+        file: null,
+        fileName: doc.fileName || '',
+        isRequirement: false
+      }));
     }
 
     if (savedData.policiesAndProcedures) {
