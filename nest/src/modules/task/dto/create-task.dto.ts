@@ -79,11 +79,6 @@ export class CreateTaskDto {
   @IsOptional()
   documentosApoyo?: Express.Multer.File[];
 
-  @ApiProperty({ description: 'User ID who assigned the task', required: false })
-  @IsOptional()
-  @Transform(({ value }) => parseInt(value))
-  @IsNumber()
-  assignedById?: number;
 }
 
 export class CreateMultipleTasksDto {

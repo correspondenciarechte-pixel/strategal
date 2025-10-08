@@ -77,7 +77,7 @@ export class TaskDetailComponent implements OnInit {
     });
   }
 
-   protected openReviewModal(): void {
+   protected OpenReviewModal(): void {
     const currentTask = this.task();
     if (!currentTask) {
         this.toastService.ShowError('No se ha podido identificar la tarea actual.');

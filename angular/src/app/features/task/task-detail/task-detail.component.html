@@ -59,7 +59,7 @@
             @if (userRole === 'Gerente' || userRole === 'Abogado') {
               <button 
                 class="btn-complete" 
-                (click)="openReviewModal()"
+                (click)="OpenReviewModal()"
                 [disabled]="task()?.statusTask?.name !== 'En revisión'"> 
                 Revisar Tarea
               </button>

@@ -1,5 +1,5 @@
 import { Controller, Get, Post, Body, Patch, Param, Delete, HttpCode, HttpStatus, UseGuards, ParseIntPipe, Req, Query, UseInterceptors, UploadedFiles, UploadedFile, UnauthorizedException } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiQuery, ApiConsumes } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiQuery, ApiConsumes, ApiBearerAuth } from '@nestjs/swagger';
 import { AnyFilesInterceptor } from '@nestjs/platform-express';
 import { JwtAuthGuard } from '../user-access-tokens/jwt.guard';
 import { TasksService } from './task.service';
@@ -17,13 +17,10 @@ import { CreateTaskDto } from './dto/create-task.dto';
 import { EvaluateTaskDto } from './dto/evaluate-task.dto';
 
 @ApiTags('tasks')
+@ApiBearerAuth() 
 @Controller('tasks')
 export class TasksController {
-  constructor(
-    private readonly tasksService: TasksService,
-    @InjectRepository(User)
-    private readonly usersRepository: Repository<User>,
-  ) {}
+  constructor(private readonly tasksService: TasksService) {}
 
 
   @Post(':id/UploadAndReview')
@@ -139,40 +136,29 @@ export class TasksController {
     return this.tasksService.AssignTaskToUserById(id, assigningUserId, assignToUserId);
   }
 
-@Post('case-file/:CaseFileId')
-@HttpCode(HttpStatus.CREATED)
-@UseInterceptors(AnyFilesInterceptor())
-@ApiOperation({ summary: 'Create a task for a specific case file' })
-@ApiParam({ name: 'CaseFileId', description: 'Case file ID' })
-@ApiConsumes('multipart/form-data')
-@ApiResponse({ status: 201, description: 'Task created successfully' })
-@ApiResponse({ status: 404, description: 'Case file not found' })
-@UseGuards(JwtAuthGuard)
-async CreateTaskForCaseFile(
-  @Param('CaseFileId', ParseIntPipe) caseFileId: number,
-  @Body() formData: CreateTaskDto,
-  @Req() request: CustomRequest,
-  @UploadedFiles() files?: Express.Multer.File[],
-) {
-  const creatorId = request.user?.id;
-  if (!creatorId) {
-    throw new UnauthorizedException('User ID not found in token.');
+  @Post('case-file/:caseFileId')
+  @UseGuards(JwtAuthGuard)
+  @UseInterceptors(AnyFilesInterceptor())
+  @HttpCode(HttpStatus.CREATED)
+  @ApiOperation({ summary: 'Create a task for a specific case file' })
+  @ApiConsumes('multipart/form-data')
+  async CreateTaskForCaseFile(
+    @Param('caseFileId', ParseIntPipe) caseFileId: number,
+    @Body() createTaskDto: CreateTaskDto,
+    @Req() request: CustomRequest,
+    @UploadedFiles() files?: Express.Multer.File[],
+  ) {
+    return this.tasksService.CreateTaskForCaseFile(caseFileId, createTaskDto, request.user.id, files);
   }
-  
-  return this.tasksService.CreateTaskForCaseFile(caseFileId, formData, creatorId, files);
-}
 
-  @Post('case-file/:CaseFileId/multiple')
-  @ApiOperation({ summary: 'Create multiple tasks for a specific case file' })
-  @ApiParam({ name: 'CaseFileId', description: 'Case file ID' })
-  @ApiResponse({ status: 201, description: 'Tasks created successfully' })
-  @ApiResponse({ status: 404, description: 'Case file not found' })
+  @Post('case-file/:caseFileId/multiple')
   @UseGuards(JwtAuthGuard)
   async CreateMultipleTasksForCaseFile(
-    @Param('CaseFileId', ParseIntPipe) caseFileId: number,
-    @Body() createMultipleTasksDto: CreateMultipleTasksDto,
+      @Param('caseFileId', ParseIntPipe) caseFileId: number,
+      @Body() createMultipleTasksDto: CreateMultipleTasksDto,
+      @Req() request: CustomRequest,
   ) {
-    return this.tasksService.CreateMultipleTasksForCaseFile(caseFileId, createMultipleTasksDto.tasks);
+      return this.tasksService.CreateMultipleTasksForCaseFile(caseFileId, createMultipleTasksDto.tasks, request.user.id);
   }
 
   @Patch(':TaskId/assign/:userId')
