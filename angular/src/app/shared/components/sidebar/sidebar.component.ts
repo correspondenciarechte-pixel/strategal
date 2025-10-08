@@ -109,90 +109,91 @@ export class SidebarComponent implements AfterViewInit {
                     minRole: 'SuperAdmin'
                 }
             ]
-        },
-        {
-            id: 'settings',
-            name: 'Configuración',
-            icon: 'bi-gear',
-            expanded: false,
-            items: [
-                {
-                    id: 'profile',
-                    name: 'Mi Perfil',
-                    icon: 'bi-person-circle',
-                    route: '/settings/profile'
-                },
-                {
-                    id: 'system-config',
-                    name: 'Sistema',
-                    icon: 'bi-sliders',
-                    route: '/settings/system',
-                    minRole: 'Admin'
-                },
-                {
-                    id: 'security',
-                    name: 'Seguridad',
-                    icon: 'bi-lock',
-                    route: '/settings/security',
-                    minRole: 'Admin'
-                }
-            ]
-        },
-        {
-            id: 'reports',
-            name: 'Reportes',
-            icon: 'bi-bar-chart',
-            expanded: false,
-            minRole: 'Moderator',
-            items: [
-                {
-                    id: 'analytics',
-                    name: 'Analíticas',
-                    icon: 'bi-graph-up-arrow',
-                    route: '/reports/analytics',
-                    minRole: 'Moderator'
-                },
-                {
-                    id: 'system-logs',
-                    name: 'Logs del Sistema',
-                    icon: 'bi-file-text',
-                    route: '/reports/logs',
-                    minRole: 'Admin'
-                },
-                {
-                    id: 'audit',
-                    name: 'Auditoría',
-                    icon: 'bi-shield-exclamation',
-                    route: '/reports/audit',
-                    minRole: 'SuperAdmin',
-                    badge: 'Pro',
-                    badgeColor: 'warning'
-                }
-            ]
-        },
-        {
-            id: 'tools',
-            name: 'Herramientas',
-            icon: 'bi-tools',
-            expanded: false,
-            minRole: 'Admin',
-            items: [
-                {
-                    id: 'api-docs',
-                    name: 'Documentación API',
-                    icon: 'bi-code-square',
-                    route: '/tools/api-docs',
-                    minRole: 'Admin'
-                },
-                {
-                    id: 'backups',
-                    name: 'Respaldos',
-                    icon: 'bi-cloud-download',
-                    route: '/tools/backups',
-                    minRole: 'SuperAdmin'
-                }
-            ]
         }
+        // ⚠️ Commented out - Not currently in use
+        // {
+        //     id: 'settings',
+        //     name: 'Configuración',
+        //     icon: 'bi-gear',
+        //     expanded: false,
+        //     items: [
+        //         {
+        //             id: 'profile',
+        //             name: 'Mi Perfil',
+        //             icon: 'bi-person-circle',
+        //             route: '/settings/profile'
+        //         },
+        //         {
+        //             id: 'system-config',
+        //             name: 'Sistema',
+        //             icon: 'bi-sliders',
+        //             route: '/settings/system',
+        //             minRole: 'Admin'
+        //         },
+        //         {
+        //             id: 'security',
+        //             name: 'Seguridad',
+        //             icon: 'bi-lock',
+        //             route: '/settings/security',
+        //             minRole: 'Admin'
+        //         }
+        //     ]
+        // },
+        // {
+        //     id: 'reports',
+        //     name: 'Reportes',
+        //     icon: 'bi-bar-chart',
+        //     expanded: false,
+        //     minRole: 'Moderator',
+        //     items: [
+        //         {
+        //             id: 'analytics',
+        //             name: 'Analíticas',
+        //             icon: 'bi-graph-up-arrow',
+        //             route: '/reports/analytics',
+        //             minRole: 'Moderator'
+        //         },
+        //         {
+        //             id: 'system-logs',
+        //             name: 'Logs del Sistema',
+        //             icon: 'bi-file-text',
+        //             route: '/reports/logs',
+        //             minRole: 'Admin'
+        //         },
+        //         {
+        //             id: 'audit',
+        //             name: 'Auditoría',
+        //             icon: 'bi-shield-exclamation',
+        //             route: '/reports/audit',
+        //             minRole: 'SuperAdmin',
+        //             badge: 'Pro',
+        //             badgeColor: 'warning'
+        //         }
+        //     ]
+        // },
+        // {
+        //     id: 'tools',
+        //     name: 'Herramientas',
+        //     icon: 'bi-tools',
+        //     expanded: false,
+        //     minRole: 'Admin',
+        //     items: [
+        //         {
+        //             id: 'api-docs',
+        //             name: 'Documentación API',
+        //             icon: 'bi-code-square',
+        //             route: '/tools/api-docs',
+        //             minRole: 'Admin'
+        //         },
+        //         {
+        //             id: 'backups',
+        //             name: 'Respaldos',
+        //             icon: 'bi-cloud-download',
+        //             route: '/tools/backups',
+        //             minRole: 'SuperAdmin'
+        //         }
+        //     ]
+        // }
     ]);
 
     // ✅ Filtered folders based on user permissions - Jarabesoft Standard: Explicit typing
