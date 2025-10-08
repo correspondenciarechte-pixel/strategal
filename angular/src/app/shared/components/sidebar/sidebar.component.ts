@@ -81,8 +81,8 @@ export class SidebarComponent implements AfterViewInit {
             ]
         },
         {
-            id: 'users',
-            name: 'Usuarios',
+            id: 'administration',
+            name: 'Gestión de Usuarios',
             icon: 'bi-people',
             expanded: false,
             minRole: 'Admin',
@@ -107,6 +107,34 @@ export class SidebarComponent implements AfterViewInit {
                     icon: 'bi-shield-check',
                     route: '/users/roles',
                     minRole: 'SuperAdmin'
+                }
+            ]
+        },
+        {
+            id: 'settings',
+            name: 'Configuración',
+            icon: 'bi-gear',
+            expanded: false,
+            items: [
+                {
+                    id: 'profile',
+                    name: 'Mi Perfil',
+                    icon: 'bi-person-circle',
+                    route: '/settings/profile'
+                },
+                {
+                    id: 'system-config',
+                    name: 'Sistema',
+                    icon: 'bi-sliders',
+                    route: '/settings/system',
+                    minRole: 'Admin'
+                },
+                {
+                    id: 'security',
+                    name: 'Seguridad',
+                    icon: 'bi-lock',
+                    route: '/settings/security',
+                    minRole: 'Admin'
                 }
             ]
         },
@@ -139,34 +167,6 @@ export class SidebarComponent implements AfterViewInit {
                     minRole: 'SuperAdmin',
                     badge: 'Pro',
                     badgeColor: 'warning'
-                }
-            ]
-        },
-        {
-            id: 'settings',
-            name: 'Configuración',
-            icon: 'bi-gear',
-            expanded: false,
-            items: [
-                {
-                    id: 'profile',
-                    name: 'Mi Perfil',
-                    icon: 'bi-person-circle',
-                    route: '/settings/profile'
-                },
-                {
-                    id: 'system-config',
-                    name: 'Sistema',
-                    icon: 'bi-sliders',
-                    route: '/settings/system',
-                    minRole: 'Admin'
-                },
-                {
-                    id: 'security',
-                    name: 'Seguridad',
-                    icon: 'bi-lock',
-                    route: '/settings/security',
-                    minRole: 'Admin'
                 }
             ]
         },
@@ -236,9 +236,26 @@ export class SidebarComponent implements AfterViewInit {
         if (!minRole) return true;
 
         const currentRole = this.userRole();
-        const roleHierarchy = ['User', 'Moderator', 'Admin', 'SuperAdmin'];
-        const currentRoleLevel = roleHierarchy.indexOf(currentRole);
-        const requiredRoleLevel = roleHierarchy.indexOf(minRole);
+        
+        // Map legal system roles to generic roles
+        const roleMapping: { [key: string]: number } = {
+            'Socio': 100,                           // SuperAdmin
+            'Gerente': 90,                          // Admin
+            'Administración y tesorería': 80,       // Admin
+            'Abogado': 70,                          // Moderator
+            'Auxiliar jurídico': 40,                // User
+            'Usuario invitado': 10                  // User
+        };
+
+        const genericRoleMapping: { [key: string]: number } = {
+            'SuperAdmin': 100,
+            'Admin': 90,
+            'Moderator': 70,
+            'User': 40
+        };
+
+        const currentRoleLevel = roleMapping[currentRole] || 0;
+        const requiredRoleLevel = genericRoleMapping[minRole] || 0;
 
         return currentRoleLevel >= requiredRoleLevel;
     }
