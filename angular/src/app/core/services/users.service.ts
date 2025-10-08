@@ -45,7 +45,6 @@ export class UsersService {
     return this.ApiService.Get<any>(`${this.usersEndpoint}/GetAllUsersBySearch`).pipe(
       map((response: ApiResponse<any>) => {
         const users = response.data ?? [];
-        // Map backend response to frontend User model
         return users.map((user: any) => this.mapBackendUserToFrontend(user));
       })
     );

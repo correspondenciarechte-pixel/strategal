@@ -156,8 +156,6 @@ export class UsersListComponent implements OnInit {
     private readonly authService = inject(AuthService);
     private readonly usersService = inject(UsersService);
     private readonly destroyRef = inject(DestroyRef);
-
-    // ✅ Updated for real data
     protected readonly users = signal<User[]>([]);
     protected readonly isLoading = signal<boolean>(false);
     protected readonly errorMessage = signal<string>('');
