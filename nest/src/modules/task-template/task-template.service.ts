@@ -1,6 +1,8 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, MoreThanOrEqual } from 'typeorm';
+import * as fs from 'fs';
+import * as path from 'path';
 
 import { TaskTemplate } from './task-template.entity';
 import { TaskTemplateDto } from './dto/task-template.dto';
@@ -8,10 +10,20 @@ import { UpdateTaskTemplateDto } from './dto/update-task-template.dto';
 
 @Injectable()
 export class TaskTemplateService {
+  private readonly uploadDir = './uploadtemplates';
+
   constructor(
     @InjectRepository(TaskTemplate)
     private readonly taskTemplateRepository: Repository<TaskTemplate>,
-  ) {}
+  ) {
+    this.EnsureUploadDirExists();
+  }
+
+  private EnsureUploadDirExists(): void {
+    if (!fs.existsSync(this.uploadDir)) {
+      fs.mkdirSync(this.uploadDir, { recursive: true });
+    }
+  }
 
   async Create(dto: TaskTemplateDto): Promise<TaskTemplate> {
     const template = this.taskTemplateRepository.create(dto);
@@ -40,6 +52,12 @@ export class TaskTemplateService {
 
   async Delete(id: number): Promise<void> {
     const template = await this.GetById(id);
+    
+    const templateFolder = path.join(this.uploadDir, `template-${id}`);
+    if (fs.existsSync(templateFolder)) {
+      fs.rmSync(templateFolder, { recursive: true, force: true });
+    }
+    
     await this.taskTemplateRepository.remove(template);
   }
 
@@ -60,4 +78,63 @@ export class TaskTemplateService {
     template.taskData = taskDataJson;
     return await this.taskTemplateRepository.save(template);
   }
+
+ 
+ async UploadDocuments(
+  id: number,
+  files: Express.Multer.File[],
+  removedIds: (string | number)[] = [], 
+): Promise<TaskTemplate> {
+  const template = await this.GetById(id);
+  const templateFolder = path.join(this.uploadDir, `template-${id}`);
+  
+  if (!fs.existsSync(templateFolder)) {
+    fs.mkdirSync(templateFolder, { recursive: true });
+  }
+
+  if (removedIds.length > 0 && template.documentLinks?.length) {
+    template.documentLinks = template.documentLinks.filter(doc => {
+      const shouldRemove = removedIds.includes(doc.fileName) || 
+                          removedIds.includes(doc.label);
+
+      if (shouldRemove) {
+        const fileBaseName = path.basename(doc.url);
+        const filePath = path.join(templateFolder, fileBaseName);
+        
+        if (fs.existsSync(filePath)) {
+          try {
+            fs.unlinkSync(filePath);
+            console.log(`✅ Eliminado: ${filePath}`);
+          } catch (e) {
+            console.warn(`⚠️ Error al eliminar ${filePath}: ${e.message}`);
+          }
+        }
+      }
+      
+      return !shouldRemove; 
+    });
+  }
+
+  if (files && files.length > 0) {
+    const newDocumentLinks = files.map(file => {
+      const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
+      const fileExtension = file.originalname.split('.').pop();
+      const fileName = `doc-${uniqueSuffix}.${fileExtension}`;
+      const filePath = path.join(templateFolder, fileName);
+
+      fs.writeFileSync(filePath, file.buffer);
+
+      return {
+        url: filePath,
+        fileName: file.originalname,
+        label: file.originalname,
+      };
+    });
+
+    template.documentLinks = [...(template.documentLinks || []), ...newDocumentLinks];
+  }
+
+  return await this.taskTemplateRepository.save(template);
+}
+
 }

@@ -20,6 +20,7 @@ interface Requisito {
   fileName: string;
   editing: boolean;
   isRequirement?: boolean; 
+  url?: string;
 }
 
 interface Instruccion {
@@ -190,20 +191,21 @@ export class TaskcardComponent implements OnInit, AfterViewInit, OnDestroy {
     }
   }
 
-  OnFileSelected(event: any, section: string): void {
-    const file = event.target.files[0];
-    if (file) {
-      let requisito = this.requisitos.find(r => r.id === section);
-      
-      if (!requisito) requisito = this.documentosApoyo.find(r => r.id === section);
-      
-      if (requisito) {
-        requisito.file = file;
-        requisito.fileName = file.name;
-        this.cdr.detectChanges();
-      }
+OnFileSelected(event: any, section: string): void {
+  const file = event.target.files[0];
+  if (file) {
+    let requisito = this.requisitos.find(r => r.id === section);
+    
+    if (!requisito) requisito = this.documentosApoyo.find(r => r.id === section);
+    
+    if (requisito) {
+      requisito.file = file;
+      requisito.fileName = file.name;
+      console.log('📎 Archivo seleccionado:', file.name);
+      this.cdr.detectChanges();
     }
   }
+}
 
   AddInfo(section: string): void {
     if (section === 'requisitos') {
@@ -241,20 +243,33 @@ export class TaskcardComponent implements OnInit, AfterViewInit, OnDestroy {
         editing: true
       };
       this.instrucciones.push(newInstruccion);
+      console.log('➕ Nuevo documento agregado:', newId);
       this.cdr.detectChanges();
     }
   }
 
-  RemoveRequisito(index: number, section: string = 'requisitos'): void {
-    if (section === 'requisitos') {
-      this.requisitos.splice(index, 1);
-    } else if (section === 'documentos-apoyo') {
-      this.documentosApoyo.splice(index, 1);
-    } else if (section === 'instrucciones') {
-      this.instrucciones.splice(index, 1);
+  removedDocumentFileNames: string[] = [];
+
+async RemoveRequisito(index: number, section: string = 'requisitos'): Promise<void> {
+  if (section === 'documentos-apoyo') {
+    const removed = this.documentosApoyo[index];
+    if (removed && removed.fileName && !removed.file) {
+      this.removedDocumentFileNames.push(removed.fileName);
+      console.log('📌 Marcado para eliminar:', removed.fileName);
     }
+    this.documentosApoyo.splice(index, 1);
     this.cdr.detectChanges();
+    
+    if (this.templateData?.id && !removed.file) {
+      await this.UploadTemplateDocuments();
+    }
+  } else if (section === 'requisitos') {
+    this.requisitos.splice(index, 1);
+  } else if (section === 'instrucciones') {
+    this.instrucciones.splice(index, 1);
   }
+  this.cdr.detectChanges();
+}
 
   RemoveInstruccion(index: number): void {
     this.instrucciones.splice(index, 1);
@@ -540,7 +555,7 @@ export class TaskcardComponent implements OnInit, AfterViewInit, OnDestroy {
       }, 300); 
     }
   }
-
+  
   OnSubmit(): void {
   if (this.taskForm.valid) {
     this.submitting = true;
@@ -567,9 +582,31 @@ export class TaskcardComponent implements OnInit, AfterViewInit, OnDestroy {
       parseInt(currentUser.id, 10)
     );
 
-    if (caseIdToUse) {
-      (taskData as any).caseId = caseIdToUse;
-    }
+      console.log('🚀 OnSubmit iniciado');
+      console.log('📋 FormValues:', formValues);
+      console.log('📎 DocumentosApoyo actuales:', this.documentosApoyo);
+
+      if (this.politicasProcedimientos?.fileName) {
+        (taskData as any).politicasFileName = this.politicasProcedimientos.fileName;
+      }
+
+      if (caseIdToUse) {
+        (taskData as any).caseId = caseIdToUse;
+      }
+
+      if (this.documentosApoyo && this.documentosApoyo.length > 0) {
+        (taskData as any).documentLinks = this.documentosApoyo
+          .filter(d => d.fileName) 
+          .map(d => ({
+            fileName: d.fileName,
+            label: d.label || d.fileName,
+            url: (d as any).url || null 
+          }));
+        
+        console.log('📎 DocumentLinks enviados:', (taskData as any).documentLinks);
+      }
+
+      console.log('📦 TaskData final:', taskData);
 
     if (!this.taskService.ValidateTaskData(taskData)) {
       this.toastService.ShowError('Por favor completa todos los campos requeridos');
@@ -605,13 +642,19 @@ private SaveTaskDataToTemplate(taskData: any): void {
   const taskDataJson = JSON.stringify(taskData);
   
   this.apiService.Put(`task-templates/${this.templateData!.id}/taskdata`, { taskData: taskDataJson }).subscribe({
-    next: (response: any) => {
+    next: async (response: any) => {
       if (response?.success) {
+        const hasChanges = this.documentosApoyo.some(doc => doc.file) || this.removedDocumentFileNames.length > 0;
+        
+        console.log('🔍 ¿Hay cambios en documentos?', hasChanges);
+        console.log('   - Documentos con file:', this.documentosApoyo.filter(d => d.file).length);
+        console.log('   - Documentos a eliminar:', this.removedDocumentFileNames.length);
+        
+        if (hasChanges) {
+          await this.UploadTemplateDocuments();
+        }
+        
         this.HandleTaskSubmitSuccess({ data: response.data, message: 'Tarea guardada en plantilla correctamente' });
-      } else {
-        this.toastService.ShowError(response?.message || 'Error al guardar');
-        this.submitting = false;
-        this.cdr.detectChanges();
       }
     },
     error: (err) => {
@@ -773,27 +816,101 @@ private SaveTaskDataToTemplate(taskData: any): void {
       }));
     }
 
-    if (savedData.supportDocuments?.length) {
-      this.documentosApoyo = savedData.supportDocuments.map((doc: any, index: number) => ({
-        id: `apoyo_${Date.now()}_${index}`,
-        label: doc.label || doc.name || 'Documento',
-        checked: doc.checked || false,
-        editing: false,
-        file: null,
-        fileName: doc.fileName || '',
-        isRequirement: false
-      }));
-    }
+    if (this.templateData?.documentLinks?.length) {
+    console.log('📎 Cargando documentLinks desde templateData:', this.templateData.documentLinks);
+  
+  if (this.documentosApoyo.length === 0) {
+    this.documentosApoyo = this.templateData.documentLinks.map((docLink) => ({
+      id: docLink.fileName,
+      label: docLink.label || docLink.fileName,
+      checked: false,
+      editing: false,
+      file: null,
+      fileName: docLink.fileName,
+      isRequirement: false,
+      url: docLink.url 
+    }));
+    
+    console.log('✅ DocumentosApoyo cargados:', this.documentosApoyo);
+  }
+}
 
-    if (savedData.policiesAndProcedures) {
+  if (savedData.politicasProcedimientos) {
+    const politicas = savedData.politicasProcedimientos;
+    
+    if (typeof politicas === 'string') {
       this.politicasProcedimientos = {
-        fileName: 'Archivo cargado previamente',
-        content: savedData.policiesAndProcedures,
-        contentLength: savedData.policiesAndProcedures.length
+        fileName: savedData.politicasFileName || 'Políticas y Procedimientos.txt',
+        content: politicas,
+        contentLength: politicas.length
+      };
+    } else if (typeof politicas === 'object') {
+      this.politicasProcedimientos = {
+        fileName: politicas.fileName || 'Políticas y Procedimientos.txt',
+        content: politicas.content || '',
+        contentLength: politicas.content?.length || 0
       };
     }
-
-    this.cdr.detectChanges();
   }
 
+  this.cdr.detectChanges();
+}
+
+
+  private async UploadTemplateDocuments(): Promise<void> {
+  const newDocs = this.documentosApoyo.filter(d => d.file);
+  const removedFileNames = [...this.removedDocumentFileNames];
+
+  console.log('📤 Actualizando documentos:');
+  console.log('   - Nuevos:', newDocs.length);
+  console.log('   - A eliminar:', removedFileNames);
+
+  if (newDocs.length === 0 && removedFileNames.length === 0) {
+    console.log('⏭️ No hay cambios');
+    return;
+  }
+
+  const formData = new FormData();
+  
+  newDocs.forEach(doc => {
+    if (doc.file) formData.append('files', doc.file, doc.fileName);
+  });
+
+  if (removedFileNames.length > 0) {
+    formData.append('removedIds', JSON.stringify(removedFileNames));
+  }
+
+  try {
+    const response: any = await firstValueFrom(
+      this.apiService.Post(`task-templates/${this.templateData!.id}/upload-documents`, formData)
+    );
+    
+    console.log('✅ Respuesta:', response);
+    
+    if (response?.success && response?.data?.documentLinks) {
+      this.documentosApoyo = response.data.documentLinks.map((docLink: any) => ({
+        id: docLink.fileName,
+        label: docLink.label || docLink.fileName,
+        checked: false,
+        editing: false,
+        file: null,
+        fileName: docLink.fileName,
+        isRequirement: false
+      }));
+      
+      this.removedDocumentFileNames = [];
+      this.cdr.detectChanges();
+    }
+  } catch (error) {
+    console.error('❌ Error:', error);
+    this.toastService.ShowError('Error al actualizar documentos');
+  }
+}
+
+GetPoliticasPreview(): string {
+  if (!this.politicasProcedimientos?.content) return '';
+  
+  const preview = this.politicasProcedimientos.content.substring(0, 100);
+  return preview + (this.politicasProcedimientos.content.length > 100 ? '...' : '');
+}
 }
