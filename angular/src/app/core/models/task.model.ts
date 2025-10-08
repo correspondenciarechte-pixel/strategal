@@ -74,6 +74,8 @@ export interface SimpleCaseFile {
 export interface SimpleUser {
   id: number;
   fullName?: string;
+  firstName?: string;
+  lastName?: string;
 }
 
 export interface SimpleClient {

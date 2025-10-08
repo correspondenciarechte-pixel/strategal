@@ -90,8 +90,11 @@
                 <td class="description">
                   {{ task.caseFile?.authority?.name || 'GENERAL' }}
                 </td>
+                <td class="description">
+                  {{ task.title || 'Sin descripción' }}
+                </td>
                 <td class="assigned-by">
-                  {{ task.assignedBy?.fullName || 'Sin información' }}
+                  {{ task.assignedBy?.firstName }} {{ task.assignedBy?.lastName || 'Sin información' }}
                 </td>
                 <td class="due-date">
                   {{ task.dueDate | date:'dd/MM/yyyy' }}
