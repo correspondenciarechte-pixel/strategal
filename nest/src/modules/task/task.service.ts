@@ -156,7 +156,7 @@ async CreateTaskForCaseFile(caseFileId: number, taskData: CreateTaskDto, creator
         description: taskData.description,
         policiesAndProcedures: taskData.politicasProcedimientos,
         caseFile: { id: caseFileId } as CaseFile,
-        assignedBy: { id: creatorId } as User,
+        assignedBy: { id: taskData.assignedById || creatorId } as User,
         statusTask: await this.GetDefaultStatus(),
         priority: taskData.priorityId ? { id: taskData.priorityId } as Priority : await this.GetDefaultPriority(),
         assignedTo: taskData.assignedToId ? { id: taskData.assignedToId } as User : null,
