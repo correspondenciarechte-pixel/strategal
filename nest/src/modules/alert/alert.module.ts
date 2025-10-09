@@ -6,6 +6,7 @@ import { Alert } from './alert.entity';
 import { MailModule } from '../mail/mail.module';
 import { UsersModule } from '../users/users.module';
 import { PriorityModule } from '../priority/priority.module';
+import { UserAccessTokensModule } from '../user-access-tokens/user-access-tokens.module';
 import { CaseFile } from '../case-file/case-file.entity';
 
 @Module({
@@ -14,6 +15,7 @@ import { CaseFile } from '../case-file/case-file.entity';
     MailModule,
     PriorityModule,
     UsersModule,
+    UserAccessTokensModule,
   ],
   controllers: [AlertsController],
   providers: [AlertsService],

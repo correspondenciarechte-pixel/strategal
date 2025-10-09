@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Alert } from './alert.entity';
@@ -10,9 +10,12 @@ import { NotificationResponseDto } from './dto/notification-response.dto';
 import { User } from '../users/users.entity';
 import { CaseFile } from '../case-file/case-file.entity';
 import { Priority } from '../priority/priority.entity';
+import { NotificationMessages } from './constants/notification-messages.constants';
 
 @Injectable()
 export class AlertsService {
+  private readonly logger = new Logger(AlertsService.name);
+  
   constructor(
     @InjectRepository(Alert)
     private readonly alertRepository: Repository<Alert>,
@@ -55,9 +58,9 @@ export class AlertsService {
       taskId: dto.taskId,
       caseFile: caseFile || undefined,
       priority: priority,
-      reason: dto.caseFileId
-        ? `Se le ha asignado el expediente ${caseFile?.caseNumber || dto.caseFileId}`
-        : `Se le ha asignado la tarea ${dto.taskId}`,
+      reason: dto.reason || (dto.caseFileId
+        ? NotificationMessages.CASE_FILE_ASSIGNED(caseFile?.caseNumber || dto.caseFileId.toString())
+        : `Se le ha asignado la tarea ${dto.taskId}`),
       generationDate: new Date(),
       channel: 'email',
       isHandled: false,
@@ -78,7 +81,7 @@ export class AlertsService {
         await this.mailService.sendEmail(user.email, subject, message);
       }
     } catch (error) {
-      console.error('Error sending email notification:', error);
+      this.logger.error(`Error sending email notification: ${error.message}`, error.stack);
     }
 
     return {
@@ -128,18 +131,81 @@ export class AlertsService {
         );
       }
     } catch (error) {
-      console.error('Error sending email notification:', error);
+      this.logger.error(`Error sending case assignment email: ${error.message}`, error.stack);
     }
 
     return savedAlert;
   }
 
   async GetRecentNotificationsForUser(userId: number, limit = 5): Promise<Alert[]> {
-  return this.alertRepository.find({
-    where: { userId },
-    relations: ['caseFile', 'priority', 'caseFile.authority'],
-    order: { createdAt: 'DESC' },
-    take: limit,
+    return this.alertRepository.find({
+      where: { userId },
+      relations: ['caseFile', 'priority', 'caseFile.authority'],
+      order: { createdAt: 'DESC' },
+      take: limit,
     });
+  }
+
+  async MarkAsHandled(alertId: number, userId: number): Promise<Alert> {
+    const alert = await this.alertRepository.findOne({ 
+      where: { id: alertId } 
+    });
+    
+    if (!alert) {
+      throw new NotFoundException(`Alert with ID ${alertId} not found`);
+    }
+
+    if (alert.userId !== userId) {
+      throw new NotFoundException(`Alert with ID ${alertId} not found for this user`);
+    }
+
+    const user = await this.usersService.findOne(userId);
+    if (!user) {
+      throw new NotFoundException(`User with ID ${userId} not found`);
+    }
+
+    alert.isHandled = true;
+    alert.handledBy = user;
+    alert.handledAt = new Date();
+
+    return await this.alertRepository.save(alert);
+  }
+
+  async GetUnreadCount(userId: number): Promise<number> {
+    return await this.alertRepository.count({
+      where: { 
+        userId,
+        isHandled: false 
+      }
+    });
+  }
+
+  async GetUserNotifications(
+    userId: number, 
+    isHandled?: boolean, 
+    page: number = 1, 
+    limit: number = 10
+  ): Promise<{ notifications: Alert[], total: number, page: number, limit: number }> {
+    const skip = (page - 1) * limit;
+    
+    const whereCondition: any = { userId };
+    if (isHandled !== undefined) {
+      whereCondition.isHandled = isHandled;
+    }
+
+    const [notifications, total] = await this.alertRepository.findAndCount({
+      where: whereCondition,
+      relations: ['caseFile', 'priority', 'caseFile.authority'],
+      order: { createdAt: 'DESC' },
+      skip,
+      take: limit,
+    });
+
+    return {
+      notifications,
+      total,
+      page,
+      limit
+    };
   }
 }
