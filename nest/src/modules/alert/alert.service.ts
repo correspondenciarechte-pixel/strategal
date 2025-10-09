@@ -62,7 +62,7 @@ export class AlertsService {
         ? NotificationMessages.CASE_FILE_ASSIGNED(caseFile?.caseNumber || dto.caseFileId.toString())
         : `Se le ha asignado la tarea ${dto.taskId}`),
       generationDate: new Date(),
-      channel: 'email',
+      channel: 'email and platform',
       isHandled: false,
     });
 
@@ -146,31 +146,6 @@ export class AlertsService {
     });
   }
 
-  async MarkAsHandled(alertId: number, userId: number): Promise<Alert> {
-    const alert = await this.alertRepository.findOne({ 
-      where: { id: alertId } 
-    });
-    
-    if (!alert) {
-      throw new NotFoundException(`Alert with ID ${alertId} not found`);
-    }
-
-    if (alert.userId !== userId) {
-      throw new NotFoundException(`Alert with ID ${alertId} not found for this user`);
-    }
-
-    const user = await this.usersService.findOne(userId);
-    if (!user) {
-      throw new NotFoundException(`User with ID ${userId} not found`);
-    }
-
-    alert.isHandled = true;
-    alert.handledBy = user;
-    alert.handledAt = new Date();
-
-    return await this.alertRepository.save(alert);
-  }
-
   async GetUnreadCount(userId: number): Promise<number> {
     return await this.alertRepository.count({
       where: { 
@@ -178,34 +153,5 @@ export class AlertsService {
         isHandled: false 
       }
     });
-  }
-
-  async GetUserNotifications(
-    userId: number, 
-    isHandled?: boolean, 
-    page: number = 1, 
-    limit: number = 10
-  ): Promise<{ notifications: Alert[], total: number, page: number, limit: number }> {
-    const skip = (page - 1) * limit;
-    
-    const whereCondition: any = { userId };
-    if (isHandled !== undefined) {
-      whereCondition.isHandled = isHandled;
-    }
-
-    const [notifications, total] = await this.alertRepository.findAndCount({
-      where: whereCondition,
-      relations: ['caseFile', 'priority', 'caseFile.authority'],
-      order: { createdAt: 'DESC' },
-      skip,
-      take: limit,
-    });
-
-    return {
-      notifications,
-      total,
-      page,
-      limit
-    };
   }
 }

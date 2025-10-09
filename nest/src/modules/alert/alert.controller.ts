@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, HttpCode, HttpStatus, Query, UseGuards, Req, ParseIntPipe } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, HttpCode, HttpStatus, Query, UseGuards, Req } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
 import { AlertsService } from './alert.service';
 import { Alert } from './alert.entity';
@@ -34,7 +34,7 @@ export class AlertsController {
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Get recent notifications for authenticated user' })
   @ApiResponse({ status: 200, description: 'Notifications retrieved successfully' })
-  async getUserNotifications(
+  async GetUserNotifications(
     @Req() request: CustomRequest,
     @Query('limit') limit = 5
   ) {
@@ -50,24 +50,6 @@ export class AlertsController {
       message: 'Notificaciones cargadas correctamente',
       data: notifications,
     };
-  }
-
-  @Patch(':id/mark-as-handled')
-  @UseGuards(JwtAuthGuard)
-  @ApiBearerAuth()
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Mark an alert as handled (authenticated user only)' })
-  @ApiResponse({ status: 200, description: 'Alert marked as handled', type: Alert })
-  @ApiResponse({ status: 404, description: 'Alert not found' })
-  async MarkAsHandled(
-    @Param('id', ParseIntPipe) id: number,
-    @Req() request: CustomRequest
-  ): Promise<Alert> {
-    const userId = request.user?.id;
-    if (!userId) {
-      throw new Error('User not authenticated.');
-    }
-    return this.alertsService.MarkAsHandled(id, userId);
   }
 
   @Get('unread-count')
@@ -86,44 +68,6 @@ export class AlertsController {
     return {
       success: true,
       unreadCount
-    };
-  }
-
-  @Get('all')
-  @UseGuards(JwtAuthGuard)
-  @ApiBearerAuth()
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Get all notifications for authenticated user with pagination' })
-  @ApiResponse({ status: 200, description: 'Notifications retrieved' })
-  async GetAllUserNotifications(
-    @Req() request: CustomRequest,
-    @Query('isHandled') isHandled?: string,
-    @Query('page') page: number = 1,
-    @Query('limit') limit: number = 10
-  ) {
-    const userId = request.user?.id;
-    if (!userId) {
-      throw new Error('User not authenticated.');
-    }
-
-    const isHandledBool = isHandled === 'true' ? true : isHandled === 'false' ? false : undefined;
-    const result = await this.alertsService.GetUserNotifications(
-      userId, 
-      isHandledBool, 
-      page, 
-      limit
-    );
-    
-    return {
-      success: true,
-      message: 'Notificaciones cargadas correctamente',
-      data: result.notifications,
-      pagination: {
-        total: result.total,
-        page: result.page,
-        limit: result.limit,
-        totalPages: Math.ceil(result.total / result.limit)
-      }
     };
   }
 }
