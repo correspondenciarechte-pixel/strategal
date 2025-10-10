@@ -17,6 +17,7 @@ import { Document } from '../document/document.entity';
 import { File } from '../file/file.entity';
 import { DocumentType } from '../document-type/document-type.entity';
 import { AlertModule } from '../alert/alert.module';
+import { TaskComments } from '../task-comments/task-comments.entity';
 
 @Module({
   imports: [
@@ -30,6 +31,7 @@ import { AlertModule } from '../alert/alert.module';
       Document,
       File,
       DocumentType,
+      TaskComments
     ]),
     MulterModule.register(FilesService.GetMulterConfigStatic()),
     UserAccessTokensModule,
