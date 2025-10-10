@@ -57,12 +57,42 @@ $priorities: (
   gap: 0.2rem;
 }
 
+// Header de la tarea con flexbox para alinear elementos
+.task-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+
 // Nombre del cliente/caso en azul
 .task-identifier {
   color: $brand-color;
   font-weight: 600;
   font-size: 0.8rem;
   text-transform: uppercase;
+}
+
+// Estilos para las pills de estado
+.task-status-pill {
+  padding: 0.15rem 0.6rem;
+  border-radius: 1rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+  white-space: nowrap;
+  text-transform: capitalize;
+}
+
+// Pill azul para "Por revisar"
+.pill-review {
+  background-color: #2563eb;
+  color: white;
+}
+
+// Pill gris para "Asignada"
+.pill-assigned {
+  background-color: #9ca3af;
+  color: white;
 }
 
 // Título principal de la tarea

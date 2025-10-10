@@ -1,12 +1,12 @@
 import { Injectable, inject } from '@angular/core';
-import { Observable, map } from 'rxjs';
+import { Observable, Subject, map, tap } from 'rxjs';
 import { Task, UpdateTaskDto, CreateTaskDto, CreateTaskFormData } from '@app/core/models/task.model';
 import { ApiService } from './api.service';
 import { ApiResponse } from '@app/core/models/api-response.model';
 
 export interface TaskFilters {
   search?: string;
-  priority?: 'low' | 'medium' | 'high' | 'urgent';
+  priority?: 'Baja' | 'Media' | 'Alta' | 'Urgente';
   status?: 'pending' | 'in_progress' | 'completed' | 'cancelled';
   dateFilter?: 'week' | 'month' | 'last_15_days' | 'all_time';
   startDate?: string;
@@ -16,6 +16,7 @@ export interface TaskFilters {
   limit?: number;
   sortBy?: string;
   sortOrder?: 'ASC' | 'DESC';
+  excludeCompleted?: boolean;
 }
 
 export interface TaskFilterResponse {
@@ -25,16 +26,40 @@ export interface TaskFilterResponse {
   limit: number;
 }
 
+export interface EvaluateTaskPayload {
+  statusTaskId: number;
+  comments?: string;
+}
+
 @Injectable({
   providedIn: 'root'
 })
 export class TaskService {
   private readonly ApiService = inject(ApiService);
   private readonly tasksEndpoint = 'tasks';
+  private tasksUpdated = new Subject<void>();
+
+  GetTasksUpdatedListener(): Observable<void> {
+    return this.tasksUpdated.asObservable();
+  }
+
+  EvaluateTask(taskId: number, payload: EvaluateTaskPayload): Observable<Task> {
+    return this.ApiService.Patch<Task>(`${this.tasksEndpoint}/${taskId}/evaluate`, payload).pipe(
+      map((response: ApiResponse<Task>) => {
+        if (!response.data) {
+          throw new Error(`La respuesta de la API para la evaluación de la tarea con ID ${taskId} no contiene datos.`);
+        }
+        return response.data;
+      }),
+      tap(() => {
+        this.tasksUpdated.next();
+      })
+    );
+  }
 
   GetMyTasks(): Observable<Task[]> {
-    return this.ApiService.Get<Task[]>(`${this.tasksEndpoint}/MyTasks`).pipe(
-      map((response: ApiResponse<Task[]>) => response.data ?? [])
+    return this.GetMyTasksFiltered({ excludeCompleted: true, limit: 10 }).pipe(
+      map(response => response.tasks)
     );
   }
 
@@ -90,7 +115,7 @@ export class TaskService {
     );
   }
 
-    UploadDocumentAndReview(taskId: number, file: File): Observable<Task> {
+  UploadDocumentAndReview(taskId: number, file: File): Observable<Task> {
     const formData = new FormData();
     formData.append('file', file, file.name);
 
@@ -104,11 +129,6 @@ export class TaskService {
     );
   }
 
-  /**
-   * Procesa las instrucciones para el backend
-   * @param instrucciones - Array de instrucciones del frontend
-   * @returns any[] - Array de objetos con título y descripción
-   */
   ProcessInstructions(instrucciones: any[]): any[] {
     return instrucciones
       .filter(inst => inst.titulo && inst.descripcion)
@@ -119,22 +139,12 @@ export class TaskService {
       }));
   }
 
-  /**
-   * Procesa los documentos de apoyo para el backend
-   * @param documentos - Array de documentos del frontend
-   * @returns File[] - Array de archivos procesados
-   */
   ProcessSupportDocuments(documentos: any[]): File[] {
     return documentos
       .filter(doc => doc.file && doc.file instanceof File)
       .map(doc => doc.file as File);
   }
 
-  /**
-   * Valida que los datos requeridos estén presentes
-   * @param taskData - Datos de la tarea
-   * @returns boolean - True si los datos son válidos
-   */
   ValidateTaskData(taskData: any): boolean {
     if (!taskData.title || taskData.title.trim() === '') {
       return false;
@@ -147,12 +157,6 @@ export class TaskService {
     return true;
   }
 
-  /**
-   * Mapea FormData a CreateTaskDto
-   * @param formData - Datos del formulario frontend
-   * @param files - Archivos opcionales
-   * @returns CreateTaskDto - DTO que coincide con el backend
-   */
   MapFormDataToCreateTaskDto(formData: CreateTaskFormData, files?: File[]): CreateTaskDto {
     const createTaskDto: CreateTaskDto = {
       title: formData.title,
@@ -175,17 +179,6 @@ export class TaskService {
     return createTaskDto;
   }
 
-  /**
-   * Construye el objeto completo de la tarea
-   * @param formValues - Valores del formulario
-   * @param selectedUser - Usuario seleccionado (solo uno)
-   * @param politicasProcedimientos - Políticas y procedimientos
-   * @param instrucciones - Instrucciones
-   * @param documentosApoyo - Documentos de apoyo
-   * @param priorityId - ID de la prioridad desde el frontend
-   * @param currentUserId - ID del usuario actual que asigna la tarea
-   * @returns CreateTaskDto - Objeto completo de la tarea
-   */
   BuildTaskData(
     formValues: any,
     selectedUser: any,
@@ -212,12 +205,6 @@ export class TaskService {
     return this.MapFormDataToCreateTaskDto(formData, processedDocuments.length > 0 ? processedDocuments : undefined);
   }
 
-  /**
-   * Crea una tarea con archivos usando FormData
-   * @param caseFileId - ID del caso
-   * @param taskData - Datos de la tarea
-   * @returns Observable<any> - Respuesta de la creación
-   */
   CreateTaskForCaseFileWithFiles(caseFileId: number, taskData: CreateTaskDto): Observable<any> {
     const formData = new FormData();
     
@@ -237,7 +224,7 @@ export class TaskService {
     if (taskData.assignedById) formData.append('assignedById', taskData.assignedById.toString());
     
     if (taskData.documentosApoyo && taskData.documentosApoyo.length > 0) {
-      taskData.documentosApoyo.forEach((file, index) => {
+      taskData.documentosApoyo.forEach((file) => {
         formData.append(`documentosApoyo`, file);
       });
     }
