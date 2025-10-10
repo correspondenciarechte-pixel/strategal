@@ -11,6 +11,7 @@ import { User } from '../users/users.entity';
 import { CaseFile } from '../case-file/case-file.entity';
 import { Priority } from '../priority/priority.entity';
 import { NotificationMessages } from './constants/notification-messages.constants';
+import { Task } from '../task/task.entity';
 
 @Injectable()
 export class AlertsService {
@@ -21,6 +22,8 @@ export class AlertsService {
     private readonly alertRepository: Repository<Alert>,
     @InjectRepository(CaseFile)
     private readonly caseFileRepository: Repository<CaseFile>,
+    @InjectRepository(Task)
+    private readonly taskRepository: Repository<Task>,
     private readonly usersService: UsersService,
     private readonly mailService: MailService,
     private readonly priorityService: PriorityService,
@@ -36,18 +39,21 @@ export class AlertsService {
 
   async CreateNotification(dto: CreateNotificationDto): Promise<NotificationResponseDto> {
     const user: User | null = await this.usersService.findOne(dto.userId);
-    if (!user) {
-      throw new NotFoundException(`User with ID ${dto.userId} not found`);
-    }
+    if (!user) throw new NotFoundException(`User with ID ${dto.userId} not found`);
 
+    let task: Task | null = null;
     let caseFile: CaseFile | null = null;
-    if (dto.caseFileId) {
+    if (dto.taskId && dto.caseFileId) {
+      task = await this.taskRepository.findOne({ 
+        where: { id: dto.taskId }
+      });
+      if (!task) throw new NotFoundException(`Task with ID ${dto.taskId} not found`);
+      
       caseFile = await this.caseFileRepository.findOne({ 
         where: { id: dto.caseFileId }
       });
-      if (!caseFile) {
-        throw new NotFoundException(`CaseFile with ID ${dto.caseFileId} not found`);
-      }
+      if (!caseFile) throw new NotFoundException(`CaseFile with ID ${dto.caseFileId} not found`);
+    
     }
 
     const priority = await this.GetLowPriority();
@@ -59,8 +65,8 @@ export class AlertsService {
       caseFile: caseFile || undefined,
       priority: priority,
       reason: dto.reason || (dto.caseFileId
-        ? NotificationMessages.CASE_FILE_ASSIGNED(caseFile?.caseNumber || dto.caseFileId.toString())
-        : `Se le ha asignado la tarea ${dto.taskId}`),
+        ? NotificationMessages.CASE_FILE_ASSIGNED(task?.title || dto.caseFileId.toString())
+        : `Se le ha asignado la tarea ${task?.title || dto.taskId}`),
       generationDate: new Date(),
       channel: 'email and platform',
       isHandled: false,
@@ -75,8 +81,8 @@ export class AlertsService {
 
         const nameOrUsername = user.firstName || user.username || '';
         const message = dto.caseFileId
-          ? `Estimado abogado ${nameOrUsername}, se le ha asignado el expediente ${caseFile?.caseNumber || dto.caseFileId}. Revise su panel para más detalles.`
-          : `Estimado abogado ${nameOrUsername}, se le ha asignado la tarea ${dto.taskId}. Revise su panel para más detalles.`;
+          ? `Estimado abogado ${nameOrUsername}, se le ha asignado el expediente ${task?.title}. Revise su panel para más detalles.`
+          : `Estimado abogado ${nameOrUsername}, se le ha asignado la tarea ${task?.title}. Revise su panel para más detalles.`;
 
         await this.mailService.sendEmail(user.email, subject, message);
       }
