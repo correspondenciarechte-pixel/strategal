@@ -72,17 +72,12 @@
     width: 4px;
     border-radius: 8px 0 0 8px;
   }
-  
-  &.priority-urgent::before {
-    background-color: #dc3545; 
-  }
-  
   &.priority-high::before {
-    background-color: #fd7e14;
+    background-color: #dc3545;
   }
   
   &.priority-medium::before {
-    background-color: #ffc107;
+    background-color: #fd7e14;
   }
   
   &.priority-low::before {
@@ -659,5 +654,72 @@
     .doc-link {
       margin-right: 0;
     }
+  }
+}
+
+// comments section
+
+.column-comments {
+  background-color: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  padding: 24px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.comments-section {
+  h3 {
+    font-size: 1.125rem;
+    font-weight: 600;
+    color: #111827;
+    margin-top: 0;
+    margin-bottom: 16px;
+  }
+
+  .no-comments {
+    color: #6b7280;
+    font-size: 0.875rem;
+  }
+}
+
+.comment-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px; 
+}
+
+.comment-item {
+  border-bottom: 1px solid #f3f4f6;
+  padding-bottom: 12px;
+
+  &:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+  }
+
+  .comment-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+
+    .comment-author {
+      font-weight: 600;
+      color: #374151;
+      font-size: 0.875rem;
+    }
+
+    .comment-date {
+      font-size: 0.75rem;
+      color: #9ca3af;
+    }
+  }
+
+  .comment-body {
+    color: #4b5563;
+    font-size: 0.875rem;
+    line-height: 1.5;
+    margin: 0;
+    white-space: pre-wrap; 
   }
 }

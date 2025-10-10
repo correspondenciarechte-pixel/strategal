@@ -93,7 +93,7 @@ export class TaskcardComponent implements OnInit, AfterViewInit, OnDestroy {
     this.taskForm = this.fb.group({
       title: ['', Validators.required],
       description: [''],
-      priority: ['medium', Validators.required],
+      priority: ['Baja', Validators.required],
       dueDate: [null],
       caseId: [null]
     });
@@ -545,11 +545,20 @@ export class TaskcardComponent implements OnInit, AfterViewInit, OnDestroy {
   if (this.taskForm.valid) {
     this.submitting = true;
     const formValues = this.taskForm.value;
-    const priorityId = formValues.priority;
+    const priorityName = formValues.priority;
+    const priority = this.priorities.find(p => p.name === priorityName);
+    const priorityId = priority ? priority.id : null;
     const currentUser = this.authService.GetCurrentUser();
     
     if (!currentUser) {
       this.toastService.ShowError('Usuario no autenticado');
+      this.submitting = false;
+      this.cdr.detectChanges();
+      return;
+    }
+
+    if (!priorityId) {
+      this.toastService.ShowError('Por favor selecciona una prioridad válida');
       this.submitting = false;
       this.cdr.detectChanges();
       return;
@@ -628,7 +637,7 @@ private SaveTaskDataToTemplate(taskData: any): void {
     alert(message);
     
     this.taskForm.reset({
-      priority: 'medium'
+      priority: 'Baja'
     });
     
     this.requisitos = [];
@@ -710,11 +719,13 @@ private SaveTaskDataToTemplate(taskData: any): void {
 
 
     private LoadFromSavedTaskData(savedData: any): void {
+    const priorityById = this.priorities.find(p => p.id === savedData.priorityId);
+    const priorityName = priorityById ? priorityById.name : 'Baja';
 
     this.taskForm.patchValue({
       title: savedData.title || '',
       description: savedData.description || '',
-      priority: savedData.priorityId || 'medium',
+      priority: priorityName,
       dueDate: savedData.dueDate ? savedData.dueDate.split('T')[0] : null,
     });
 
