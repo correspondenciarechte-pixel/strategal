@@ -197,6 +197,63 @@ export class CaseFilesController{
       
     }
 
+
+
+    @Get('GetAllCases')
+    @ApiBearerAuth()
+    @ApiOperation({ 
+      summary: 'Obtener todos los casos',
+      description: 'Obtiene todos los casos sin filtros para la vista de seguimiento'
+    })
+    @ApiResponse({
+      status: 200,
+      description: 'Casos obtenidos exitosamente',
+      schema: {
+        type: 'object',
+        properties: {
+          success: { type: 'boolean', example: true },
+          statusCode: { type: 'number', example: 200 },
+          message: { type: 'string', example: 'Todos los casos obtenidos exitosamente' },
+          data: {
+            type: 'array',
+            items: {
+              type: 'object',
+              properties: {
+                id: { type: 'number', example: 1 },
+                caseNumber: { type: 'string', example: 'EXP-2024-001' },
+                location: { type: 'string', example: 'LINEA' },
+                observations: { type: 'string', example: 'Efectivo apec...' },
+                currentStage: { type: 'string', example: 'Inicial' },
+                caseStatus: { type: 'string', example: 'activo' },
+                filingDate: { type: 'string', format: 'date', example: '2024-01-15' },
+                lastUpdateDate: { type: 'string', format: 'date', example: '2024-01-20' }
+              }
+            }
+          },
+          timestamp: { type: 'string', format: 'date-time' }
+        }
+      }
+    })
+    async GetAllCases(@Req() req: CustomRequest, @Query('limit') limit?: number) {
+      try {
+        this.caseFilesService.ValidateUser(req.user);
+
+        const caseLimit = limit && limit > 0 ? limit : 100;
+        const cases = await this.caseFilesService.GetAllCases(caseLimit);
+
+        return {
+          success: true,
+          statusCode: 200,
+          message: 'Todos los casos obtenidos exitosamente',
+          data: cases,
+          timestamp: new Date().toISOString()
+        };
+
+      } catch (error) {
+        this.caseFilesService.HandleControllerError(error);
+      }
+    }
+
     @Get(':id')
     @ApiBearerAuth()
     @ApiOperation({ 
@@ -357,4 +414,10 @@ export class CaseFilesController{
       this.caseFilesService.HandleControllerError(error);
     }
   }
+
+
+
+
+
+  
 }

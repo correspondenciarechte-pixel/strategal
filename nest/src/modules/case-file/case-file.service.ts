@@ -180,6 +180,7 @@ export class CaseFilesService {
         'caseFile.id',
         'caseFile.caseNumber',
         'caseFile.currentStage',
+        'caseFile.location',
         'caseFile.caseStatus',
         'caseFile.filingDate',
         'caseFile.lastUpdateDate',
@@ -344,6 +345,32 @@ export class CaseFilesService {
       throw new Error(`Error al obtener resumen de materias y autoridades: ${error.message}`);
     }
   }
+
+
+  async GetAllCases(limit: number = 100): Promise<CaseFile[]> {
+  try {
+    const cases = await this.caseFilesRepository
+      .createQueryBuilder('caseFile')
+      .select([
+        'caseFile.id',
+        'caseFile.caseNumber',
+        'caseFile.location',
+        'caseFile.observations',
+        'caseFile.currentStage',
+        'caseFile.caseStatus',
+        'caseFile.filingDate',
+        'caseFile.lastUpdateDate',
+        'caseFile.statusColor'
+      ])
+      .orderBy('caseFile.caseNumber', 'DESC')  
+      .limit(limit)
+      .getMany();
+    
+    return cases;
+  } catch (error) {
+    throw new Error(`Error al obtener todos los casos: ${error.message}`);
+  }
+}
 
 
 }
