@@ -82,7 +82,7 @@ export class TasksController {
     }
   })
   @ApiQuery({ name: 'search', required: false, type: String, description: 'Search in title, description, module or client name' })
-  @ApiQuery({ name: 'priority', required: false, enum: ['low', 'medium', 'high', 'urgent'], description: 'Filter by priority' })
+  @ApiQuery({ name: 'priority', required: false, enum: ['Baja', 'Media', 'Alta', 'Urgente'], description: 'Filter by priority' })
   @ApiQuery({ name: 'status', required: false, enum: ['pending', 'in_progress', 'completed', 'cancelled'], description: 'Filter by status' })
   @ApiQuery({ name: 'dateFilter', required: false, enum: ['week', 'month', 'last_15_days', 'all_time'], description: 'Filter by date range' })
   @ApiQuery({ name: 'startDate', required: false, type: String, description: 'Custom start date (ISO format)' })

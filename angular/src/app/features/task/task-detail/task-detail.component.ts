@@ -33,6 +33,14 @@ export class TaskDetailComponent implements OnInit {
   protected readonly selectedFile = signal<File | null>(null);
   protected userRole: string | null = null;
 
+  private static readonly TASK_STATUS = {
+    ASIGNADA: 'Asignada',
+    EN_REVISION: 'En revisión',
+    ENTREGADA: 'Entregada',
+    CON_COMENTARIOS: 'Con Comentarios',
+    COMPLETADA: 'Completada'
+  } as const;
+
   protected breadcrumbs: BreadcrumbItem[] = [
     { label: 'Home', route: '/dashboard', isActive: false },
     { label: 'Tarea', isActive: true }
@@ -215,16 +223,14 @@ export class TaskDetailComponent implements OnInit {
 
   protected GetPriorityClass(priority?: any): string {
     const priorityName = priority?.name || priority;
+    console.log(priorityName);
     switch (priorityName?.toLowerCase()) {
       case 'alta':
-      case 'high':
-        return 'priority-urgent';
-      case 'media':
-      case 'medium':
         return 'priority-high';
-      case 'baja':
-      case 'low':
+      case 'media':
         return 'priority-medium';
+      case 'baja':
+        return 'priority-low';
       default:
         return 'priority-low';
     }
@@ -237,5 +243,17 @@ export class TaskDetailComponent implements OnInit {
   return documents.filter(doc => doc.type === 'Documento de Tarea');
 }
 
+  /**
+   * Determina si el botón debe estar deshabilitado
+   * El botón estará deshabilitado cuando el status sea "Asignada" o "Completada"
+   */
+  protected IsButtonDisabled(): boolean {
+    const currentTask = this.task();
+    if (!currentTask?.statusTask?.name) return false;
+    
+    const statusName = currentTask.statusTask.name;
+    return statusName === TaskDetailComponent.TASK_STATUS.ASIGNADA || 
+           statusName === TaskDetailComponent.TASK_STATUS.COMPLETADA;
+  }
 
 }

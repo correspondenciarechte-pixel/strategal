@@ -60,7 +60,7 @@
               <button 
                 class="btn-complete" 
                 (click)="OpenReviewModal()"
-                [disabled]="task()?.statusTask?.name !== 'En revisión'"> 
+                [disabled]="IsButtonDisabled()"> 
                 Revisar Tarea
               </button>
             } @else {

@@ -2,10 +2,10 @@ import { IsOptional, IsString, IsEnum, IsDateString, IsInt, Min, IsBoolean } fro
 import { Transform, Type } from 'class-transformer';
 
 export enum TaskPriority {
-  LOW = 'low',
-  MEDIUM = 'medium', 
-  HIGH = 'high',
-  URGENT = 'urgent'
+  BAJA = 'Baja',
+  MEDIA = 'Media', 
+  ALTA = 'Alta',
+  URGENTE = 'Urgente'
 }
 
 export enum TaskStatus {

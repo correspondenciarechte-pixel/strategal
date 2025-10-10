@@ -72,17 +72,12 @@
     width: 4px;
     border-radius: 8px 0 0 8px;
   }
-  
-  &.priority-urgent::before {
-    background-color: #dc3545; 
-  }
-  
   &.priority-high::before {
-    background-color: #fd7e14;
+    background-color: #dc3545;
   }
   
   &.priority-medium::before {
-    background-color: #ffc107;
+    background-color: #fd7e14;
   }
   
   &.priority-low::before {

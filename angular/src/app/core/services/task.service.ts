@@ -6,7 +6,7 @@ import { ApiResponse } from '@app/core/models/api-response.model';
 
 export interface TaskFilters {
   search?: string;
-  priority?: 'low' | 'medium' | 'high' | 'urgent';
+  priority?: 'Baja' | 'Media' | 'Alta' | 'Urgente';
   status?: 'pending' | 'in_progress' | 'completed' | 'cancelled';
   dateFilter?: 'week' | 'month' | 'last_15_days' | 'all_time';
   startDate?: string;

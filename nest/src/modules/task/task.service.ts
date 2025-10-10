@@ -57,9 +57,9 @@ export class TasksService {
     return defaultStatus;
   }
 
-  private async GetReviewStatus(): Promise<StatusTask> {
+  private async DeliverStatus(): Promise<StatusTask> {
     const reviewStatus = await this.statusTaskRepository.findOne({
-      where: { name: 'En Revisión' }
+      where: { name: 'Entregada' }
     });
     
     if (!reviewStatus) throw new NotFoundException('Estado "En Revisión" no encontrado. Ejecute el seed primero.');
@@ -322,7 +322,7 @@ async CreateMultipleTasksForCaseFile(caseFileId: number, tasksData: CreateTaskDt
     }
 
     if (filters.status) {
-      queryBuilder.andWhere('task.status = :status', { status: filters.status });
+      queryBuilder.andWhere('statusTask.name = :status', { status: filters.status });
     }
 
 
@@ -439,8 +439,8 @@ async CreateMultipleTasksForCaseFile(caseFileId: number, tasksData: CreateTaskDt
     if (task.documents) task.documents.push(createdDocument);
     else task.documents = [createdDocument];
 
-    const reviewStatus = await this.GetReviewStatus();
-    task.statusTask = reviewStatus;
+    const deliverStatus = await this.DeliverStatus();
+    task.statusTask = deliverStatus;
     
     return this.tasksRepository.save(task);
   }

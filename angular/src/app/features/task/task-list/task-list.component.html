@@ -24,6 +24,12 @@
             <div class="task-content">
               <div class="task-header">
                 <span class="task-identifier">{{ task.caseFile?.authority?.name || 'Autoridad no especificada' }}</span>
+                 @if (ShouldShowReviewPill(task)) {
+                   <span class="task-status-pill pill-review">Por revisar</span>
+                 }
+                 @if (ShouldShowAssignedPill(task)) {
+                   <span class="task-status-pill pill-assigned">Asignada</span>
+                 }
               </div>
                 <p class="task-title">{{ task.title }}</p>
                 <p class="task-entity">{{ task.statusTask?.name || 'Estado no especificado' }}</p>
