@@ -1,9 +1,11 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, HttpCode, HttpStatus, Query } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
+import { Controller, Get, Post, Body, Param, HttpCode, HttpStatus, Query, UseGuards, Req } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
 import { AlertsService } from './alert.service';
 import { Alert } from './alert.entity';
 import { CreateNotificationDto } from './dto/create-notification.dto';
 import { NotificationResponseDto } from './dto/notification-response.dto';
+import { JwtAuthGuard } from '../user-access-tokens/jwt.guard';
+import { CustomRequest } from '../../common/interfaces/custom-request.interface';
 
 @ApiTags('alerts')
 @Controller('alerts')
@@ -28,18 +30,44 @@ export class AlertsController {
   }
 
   @Get('user')
-async getUserNotifications(
-  @Query('userId') userId: number,
-  @Query('limit') limit = 5
-) {
-  const notifications = await this.alertsService.GetRecentNotificationsForUser(userId, limit);
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Get recent notifications for authenticated user' })
+  @ApiResponse({ status: 200, description: 'Notifications retrieved successfully' })
+  async GetUserNotifications(
+    @Req() request: CustomRequest,
+    @Query('limit') limit = 5
+  ) {
+    const userId = request.user?.id;
+    if (!userId) {
+      throw new Error('User not authenticated.');
+    }
 
-  return {
-    success: true,
-    message: 'Notificaciones cargadas correctamente',
-    data: notifications,
-  };
-}
+    const notifications = await this.alertsService.GetRecentNotificationsForUser(userId, limit);
 
+    return {
+      success: true,
+      message: 'Notificaciones cargadas correctamente',
+      data: notifications,
+    };
+  }
 
+  @Get('unread-count')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Get unread alerts count for authenticated user' })
+  @ApiResponse({ status: 200, description: 'Unread count retrieved' })
+  async GetUnreadCount(@Req() request: CustomRequest) {
+    const userId = request.user?.id;
+    if (!userId) {
+      throw new Error('User not authenticated.');
+    }
+
+    const unreadCount = await this.alertsService.GetUnreadCount(userId);
+    return {
+      success: true,
+      unreadCount
+    };
+  }
 }

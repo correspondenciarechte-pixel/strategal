@@ -16,6 +16,7 @@ import { User } from '../users/users.entity';
 import { Document } from '../document/document.entity';
 import { File } from '../file/file.entity';
 import { DocumentType } from '../document-type/document-type.entity';
+import { AlertModule } from '../alert/alert.module';
 import { TaskComments } from '../task-comments/task-comments.entity';
 
 @Module({
@@ -36,6 +37,7 @@ import { TaskComments } from '../task-comments/task-comments.entity';
     UserAccessTokensModule,
     FilesModule,
     DocumentsModule,
+    AlertModule,
   ],
   controllers: [TasksController],
   providers: [TasksService, FilesService],

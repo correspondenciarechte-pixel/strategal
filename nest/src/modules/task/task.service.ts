@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, BadRequestException, ForbiddenException, UnauthorizedException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException, ForbiddenException, UnauthorizedException, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { FindManyOptions, Not, Repository } from 'typeorm';
 import { Task } from './task.entity';
@@ -15,6 +15,8 @@ import { Document } from '../document/document.entity';
 import { DocumentType } from '../document-type/document-type.entity';
 import { DocumentsService } from '../document/document.service';
 import { CustomRequest } from '../../common/interfaces/custom-request.interface';
+import { AlertsService } from '../alert/alert.service';
+import { NotificationMessages } from '../alert/constants/notification-messages.constants';
 import { EvaluateTaskDto } from './dto/evaluate-task.dto';
 import { TaskComments } from '../task-comments/task-comments.entity';
 
@@ -22,6 +24,8 @@ import { TaskComments } from '../task-comments/task-comments.entity';
 
 @Injectable()
 export class TasksService {
+  private readonly logger = new Logger(TasksService.name);
+  
   constructor(
     @InjectRepository(Task)
     private tasksRepository: Repository<Task>,
@@ -43,6 +47,7 @@ export class TasksService {
     private fileRepository: Repository<File>,
     @InjectRepository(Instructions)
     private instructionsRepository: Repository<Instructions>,
+    private readonly alertsService: AlertsService,
     @InjectRepository(TaskComments)
     private taskCommentRepository: Repository<TaskComments>,
   ) {}
@@ -106,6 +111,7 @@ export class TasksService {
       
       await Promise.all(instructionsPromises);
     } catch (error) {
+      this.logger.error(`Error guardando instructions para la tarea ${task.id}: ${error.message}`, error.stack);
     }
   }
 
@@ -162,12 +168,22 @@ async CreateTaskForCaseFile(caseFileId: number, taskData: CreateTaskDto, creator
         assignedTo: taskData.assignedToId ? { id: taskData.assignedToId } as User : null,
         dueDate: taskData.dueDate ? new Date(taskData.dueDate) : null
     };
-
     const savedTask = await this.tasksRepository.save(this.tasksRepository.create(newTaskData));
+    if (taskData.instructions && taskData.instructions.length > 0)  await this.SaveTaskInstructions(savedTask, taskData.instructions);
 
-    if (taskData.instructions && taskData.instructions.length > 0) {
-        await this.SaveTaskInstructions(savedTask, taskData.instructions);
-    }
+      if (savedTask.assignedTo) {
+        try {
+          await this.alertsService.CreateNotification({
+            userId: savedTask.assignedTo.id,
+            taskId: savedTask.id,
+            caseFileId: caseFileId,
+            reason: NotificationMessages.TASK_ASSIGNED(savedTask.title)
+          });
+        } catch (error) {
+          this.logger.error(`Error creating notification for task assignment: ${error.message}`, error.stack);
+        }
+      }
+
 
     if (files && files.length > 0) {
         for (const file of files) {
@@ -246,6 +262,18 @@ async CreateMultipleTasksForCaseFile(caseFileId: number, tasksData: CreateTaskDt
       }
 
       task.assignedTo = user;
+
+      try {
+        await this.alertsService.CreateNotification({
+          userId: user.id,
+          taskId: task.id,
+          caseFileId: task.caseFile?.id,
+          reason: NotificationMessages.TASK_ASSIGNED(task.title)
+        });
+      } catch (error) {
+        this.logger.error(`Error creating notification for task assignment: ${error.message}`, error.stack);
+      }
+
       return await this.tasksRepository.save(task);
     } catch (error) {
       if (error instanceof NotFoundException || error instanceof ForbiddenException) {
@@ -409,6 +437,18 @@ async CreateMultipleTasksForCaseFile(caseFileId: number, tasksData: CreateTaskDt
     }
 
     task.assignedTo = assignedToUser;
+
+    try {
+      await this.alertsService.CreateNotification({
+        userId: assignedToUser.id,
+        taskId: task.id,
+        caseFileId: task.caseFile?.id,
+        reason: NotificationMessages.TASK_ASSIGNED(task.title)
+      });
+    } catch (error) {
+      this.logger.error(`Error creating notification for task assignment: ${error.message}`, error.stack);
+    }
+
     return this.tasksRepository.save(task);
   }
 
@@ -441,6 +481,20 @@ async CreateMultipleTasksForCaseFile(caseFileId: number, tasksData: CreateTaskDt
 
     const deliverStatus = await this.DeliverStatus();
     task.statusTask = deliverStatus;
+    
+    if (task.assignedBy) {
+      try {
+        await this.alertsService.CreateNotification({
+          userId: task.assignedBy.id,
+          taskId: task.id,
+          caseFileId: task.caseFile?.id,
+          reason: NotificationMessages.TASK_SENT_TO_REVIEW(task.title)
+        });
+      } catch (error) {
+        this.logger.error(`Error creating notification for task review: ${error.message}`, error.stack);
+      }
+    }
+   
     
     return this.tasksRepository.save(task);
   }
