@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { Observable, map } from 'rxjs';
+import { Observable, Subject, map, tap } from 'rxjs';
 import { Task, UpdateTaskDto, CreateTaskDto, CreateTaskFormData } from '@app/core/models/task.model';
 import { ApiService } from './api.service';
 import { ApiResponse } from '@app/core/models/api-response.model';
@@ -16,6 +16,7 @@ export interface TaskFilters {
   limit?: number;
   sortBy?: string;
   sortOrder?: 'ASC' | 'DESC';
+  excludeCompleted?: boolean;
 }
 
 export interface TaskFilterResponse {
@@ -36,6 +37,11 @@ export interface EvaluateTaskPayload {
 export class TaskService {
   private readonly ApiService = inject(ApiService);
   private readonly tasksEndpoint = 'tasks';
+  private tasksUpdated = new Subject<void>();
+
+  GetTasksUpdatedListener(): Observable<void> {
+    return this.tasksUpdated.asObservable();
+  }
 
   EvaluateTask(taskId: number, payload: EvaluateTaskPayload): Observable<Task> {
     return this.ApiService.Patch<Task>(`${this.tasksEndpoint}/${taskId}/evaluate`, payload).pipe(
@@ -44,12 +50,15 @@ export class TaskService {
           throw new Error(`La respuesta de la API para la evaluación de la tarea con ID ${taskId} no contiene datos.`);
         }
         return response.data;
+      }),
+      tap(() => {
+        this.tasksUpdated.next();
       })
     );
   }
 
   GetMyTasks(): Observable<Task[]> {
-    return this.GetMyTasksFiltered({}).pipe(
+    return this.GetMyTasksFiltered({ excludeCompleted: true, limit: 10 }).pipe(
       map(response => response.tasks)
     );
   }

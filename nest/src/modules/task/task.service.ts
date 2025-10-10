@@ -306,6 +306,10 @@ async CreateMultipleTasksForCaseFile(caseFileId: number, tasksData: CreateTaskDt
 
     queryBuilder.where('(task.assignedTo.id = :userId OR task.assignedBy.id = :userId)', { userId: user.id });
 
+    if (filters.excludeCompleted) {
+    queryBuilder.andWhere('statusTask.name != :statusName', { statusName: 'Completada' });
+  }
+
     if (filters.search && filters.search.trim()) {
       queryBuilder.andWhere(
         '(LOWER(task.title) LIKE LOWER(:search) OR LOWER(task.description) LIKE LOWER(:search))',
