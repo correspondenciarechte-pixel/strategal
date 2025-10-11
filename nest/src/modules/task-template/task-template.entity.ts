@@ -22,4 +22,7 @@ export class TaskTemplate {
 
   @Column({ type: 'text', nullable: true })
   taskData: string | null;
+
+  @Column({ type: 'json', nullable: true })
+  documentLinks: Array<{ url: string; fileName: string; label: string }>;
 }

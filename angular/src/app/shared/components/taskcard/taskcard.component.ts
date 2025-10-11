@@ -20,6 +20,7 @@ interface Requisito {
   fileName: string;
   editing: boolean;
   isRequirement?: boolean; 
+  url?: string;
 }
 
 interface Instruccion {
@@ -190,20 +191,20 @@ export class TaskcardComponent implements OnInit, AfterViewInit, OnDestroy {
     }
   }
 
-  OnFileSelected(event: any, section: string): void {
-    const file = event.target.files[0];
-    if (file) {
-      let requisito = this.requisitos.find(r => r.id === section);
-      
-      if (!requisito) requisito = this.documentosApoyo.find(r => r.id === section);
-      
-      if (requisito) {
-        requisito.file = file;
-        requisito.fileName = file.name;
-        this.cdr.detectChanges();
-      }
+OnFileSelected(event: any, section: string): void {
+  const file = event.target.files[0];
+  if (file) {
+    let requisito = this.requisitos.find(r => r.id === section);
+    
+    if (!requisito) requisito = this.documentosApoyo.find(r => r.id === section);
+    
+    if (requisito) {
+      requisito.file = file;
+      requisito.fileName = file.name;
+      this.cdr.detectChanges();
     }
   }
+}
 
   AddInfo(section: string): void {
     if (section === 'requisitos') {
@@ -245,16 +246,27 @@ export class TaskcardComponent implements OnInit, AfterViewInit, OnDestroy {
     }
   }
 
-  RemoveRequisito(index: number, section: string = 'requisitos'): void {
-    if (section === 'requisitos') {
-      this.requisitos.splice(index, 1);
-    } else if (section === 'documentos-apoyo') {
-      this.documentosApoyo.splice(index, 1);
-    } else if (section === 'instrucciones') {
-      this.instrucciones.splice(index, 1);
+  removedDocumentFileNames: string[] = [];
+
+async RemoveRequisito(index: number, section: string = 'requisitos'): Promise<void> {
+  if (section === 'documentos-apoyo') {
+    const removed = this.documentosApoyo[index];
+    if (removed && removed.fileName && !removed.file) {
+      this.removedDocumentFileNames.push(removed.fileName);
     }
+    this.documentosApoyo.splice(index, 1);
     this.cdr.detectChanges();
+    
+    if (this.templateData?.id && !removed.file) {
+      await this.UploadTemplateDocuments();
+    }
+  } else if (section === 'requisitos') {
+    this.requisitos.splice(index, 1);
+  } else if (section === 'instrucciones') {
+    this.instrucciones.splice(index, 1);
   }
+  this.cdr.detectChanges();
+}
 
   RemoveInstruccion(index: number): void {
     this.instrucciones.splice(index, 1);
@@ -540,50 +552,98 @@ export class TaskcardComponent implements OnInit, AfterViewInit, OnDestroy {
       }, 300); 
     }
   }
+  
+  async OnSubmit(): Promise<void> {
+    if (!this.taskForm.valid) {
+      this.MarkFormGroupTouched();
+      return;
+    }
 
-  OnSubmit(): void {
-  if (this.taskForm.valid) {
     this.submitting = true;
+    
+    try {
+      const validationResult = this.ValidateSubmissionData();
+      if (!validationResult.isValid) {
+        this.HandleSubmissionError(validationResult.errorMessage || 'Error de validación');
+        return;
+      }
+
+      const taskData = await this.BuildTaskDataFromForm(validationResult.formData);
+      await this.ProcessTaskSubmission(taskData, validationResult.caseId);
+      
+    } catch (error) {
+      this.HandleSubmissionError('Error al procesar los datos de la tarea');
+    }
+  }
+
+  /**
+   * Valida los datos de envío del formulario
+   * @returns { isValid: boolean; formData?: any; caseId?: number; errorMessage?: string }
+   */
+  private ValidateSubmissionData(): { isValid: boolean; formData?: any; caseId?: number; errorMessage?: string } {
     const formValues = this.taskForm.value;
-    const priorityName = formValues.priority;
-    const priority = this.priorities.find(p => p.name === priorityName);
+    const priority = this.priorities.find(p => p.name === formValues.priority);
     const priorityId = priority ? priority.id : null;
     const currentUser = this.authService.GetCurrentUser();
+    const caseId = this.ResolveCaseId(formValues);
     
     if (!currentUser) {
-      this.toastService.ShowError('Usuario no autenticado');
-      this.submitting = false;
-      this.cdr.detectChanges();
-      return;
+      return { isValid: false, errorMessage: 'Usuario no autenticado' };
     }
 
     if (!priorityId) {
-      this.toastService.ShowError('Por favor selecciona una prioridad válida');
-      this.submitting = false;
-      this.cdr.detectChanges();
-      return;
+      return { isValid: false, errorMessage: 'Por favor selecciona una prioridad válida' };
     }
-
-    const caseIdToUse = this.ResolveCaseId(formValues);
     
-    const taskData = this.taskService.BuildTaskData(
+    return { 
+      isValid: true, 
+      formData: { formValues, priorityId, currentUser },
+      caseId: caseId || undefined
+    };
+  }
+
+  private async BuildTaskDataFromForm(formData: any): Promise<any> {
+    const { formValues, priorityId, currentUser } = formData;
+    const isUsingTemplate = this.mode === 'use-template' && this.templateData;
+    
+    const taskData = await this.taskService.BuildTaskData(
       formValues,
       this.selectedUsers[0], 
       this.politicasProcedimientos,
       this.instrucciones,
       this.documentosApoyo,
       priorityId,
-      parseInt(currentUser.id, 10)
+      parseInt(currentUser.id, 10),
+      isUsingTemplate ? this.templateData!.id : undefined
     );
 
-    if (caseIdToUse) {
-      (taskData as any).caseId = caseIdToUse;
+    return this.EnrichTaskData(taskData, formData.caseId);
+  }
+
+  private EnrichTaskData(taskData: any, caseId?: number): any {
+    if (this.politicasProcedimientos?.fileName) {
+      taskData.politicasFileName = this.politicasProcedimientos.fileName;
     }
 
+    if (caseId) taskData.caseId = caseId;
+
+    if (this.documentosApoyo && this.documentosApoyo.length > 0) {
+      taskData.documentLinks = this.documentosApoyo
+        .filter(d => d.fileName) 
+        .map(d => ({
+          fileName: d.fileName,
+          label: d.label || d.fileName,
+          url: (d as any).url || null 
+        }));
+    }
+
+    return taskData;
+  }
+
+
+  private async ProcessTaskSubmission(taskData: any, caseId?: number): Promise<void> {
     if (!this.taskService.ValidateTaskData(taskData)) {
-      this.toastService.ShowError('Por favor completa todos los campos requeridos');
-      this.submitting = false;
-      this.cdr.detectChanges();
+      this.HandleSubmissionError('Por favor completa todos los campos requeridos');
       return;
     }
     
@@ -591,36 +651,42 @@ export class TaskcardComponent implements OnInit, AfterViewInit, OnDestroy {
     if (shouldSaveToTemplate) {
       this.SaveTaskDataToTemplate(taskData);
     } else {
-  const caseIdToUse = this.ResolveCaseId(formValues);
-  
-  if (caseIdToUse) {
-    this.taskService.CreateTaskForCaseFileWithFiles(caseIdToUse, taskData).subscribe({
+      await this.CreateTaskFromData(taskData, caseId);
+    }
+  }
+
+ 
+  private async CreateTaskFromData(taskData: any, caseId?: number): Promise<void> {
+    if (!caseId) {
+      this.HandleSubmissionError('Debes asignar la tarea a un caso');
+      return;
+    }
+
+    this.taskService.CreateTaskForCaseFileWithFiles(caseId, taskData).subscribe({
       next: (response) => this.HandleTaskSubmitSuccess({ data: response, message: 'Tarea creada correctamente' }),
       error: (err) => this.toastService.ShowError(this.GetErrorMessage(err)),
       complete: () => { this.submitting = false; this.cdr.detectChanges(); }
     });
-  } else {
-    this.toastService.ShowError('Debes asignar la tarea a un caso');
+  }
+
+
+  private HandleSubmissionError(message: string): void {
+    this.toastService.ShowError(message);
     this.submitting = false;
     this.cdr.detectChanges();
-    }
-  }
-    } else {
-      this.MarkFormGroupTouched();
-    }
   }
 
 private SaveTaskDataToTemplate(taskData: any): void {
   const taskDataJson = JSON.stringify(taskData);
   
   this.apiService.Put(`task-templates/${this.templateData!.id}/taskdata`, { taskData: taskDataJson }).subscribe({
-    next: (response: any) => {
+    next: async (response: any) => {
       if (response?.success) {
+        const hasChanges = this.documentosApoyo.some(doc => doc.file) || this.removedDocumentFileNames.length > 0;
+        
+        if (hasChanges)   await this.UploadTemplateDocuments();
+        
         this.HandleTaskSubmitSuccess({ data: response.data, message: 'Tarea guardada en plantilla correctamente' });
-      } else {
-        this.toastService.ShowError(response?.message || 'Error al guardar');
-        this.submitting = false;
-        this.cdr.detectChanges();
       }
     },
     error: (err) => {
@@ -759,7 +825,7 @@ private SaveTaskDataToTemplate(taskData: any): void {
             this.cdr.detectChanges();
           }
         },
-        error: (err) => console.error('Error cargando usuario:', err)
+        error: (err) => this.toastService.ShowError('Error al cargar usuario')
       });
     }
 
@@ -771,7 +837,7 @@ private SaveTaskDataToTemplate(taskData: any): void {
             this.cdr.detectChanges();
           }
         },
-        error: (err) => console.error('Error cargando usuario:', err)
+        error: (err) => this.toastService.ShowError('Error al cargar usuario')
       });
     }
 
@@ -784,27 +850,87 @@ private SaveTaskDataToTemplate(taskData: any): void {
       }));
     }
 
-    if (savedData.supportDocuments?.length) {
-      this.documentosApoyo = savedData.supportDocuments.map((doc: any, index: number) => ({
-        id: `apoyo_${Date.now()}_${index}`,
-        label: doc.label || doc.name || 'Documento',
-        checked: doc.checked || false,
-        editing: false,
-        file: null,
-        fileName: doc.fileName || '',
-        isRequirement: false
-      }));
-    }
+    if (this.templateData?.documentLinks?.length) {
+  if (this.documentosApoyo.length === 0) {
+    this.documentosApoyo = this.templateData.documentLinks.map((docLink) => ({
+      id: docLink.fileName,
+      label: docLink.label || docLink.fileName,
+      checked: false,
+      editing: false,
+      file: null,
+      fileName: docLink.fileName,
+      isRequirement: false,
+      url: docLink.url 
+    }));
+  }
+}
 
-    if (savedData.policiesAndProcedures) {
+  if (savedData.politicasProcedimientos) {
+    const politicas = savedData.politicasProcedimientos;
+    
+    if (typeof politicas === 'string') {
       this.politicasProcedimientos = {
-        fileName: 'Archivo cargado previamente',
-        content: savedData.policiesAndProcedures,
-        contentLength: savedData.policiesAndProcedures.length
+        fileName: savedData.politicasFileName || 'Políticas y Procedimientos.txt',
+        content: politicas,
+        contentLength: politicas.length
+      };
+    } else if (typeof politicas === 'object') {
+      this.politicasProcedimientos = {
+        fileName: politicas.fileName || 'Políticas y Procedimientos.txt',
+        content: politicas.content || '',
+        contentLength: politicas.content?.length || 0
       };
     }
-
-    this.cdr.detectChanges();
   }
 
+  this.cdr.detectChanges();
+}
+
+
+  private async UploadTemplateDocuments(): Promise<void> {
+  const newDocs = this.documentosApoyo.filter(d => d.file);
+  const removedFileNames = [...this.removedDocumentFileNames];
+
+  if (newDocs.length === 0 && removedFileNames.length === 0) return;
+
+  const formData = new FormData();
+  
+  newDocs.forEach(doc => {
+    if (doc.file) formData.append('files', doc.file, doc.fileName);
+  });
+
+  if (removedFileNames.length > 0) {
+    formData.append('removedIds', JSON.stringify(removedFileNames));
+  }
+
+  try {
+    const response: any = await firstValueFrom(
+      this.apiService.Post(`task-templates/${this.templateData!.id}/upload-documents`, formData)
+    );
+    
+    if (response?.success && response?.data?.documentLinks) {
+      this.documentosApoyo = response.data.documentLinks.map((docLink: any) => ({
+        id: docLink.fileName,
+        label: docLink.label || docLink.fileName,
+        checked: false,
+        editing: false,
+        file: null,
+        fileName: docLink.fileName,
+        isRequirement: false
+      }));
+      
+      this.removedDocumentFileNames = [];
+      this.cdr.detectChanges();
+    }
+  } catch (error) {
+    this.toastService.ShowError('Error al actualizar documentos');
+  }
+}
+
+GetPoliticasPreview(): string {
+  if (!this.politicasProcedimientos?.content) return '';
+  
+  const preview = this.politicasProcedimientos.content.substring(0, 100);
+  return preview + (this.politicasProcedimientos.content.length > 100 ? '...' : '');
+}
 }
