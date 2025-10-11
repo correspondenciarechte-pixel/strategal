@@ -1,11 +1,11 @@
-import { IsOptional, IsString, IsEnum, IsDateString, IsInt, Min } from 'class-validator';
+import { IsOptional, IsString, IsEnum, IsDateString, IsInt, Min, IsBoolean } from 'class-validator';
 import { Transform, Type } from 'class-transformer';
 
 export enum TaskPriority {
-  LOW = 'low',
-  MEDIUM = 'medium', 
-  HIGH = 'high',
-  URGENT = 'urgent'
+  BAJA = 'Baja',
+  MEDIA = 'Media', 
+  ALTA = 'Alta',
+  URGENTE = 'Urgente'
 }
 
 export enum TaskStatus {
@@ -74,4 +74,10 @@ export class FilterTasksDto {
   @IsOptional()
   @IsEnum(['ASC', 'DESC'])
   sortOrder?: 'ASC' | 'DESC' = 'DESC';
+
+  @IsOptional()
+  @IsBoolean()
+  @Transform(({ value }) => value === 'true')
+  excludeCompleted?: boolean;
+
 }

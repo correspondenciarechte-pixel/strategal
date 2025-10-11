@@ -1,8 +1,11 @@
 // ✅ Jarabesoft Standard: Users List Component
 import { CommonModule } from '@angular/common';
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, signal, OnInit, DestroyRef } from '@angular/core';
 import { Router } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AuthService } from '@app/core/services/auth.service';
+import { UsersService } from '@app/core/services/users.service';
+import { User } from '@app/core/models/user.model';
 
 @Component({
     selector: 'app-users-list',
@@ -37,62 +40,85 @@ import { AuthService } from '@app/core/services/auth.service';
                     <div class="col-12">
                         <div class="card">
                             <div class="card-body">
-                                <div class="table-responsive">
-                                    <table class="table table-hover">
-                                        <thead>
-                                            <tr>
-                                                <th>Usuario</th>
-                                                <th>Email</th>
-                                                <th>Rol</th>
-                                                <th>Estado</th>
-                                                <th>Último Acceso</th>
-                                                <th>Acciones</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            @for (user of mockUsers(); track user.id) {
+                                @if (isLoading()) {
+                                    <div class="text-center py-5">
+                                        <div class="spinner-border text-primary" role="status">
+                                            <span class="visually-hidden">Cargando...</span>
+                                        </div>
+                                    </div>
+                                }
+
+                                @if (errorMessage()) {
+                                    <div class="alert alert-danger" role="alert">
+                                        {{ errorMessage() }}
+                                    </div>
+                                }
+
+                                @if (!isLoading() && users().length === 0) {
+                                    <div class="text-center py-5 text-muted">
+                                        <i class="bi bi-inbox fs-1"></i>
+                                        <p class="mt-3">No hay usuarios registrados</p>
+                                    </div>
+                                }
+
+                                @if (!isLoading() && users().length > 0) {
+                                    <div class="table-responsive">
+                                        <table class="table table-hover">
+                                            <thead>
                                                 <tr>
-                                                    <td>
-                                                        <div class="d-flex align-items-center">
-                                                            <div class="user-avatar me-3">
-                                                                <i class="bi bi-person-circle"></i>
-                                                            </div>
-                                                            <div>
-                                                                <div class="fw-semibold">{{ user.name }}</div>
-                                                                <small class="text-muted">{{ '@' + user.username }}</small>
-                                                            </div>
-                                                        </div>
-                                                    </td>
-                                                    <td>{{ user.email }}</td>
-                                                    <td>
-                                                        <span [class]="GetRoleBadgeClass(user.role)">
-                                                            {{ user.role }}
-                                                        </span>
-                                                    </td>
-                                                    <td>
-                                                        <span [class]="GetStatusBadgeClass(user.active)">
-                                                            {{ user.active ? 'Activo' : 'Inactivo' }}
-                                                        </span>
-                                                    </td>
-                                                    <td>{{ user.lastLogin }}</td>
-                                                    <td>
-                                                        <div class="btn-group btn-group-sm">
-                                                            <button type="button" class="btn btn-outline-primary">
-                                                                <i class="bi bi-eye"></i>
-                                                            </button>
-                                                            <button type="button" class="btn btn-outline-secondary">
-                                                                <i class="bi bi-pencil"></i>
-                                                            </button>
-                                                            <button type="button" class="btn btn-outline-danger">
-                                                                <i class="bi bi-trash"></i>
-                                                            </button>
-                                                        </div>
-                                                    </td>
+                                                    <th>Usuario</th>
+                                                    <th>Email</th>
+                                                    <th>Rol</th>
+                                                    <th>Estado</th>
+                                                    <th>Último Acceso</th>
+                                                    <th>Acciones</th>
                                                 </tr>
-                                            }
-                                        </tbody>
-                                    </table>
-                                </div>
+                                            </thead>
+                                            <tbody>
+                                                @for (user of users(); track user.id) {
+                                                    <tr>
+                                                        <td>
+                                                            <div class="d-flex align-items-center">
+                                                                <div class="user-avatar me-3">
+                                                                    <i class="bi bi-person-circle"></i>
+                                                                </div>
+                                                                <div>
+                                                                    <div class="fw-semibold">{{ user.firstName + ' ' + user.lastName }}</div>
+                                                                    <small class="text-muted">{{ user.email }}</small>
+                                                                </div>
+                                                            </div>
+                                                        </td>
+                                                        <td>{{ user.email }}</td>
+                                                        <td>
+                                                            <span [class]="GetRoleBadgeClass(user.role)">
+                                                                {{ user.role }}
+                                                            </span>
+                                                        </td>
+                                                        <td>
+                                                            <span [class]="GetStatusBadgeClass(user.isActive)">
+                                                                {{ user.isActive ? 'Activo' : 'Inactivo' }}
+                                                            </span>
+                                                        </td>
+                                                        <td>{{ user.lastLoginAt ? (user.lastLoginAt | date:'short') : 'Nunca' }}</td>
+                                                        <td>
+                                                            <div class="btn-group btn-group-sm">
+                                                                <button type="button" class="btn btn-outline-primary">
+                                                                    <i class="bi bi-eye"></i>
+                                                                </button>
+                                                                <button type="button" class="btn btn-outline-secondary">
+                                                                    <i class="bi bi-pencil"></i>
+                                                                </button>
+                                                                <button type="button" class="btn btn-outline-danger">
+                                                                    <i class="bi bi-trash"></i>
+                                                                </button>
+                                                            </div>
+                                                        </td>
+                                                    </tr>
+                                                }
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                }
                             </div>
                         </div>
                     </div>
@@ -125,49 +151,37 @@ import { AuthService } from '@app/core/services/auth.service';
         }
     `]
 })
-export class UsersListComponent {
+export class UsersListComponent implements OnInit {
     private readonly router = inject(Router);
     private readonly authService = inject(AuthService);
+    private readonly usersService = inject(UsersService);
+    private readonly destroyRef = inject(DestroyRef);
+    protected readonly users = signal<User[]>([]);
+    protected readonly isLoading = signal<boolean>(false);
+    protected readonly errorMessage = signal<string>('');
 
-    // Mock data for demonstration
-    protected readonly mockUsers = signal([
-        {
-            id: 1,
-            name: 'Super Admin',
-            username: 'superadmin',
-            email: 'superadmin@authtemplate.com',
-            role: 'SuperAdmin',
-            active: true,
-            lastLogin: 'Hace 2 horas'
-        },
-        {
-            id: 2,
-            name: 'Administrator',
-            username: 'admin',
-            email: 'admin@authtemplate.com',
-            role: 'Admin',
-            active: true,
-            lastLogin: 'Hace 1 día'
-        },
-        {
-            id: 3,
-            name: 'Moderator User',
-            username: 'moderator',
-            email: 'moderator@authtemplate.com',
-            role: 'Moderator',
-            active: true,
-            lastLogin: 'Hace 3 días'
-        },
-        {
-            id: 4,
-            name: 'Regular User',
-            username: 'user',
-            email: 'user@authtemplate.com',
-            role: 'User',
-            active: false,
-            lastLogin: 'Hace 1 semana'
-        }
-    ]);
+    ngOnInit(): void {
+        this.LoadUsers();
+    }
+
+    protected LoadUsers(): void {
+        this.isLoading.set(true);
+        this.errorMessage.set('');
+
+        this.usersService.GetAllUsers()
+            .pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe({
+                next: (users: User[]) => {
+                    this.users.set(users);
+                    this.isLoading.set(false);
+                },
+                error: (error: any) => {
+                    console.error('Error cargando usuarios:', error);
+                    this.errorMessage.set('Error al cargar usuarios');
+                    this.isLoading.set(false);
+                }
+            });
+    }
 
     protected CreateUser(): void {
         this.router.navigate(['/users/create']);
@@ -176,10 +190,12 @@ export class UsersListComponent {
     protected GetRoleBadgeClass(role: string): string {
         const baseClass = 'badge';
         switch (role) {
-            case 'SuperAdmin': return `${baseClass} bg-danger`;
-            case 'Admin': return `${baseClass} bg-warning text-dark`;
-            case 'Moderator': return `${baseClass} bg-info`;
-            case 'User': return `${baseClass} bg-primary`;
+            case 'Socio': return `${baseClass} bg-danger`;
+            case 'Gerente': return `${baseClass} bg-warning text-dark`;
+            case 'Abogado': return `${baseClass} bg-info`;
+            case 'Auxiliar jurídico': return `${baseClass} bg-primary`;
+            case 'Administración y tesorería': return `${baseClass} bg-success`;
+            case 'Usuario invitado': return `${baseClass} bg-secondary`;
             default: return `${baseClass} bg-secondary`;
         }
     }
