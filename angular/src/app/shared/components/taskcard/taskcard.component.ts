@@ -201,7 +201,6 @@ OnFileSelected(event: any, section: string): void {
     if (requisito) {
       requisito.file = file;
       requisito.fileName = file.name;
-      console.log('📎 Archivo seleccionado:', file.name);
       this.cdr.detectChanges();
     }
   }
@@ -243,7 +242,6 @@ OnFileSelected(event: any, section: string): void {
         editing: true
       };
       this.instrucciones.push(newInstruccion);
-      console.log('➕ Nuevo documento agregado:', newId);
       this.cdr.detectChanges();
     }
   }
@@ -255,7 +253,6 @@ async RemoveRequisito(index: number, section: string = 'requisitos'): Promise<vo
     const removed = this.documentosApoyo[index];
     if (removed && removed.fileName && !removed.file) {
       this.removedDocumentFileNames.push(removed.fileName);
-      console.log('📌 Marcado para eliminar:', removed.fileName);
     }
     this.documentosApoyo.splice(index, 1);
     this.cdr.detectChanges();
@@ -556,71 +553,97 @@ async RemoveRequisito(index: number, section: string = 'requisitos'): Promise<vo
     }
   }
   
-  OnSubmit(): void {
-  if (this.taskForm.valid) {
+  async OnSubmit(): Promise<void> {
+    if (!this.taskForm.valid) {
+      this.MarkFormGroupTouched();
+      return;
+    }
+
     this.submitting = true;
+    
+    try {
+      const validationResult = this.ValidateSubmissionData();
+      if (!validationResult.isValid) {
+        this.HandleSubmissionError(validationResult.errorMessage || 'Error de validación');
+        return;
+      }
+
+      const taskData = await this.BuildTaskDataFromForm(validationResult.formData);
+      await this.ProcessTaskSubmission(taskData, validationResult.caseId);
+      
+    } catch (error) {
+      this.HandleSubmissionError('Error al procesar los datos de la tarea');
+    }
+  }
+
+  /**
+   * Valida los datos de envío del formulario
+   * @returns { isValid: boolean; formData?: any; caseId?: number; errorMessage?: string }
+   */
+  private ValidateSubmissionData(): { isValid: boolean; formData?: any; caseId?: number; errorMessage?: string } {
     const formValues = this.taskForm.value;
-    const priorityName = formValues.priority;
-    const priority = this.priorities.find(p => p.name === priorityName);
+    const priority = this.priorities.find(p => p.name === formValues.priority);
     const priorityId = priority ? priority.id : null;
     const currentUser = this.authService.GetCurrentUser();
+    const caseId = this.ResolveCaseId(formValues);
     
     if (!currentUser) {
-      this.toastService.ShowError('Usuario no autenticado');
-      this.submitting = false;
-      this.cdr.detectChanges();
-      return;
+      return { isValid: false, errorMessage: 'Usuario no autenticado' };
     }
 
     if (!priorityId) {
-      this.toastService.ShowError('Por favor selecciona una prioridad válida');
-      this.submitting = false;
-      this.cdr.detectChanges();
-      return;
+      return { isValid: false, errorMessage: 'Por favor selecciona una prioridad válida' };
     }
-
-    const caseIdToUse = this.ResolveCaseId(formValues);
     
-    const taskData = this.taskService.BuildTaskData(
+    return { 
+      isValid: true, 
+      formData: { formValues, priorityId, currentUser },
+      caseId: caseId || undefined
+    };
+  }
+
+  private async BuildTaskDataFromForm(formData: any): Promise<any> {
+    const { formValues, priorityId, currentUser } = formData;
+    const isUsingTemplate = this.mode === 'use-template' && this.templateData;
+    
+    const taskData = await this.taskService.BuildTaskData(
       formValues,
       this.selectedUsers[0], 
       this.politicasProcedimientos,
       this.instrucciones,
       this.documentosApoyo,
       priorityId,
-      parseInt(currentUser.id, 10)
+      parseInt(currentUser.id, 10),
+      isUsingTemplate ? this.templateData!.id : undefined
     );
 
-      console.log('🚀 OnSubmit iniciado');
-      console.log('📋 FormValues:', formValues);
-      console.log('📎 DocumentosApoyo actuales:', this.documentosApoyo);
+    return this.EnrichTaskData(taskData, formData.caseId);
+  }
 
-      if (this.politicasProcedimientos?.fileName) {
-        (taskData as any).politicasFileName = this.politicasProcedimientos.fileName;
-      }
+  private EnrichTaskData(taskData: any, caseId?: number): any {
+    if (this.politicasProcedimientos?.fileName) {
+      taskData.politicasFileName = this.politicasProcedimientos.fileName;
+    }
 
-      if (caseIdToUse) {
-        (taskData as any).caseId = caseIdToUse;
-      }
+    if (caseId) taskData.caseId = caseId;
 
-      if (this.documentosApoyo && this.documentosApoyo.length > 0) {
-        (taskData as any).documentLinks = this.documentosApoyo
-          .filter(d => d.fileName) 
-          .map(d => ({
-            fileName: d.fileName,
-            label: d.label || d.fileName,
-            url: (d as any).url || null 
-          }));
-        
-        console.log('📎 DocumentLinks enviados:', (taskData as any).documentLinks);
-      }
+    if (this.documentosApoyo && this.documentosApoyo.length > 0) {
+      taskData.documentLinks = this.documentosApoyo
+        .filter(d => d.fileName) 
+        .map(d => ({
+          fileName: d.fileName,
+          label: d.label || d.fileName,
+          url: (d as any).url || null 
+        }));
+    }
 
-      console.log('📦 TaskData final:', taskData);
+    return taskData;
+  }
 
+
+  private async ProcessTaskSubmission(taskData: any, caseId?: number): Promise<void> {
     if (!this.taskService.ValidateTaskData(taskData)) {
-      this.toastService.ShowError('Por favor completa todos los campos requeridos');
-      this.submitting = false;
-      this.cdr.detectChanges();
+      this.HandleSubmissionError('Por favor completa todos los campos requeridos');
       return;
     }
     
@@ -628,23 +651,29 @@ async RemoveRequisito(index: number, section: string = 'requisitos'): Promise<vo
     if (shouldSaveToTemplate) {
       this.SaveTaskDataToTemplate(taskData);
     } else {
-  const caseIdToUse = this.ResolveCaseId(formValues);
-  
-  if (caseIdToUse) {
-    this.taskService.CreateTaskForCaseFileWithFiles(caseIdToUse, taskData).subscribe({
+      await this.CreateTaskFromData(taskData, caseId);
+    }
+  }
+
+ 
+  private async CreateTaskFromData(taskData: any, caseId?: number): Promise<void> {
+    if (!caseId) {
+      this.HandleSubmissionError('Debes asignar la tarea a un caso');
+      return;
+    }
+
+    this.taskService.CreateTaskForCaseFileWithFiles(caseId, taskData).subscribe({
       next: (response) => this.HandleTaskSubmitSuccess({ data: response, message: 'Tarea creada correctamente' }),
       error: (err) => this.toastService.ShowError(this.GetErrorMessage(err)),
       complete: () => { this.submitting = false; this.cdr.detectChanges(); }
     });
-  } else {
-    this.toastService.ShowError('Debes asignar la tarea a un caso');
+  }
+
+
+  private HandleSubmissionError(message: string): void {
+    this.toastService.ShowError(message);
     this.submitting = false;
     this.cdr.detectChanges();
-    }
-  }
-    } else {
-      this.MarkFormGroupTouched();
-    }
   }
 
 private SaveTaskDataToTemplate(taskData: any): void {
@@ -655,13 +684,7 @@ private SaveTaskDataToTemplate(taskData: any): void {
       if (response?.success) {
         const hasChanges = this.documentosApoyo.some(doc => doc.file) || this.removedDocumentFileNames.length > 0;
         
-        console.log('🔍 ¿Hay cambios en documentos?', hasChanges);
-        console.log('   - Documentos con file:', this.documentosApoyo.filter(d => d.file).length);
-        console.log('   - Documentos a eliminar:', this.removedDocumentFileNames.length);
-        
-        if (hasChanges) {
-          await this.UploadTemplateDocuments();
-        }
+        if (hasChanges)   await this.UploadTemplateDocuments();
         
         this.HandleTaskSubmitSuccess({ data: response.data, message: 'Tarea guardada en plantilla correctamente' });
       }
@@ -802,7 +825,7 @@ private SaveTaskDataToTemplate(taskData: any): void {
             this.cdr.detectChanges();
           }
         },
-        error: (err) => console.error('Error cargando usuario:', err)
+        error: (err) => this.toastService.ShowError('Error al cargar usuario')
       });
     }
 
@@ -814,7 +837,7 @@ private SaveTaskDataToTemplate(taskData: any): void {
             this.cdr.detectChanges();
           }
         },
-        error: (err) => console.error('Error cargando usuario:', err)
+        error: (err) => this.toastService.ShowError('Error al cargar usuario')
       });
     }
 
@@ -828,8 +851,6 @@ private SaveTaskDataToTemplate(taskData: any): void {
     }
 
     if (this.templateData?.documentLinks?.length) {
-    console.log('📎 Cargando documentLinks desde templateData:', this.templateData.documentLinks);
-  
   if (this.documentosApoyo.length === 0) {
     this.documentosApoyo = this.templateData.documentLinks.map((docLink) => ({
       id: docLink.fileName,
@@ -841,8 +862,6 @@ private SaveTaskDataToTemplate(taskData: any): void {
       isRequirement: false,
       url: docLink.url 
     }));
-    
-    console.log('✅ DocumentosApoyo cargados:', this.documentosApoyo);
   }
 }
 
@@ -872,14 +891,7 @@ private SaveTaskDataToTemplate(taskData: any): void {
   const newDocs = this.documentosApoyo.filter(d => d.file);
   const removedFileNames = [...this.removedDocumentFileNames];
 
-  console.log('📤 Actualizando documentos:');
-  console.log('   - Nuevos:', newDocs.length);
-  console.log('   - A eliminar:', removedFileNames);
-
-  if (newDocs.length === 0 && removedFileNames.length === 0) {
-    console.log('⏭️ No hay cambios');
-    return;
-  }
+  if (newDocs.length === 0 && removedFileNames.length === 0) return;
 
   const formData = new FormData();
   
@@ -896,8 +908,6 @@ private SaveTaskDataToTemplate(taskData: any): void {
       this.apiService.Post(`task-templates/${this.templateData!.id}/upload-documents`, formData)
     );
     
-    console.log('✅ Respuesta:', response);
-    
     if (response?.success && response?.data?.documentLinks) {
       this.documentosApoyo = response.data.documentLinks.map((docLink: any) => ({
         id: docLink.fileName,
@@ -913,7 +923,6 @@ private SaveTaskDataToTemplate(taskData: any): void {
       this.cdr.detectChanges();
     }
   } catch (error) {
-    console.error('❌ Error:', error);
     this.toastService.ShowError('Error al actualizar documentos');
   }
 }

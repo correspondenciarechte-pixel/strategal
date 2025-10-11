@@ -3,6 +3,7 @@ import { Observable, Subject, map, tap } from 'rxjs';
 import { Task, UpdateTaskDto, CreateTaskDto, CreateTaskFormData } from '@app/core/models/task.model';
 import { ApiService } from './api.service';
 import { ApiResponse } from '@app/core/models/api-response.model';
+import { environment } from '@environments/environment';
 
 export interface TaskFilters {
   search?: string;
@@ -145,6 +146,62 @@ export class TaskService {
       .map(doc => doc.file as File);
   }
 
+  /**
+   * Descarga un archivo desde una URL y lo convierte en File
+   * @param url URL del archivo
+   * @param fileName Nombre del archivo
+   * @returns Promise<File> Archivo descargado
+   */
+  async DownloadFileFromUrl(url: string, fileName: string): Promise<File> {
+    try {
+      const response = await fetch(url);
+      if (!response.ok) {
+        throw new Error(`Error al descargar archivo: ${response.statusText}`);
+      }
+      
+      const blob = await response.blob();
+      return new File([blob], fileName, { type: blob.type });
+    } catch (error) {
+      console.error('Error descargando archivo:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Procesa documentos de plantilla descargando archivos desde URLs
+   * @param documentos Array de documentos de plantilla
+   * @param templateId ID de la plantilla (necesario para construir URL correcta)
+   * @returns Promise<File[]> Array de archivos descargados
+   */
+  async ProcessTemplateDocuments(documentos: any[], templateId: number): Promise<File[]> {
+    const files: File[] = [];
+    const failedDownloads: string[] = [];
+    
+    for (const doc of documentos) {
+      if (doc.file && doc.file instanceof File) {
+        files.push(doc.file);
+        continue;
+      }
+      
+      if (doc.fileName) {
+        try {
+          const fileName = doc.fileName.includes('.') ? doc.fileName : `${doc.fileName}.pdf`;
+          const downloadUrl = `${environment.apiUrl}/task-templates/template/${templateId}/document/${fileName}`;
+          
+          const downloadedFile = await this.DownloadFileFromUrl(downloadUrl, fileName);
+          files.push(downloadedFile);
+        } catch (error) {
+          failedDownloads.push(doc.fileName);
+        }
+      }
+    }
+    
+    if (failedDownloads.length > 0) throw new Error(`No se pudieron descargar los siguientes archivos: ${failedDownloads.join(', ')}`);
+    
+    return files;
+  }
+
+
   ValidateTaskData(taskData: any): boolean {
     if (!taskData.title || taskData.title.trim() === '') {
       return false;
@@ -179,17 +236,33 @@ export class TaskService {
     return createTaskDto;
   }
 
-  BuildTaskData(
+  /**
+   * Construye datos de tarea, descargando archivos de plantilla si es necesario
+   * @param formValues Valores del formulario
+   * @param selectedUser Usuario seleccionado
+   * @param politicasProcedimientos Políticas y procedimientos
+   * @param instrucciones Instrucciones
+   * @param documentosApoyo Documentos de apoyo (pueden ser de plantilla)
+   * @param priorityId ID de prioridad
+   * @param currentUserId ID del usuario actual
+   * @param templateId ID de la plantilla (opcional, solo para documentos de plantilla)
+   * @returns Promise<CreateTaskDto> Datos de tarea con archivos procesados
+   */
+  async BuildTaskData(
     formValues: any,
     selectedUser: any,
     politicasProcedimientos: any,
     instrucciones: any[],
     documentosApoyo: any[],
     priorityId: number,
-    currentUserId: number
-  ): CreateTaskDto {
+    currentUserId: number,
+    templateId?: number
+  ): Promise<CreateTaskDto> {
     const processedInstructions = this.ProcessInstructions(instrucciones);
-    const processedDocuments = this.ProcessSupportDocuments(documentosApoyo);
+    
+    const processedDocuments = templateId 
+      ? await this.ProcessTemplateDocuments(documentosApoyo, templateId)
+      : this.ProcessSupportDocuments(documentosApoyo);
 
     const formData: CreateTaskFormData = {
       title: formValues.title,
@@ -204,6 +277,8 @@ export class TaskService {
 
     return this.MapFormDataToCreateTaskDto(formData, processedDocuments.length > 0 ? processedDocuments : undefined);
   }
+
+
 
   CreateTaskForCaseFileWithFiles(caseFileId: number, taskData: CreateTaskDto): Observable<any> {
     const formData = new FormData();

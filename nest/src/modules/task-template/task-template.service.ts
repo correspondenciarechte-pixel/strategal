@@ -137,4 +137,53 @@ export class TaskTemplateService {
   return await this.taskTemplateRepository.save(template);
 }
 
+/**
+ * Obtiene un documento de plantilla por ID y nombre de archivo
+ * @param templateId ID de la plantilla
+ * @param fileName Nombre del archivo
+ * @returns Promise<{ filePath: string; contentType: string }> Información del archivo
+ */
+async GetTemplateDocument(templateId: number, fileName: string): Promise<{ filePath: string; contentType: string }> {
+  const template = await this.GetById(templateId);
+  
+  const document = template.documentLinks?.find(doc => 
+    doc.fileName === fileName || path.basename(doc.url) === fileName
+  );
+  
+  if (!document) {
+    throw new NotFoundException(`Documento ${fileName} no encontrado en la plantilla ${templateId}`);
+  }
+  
+  const filePath = document.url;
+  
+  if (!fs.existsSync(filePath)) {
+    throw new NotFoundException(`Archivo ${fileName} no existe en el sistema de archivos`);
+  }
+  
+  const ext = path.extname(fileName).toLowerCase();
+  const contentType = this.GetContentType(ext);
+  
+  return { filePath, contentType };
+}
+
+/**
+ * Obtiene el tipo de contenido basado en la extensión del archivo
+ * @param extension Extensión del archivo
+ * @returns string Tipo de contenido MIME
+ */
+private GetContentType(extension: string): string {
+  const contentTypes: { [key: string]: string } = {
+    '.pdf': 'application/pdf',
+    '.doc': 'application/msword',
+    '.docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    '.txt': 'text/plain',
+    '.jpg': 'image/jpeg',
+    '.jpeg': 'image/jpeg',
+    '.png': 'image/png',
+    '.gif': 'image/gif'
+  };
+  
+  return contentTypes[extension] || 'application/octet-stream';
+}
+
 }

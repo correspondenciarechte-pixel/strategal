@@ -1,5 +1,8 @@
-import { Controller, Get, Post, Put, Delete, Param, Body, Query, HttpCode, HttpStatus, UploadedFiles, UseInterceptors } from '@nestjs/common';
+import { Controller, Get, Post, Put, Delete, Param, Body, Query, HttpCode, HttpStatus, UploadedFiles, UseInterceptors, Res, NotFoundException } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiQuery, ApiBody, ApiConsumes } from '@nestjs/swagger';
+import { Response } from 'express';
+import * as fs from 'fs';
+import * as path from 'path';
 
 import { TaskTemplateService } from './task-template.service';
 import { TaskTemplate } from './task-template.entity';
@@ -219,8 +222,31 @@ export class TaskTemplateController {
     }
   }
 
-
-
-  
+  @Get('template/:templateId/document/:fileName')
+  @ApiOperation({ summary: 'Obtener documento de plantilla' })
+  @ApiParam({ name: 'templateId', description: 'ID de la plantilla' })
+  @ApiParam({ name: 'fileName', description: 'Nombre del archivo' })
+  async GetTemplateDocument(
+    @Param('templateId') templateId: number,
+    @Param('fileName') fileName: string,
+    @Res() res: Response,
+  ): Promise<void> {
+    try {
+      const { filePath, contentType } = await this.taskTemplateService.GetTemplateDocument(templateId, fileName);
+      
+      res.setHeader('Content-Type', contentType);
+      res.setHeader('Content-Disposition', `inline; filename="${fileName}"`);
+      
+      const fileStream = fs.createReadStream(filePath);
+      fileStream.pipe(res);
+      
+    } catch (error) {
+      if (error instanceof NotFoundException) {
+        res.status(404).json({ success: false, message: error.message });
+      } else {
+        res.status(500).json({ success: false, message: 'Error interno del servidor' });
+      }
+    }
+  }
 }
 
