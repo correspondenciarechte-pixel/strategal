@@ -80,7 +80,7 @@ export class SidebarComponent implements AfterViewInit {
                 },
                 {
                     id: 'new-case',
-                    name: 'Tabla de seguiminento',
+                    name: 'Tabla de seguimiento',
                     icon: 'bi-table',
                     route: '/dashboard/tracking-board-page', 
                 }

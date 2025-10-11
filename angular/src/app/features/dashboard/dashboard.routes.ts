@@ -15,7 +15,7 @@ export const DASHBOARD_ROUTES: Routes = [
         loadComponent: () => import('../task/task-template-page/task-template-page.component').then(m => m.TaskTemplatePageComponent)
     },
     {
-        path: 'tracking-board',
+        path: 'tracking-board-page',
         loadComponent: () => import('../../features/tracking-board-page/tracking-board-page.component').then(m => m.TrackingBoardPageComponent)
     }
 ];
