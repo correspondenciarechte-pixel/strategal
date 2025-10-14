@@ -19,7 +19,7 @@
                      [class]="GetPriorityClass(notification.priority)">
                     <div class="notification-content">
                         <span class="notification-module">{{ notification.type }}</span>
-                        <h4 class="notification-title">{{ notification.title }}</h4>
+                        <h4 class="notification-title">{{ notification.description }}</h4>
                         <span class="notification-date">{{ notification.date }}</span>
                     </div>
                     <button class="notification-close" (click)="RemoveNotification(notification.id)">

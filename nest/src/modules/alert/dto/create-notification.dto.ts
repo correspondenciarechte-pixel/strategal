@@ -1,4 +1,4 @@
-import { IsNotEmpty, IsOptional, IsInt } from 'class-validator';
+import { IsNotEmpty, IsOptional, IsInt, IsString } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 export class CreateNotificationDto {
@@ -16,4 +16,9 @@ export class CreateNotificationDto {
   @IsOptional()
   @IsInt()
   taskId?: number;
+
+  @ApiPropertyOptional({ description: 'Razón o mensaje de la notificación' })
+  @IsOptional()
+  @IsString()
+  reason?: string;
 }
