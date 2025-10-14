@@ -15,6 +15,22 @@ import { Subject } from '../subject/subject.entity';
 import { Authority } from '../authority/authority.entity';
 import { CreateCaseFileRequestDto } from './dto/create-case-file-request.dto';
 
+export interface CaseFileFilters {
+  page?: number;
+  limit?: number;
+  search?: string;
+  sortBy?: string;
+  sortOrder?: 'ASC' | 'DESC';
+}
+
+export interface PaginatedCaseFileResponse {
+  cases: CaseFile[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}
+
 @Injectable()
 export class CaseFilesService {
   constructor(
@@ -180,6 +196,7 @@ export class CaseFilesService {
         'caseFile.id',
         'caseFile.caseNumber',
         'caseFile.currentStage',
+        'caseFile.location',
         'caseFile.caseStatus',
         'caseFile.filingDate',
         'caseFile.lastUpdateDate',
@@ -344,6 +361,130 @@ export class CaseFilesService {
       throw new Error(`Error al obtener resumen de materias y autoridades: ${error.message}`);
     }
   }
+
+
+  async GetAllCases(limit: number = 100): Promise<CaseFile[]> {
+  try {
+    const cases = await this.caseFilesRepository
+      .createQueryBuilder('caseFile')
+      .select([
+        'caseFile.id',
+        'caseFile.caseNumber',
+        'caseFile.location',
+        'caseFile.observations',
+        'caseFile.currentStage',
+        'caseFile.caseStatus',
+        'caseFile.filingDate',
+        'caseFile.lastUpdateDate',
+        'caseFile.statusColor'
+      ])
+      .orderBy('caseFile.caseNumber', 'DESC')  
+      .limit(limit)
+      .getMany();
+    
+    return cases;
+  } catch (error) {
+    throw new Error(`Error al obtener todos los casos: ${error.message}`);
+  }
+}
+
+
+async GetAllCasesPaginated(filters: CaseFileFilters): Promise<PaginatedCaseFileResponse> {
+  try {
+    const page = filters.page || 1;
+    const limit = filters.limit || 10;
+    const skip = (page - 1) * limit;
+    const sortBy = filters.sortBy || 'caseNumber';
+    const sortOrder = filters.sortOrder || 'DESC';
+
+    const queryBuilder = this.caseFilesRepository
+      .createQueryBuilder('caseFile')
+      .select([
+        'caseFile.id',
+        'caseFile.caseNumber',
+        'caseFile.location',
+        'caseFile.observations',
+        'caseFile.currentStage',
+        'caseFile.caseStatus',
+        'caseFile.filingDate',
+        'caseFile.lastUpdateDate',
+        'caseFile.statusColor'
+      ]);
+
+    if (filters.search && filters.search.trim()) {
+      queryBuilder.where(
+        'LOWER(caseFile.caseNumber) LIKE LOWER(:search)',
+        { search: `%${filters.search.trim()}%` }
+      );
+    }
+
+    const total = await queryBuilder.getCount();
+
+    const cases = await queryBuilder
+      .orderBy(`caseFile.${sortBy}`, sortOrder)
+      .skip(skip)
+      .take(limit)
+      .getMany();
+
+    return {
+      cases,
+      total,
+      page,
+      limit,
+      totalPages: Math.ceil(total / limit)
+    };
+  } catch (error) {
+    throw new Error(`Error al obtener casos paginados: ${error.message}`);
+  }
+}
+
+async SearchCasesPaginated(
+  searchTerm: string, 
+  filters: CaseFileFilters
+): Promise<PaginatedCaseFileResponse> {
+  try {
+    const page = filters.page || 1;
+    const limit = filters.limit || 10;
+    const skip = (page - 1) * limit;
+    const sortBy = filters.sortBy || 'caseNumber';
+    const sortOrder = filters.sortOrder || 'ASC';
+
+    const queryBuilder = this.caseFilesRepository
+      .createQueryBuilder('caseFile')
+      .select([
+        'caseFile.id',
+        'caseFile.caseNumber',
+        'caseFile.location',
+        'caseFile.observations',
+        'caseFile.currentStage',
+        'caseFile.caseStatus',
+        'caseFile.filingDate',
+        'caseFile.lastUpdateDate',
+        'caseFile.statusColor'
+      ])
+      .where('LOWER(caseFile.caseNumber) LIKE LOWER(:searchTerm)', { 
+        searchTerm: `%${searchTerm}%` 
+      });
+
+    const total = await queryBuilder.getCount();
+
+    const cases = await queryBuilder
+      .orderBy(`caseFile.${sortBy}`, sortOrder)
+      .skip(skip)
+      .take(limit)
+      .getMany();
+
+    return {
+      cases,
+      total,
+      page,
+      limit,
+      totalPages: Math.ceil(total / limit)
+    };
+  } catch (error) {
+    throw new Error(`Error al buscar casos paginados: ${error.message}`);
+  }
+}
 
 
 }
