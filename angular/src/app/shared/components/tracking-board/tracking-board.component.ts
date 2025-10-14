@@ -1,6 +1,7 @@
-import { Component, OnInit, inject, ChangeDetectorRef } from '@angular/core';
+import { Component, OnInit, OnDestroy, inject, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { Subject, takeUntil, debounceTime, distinctUntilChanged } from 'rxjs';
 import { ApiService } from '../../../core/services/api.service';
 import { ApiResponse } from '../../../core/models/api-response.model';
 import { BreadcrumbItem, PageHeaderComponent } from '../page-header/page-header.component';
@@ -35,6 +36,14 @@ interface TrackingData {
   voluntarios: string;
 }
 
+interface PaginatedResponse {
+  cases: CaseFile[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}
+
 @Component({
   selector: 'app-tracking-board',
   standalone: true,
@@ -42,120 +51,108 @@ interface TrackingData {
   templateUrl: './tracking-board.component.html',
   styleUrls: ['./tracking-board.component.scss'],
 })
-export class TrackingBoardComponent implements OnInit {
+export class TrackingBoardComponent implements OnInit, OnDestroy {
   private readonly apiService = inject(ApiService);
   private readonly cdr = inject(ChangeDetectorRef);
-  protected breadcrumbs: BreadcrumbItem[] = [
-      { label: 'Home', route: '/dashboard', isActive: false },
-      { label: 'Seguimiento de Expedientes', isActive: true }
-    ];
+  private readonly destroy$ = new Subject<void>();
+  private readonly searchSubject = new Subject<string>();
 
-  trackingData: TrackingData[] = [];
-  searchTerm: string = '';
-  filteredData: TrackingData[] = [];
-  currentPage: number = 1;
-  itemsPerPage: number = 10;
-  totalResults: number = 0;
-  loading: boolean = false;
-  private searchTimeout: any = null;
+  protected breadcrumbs: BreadcrumbItem[] = [
+    { label: 'Home', route: '/dashboard', isActive: false },
+    { label: 'Seguimiento de Expedientes', isActive: true }
+  ];
+
+  protected trackingData: TrackingData[] = [];
+  protected searchTerm: string = '';
+  protected loading: boolean = false;
+  
+  protected totalResults: number = 0;
+  protected currentPage: number = 1;
+  protected itemsPerPage: number = 10;
+  protected totalPages: number = 0;
+  
+  protected pageSizeOptions: number[] = [5, 10, 25, 50, 100];
 
   ngOnInit(): void {
-    this.LoadInitialData();
+    this.SetupSearchDebounce();
+    this.LoadCases();
   }
 
-  LoadInitialData(): void {
-    this.loading = true;
-    
-    this.apiService.Get<CaseFile[]>('case-files/GetAllCases')
-      .subscribe({
-        next: (response: ApiResponse<CaseFile[]>) => {
-          
-          if (response.success && response.data && response.data.length > 0) {
-            
-            const mappedData = response.data.map((caseFile: CaseFile) => 
-              this.MapCaseFileToTracking(caseFile)
-            );
-            
-            this.trackingData = mappedData;
-            this.filteredData = [...mappedData];
-            this.totalResults = mappedData.length;
-          } else {
-            this.trackingData = this.GenerateMockData();
-            this.filteredData = [...this.trackingData];
-            this.totalResults = this.trackingData.length;
-          }
-          
-          this.loading = false;
-          this.cdr.detectChanges();
-        },
-        error: (error: any) => {
-          this.trackingData = this.GenerateMockData();
-          this.filteredData = [...this.trackingData];
-          this.totalResults = this.trackingData.length;
-          this.loading = false;
-          this.cdr.detectChanges();
-        }
+  ngOnDestroy(): void {
+    this.destroy$.next();
+    this.destroy$.complete();
+    this.searchSubject.complete();
+  }
+
+  private SetupSearchDebounce(): void {
+    this.searchSubject
+      .pipe(
+        debounceTime(1000),
+        distinctUntilChanged(),
+        takeUntil(this.destroy$)
+      )
+      .subscribe(() => {
+        this.FilterCases();
       });
   }
 
-  SearchCases(): void {
-    if (!this.searchTerm || this.searchTerm.trim().length === 0) {
-      this.filteredData = [...this.trackingData];
-      this.totalResults = this.trackingData.length;
-      this.currentPage = 1;
-      this.cdr.detectChanges();
-      return;
-    }
-
+  LoadCases(): void {
     this.loading = true;
     this.cdr.detectChanges();
 
-    this.apiService.Get<CaseFile[]>('case-files/GetCaseBySearch', { search: this.searchTerm })
+    const endpoint = this.searchTerm.trim() 
+      ? 'case-files/SearchCasesPaginated' 
+      : 'case-files/GetAllCasesPaginated';
+
+    const params = {
+      page: this.currentPage,
+      limit: this.itemsPerPage,
+      sortBy: 'caseNumber',
+      sortOrder: 'DESC' as 'ASC' | 'DESC',
+      ...(this.searchTerm.trim() && { search: this.searchTerm.trim() })
+    };
+
+    this.apiService.Get<PaginatedResponse>(endpoint, params)
+      .pipe(takeUntil(this.destroy$))
       .subscribe({
-        next: (response: ApiResponse<CaseFile[]>) => {
-          
+        next: (response: ApiResponse<PaginatedResponse>) => {
           if (response.success && response.data) {
-            console.log('📊 Cantidad de casos:', response.data.length);
-            
-            response.data.forEach((caseFile, idx) => {
-              console.log(`🔍 Caso ${idx} RAW del backend:`, {
-                id: caseFile.id,
-                caseNumber: caseFile.caseNumber,
-                location: caseFile.location,
-                observations: caseFile.observations,
-                objetoCompleto: caseFile
-              });
-            });
-            
-            const mappedData = response.data.map((caseFile: CaseFile) => {
-              const mapped = this.MapCaseFileToTracking(caseFile);
-              return mapped;
-            });
-                        
-            this.filteredData = mappedData;
-            this.totalResults = mappedData.length;
-            this.currentPage = 1;
-            
-            this.cdr.markForCheck();
-            this.cdr.detectChanges();
-            
+            this.trackingData = response.data.cases.map(c => this.MapCaseFileToTracking(c));
+            this.totalResults = response.data.total;
+            this.currentPage = response.data.page;
+            this.totalPages = response.data.totalPages;
           } else {
-            console.warn('⚠️ No se encontraron resultados');
-            this.filteredData = [];
+            this.trackingData = [];
             this.totalResults = 0;
+            this.totalPages = 0;
           }
-          
           this.loading = false;
           this.cdr.detectChanges();
         },
         error: (error: any) => {
-          console.error('❌ Error al buscar casos:', error);
-          this.filteredData = [];
+          console.error('Error al cargar casos:', error);
+          this.trackingData = [];
           this.totalResults = 0;
+          this.totalPages = 0;
           this.loading = false;
           this.cdr.detectChanges();
         }
       });
+  }
+
+  FilterCases(): void {
+    this.currentPage = 1;
+    this.LoadCases();
+  }
+
+  OnSearchInput(): void {
+    this.searchSubject.next(this.searchTerm);
+  }
+
+    OnSearchKeyPress(event: KeyboardEvent): void {
+    if (event.key === 'Enter') {
+      this.FilterCases();
+    }
   }
 
   private MapCaseFileToTracking(caseFile: CaseFile): TrackingData {
@@ -184,104 +181,98 @@ export class TrackingBoardComponent implements OnInit {
     return `${d.getDate().toString().padStart(2, '0')}/${(d.getMonth() + 1).toString().padStart(2, '0')}/${d.getFullYear().toString().slice(2)}`;
   }
 
-  private GenerateMockData(): TrackingData[] {
-    const mockData: TrackingData[] = [];
-    const expedientes = ['5820/2025', '5821/2025', '5822/2025', '5823/2025', '5824/2025', '5825/2025', '5826/2025', '5827/2025'];
-    
-    for (let i = 0; i < expedientes.length; i++) {
-      mockData.push({
-        expediente: expedientes[i],
-        nombreCliente: 'Luis Roberto Varentino Cantu Gonzalez',
-        ubicacion: 'LINEA',
-        observaciones: 'Efectivo apec...',
-        promosPendientes: '-',
-        admision: '7/12/2023',
-        aclaracionAdmision: '01/02/24',
-        contestacion: '22/02/24',
-        ampliacion: '12/04/24',
-        admisionContestacion: '3/05/24',
-        alegatos: 'Alegatos',
-        division: '-',
-        sentencia: '14/06/24',
-        aclaracionSentencia: '15/10/24',
-        voluntarios: '25/06/24'
-      });
-    }
-    
-    return mockData;
-  }
-
-  OnSearchInput(): void {
-    if (this.searchTimeout) {
-      clearTimeout(this.searchTimeout);
-    }
-
-    if (!this.searchTerm || this.searchTerm.trim().length === 0) {
-      this.filteredData = [...this.trackingData];
-      this.totalResults = this.trackingData.length;
-      this.currentPage = 1;
-      this.cdr.detectChanges();
-      return;
-    }
-
-    if (this.searchTerm.trim().length >= 2) {
-      this.searchTimeout = setTimeout(() => {
-        this.SearchCases();
-      }, 500);
-    }
-  }
-
   GetPaginatedData(): TrackingData[] {
-    const startIndex = (this.currentPage - 1) * this.itemsPerPage;
-    const endIndex = startIndex + this.itemsPerPage;
-    const paginatedData = this.filteredData.slice(startIndex, endIndex);
-    
-    console.log('📄 Paginación:', {
-      currentPage: this.currentPage,
-      itemsPerPage: this.itemsPerPage,
-      startIndex,
-      endIndex,
-      totalItems: this.filteredData.length,
-      itemsInPage: paginatedData.length
-    });
-    
-    return paginatedData;
+    return this.trackingData;
   }
 
-  GoToPage(page: number): void {
-    if (page >= 1 && page <= this.GetTotalPages()) {
-      this.currentPage = page;
-      this.cdr.detectChanges();
+
+  GoToFirstPage(): void {
+    if (this.currentPage !== 1 && !this.loading) {
+      this.currentPage = 1;
+      this.LoadCases();
     }
   }
 
-  NextPage(): void {
-    if (this.currentPage < this.GetTotalPages()) {
-      this.currentPage++;
-      this.cdr.detectChanges();
+  GoToLastPage(): void {
+    if (this.currentPage !== this.totalPages && !this.loading) {
+      this.currentPage = this.totalPages;
+      this.LoadCases();
     }
   }
 
   PreviousPage(): void {
-    if (this.currentPage > 1) {
+    if (this.currentPage > 1 && !this.loading) {
       this.currentPage--;
-      this.cdr.detectChanges();
+      this.LoadCases();
     }
   }
 
-  AddNewRecord(): void {
+  NextPage(): void {
+    if (this.currentPage < this.totalPages && !this.loading) {
+      this.currentPage++;
+      this.LoadCases();
+    }
+  }
+
+  GoToPage(page: number): void {
+    if (page >= 1 && page <= this.totalPages && page !== this.currentPage && !this.loading) {
+      this.currentPage = page;
+      this.LoadCases();
+    }
+  }
+
+  OnPageSizeChange(event: Event): void {
+    const target = event.target as HTMLSelectElement;
+    const newPageSize = parseInt(target.value, 10);
+    
+    if (newPageSize !== this.itemsPerPage && !this.loading) {
+      this.itemsPerPage = newPageSize;
+      this.currentPage = 1;
+      this.LoadCases();
+    }
+  }
+
+  GetPageNumbers(): number[] {
+    const pages: number[] = [];
+    const maxPagesToShow = 5;
+    const halfPages = Math.floor(maxPagesToShow / 2);
+
+    let startPage = Math.max(1, this.currentPage - halfPages);
+    let endPage = Math.min(this.totalPages, this.currentPage + halfPages);
+
+    if (this.currentPage <= halfPages) {
+      endPage = Math.min(maxPagesToShow, this.totalPages);
+    }
+
+    if (this.currentPage > this.totalPages - halfPages) {
+      startPage = Math.max(1, this.totalPages - maxPagesToShow + 1);
+    }
+
+    for (let i = startPage; i <= endPage; i++) {
+      pages.push(i);
+    }
+
+    return pages;
+  }
+
+  GetStartIndex(): number {
+    return this.totalResults === 0 ? 0 : (this.currentPage - 1) * this.itemsPerPage + 1;
+  }
+
+  GetEndIndex(): number {
+    const endIndex = this.currentPage * this.itemsPerPage;
+    return Math.min(endIndex, this.totalResults);
+  }
+
+  GetTotalPages(): number {
+    return this.totalPages;
   }
 
   TrackByExpediente(index: number, item: TrackingData): string {
     return `${index}-${item.expediente}`;
   }
 
-  GetTotalPages(): number {
-    return Math.ceil(this.filteredData.length / this.itemsPerPage);
-  }
-
-  GetPageNumbers(): number[] {
-    const total = this.GetTotalPages();
-    return Array.from({ length: total }, (_, i) => i + 1);
+  AddNewRecord(): void {
+    console.log('Añadir nuevo registro');
   }
 }

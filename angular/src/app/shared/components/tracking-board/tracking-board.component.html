@@ -15,21 +15,36 @@
         <input 
           type="text" 
           class="search-input" 
-          placeholder="Buscar expediente... (mínimo 2 caracteres)"
+          placeholder="Buscar expediente..."
           [(ngModel)]="searchTerm"
           (input)="OnSearchInput()"
-          (keyup.enter)="SearchCases()"
+          (keypress)="OnSearchKeyPress($event)"
+          [disabled]="loading"
         />
         <svg class="search-icon" width="20" height="20" viewBox="0 0 20 20" fill="none">
           <path d="M9 17A8 8 0 1 0 9 1a8 8 0 0 0 0 16zM19 19l-4.35-4.35" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
       </div>
+      
       <select class="filter-dropdown" disabled>
         <option>Primera sala</option>
         <option>Segunda sala</option>
         <option>Tercera sala</option>
       </select>
-      <div class="results-count">{{ totalResults }} resultados</div>
+
+      <select 
+        class="page-size-selector"
+        [(ngModel)]="itemsPerPage"
+        (change)="OnPageSizeChange($event)"
+        [disabled]="loading">
+        <option *ngFor="let size of pageSizeOptions" [value]="size">
+          {{ size }} por página
+        </option>
+      </select>
+
+      <div class="results-count">
+        Mostrando {{ GetStartIndex() }}-{{ GetEndIndex() }} de {{ totalResults }} resultados
+      </div>
     </div>
 
     <div *ngIf="loading" class="loading-indicator">
@@ -37,7 +52,7 @@
       <span>Cargando datos...</span>
     </div>
 
-    <div class="table-container" *ngIf="!loading && filteredData.length > 0">
+    <div class="table-container" *ngIf="!loading && trackingData.length > 0">
       <table class="tracking-table">
         <thead>
           <tr>
@@ -59,7 +74,7 @@
           </tr>
         </thead>
         <tbody>
-          <tr *ngFor="let item of GetPaginatedData(); let i = index; trackBy: TrackByExpediente" class="table-row">
+          <tr *ngFor="let item of GetPaginatedData(); trackBy: TrackByExpediente" class="table-row">
             <td class="expediente-cell">{{ item.expediente }}</td>
             <td>{{ item.nombreCliente }}</td>
             <td>{{ item.ubicacion }}</td>
@@ -78,38 +93,59 @@
           </tr>
         </tbody>
       </table>
-      
-      <div style="padding: 10px; background: #f0f0f0; margin-top: 10px; font-size: 12px;">
-        <strong>Debug:</strong> Mostrando {{ GetPaginatedData().length }} de {{ filteredData.length }} registros (Página {{ currentPage }} de {{ GetTotalPages() }})
-      </div>
     </div>
 
-    <div *ngIf="!loading && filteredData.length === 0" class="empty-state">
+    <div *ngIf="!loading && trackingData.length === 0" class="empty-state">
       <p>No se encontraron expedientes con los criterios de búsqueda.</p>
     </div>
 
-    <div class="pagination" *ngIf="!loading && filteredData.length > 0">
-      <button 
-        class="pagination-btn" 
-        [disabled]="currentPage === 1"
-        (click)="PreviousPage()">
-        &lt;
-      </button>
-      
-      <button 
-        *ngFor="let page of GetPageNumbers()"
-        class="pagination-btn"
-        [class.active]="page === currentPage"
-        (click)="GoToPage(page)">
-        {{ page }}
-      </button>
+    <div class="pagination-container" *ngIf="!loading && trackingData.length > 0">
+      <div class="pagination-info">
+        Página {{ currentPage }} de {{ totalPages }}
+      </div>
 
-      <button 
-        class="pagination-btn" 
-        [disabled]="currentPage === GetTotalPages()"
-        (click)="NextPage()">
-        &gt;
-      </button>
+      <div class="pagination">
+        <button 
+          class="pagination-btn" 
+          [disabled]="currentPage === 1 || loading"
+          (click)="GoToFirstPage()"
+          title="Primera página">
+          ««
+        </button>
+
+        <button 
+          class="pagination-btn" 
+          [disabled]="currentPage === 1 || loading"
+          (click)="PreviousPage()"
+          title="Página anterior">
+          ‹
+        </button>
+        
+        <button 
+          *ngFor="let page of GetPageNumbers()"
+          class="pagination-btn"
+          [class.active]="page === currentPage"
+          [disabled]="loading"
+          (click)="GoToPage(page)">
+          {{ page }}
+        </button>
+
+        <button 
+          class="pagination-btn" 
+          [disabled]="currentPage === totalPages || loading"
+          (click)="NextPage()"
+          title="Página siguiente">
+          ›
+        </button>
+
+        <button 
+          class="pagination-btn" 
+          [disabled]="currentPage === totalPages || loading"
+          (click)="GoToLastPage()"
+          title="Última página">
+          »»
+        </button>
+      </div>
     </div>
   </app-page-header>
 </div>

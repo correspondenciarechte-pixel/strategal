@@ -136,6 +136,94 @@ export class CaseFilesController{
     }
   }
 
+  @Get('GetAllCasesPaginated')
+  @ApiBearerAuth()
+  @ApiOperation({ 
+    summary: 'Obtener todos los casos con paginación',
+    description: 'Obtiene casos con paginación, ordenamiento y búsqueda opcional'
+  })
+  async GetAllCasesPaginated(
+    @Query('page') page?: number,
+    @Query('limit') limit?: number,
+    @Query('search') search?: string,
+    @Query('sortBy') sortBy?: string,
+    @Query('sortOrder') sortOrder?: 'ASC' | 'DESC',
+    @Req() req?: CustomRequest
+  ) {
+    try {
+      this.caseFilesService.ValidateUser(req.user);
+
+      const filters = {
+        page: page ? Number(page) : 1,
+        limit: limit ? Number(limit) : 10,
+        search: search?.trim() || '',
+        sortBy: sortBy || 'caseNumber',
+        sortOrder: sortOrder || 'DESC'
+      };
+
+      const result = await this.caseFilesService.GetAllCasesPaginated(filters);
+
+      return {
+        success: true,
+        statusCode: 200,
+        message: 'Casos obtenidos exitosamente',
+        data: result,
+        timestamp: new Date().toISOString()
+      };
+
+    } catch (error) {
+      this.caseFilesService.HandleControllerError(error);
+    }
+  }
+
+    @Get('SearchCasesPaginated')
+    @ApiBearerAuth()
+    @ApiOperation({ 
+      summary: 'Buscar casos con paginación',
+      description: 'Busca casos por número de expediente con paginación'
+    })
+    async SearchCasesPaginated(
+      @Query('search') search: string,
+      @Query('page') page?: number,
+      @Query('limit') limit?: number,
+      @Query('sortBy') sortBy?: string,
+      @Query('sortOrder') sortOrder?: 'ASC' | 'DESC',
+      @Req() req?: CustomRequest
+    ) {
+      try {
+        this.caseFilesService.ValidateUser(req.user);
+
+        if (!search || search.trim().length === 0) {
+          throw new BadRequestException('El parámetro de búsqueda es requerido');
+        }
+
+        const filters = {
+          page: page ? Number(page) : 1,
+          limit: limit ? Number(limit) : 10,
+          sortBy: sortBy || 'caseNumber',
+          sortOrder: sortOrder || 'ASC'
+        };
+
+        const result = await this.caseFilesService.SearchCasesPaginated(
+          search.trim(), 
+          filters
+        );
+
+        return {
+          success: true,
+          statusCode: 200,
+          message: 'Búsqueda completada exitosamente',
+          data: result,
+          timestamp: new Date().toISOString()
+        };
+
+      } catch (error) {
+        this.caseFilesService.HandleControllerError(error);
+      }
+    }
+
+
+
 
   @Get('GetCaseBySearch')
   @ApiBearerAuth()
