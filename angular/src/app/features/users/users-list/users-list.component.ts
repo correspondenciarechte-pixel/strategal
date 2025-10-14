@@ -50,7 +50,16 @@ import { User } from '@app/core/models/user.model';
 
                                 @if (errorMessage()) {
                                     <div class="alert alert-danger" role="alert">
+                                        <i class="bi bi-exclamation-triangle me-2"></i>
                                         {{ errorMessage() }}
+                                    </div>
+                                }
+
+                                @if (successMessage()) {
+                                    <div class="alert alert-success alert-dismissible fade show" role="alert">
+                                        <i class="bi bi-check-circle me-2"></i>
+                                        {{ successMessage() }}
+                                        <button type="button" class="btn-close" (click)="successMessage.set('')"></button>
                                     </div>
                                 }
 
@@ -95,21 +104,51 @@ import { User } from '@app/core/models/user.model';
                                                             </span>
                                                         </td>
                                                         <td>
-                                                            <span [class]="GetStatusBadgeClass(user.isActive)">
-                                                                {{ user.isActive ? 'Activo' : 'Inactivo' }}
-                                                            </span>
+                                                            <div class="form-check form-switch">
+                                                                <input 
+                                                                    class="form-check-input" 
+                                                                    type="checkbox" 
+                                                                    role="switch" 
+                                                                    [id]="'switch-' + user.id"
+                                                                    [checked]="user.isActive"
+                                                                    [disabled]="isTogglingUser() === user.id"
+                                                                    (change)="ToggleUserStatus(user)">
+                                                                <label class="form-check-label" [for]="'switch-' + user.id">
+                                                                    @if (isTogglingUser() === user.id) {
+                                                                        <span class="spinner-border spinner-border-sm me-1"></span>
+                                                                    }
+                                                                    <span [class]="user.isActive ? 'text-success fw-semibold' : 'text-secondary'">
+                                                                        {{ user.isActive ? 'Activo' : 'Inactivo' }}
+                                                                    </span>
+                                                                </label>
+                                                            </div>
                                                         </td>
                                                         <td>{{ user.lastLoginAt ? (user.lastLoginAt | date:'short') : 'Nunca' }}</td>
                                                         <td>
                                                             <div class="btn-group btn-group-sm">
-                                                                <button type="button" class="btn btn-outline-primary">
+                                                                <button 
+                                                                    type="button" 
+                                                                    class="btn btn-outline-primary"
+                                                                    title="Ver detalles">
                                                                     <i class="bi bi-eye"></i>
                                                                 </button>
-                                                                <button type="button" class="btn btn-outline-secondary">
+                                                                <button 
+                                                                    type="button" 
+                                                                    class="btn btn-outline-secondary"
+                                                                    title="Editar">
                                                                     <i class="bi bi-pencil"></i>
                                                                 </button>
-                                                                <button type="button" class="btn btn-outline-danger">
-                                                                    <i class="bi bi-trash"></i>
+                                                                <button 
+                                                                    type="button" 
+                                                                    class="btn btn-outline-danger"
+                                                                    [disabled]="isDeletingUser() === user.id"
+                                                                    (click)="DeleteUser(user)"
+                                                                    title="Eliminar">
+                                                                    @if (isDeletingUser() === user.id) {
+                                                                        <span class="spinner-border spinner-border-sm"></span>
+                                                                    } @else {
+                                                                        <i class="bi bi-trash"></i>
+                                                                    }
                                                                 </button>
                                                             </div>
                                                         </td>
@@ -149,6 +188,22 @@ import { User } from '@app/core/models/user.model';
             font-size: 0.75rem;
             padding: 0.375rem 0.75rem;
         }
+
+        .form-switch .form-check-input {
+            cursor: pointer;
+            width: 3rem;
+            height: 1.5rem;
+        }
+
+        .form-switch .form-check-input:disabled {
+            cursor: not-allowed;
+            opacity: 0.5;
+        }
+
+        .form-check-label {
+            cursor: pointer;
+            margin-left: 0.5rem;
+        }
     `]
 })
 export class UsersListComponent implements OnInit {
@@ -156,9 +211,13 @@ export class UsersListComponent implements OnInit {
     private readonly authService = inject(AuthService);
     private readonly usersService = inject(UsersService);
     private readonly destroyRef = inject(DestroyRef);
+
     protected readonly users = signal<User[]>([]);
     protected readonly isLoading = signal<boolean>(false);
     protected readonly errorMessage = signal<string>('');
+    protected readonly successMessage = signal<string>('');
+    protected readonly isTogglingUser = signal<string | null>(null);
+    protected readonly isDeletingUser = signal<string | null>(null);
 
     ngOnInit(): void {
         this.LoadUsers();
@@ -177,8 +236,67 @@ export class UsersListComponent implements OnInit {
                 },
                 error: (error: any) => {
                     console.error('Error cargando usuarios:', error);
-                    this.errorMessage.set('Error al cargar usuarios');
+                    this.errorMessage.set('Error al cargar usuarios. Por favor, intenta de nuevo.');
                     this.isLoading.set(false);
+                }
+            });
+    }
+
+    protected ToggleUserStatus(user: User): void {
+        this.isTogglingUser.set(user.id);
+        this.errorMessage.set('');
+        this.successMessage.set('');
+
+        const newStatus = !user.isActive;
+
+        this.usersService.UpdateUser(parseInt(user.id), { active: newStatus })
+            .pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe({
+                next: () => {
+                    // Optimistic update
+                    this.users.update(users => 
+                        users.map(u => u.id === user.id ? { ...u, isActive: newStatus } : u)
+                    );
+                    this.successMessage.set(
+                        `Usuario ${user.firstName} ${user.lastName} ${newStatus ? 'activado' : 'desactivado'} correctamente`
+                    );
+                    this.isTogglingUser.set(null);
+                    
+                    // Clear success message after 3 seconds
+                    setTimeout(() => this.successMessage.set(''), 3000);
+                },
+                error: (error: any) => {
+                    console.error('Error actualizando estado del usuario:', error);
+                    this.errorMessage.set('Error al actualizar el estado del usuario. Por favor, intenta de nuevo.');
+                    this.isTogglingUser.set(null);
+                }
+            });
+    }
+
+    protected DeleteUser(user: User): void {
+        const confirmMessage = `¿Estás seguro de eliminar al usuario ${user.firstName} ${user.lastName}?\n\nEsta acción no se puede deshacer.`;
+        
+        if (!confirm(confirmMessage)) {
+            return;
+        }
+
+        this.isDeletingUser.set(user.id);
+        this.errorMessage.set('');
+        this.successMessage.set('');
+
+        this.usersService.DeleteUser(parseInt(user.id))
+            .pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe({
+                next: () => {
+                    this.users.update(users => users.filter(u => u.id !== user.id));
+                    this.successMessage.set(`Usuario ${user.firstName} ${user.lastName} eliminado correctamente`);
+                    this.isDeletingUser.set(null);
+                    setTimeout(() => this.successMessage.set(''), 3000);
+                },
+                error: (error: any) => {
+                    console.error('Error eliminando usuario:', error);
+                    this.errorMessage.set('Error al eliminar el usuario. Por favor, intenta de nuevo.');
+                    this.isDeletingUser.set(null);
                 }
             });
     }
@@ -198,9 +316,5 @@ export class UsersListComponent implements OnInit {
             case 'Usuario invitado': return `${baseClass} bg-secondary`;
             default: return `${baseClass} bg-secondary`;
         }
-    }
-
-    protected GetStatusBadgeClass(active: boolean): string {
-        return active ? 'badge bg-success' : 'badge bg-secondary';
     }
 }
