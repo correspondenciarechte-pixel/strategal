@@ -55,6 +55,13 @@ export const routes: Routes = [
         canActivate: [authGuard],
         loadComponent: () => import('./features/notifications/notifications-page.component').then(m => m.NotificationsPageComponent)
     },
+
+    {
+        path: 'administrative/:authorityId',
+        canActivate: [authGuard],
+        loadComponent: () => import('./features/administrative-page/administrative-page.component').then(m => m.AdministrativePageComponent)
+    },
+
     {
         path: '**',
         loadComponent: () => import('./features/not-found/not-found.component').then(m => m.NotFoundComponent)

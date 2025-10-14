@@ -10,6 +10,14 @@ export class AuthoritiesService {
     private authoritiesRepository: Repository<Authority>,
   ) {}
 
+   async FindOneById(id: number): Promise<Authority> {
+    const authority = await this.authoritiesRepository.findOneBy({ id });
+    if (!authority) {
+      throw new NotFoundException(`Autoridad con ID ${id} no encontrada.`);
+    }
+    return authority;
+  }
+
   async Create(data: Partial<Authority>): Promise<Authority> {
     const newAuthority = this.authoritiesRepository.create(data);
     return this.authoritiesRepository.save(newAuthority);

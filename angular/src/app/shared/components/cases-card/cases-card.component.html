@@ -42,7 +42,9 @@
               <ul class="authorities-list">
                 @for (authority of subject.authorities; track authority.id) {
                   @if (authority.casesCount > 0) {
-                    <li class="authority-item">{{ authority.name }}</li>
+                    <li class="authority-item" (click)="NavigateToAuthorityCalendar(authority.id)">
+                      {{ authority.name }}
+                    </li>
                   }
                 }
               </ul>

@@ -3,6 +3,8 @@ import { CommonModule } from '@angular/common';
 import { CaseFileService, SubjectSummary } from '@app/core/services/case-file.service';
 import { ToastService } from '@app/core/services/toast.service';
 import { AuthService } from '@app/core/services/auth.service';
+import { Router } from '@angular/router';
+
 
 @Component({
   selector: 'app-cases-card',
@@ -14,6 +16,8 @@ export class CasesCardComponent implements OnInit {
   private readonly caseFileService = inject(CaseFileService);
   private readonly toastService = inject(ToastService);
   private readonly authService = inject(AuthService);
+  private readonly router = inject(Router);
+
 
   @Output() createCase = new EventEmitter<void>();
   @Output() createTask = new EventEmitter<void>();
@@ -27,7 +31,12 @@ export class CasesCardComponent implements OnInit {
     this.LoadSubjectsAndAuthorities();
   }
 
-  
+   protected NavigateToAuthorityCalendar(authorityId: number): void {
+    if (authorityId) {
+      this.router.navigate(['/administrative', authorityId]);
+    }
+  }
+
   private LoadSubjectsAndAuthorities(): void {
     const currentUser = this.currentUser();
     

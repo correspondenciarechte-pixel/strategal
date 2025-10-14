@@ -1028,3 +1028,10 @@ body {
   padding: 0;
   box-sizing: border-box;
 }
+
+// Emergent window calendar issues
+.mat-datepicker-content {
+  background-color: white !important;
+  border-radius: 8px !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15) !important;
+}
