@@ -106,13 +106,6 @@ export class SidebarComponent implements AfterViewInit {
                     icon: 'bi-person-plus',
                     route: '/users/create',
                     minRole: 'Admin'
-                },
-                {
-                    id: 'roles-permissions',
-                    name: 'Roles y Permisos',
-                    icon: 'bi-shield-check',
-                    route: '/users/roles',
-                    minRole: 'SuperAdmin'
                 }
             ]
         }

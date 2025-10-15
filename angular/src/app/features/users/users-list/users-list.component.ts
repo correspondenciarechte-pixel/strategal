@@ -249,14 +249,34 @@ export class UsersListComponent implements OnInit {
 
         const newStatus = !user.isActive;
 
+        console.log(`[Frontend] Toggling user ${user.id} from ${user.isActive} to ${newStatus}`);
+
         this.usersService.UpdateUser(parseInt(user.id), { active: newStatus })
             .pipe(takeUntilDestroyed(this.destroyRef))
             .subscribe({
-                next: () => {
-                    // Optimistic update
-                    this.users.update(users => 
-                        users.map(u => u.id === user.id ? { ...u, isActive: newStatus } : u)
-                    );
+                next: (response: any) => {
+                    console.log('[Frontend] Update response:', response);
+                    
+                    if (response.data) {
+                        const updatedUserData = response.data;
+                        this.users.update((users: User[]) => 
+                            users.map((u: User) => u.id === user.id ? {
+                                ...u,
+                                isActive: updatedUserData.active !== undefined ? updatedUserData.active : newStatus,
+                                emailVerified: updatedUserData.emailVerified,
+                                firstName: updatedUserData.firstName,
+                                lastName: updatedUserData.lastName,
+                                email: updatedUserData.email
+                            } : u)
+                        );
+                        console.log(`[Frontend] User ${user.id} updated with backend data. New active status: ${updatedUserData.active}`);
+                    } else {
+                        this.users.update((users: User[]) => 
+                            users.map((u: User) => u.id === user.id ? { ...u, isActive: newStatus } : u)
+                        );
+                        console.log(`[Frontend] User ${user.id} updated optimistically. New active status: ${newStatus}`);
+                    }
+                    
                     this.successMessage.set(
                         `Usuario ${user.firstName} ${user.lastName} ${newStatus ? 'activado' : 'desactivado'} correctamente`
                     );
@@ -266,7 +286,7 @@ export class UsersListComponent implements OnInit {
                     setTimeout(() => this.successMessage.set(''), 3000);
                 },
                 error: (error: any) => {
-                    console.error('Error actualizando estado del usuario:', error);
+                    console.error('[Frontend] Error actualizando estado del usuario:', error);
                     this.errorMessage.set('Error al actualizar el estado del usuario. Por favor, intenta de nuevo.');
                     this.isTogglingUser.set(null);
                 }

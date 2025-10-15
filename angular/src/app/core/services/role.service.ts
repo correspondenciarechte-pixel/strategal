@@ -1,11 +1,26 @@
 // ✅ Jarabesoft Standard: PascalCase file naming, English comments
-import { computed, Injectable, signal } from '@angular/core';
+import { computed, Injectable, signal, inject } from '@angular/core';
+import { Observable, map } from 'rxjs';
 import { PermissionAction, RoleConfiguration, User, UserPermission, UserRole } from '../models/user.model';
+import { ApiService } from './api.service';
+import { ApiResponse } from '../models/api-response.model';
+
+// ✅ Role interface from backend
+export interface Role {
+    id: number;
+    name: string;
+    description?: string;
+    accessLevel: number;
+    isActive: boolean;
+}
 
 @Injectable({
     providedIn: 'root'
 })
 export class RoleService {
+    // ✅ Dependency Injection
+    private readonly apiService = inject(ApiService);
+    
     // ✅ Jarabesoft Standard: camelCase variables, descriptive names
     private readonly currentUser = signal<User | null>(null);
 
@@ -102,6 +117,21 @@ export class RoleService {
     public readonly isSuperAdminOnly = computed(() => this.roleLevel() >= 100);
 
     // ✅ Jarabesoft Standard: PascalCase public methods with action names
+
+    /**
+     * Get all roles from backend
+     * @returns Observable<Role[]> - Array of active roles from database
+     */
+    public GetAllRoles(): Observable<Role[]> {
+        return this.apiService.Get<Role[]>('roles').pipe(
+            map((response: ApiResponse<Role[]>) => {
+                const roles = response.data || [];
+                // Filter only active roles
+                return roles.filter((role: Role) => role.isActive);
+            })
+        );
+    }
+
     public SetCurrentUser(user: User | null): void {
         this.currentUser.set(user);
     }

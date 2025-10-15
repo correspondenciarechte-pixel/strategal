@@ -99,14 +99,30 @@ export class UsersCrudService {
             delete updateData.password;
             delete updateData.id;
 
-            await this.userRepository.update(id, updateData);
+            console.log(`[UpdateUser] Updating user ${id} with data:`, updateData);
+            console.log(`[UpdateUser] Current active status: ${user.active}`);
+            console.log(`[UpdateUser] Data keys:`, Object.keys(updateData));
+
+            Object.assign(user, updateData);
+            const savedUser = await this.userRepository.save(user);
+            
+            console.log(`[UpdateUser] User saved. New active status: ${savedUser.active}`);
+
+            const updatedUser = await this.userRepository.findOne({ 
+                where: { id },
+                select: ['id', 'username', 'firstName', 'lastName', 'email', 'emailVerified', 'active']
+            });
+            
+            console.log(`[UpdateUser] Fresh query - active status: ${updatedUser.active}`);
 
             return {
                 success: true,
                 message: 'User updated successfully',
+                data: updatedUser,
                 timestamp: new Date().toISOString()
             };
         } catch (error) {
+            console.error(`[UpdateUser] Error updating user ${id}:`, error);
             throw new Error(`Error updating user: ${error.message}`);
         }
     }

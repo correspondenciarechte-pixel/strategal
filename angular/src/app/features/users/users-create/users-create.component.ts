@@ -1,10 +1,11 @@
 // ✅ Jarabesoft Standard: Users Create Component
 import { CommonModule } from '@angular/common';
-import { Component, inject, signal, DestroyRef } from '@angular/core';
+import { Component, inject, signal, DestroyRef, OnInit } from '@angular/core';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { UsersService, CreateUserDto } from '@app/core/services/users.service';
+import { RoleService, Role } from '@app/core/services/role.service';
 
 @Component({
     selector: 'app-users-create',
@@ -184,19 +185,29 @@ import { UsersService, CreateUserDto } from '@app/core/services/users.service';
                                             class="form-select" 
                                             id="role" 
                                             formControlName="role"
-                                            [class.is-invalid]="IsFieldInvalid('role')">
-                                            <option value="">Selecciona un rol</option>
-                                            <option value="Socio">Socio</option>
-                                            <option value="Gerente">Gerente</option>
-                                            <option value="Abogado">Abogado</option>
-                                            <option value="Auxiliar jurídico">Auxiliar jurídico</option>
-                                            <option value="Administración y tesorería">Administración y tesorería</option>
-                                            <option value="Usuario invitado">Usuario invitado</option>
+                                            [class.is-invalid]="IsFieldInvalid('role')"
+                                            [disabled]="isLoadingRoles()">
+                                            <option value="">
+                                                @if (isLoadingRoles()) {
+                                                    Cargando roles...
+                                                } @else {
+                                                    Selecciona un rol
+                                                }
+                                            </option>
+                                            @for (role of availableRoles(); track role.id) {
+                                                <option [value]="role.name">{{ role.name }}</option>
+                                            }
                                         </select>
                                         @if (IsFieldInvalid('role')) {
                                             <div class="invalid-feedback">
                                                 Debes seleccionar un rol
                                             </div>
+                                        }
+                                        @if (isLoadingRoles()) {
+                                            <small class="form-text text-muted">
+                                                <span class="spinner-border spinner-border-sm me-1"></span>
+                                                Cargando roles disponibles...
+                                            </small>
                                         }
                                     </div>
 
@@ -259,15 +270,18 @@ import { UsersService, CreateUserDto } from '@app/core/services/users.service';
         }
     `]
 })
-export class UsersCreateComponent {
+export class UsersCreateComponent implements OnInit {
     private readonly fb = inject(FormBuilder);
     private readonly router = inject(Router);
     private readonly usersService = inject(UsersService);
+    private readonly roleService = inject(RoleService);
     private readonly destroyRef = inject(DestroyRef);
 
     protected readonly isSubmitting = signal<boolean>(false);
     protected readonly errorMessage = signal<string>('');
     protected readonly successMessage = signal<string>('');
+    protected readonly availableRoles = signal<Role[]>([]);
+    protected readonly isLoadingRoles = signal<boolean>(false);
 
     protected readonly userForm: FormGroup = this.fb.group({
         firstName: ['', [Validators.required, Validators.minLength(2)]],
@@ -277,6 +291,28 @@ export class UsersCreateComponent {
         password: ['', [Validators.required, Validators.minLength(6)]],
         role: ['', Validators.required]
     });
+
+    ngOnInit(): void {
+        this.LoadRoles();
+    }
+
+    private LoadRoles(): void {
+        this.isLoadingRoles.set(true);
+        
+        this.roleService.GetAllRoles()
+            .pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe({
+                next: (roles: Role[]) => {
+                    this.availableRoles.set(roles);
+                    this.isLoadingRoles.set(false);
+                },
+                error: (error: any) => {
+                    console.error('Error cargando roles:', error);
+                    this.errorMessage.set('Error al cargar los roles. Por favor, recarga la página.');
+                    this.isLoadingRoles.set(false);
+                }
+            });
+    }
 
     protected IsFieldInvalid(fieldName: string): boolean {
         const field = this.userForm.get(fieldName);
@@ -297,22 +333,14 @@ export class UsersCreateComponent {
 
         const formValue = this.userForm.value;
 
-        const roleMap: Record<string, string> = {
-            'Socio': 'SuperAdmin',
-            'Gerente': 'Admin',
-            'Abogado': 'Moderator',
-            'Auxiliar jurídico': 'User',
-            'Administración y tesorería': 'User',
-            'Usuario invitado': 'User'
-        };
-
+        // ✅ Send role name directly to backend (no mapping needed)
         const newUser: CreateUserDto = {
             username: formValue.username,
             firstName: formValue.firstName,
             lastName: formValue.lastName,
             email: formValue.email,
             password: formValue.password,
-            role: roleMap[formValue.role] || 'User' 
+            role: formValue.role
         };
 
         this.usersService.CreateUser(newUser)
