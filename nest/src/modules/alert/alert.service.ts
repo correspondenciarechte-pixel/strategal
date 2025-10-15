@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Alert } from './alert.entity';
@@ -10,14 +10,20 @@ import { NotificationResponseDto } from './dto/notification-response.dto';
 import { User } from '../users/users.entity';
 import { CaseFile } from '../case-file/case-file.entity';
 import { Priority } from '../priority/priority.entity';
+import { NotificationMessages } from './constants/notification-messages.constants';
+import { Task } from '../task/task.entity';
 
 @Injectable()
 export class AlertsService {
+  private readonly logger = new Logger(AlertsService.name);
+  
   constructor(
     @InjectRepository(Alert)
     private readonly alertRepository: Repository<Alert>,
     @InjectRepository(CaseFile)
     private readonly caseFileRepository: Repository<CaseFile>,
+    @InjectRepository(Task)
+    private readonly taskRepository: Repository<Task>,
     private readonly usersService: UsersService,
     private readonly mailService: MailService,
     private readonly priorityService: PriorityService,
@@ -33,18 +39,21 @@ export class AlertsService {
 
   async CreateNotification(dto: CreateNotificationDto): Promise<NotificationResponseDto> {
     const user: User | null = await this.usersService.findOne(dto.userId);
-    if (!user) {
-      throw new NotFoundException(`User with ID ${dto.userId} not found`);
-    }
+    if (!user) throw new NotFoundException(`User with ID ${dto.userId} not found`);
 
+    let task: Task | null = null;
     let caseFile: CaseFile | null = null;
-    if (dto.caseFileId) {
+    if (dto.taskId && dto.caseFileId) {
+      task = await this.taskRepository.findOne({ 
+        where: { id: dto.taskId }
+      });
+      if (!task) throw new NotFoundException(`Task with ID ${dto.taskId} not found`);
+      
       caseFile = await this.caseFileRepository.findOne({ 
         where: { id: dto.caseFileId }
       });
-      if (!caseFile) {
-        throw new NotFoundException(`CaseFile with ID ${dto.caseFileId} not found`);
-      }
+      if (!caseFile) throw new NotFoundException(`CaseFile with ID ${dto.caseFileId} not found`);
+    
     }
 
     const priority = await this.GetLowPriority();
@@ -55,11 +64,11 @@ export class AlertsService {
       taskId: dto.taskId,
       caseFile: caseFile || undefined,
       priority: priority,
-      reason: dto.caseFileId
-        ? `Se le ha asignado el expediente ${caseFile?.caseNumber || dto.caseFileId}`
-        : `Se le ha asignado la tarea ${dto.taskId}`,
+      reason: dto.reason || (dto.caseFileId
+        ? NotificationMessages.CASE_FILE_ASSIGNED(task?.title || dto.caseFileId.toString())
+        : `Se le ha asignado la tarea ${task?.title || dto.taskId}`),
       generationDate: new Date(),
-      channel: 'email',
+      channel: 'email and platform',
       isHandled: false,
     });
 
@@ -72,13 +81,13 @@ export class AlertsService {
 
         const nameOrUsername = user.firstName || user.username || '';
         const message = dto.caseFileId
-          ? `Estimado abogado ${nameOrUsername}, se le ha asignado el expediente ${caseFile?.caseNumber || dto.caseFileId}. Revise su panel para más detalles.`
-          : `Estimado abogado ${nameOrUsername}, se le ha asignado la tarea ${dto.taskId}. Revise su panel para más detalles.`;
+          ? `Estimado abogado ${nameOrUsername}, se le ha asignado el expediente ${task?.title}. Revise su panel para más detalles.`
+          : `Estimado abogado ${nameOrUsername}, se le ha asignado la tarea ${task?.title}. Revise su panel para más detalles.`;
 
         await this.mailService.sendEmail(user.email, subject, message);
       }
     } catch (error) {
-      console.error('Error sending email notification:', error);
+      this.logger.error(`Error sending email notification: ${error.message}`, error.stack);
     }
 
     return {
@@ -128,18 +137,27 @@ export class AlertsService {
         );
       }
     } catch (error) {
-      console.error('Error sending email notification:', error);
+      this.logger.error(`Error sending case assignment email: ${error.message}`, error.stack);
     }
 
     return savedAlert;
   }
 
   async GetRecentNotificationsForUser(userId: number, limit = 5): Promise<Alert[]> {
-  return this.alertRepository.find({
-    where: { userId },
-    relations: ['caseFile', 'priority', 'caseFile.authority'],
-    order: { createdAt: 'DESC' },
-    take: limit,
+    return this.alertRepository.find({
+      where: { userId },
+      relations: ['caseFile', 'priority', 'caseFile.authority'],
+      order: { createdAt: 'DESC' },
+      take: limit,
+    });
+  }
+
+  async GetUnreadCount(userId: number): Promise<number> {
+    return await this.alertRepository.count({
+      where: { 
+        userId,
+        isHandled: false 
+      }
     });
   }
 }
