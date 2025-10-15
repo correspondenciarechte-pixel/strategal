@@ -16,6 +16,10 @@ interface CaseFile {
   filingDate?: Date;
   lastUpdateDate?: Date;
   statusColor?: string;
+  subject?: {
+    id: number;
+    name: string;
+  };
 }
 
 interface TrackingData {
@@ -42,6 +46,14 @@ interface PaginatedResponse {
   page: number;
   limit: number;
   totalPages: number;
+}
+
+interface EditRecord {
+  expediente: string;
+  campo: string;
+  valorAnterior: string;
+  valorNuevo: string;
+  timestamp: Date;
 }
 
 @Component({
@@ -73,6 +85,12 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
   
   protected pageSizeOptions: number[] = [5, 10, 25, 50, 100];
 
+  isEditMode: boolean = false;
+  editedCases: EditRecord[] = [];
+
+  // ==================== Filtro administrativo ====================
+  private readonly ADMINISTRATIVO_SUBJECT_ID = 8;
+
   ngOnInit(): void {
     this.SetupSearchDebounce();
     this.LoadCases();
@@ -87,7 +105,7 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
   private SetupSearchDebounce(): void {
     this.searchSubject
       .pipe(
-        debounceTime(1000),
+        debounceTime(800),
         distinctUntilChanged(),
         takeUntil(this.destroy$)
       )
@@ -109,6 +127,7 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
       limit: this.itemsPerPage,
       sortBy: 'caseNumber',
       sortOrder: 'DESC' as 'ASC' | 'DESC',
+      subjectId: this.ADMINISTRATIVO_SUBJECT_ID,
       ...(this.searchTerm.trim() && { search: this.searchTerm.trim() })
     };
 
@@ -149,13 +168,14 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
     this.searchSubject.next(this.searchTerm);
   }
 
-    OnSearchKeyPress(event: KeyboardEvent): void {
+  OnSearchKeyPress(event: KeyboardEvent): void {
     if (event.key === 'Enter') {
       this.FilterCases();
     }
   }
 
   private MapCaseFileToTracking(caseFile: CaseFile): TrackingData {
+    
     return {
       expediente: caseFile.caseNumber || 'N/A',
       ubicacion: caseFile.location || 'Sin ubicación',
@@ -174,7 +194,6 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
       voluntarios: '25/06/24'
     };
   }
-
   private FormatDate(date: Date | undefined): string {
     if (!date) return '-';
     const d = new Date(date);
@@ -185,6 +204,7 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
     return this.trackingData;
   }
 
+  // ==================== PAGINACIÓN ====================
 
   GoToFirstPage(): void {
     if (this.currentPage !== 1 && !this.loading) {
@@ -272,7 +292,46 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
     return `${index}-${item.expediente}`;
   }
 
+  // ==================== MODO DE EDICIÓN ====================
+
   AddNewRecord(): void {
-    console.log('Añadir nuevo registro');
+    this.isEditMode = !this.isEditMode;
+    
+    if (this.isEditMode) {
+      console.log('✅ Modo edición ACTIVADO');
+    } else {
+      console.log('❌ Modo edición DESACTIVADO');
+      console.log('📋 Casos editados:', this.editedCases);
+    }
+  }
+
+  OnDateChange(item: TrackingData, campo: keyof TrackingData, nuevoValor: string): void {
+    if (!this.isEditMode) return;
+
+    const valorAnterior = item[campo] as string;
+
+    if (valorAnterior !== nuevoValor) {
+      item[campo] = nuevoValor as any;
+
+      this.editedCases.push({
+        expediente: item.expediente,
+        campo: campo,
+        valorAnterior: valorAnterior,
+        valorNuevo: nuevoValor,
+        timestamp: new Date()
+      });
+
+      console.log(`✏️ Editado: ${item.expediente} - ${campo}: "${valorAnterior}" → "${nuevoValor}"`);
+      this.cdr.detectChanges();
+    }
+  }
+
+  // ClearEdits(): void {
+  //   this.editedCases = [];
+  //   this.cdr.detectChanges();
+  // }
+
+  GetEditCount(): number {
+    return this.editedCases.length;
   }
 }

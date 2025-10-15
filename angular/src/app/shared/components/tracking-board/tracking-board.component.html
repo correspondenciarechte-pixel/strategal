@@ -3,11 +3,18 @@
     <div class="section-header">
       <div>
         <h2 class="section-title">Seguimiento de Expedientes</h2>
-        <p class="section-subtitle">Lista de casos activos y su progreso</p>
+        <p class="section-subtitle">
+          {{ isEditMode ? 'Modo edición activado' : 'Lista de casos activos y su progreso' }}
+        </p>
       </div>
-      <button class="btn-primary" (click)="AddNewRecord()" disabled>
-        Comenzar registro
-      </button>
+      <div class="header-actions">
+        <button 
+          class="btn-primary" 
+          [class.btn-edit-active]="isEditMode"
+          (click)="AddNewRecord()">
+          {{ isEditMode ? 'Guardar cambios' : 'Comenzar registro' }}
+        </button>
+      </div>
     </div>
 
     <div class="search-bar">
@@ -15,7 +22,7 @@
         <input 
           type="text" 
           class="search-input" 
-          placeholder="Buscar expediente..."
+          placeholder="Buscar expediente... (Enter para buscar)"
           [(ngModel)]="searchTerm"
           (input)="OnSearchInput()"
           (keypress)="OnSearchKeyPress($event)"
@@ -25,12 +32,6 @@
           <path d="M9 17A8 8 0 1 0 9 1a8 8 0 0 0 0 16zM19 19l-4.35-4.35" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
       </div>
-      
-      <select class="filter-dropdown" disabled>
-        <option>Primera sala</option>
-        <option>Segunda sala</option>
-        <option>Tercera sala</option>
-      </select>
 
       <select 
         class="page-size-selector"
@@ -43,7 +44,7 @@
       </select>
 
       <div class="results-count">
-        Mostrando {{ GetStartIndex() }}-{{ GetEndIndex() }} de {{ totalResults }} resultados
+        Mostrando {{ GetStartIndex() }}-{{ GetEndIndex() }} de {{ totalResults }} resultados (ADMINISTRATIVO)
       </div>
     </div>
 
@@ -78,18 +79,122 @@
             <td class="expediente-cell">{{ item.expediente }}</td>
             <td>{{ item.nombreCliente }}</td>
             <td>{{ item.ubicacion }}</td>
-            <td class="observaciones-cell">{{ item.observaciones }}</td>
+            <td class="observaciones-cell">
+              <span class="obs-text" [attr.data-tooltip]="item.observaciones">
+                {{ item.observaciones }}
+              </span>
+            </td>
             <td class="center-text">{{ item.promosPendientes }}</td>
-            <td>{{ item.admision }}</td>
-            <td>{{ item.aclaracionAdmision }}</td>
-            <td>{{ item.contestacion }}</td>
-            <td>{{ item.ampliacion }}</td>
-            <td>{{ item.admisionContestacion }}</td>
-            <td>{{ item.alegatos }}</td>
+            
+            <td [class.editable-cell]="isEditMode">
+              <input 
+                type="text" 
+                class="cell-input"
+                [class.active]="isEditMode"
+                [(ngModel)]="item.admision"
+                [disabled]="!isEditMode"
+                (ngModelChange)="OnDateChange(item, 'admision', $event)"
+                placeholder="dd/mm/aa"
+              />
+            </td>
+            
+            <td [class.editable-cell]="isEditMode">
+              <input 
+                type="text" 
+                class="cell-input"
+                [class.active]="isEditMode"
+                [(ngModel)]="item.aclaracionAdmision"
+                [disabled]="!isEditMode"
+                (ngModelChange)="OnDateChange(item, 'aclaracionAdmision', $event)"
+                placeholder="dd/mm/aa"
+              />
+            </td>
+            
+            <td [class.editable-cell]="isEditMode">
+              <input 
+                type="text" 
+                class="cell-input"
+                [class.active]="isEditMode"
+                [(ngModel)]="item.contestacion"
+                [disabled]="!isEditMode"
+                (ngModelChange)="OnDateChange(item, 'contestacion', $event)"
+                placeholder="dd/mm/aa"
+              />
+            </td>
+            
+            <td [class.editable-cell]="isEditMode">
+              <input 
+                type="text" 
+                class="cell-input"
+                [class.active]="isEditMode"
+                [(ngModel)]="item.ampliacion"
+                [disabled]="!isEditMode"
+                (ngModelChange)="OnDateChange(item, 'ampliacion', $event)"
+                placeholder="dd/mm/aa"
+              />
+            </td>
+            
+            <td [class.editable-cell]="isEditMode">
+              <input 
+                type="text" 
+                class="cell-input"
+                [class.active]="isEditMode"
+                [(ngModel)]="item.admisionContestacion"
+                [disabled]="!isEditMode"
+                (ngModelChange)="OnDateChange(item, 'admisionContestacion', $event)"
+                placeholder="dd/mm/aa"
+              />
+            </td>
+            
+            <td [class.editable-cell]="isEditMode">
+              <input 
+                type="text" 
+                class="cell-input"
+                [class.active]="isEditMode"
+                [(ngModel)]="item.alegatos"
+                [disabled]="!isEditMode"
+                (ngModelChange)="OnDateChange(item, 'alegatos', $event)"
+                placeholder="Texto"
+              />
+            </td>
+            
             <td class="center-text">{{ item.division }}</td>
-            <td>{{ item.sentencia }}</td>
-            <td>{{ item.aclaracionSentencia }}</td>
-            <td>{{ item.voluntarios }}</td>
+            
+            <td [class.editable-cell]="isEditMode">
+              <input 
+                type="text" 
+                class="cell-input"
+                [class.active]="isEditMode"
+                [(ngModel)]="item.sentencia"
+                [disabled]="!isEditMode"
+                (ngModelChange)="OnDateChange(item, 'sentencia', $event)"
+                placeholder="dd/mm/aa"
+              />
+            </td>
+            
+            <td [class.editable-cell]="isEditMode">
+              <input 
+                type="text" 
+                class="cell-input"
+                [class.active]="isEditMode"
+                [(ngModel)]="item.aclaracionSentencia"
+                [disabled]="!isEditMode"
+                (ngModelChange)="OnDateChange(item, 'aclaracionSentencia', $event)"
+                placeholder="dd/mm/aa"
+              />
+            </td>
+            
+            <td [class.editable-cell]="isEditMode">
+              <input 
+                type="text" 
+                class="cell-input"
+                [class.active]="isEditMode"
+                [(ngModel)]="item.voluntarios"
+                [disabled]="!isEditMode"
+                (ngModelChange)="OnDateChange(item, 'voluntarios', $event)"
+                placeholder="dd/mm/aa"
+              />
+            </td>
           </tr>
         </tbody>
       </table>
