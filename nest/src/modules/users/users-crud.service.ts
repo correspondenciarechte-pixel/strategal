@@ -10,12 +10,12 @@ export class UsersCrudService {
         private readonly userRepository: Repository<User>,
     ) {}
 
-    // ✅ Jarabesoft Standard: CRUD methods for user management
     async GetAllUsers(): Promise<any> {
         try {
             const users = await this.userRepository.find({
+                where: { isDeleted: false },
                 relations: ['roleMapping', 'roleMapping.role'],
-                select: ['id', 'username', 'firstName', 'lastName', 'email', 'emailVerified', 'active']
+                select: ['id', 'username', 'firstName', 'lastName', 'email', 'emailVerified', 'active', 'lastLoginAt', 'createdAt', 'updatedAt']
             });
 
             return {
@@ -38,12 +38,12 @@ export class UsersCrudService {
             
             const users = await this.userRepository.find({
                 where: [
-                    { firstName: Like(searchPattern) },
-                    { lastName: Like(searchPattern) },
-                    { email: Like(searchPattern) }
+                    { firstName: Like(searchPattern), isDeleted: false },
+                    { lastName: Like(searchPattern), isDeleted: false },
+                    { email: Like(searchPattern), isDeleted: false }
                 ],
                 relations: ['roleMapping', 'roleMapping.role'],
-                select: ['id', 'username', 'firstName', 'lastName', 'email', 'emailVerified', 'active'],
+                select: ['id', 'username', 'firstName', 'lastName', 'email', 'emailVerified', 'active', 'lastLoginAt', 'createdAt', 'updatedAt'],
                 take: limit,
                 order: { firstName: 'ASC' }
             });
@@ -67,7 +67,7 @@ export class UsersCrudService {
             const user = await this.userRepository.findOne({
                 where: { id },
                 relations: ['roleMapping', 'roleMapping.role'],
-                select: ['id', 'username', 'firstName', 'lastName', 'email', 'emailVerified', 'active']
+                select: ['id', 'username', 'firstName', 'lastName', 'email', 'emailVerified', 'active', 'lastLoginAt', 'createdAt', 'updatedAt']
             });
 
             if (!user) {
@@ -95,25 +95,16 @@ export class UsersCrudService {
                 throw new Error('User not found');
             }
 
-            // Remove sensitive fields from update
             delete updateData.password;
             delete updateData.id;
 
-            console.log(`[UpdateUser] Updating user ${id} with data:`, updateData);
-            console.log(`[UpdateUser] Current active status: ${user.active}`);
-            console.log(`[UpdateUser] Data keys:`, Object.keys(updateData));
-
             Object.assign(user, updateData);
             const savedUser = await this.userRepository.save(user);
-            
-            console.log(`[UpdateUser] User saved. New active status: ${savedUser.active}`);
 
             const updatedUser = await this.userRepository.findOne({ 
                 where: { id },
-                select: ['id', 'username', 'firstName', 'lastName', 'email', 'emailVerified', 'active']
+                select: ['id', 'username', 'firstName', 'lastName', 'email', 'emailVerified', 'active', 'lastLoginAt', 'createdAt', 'updatedAt']
             });
-            
-            console.log(`[UpdateUser] Fresh query - active status: ${updatedUser.active}`);
 
             return {
                 success: true,
@@ -122,7 +113,6 @@ export class UsersCrudService {
                 timestamp: new Date().toISOString()
             };
         } catch (error) {
-            console.error(`[UpdateUser] Error updating user ${id}:`, error);
             throw new Error(`Error updating user: ${error.message}`);
         }
     }
@@ -134,11 +124,12 @@ export class UsersCrudService {
                 throw new Error('User not found');
             }
 
-            await this.userRepository.remove(user);
+            user.isDeleted = true;
+            await this.userRepository.save(user);
 
             return {
                 success: true,
-                message: 'User deleted successfully',
+                message: 'User soft-deleted successfully',
                 timestamp: new Date().toISOString()
             };
         } catch (error) {

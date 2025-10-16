@@ -1,11 +1,9 @@
-// ✅ Jarabesoft Standard: PascalCase file naming, English comments
 import { computed, Injectable, signal, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { PermissionAction, RoleConfiguration, User, UserPermission, UserRole } from '../models/user.model';
 import { ApiService } from './api.service';
 import { ApiResponse } from '../models/api-response.model';
 
-// ✅ Role interface from backend
 export interface Role {
     id: number;
     name: string;
@@ -18,13 +16,8 @@ export interface Role {
     providedIn: 'root'
 })
 export class RoleService {
-    // ✅ Dependency Injection
     private readonly apiService = inject(ApiService);
-    
-    // ✅ Jarabesoft Standard: camelCase variables, descriptive names
     private readonly currentUser = signal<User | null>(null);
-
-    // ✅ Role configurations with detailed permissions
     private readonly roleConfigurations: RoleConfiguration[] = [
         {
             name: 'Socio',
@@ -104,19 +97,15 @@ export class RoleService {
         }
     ];
 
-    // ✅ Public readonly signals - Angular 19 best practice
     public readonly userRole = computed(() => this.currentUser()?.role || 'Usuario invitado');
     public readonly userPermissions = computed(() => this.currentUser()?.permissions || []);
     public readonly roleLevel = computed(() => this.GetRoleLevel(this.userRole()));
-
-    // ✅ Jarabesoft Standard: Boolean predicates with descriptive names
     public readonly isSuperAdmin = computed(() => this.userRole() === 'Socio');
     public readonly isAdmin = computed(() => this.userRole() === 'Gerente');
     public readonly isUser = computed(() => ['Abogado', 'Auxiliar jurídico', 'Administración y tesorería', 'Usuario invitado'].includes(this.userRole()));
     public readonly isAdminOrHigher = computed(() => this.roleLevel() >= 90);
     public readonly isSuperAdminOnly = computed(() => this.roleLevel() >= 100);
 
-    // ✅ Jarabesoft Standard: PascalCase public methods with action names
 
     /**
      * Get all roles from backend
@@ -126,7 +115,6 @@ export class RoleService {
         return this.apiService.Get<Role[]>('roles').pipe(
             map((response: ApiResponse<Role[]>) => {
                 const roles = response.data || [];
-                // Filter only active roles
                 return roles.filter((role: Role) => role.isActive);
             })
         );
@@ -211,21 +199,15 @@ export class RoleService {
     }
 
     public CanManageRole(targetRole: UserRole): boolean {
-        // Socio puede administrar a todos
         if (this.isSuperAdmin()) {
             return true;
         }
-
-        // Gerente puede administrar roles de menor nivel
         if (this.isAdmin()) {
             return ['Abogado', 'Auxiliar jurídico', 'Administración y tesorería', 'Usuario invitado'].includes(targetRole);
         }
-
-        // Otros roles no pueden administrar
         return false;
     }
 
-    // ✅ Jarabesoft Standard: Encapsulated predicates for reusable logic
     private readonly HasResourcePermissionPredicate = (resource: string) => {
         const userPermissions = this.userPermissions();
         return userPermissions.some(permission => permission.resource === resource);
@@ -242,7 +224,6 @@ export class RoleService {
         return userPermissions.map(permission => permission.resource);
     }
 
-    // ✅ Utility methods for UI components
     public GetRolesBelowCurrent(): UserRole[] {
         const currentLevel = this.roleLevel();
         return this.roleConfigurations

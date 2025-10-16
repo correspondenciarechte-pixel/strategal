@@ -8,7 +8,6 @@ import { UpdateUserDto } from './dto/update-user.dto';
 export class UsersController {
     constructor(private readonly usersCrudService: UsersCrudService) {}
     
-    // ✅ Jarabesoft Standard: Users controller only for user management, not auth
     @Get('GetAllUsersBySearch')
     @ApiOperation({ summary: 'Get all users or search users' })
     @ApiResponse({ status: 200, description: 'Users retrieved successfully' })
@@ -35,16 +34,14 @@ export class UsersController {
     @ApiResponse({ status: 200, description: 'User updated successfully' })
     @ApiResponse({ status: 404, description: 'User not found' })
     UpdateUser(@Param('id') id: number, @Body() updateData: UpdateUserDto) {
-        console.log(`[UsersController] PUT /users/${id} - Received data:`, updateData);
-        console.log(`[UsersController] Active field value:`, updateData.active);
         return this.usersCrudService.UpdateUser(id, updateData);
     }
 
-    @Delete(':id')
-    @ApiOperation({ summary: 'Delete user' })
     @ApiParam({ name: 'id', description: 'User ID' })
     @ApiResponse({ status: 200, description: 'User deleted successfully' })
     @ApiResponse({ status: 404, description: 'User not found' })
+    @Delete(':id')
+    @ApiOperation({ summary: 'Delete user' })
     DeleteUser(@Param('id') id: number) {
         return this.usersCrudService.DeleteUser(id);
     }

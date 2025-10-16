@@ -1,4 +1,3 @@
-// ✅ Jarabesoft Standard: Users List Component
 import { CommonModule } from '@angular/common';
 import { Component, inject, signal, OnInit, DestroyRef } from '@angular/core';
 import { Router } from '@angular/router';
@@ -129,12 +128,14 @@ import { User } from '@app/core/models/user.model';
                                                                 <button 
                                                                     type="button" 
                                                                     class="btn btn-outline-primary"
+                                                                    [disabled]="true"
                                                                     title="Ver detalles">
                                                                     <i class="bi bi-eye"></i>
                                                                 </button>
                                                                 <button 
                                                                     type="button" 
                                                                     class="btn btn-outline-secondary"
+                                                                    [disabled]="true"
                                                                     title="Editar">
                                                                     <i class="bi bi-pencil"></i>
                                                                 </button>
@@ -245,48 +246,39 @@ export class UsersListComponent implements OnInit {
     protected ToggleUserStatus(user: User): void {
         this.isTogglingUser.set(user.id);
         this.errorMessage.set('');
-        this.successMessage.set('');
-
         const newStatus = !user.isActive;
-
-        console.log(`[Frontend] Toggling user ${user.id} from ${user.isActive} to ${newStatus}`);
 
         this.usersService.UpdateUser(parseInt(user.id), { active: newStatus })
             .pipe(takeUntilDestroyed(this.destroyRef))
             .subscribe({
                 next: (response: any) => {
-                    console.log('[Frontend] Update response:', response);
-                    
                     if (response.data) {
                         const updatedUserData = response.data;
                         this.users.update((users: User[]) => 
                             users.map((u: User) => u.id === user.id ? {
                                 ...u,
                                 isActive: updatedUserData.active !== undefined ? updatedUserData.active : newStatus,
-                                emailVerified: updatedUserData.emailVerified,
+                                isEmailVerified: updatedUserData.emailVerified,
                                 firstName: updatedUserData.firstName,
                                 lastName: updatedUserData.lastName,
-                                email: updatedUserData.email
+                                email: updatedUserData.email,
+                                lastLoginAt: updatedUserData.lastLoginAt,
+                                updatedAt: updatedUserData.updatedAt
                             } : u)
                         );
-                        console.log(`[Frontend] User ${user.id} updated with backend data. New active status: ${updatedUserData.active}`);
                     } else {
                         this.users.update((users: User[]) => 
                             users.map((u: User) => u.id === user.id ? { ...u, isActive: newStatus } : u)
                         );
-                        console.log(`[Frontend] User ${user.id} updated optimistically. New active status: ${newStatus}`);
                     }
-                    
                     this.successMessage.set(
                         `Usuario ${user.firstName} ${user.lastName} ${newStatus ? 'activado' : 'desactivado'} correctamente`
                     );
                     this.isTogglingUser.set(null);
                     
-                    // Clear success message after 3 seconds
                     setTimeout(() => this.successMessage.set(''), 3000);
                 },
                 error: (error: any) => {
-                    console.error('[Frontend] Error actualizando estado del usuario:', error);
                     this.errorMessage.set('Error al actualizar el estado del usuario. Por favor, intenta de nuevo.');
                     this.isTogglingUser.set(null);
                 }
@@ -294,7 +286,7 @@ export class UsersListComponent implements OnInit {
     }
 
     protected DeleteUser(user: User): void {
-        const confirmMessage = `¿Estás seguro de eliminar al usuario ${user.firstName} ${user.lastName}?\n\nEsta acción no se puede deshacer.`;
+        const confirmMessage = `¿Estás seguro de eliminar al usuario ${user.firstName} ${user.lastName}?`;
         
         if (!confirm(confirmMessage)) {
             return;
@@ -309,12 +301,11 @@ export class UsersListComponent implements OnInit {
             .subscribe({
                 next: () => {
                     this.users.update(users => users.filter(u => u.id !== user.id));
-                    this.successMessage.set(`Usuario ${user.firstName} ${user.lastName} eliminado correctamente`);
+                    this.successMessage.set(`Usuario ${user.firstName} ${user.lastName} eliminado de la lista`);
                     this.isDeletingUser.set(null);
                     setTimeout(() => this.successMessage.set(''), 3000);
                 },
-                error: (error: any) => {
-                    console.error('Error eliminando usuario:', error);
+                error: () => {
                     this.errorMessage.set('Error al eliminar el usuario. Por favor, intenta de nuevo.');
                     this.isDeletingUser.set(null);
                 }

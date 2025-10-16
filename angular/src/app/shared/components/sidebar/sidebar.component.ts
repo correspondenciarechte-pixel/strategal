@@ -1,4 +1,3 @@
-// ✅ Jarabesoft Standard: PascalCase file naming, English comments
 import { CommonModule } from '@angular/common';
 import { Component, computed, inject, signal, OnInit, AfterViewInit } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
@@ -7,7 +6,6 @@ import { AuthService } from '@app/core/services/auth.service';
 import { RoleService } from '@app/core/services/role.service';
 import { SidebarService } from '@app/core/services/sidebar.service';
 
-// ✅ Interface for folder structure
 interface SidebarFolder {
     id: string;
     name: string;
@@ -37,28 +35,22 @@ interface SidebarItem {
     styleUrls: ['./sidebar.component.scss']
 })
 export class SidebarComponent implements AfterViewInit {
-    // ✅ Dependency Injection using inject() - Angular 19 best practice
     private readonly authService = inject(AuthService);
-    protected readonly roleService = inject(RoleService); // ✅ Protected for template access
+    protected readonly roleService = inject(RoleService);
     private readonly sidebarService = inject(SidebarService);
     private readonly router = inject(Router);
 
-    // ✅ Signals for reactive state - Using shared service
     protected readonly isCollapsed = this.sidebarService.isCollapsed;
     protected readonly isMobileMenuOpen = this.sidebarService.isMobileMenuOpen;
     protected readonly currentUser = this.authService.currentUser;
     protected readonly userRole = this.authService.userRole;
     protected readonly userFullName = this.authService.userFullName;
-
-    // ✅ Role-based computed properties
     protected readonly isSuperAdmin = this.authService.isSuperAdmin;
     protected readonly isAdmin = this.authService.isAdmin;
     protected readonly isAdminOrHigher = this.authService.isAdminOrHigher;
     protected readonly canManageUsers = computed(() => this.roleService.CanManageUsers());
     protected readonly canViewReports = computed(() => this.roleService.CanViewReports());
     protected readonly canManageSystem = computed(() => this.roleService.CanManageSystem());
-
-    // ✅ Sidebar folders with role-based access
     protected readonly sidebarFolders = signal<SidebarFolder[]>([
         {
             id: 'dashboard',
@@ -195,7 +187,6 @@ export class SidebarComponent implements AfterViewInit {
         // }
     ]);
 
-    // ✅ Filtered folders based on user permissions - Jarabesoft Standard: Explicit typing
     protected readonly visibleFolders = computed(() => {
         return this.sidebarFolders().filter((folder: SidebarFolder) => 
             this.HasAccess(folder.minRole)
@@ -205,7 +196,6 @@ export class SidebarComponent implements AfterViewInit {
         }));
     });
 
-    // ✅ Jarabesoft Standard: PascalCase methods with descriptive names
     protected ToggleSidebar(): void {
         this.sidebarService.ToggleSidebar();
     }
@@ -237,14 +227,13 @@ export class SidebarComponent implements AfterViewInit {
 
         const currentRole = this.userRole();
         
-        // Map legal system roles to generic roles
         const roleMapping: { [key: string]: number } = {
-            'Socio': 100,                           // SuperAdmin
-            'Gerente': 90,                          // Admin
-            'Administración y tesorería': 80,       // Admin
-            'Abogado': 70,                          // Moderator
-            'Auxiliar jurídico': 40,                // User
-            'Usuario invitado': 10                  // User
+            'Socio': 100,
+            'Gerente': 90,
+            'Administración y tesorería': 80,
+            'Abogado': 70,
+            'Auxiliar jurídico': 40,
+            'Usuario invitado': 10
         };
 
         const genericRoleMapping: { [key: string]: number } = {
@@ -273,18 +262,12 @@ export class SidebarComponent implements AfterViewInit {
         }
     }
 
-    // ✅ User action methods removed - Available only in navbar dropdown for desktop
-    
-    // ✅ Angular Lifecycle - Jarabesoft Standard
     ngAfterViewInit(): void {
-        // Inicializar tooltips de Bootstrap para el sidebar colapsado
         this.InitializeTooltips();
     }
 
-    // ✅ Initialize Bootstrap tooltips - Jarabesoft Standard
     private InitializeTooltips(): void {
         setTimeout(() => {
-            // Solo si Bootstrap está disponible
             if (typeof (window as any).bootstrap !== 'undefined') {
                 const tooltipTriggerList = document.querySelectorAll('[data-bs-toggle="tooltip"]');
                 tooltipTriggerList.forEach(tooltipTriggerEl => {

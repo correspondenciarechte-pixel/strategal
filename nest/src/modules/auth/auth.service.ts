@@ -34,8 +34,8 @@ export class AuthService {
               throw new BadRequestException('Invalid email or password');
           }
 
-          if (!user.active) {
-              throw new BadRequestException('Account is deactivated');
+          if (user.isDeleted || !user.active) {
+              throw new UnauthorizedException('Este usuario ha sido desactivado o eliminado');
           }
 
           const isPasswordValid = await bcrypt.compare(password, user.password);
@@ -44,6 +44,9 @@ export class AuthService {
           }
 
           const role = user.roleMapping?.role;
+
+          user.lastLoginAt = new Date();
+          await this.userRepository.save(user);
 
           const token = await this.userAccessTokensService.GenerateToken({ 
               id: user.id, 
@@ -64,9 +67,9 @@ export class AuthService {
                       permissions: [],
                       isEmailVerified: user.emailVerified,
                       isActive: user.active,
-                      createdAt: new Date().toISOString(),
-                      updatedAt: new Date().toISOString(),
-                      lastLoginAt: new Date().toISOString()
+                      createdAt: user.createdAt?.toISOString() || new Date().toISOString(),
+                      updatedAt: user.updatedAt?.toISOString() || new Date().toISOString(),
+                      lastLoginAt: user.lastLoginAt?.toISOString() || new Date().toISOString()
                   },
                   token: token,
                   refreshToken: 'refresh-' + token, 

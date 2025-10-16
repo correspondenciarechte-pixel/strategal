@@ -1,4 +1,3 @@
-// ✅ Jarabesoft Standard: Users Create Component
 import { CommonModule } from '@angular/common';
 import { Component, inject, signal, DestroyRef, OnInit } from '@angular/core';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
@@ -332,8 +331,6 @@ export class UsersCreateComponent implements OnInit {
         this.successMessage.set('');
 
         const formValue = this.userForm.value;
-
-        // ✅ Send role name directly to backend (no mapping needed)
         const newUser: CreateUserDto = {
             username: formValue.username,
             firstName: formValue.firstName,
