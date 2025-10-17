@@ -38,6 +38,7 @@ interface TrackingData {
   sentencia: string;
   aclaracionSentencia: string;
   voluntarios: string;
+  _originalValues?: { [key: string]: string };
 }
 
 interface PaginatedResponse {
@@ -48,12 +49,19 @@ interface PaginatedResponse {
   totalPages: number;
 }
 
+// ==================== INTERFACE PARA MODAL DE REGISTRO ====================
 interface EditRecord {
   expediente: string;
   campo: string;
   valorAnterior: string;
   valorNuevo: string;
   timestamp: Date;
+  generarTarea: boolean;
+  generarTareaLabel?: string;
+  mandarPendientes: boolean;
+  comentarios: boolean;
+  comentariosTexto: string;
+  archivo: File | null;
 }
 
 @Component({
@@ -87,6 +95,11 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
 
   isEditMode: boolean = false;
   editedCases: EditRecord[] = [];
+
+  // ==================== VARIABLES MODAL DE REGISTRO ====================
+  showRegistroModal: boolean = false;
+  currentPageModal: number = 1;
+  itemsPerPageModal: number = 5;
 
   // ==================== Filtro administrativo ====================
   private readonly ADMINISTRATIVO_SUBJECT_ID = 8;
@@ -175,7 +188,6 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
   }
 
   private MapCaseFileToTracking(caseFile: CaseFile): TrackingData {
-    
     return {
       expediente: caseFile.caseNumber || 'N/A',
       ubicacion: caseFile.location || 'Sin ubicación',
@@ -194,6 +206,7 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
       voluntarios: '25/06/24'
     };
   }
+
   private FormatDate(date: Date | undefined): string {
     if (!date) return '-';
     const d = new Date(date);
@@ -204,7 +217,7 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
     return this.trackingData;
   }
 
-  // ==================== PAGINACIÓN ====================
+  // ==================== PAGINACIÓN TABLA PRINCIPAL ====================
 
   GoToFirstPage(): void {
     if (this.currentPage !== 1 && !this.loading) {
@@ -295,43 +308,206 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
   // ==================== MODO DE EDICIÓN ====================
 
   AddNewRecord(): void {
-    this.isEditMode = !this.isEditMode;
-    
-    if (this.isEditMode) {
-      console.log('✅ Modo edición ACTIVADO');
+    if (!this.isEditMode) {
+      this.isEditMode = true;
+      
+      this.trackingData.forEach(item => {
+        item._originalValues = {
+          admision: item.admision,
+          aclaracionAdmision: item.aclaracionAdmision,
+          contestacion: item.contestacion,
+          ampliacion: item.ampliacion,
+          admisionContestacion: item.admisionContestacion,
+          alegatos: item.alegatos,
+          sentencia: item.sentencia,
+          aclaracionSentencia: item.aclaracionSentencia,
+          voluntarios: item.voluntarios
+        };
+      });
     } else {
-      console.log('❌ Modo edición DESACTIVADO');
-      console.log('📋 Casos editados:', this.editedCases);
+      this.CaptureAllChanges();
+      
+      if (this.editedCases.length > 0) {
+        this.OpenRegistroModal();
+      } else {
+        alert('No se detectaron cambios en ningún campo.');
+        this.isEditMode = false;
+      }
     }
   }
 
-  OnDateChange(item: TrackingData, campo: keyof TrackingData, nuevoValor: string): void {
-    if (!this.isEditMode) return;
+  CaptureAllChanges(): void {
+    this.editedCases = [];
+    
+    const camposEditables: Array<keyof TrackingData> = [
+      'admision', 'aclaracionAdmision', 'contestacion', 'ampliacion',
+      'admisionContestacion', 'alegatos', 'sentencia', 'aclaracionSentencia', 'voluntarios'
+    ];
 
-    const valorAnterior = item[campo] as string;
+    this.trackingData.forEach(item => {
+      camposEditables.forEach(campo => {
+        const valorOriginal = item._originalValues?.[campo] || '';
+        const valorActual = (item[campo] as string) || '';
 
-    if (valorAnterior !== nuevoValor) {
-      item[campo] = nuevoValor as any;
-
-      this.editedCases.push({
-        expediente: item.expediente,
-        campo: campo,
-        valorAnterior: valorAnterior,
-        valorNuevo: nuevoValor,
-        timestamp: new Date()
+        if (valorOriginal !== valorActual) {
+          this.editedCases.push({
+            expediente: item.expediente,
+            campo: campo as string,
+            valorAnterior: valorOriginal,
+            valorNuevo: valorActual,
+            timestamp: new Date(),
+            generarTarea: false,
+            generarTareaLabel: 'Genera tarea',
+            mandarPendientes: false,
+            comentarios: false,
+            comentariosTexto: '',
+            archivo: null
+          });
+        }
       });
+    });
+  }
 
-      console.log(`✏️ Editado: ${item.expediente} - ${campo}: "${valorAnterior}" → "${nuevoValor}"`);
+  OnDateChange(item: TrackingData, campo: keyof TrackingData, nuevoValor: string): void {
+  }
+
+  GetEditCount(): number {
+    return this.editedCases.length;
+  }
+
+  // ==================== MODAL DE REGISTRO DE ARCHIVOS ====================
+
+  OpenRegistroModal(): void {
+    this.showRegistroModal = true;
+    this.currentPageModal = 1;
+    this.cdr.detectChanges();
+  }
+
+  CloseRegistroModal(): void {
+    this.showRegistroModal = false;
+    this.currentPageModal = 1;
+  }
+
+  // ==================== PAGINACIÓN DEL MODAL ====================
+
+  GetPaginatedEditedCases(): EditRecord[] {
+    const startIndex = (this.currentPageModal - 1) * this.itemsPerPageModal;
+    const endIndex = startIndex + this.itemsPerPageModal;
+    return this.editedCases.slice(startIndex, endIndex);
+  }
+
+  GetTotalPagesModal(): number {
+    return Math.ceil(this.editedCases.length / this.itemsPerPageModal);
+  }
+
+  GoToFirstPageModal(): void {
+    if (this.currentPageModal !== 1) {
+      this.currentPageModal = 1;
       this.cdr.detectChanges();
     }
   }
 
-  // ClearEdits(): void {
-  //   this.editedCases = [];
-  //   this.cdr.detectChanges();
-  // }
+  GoToLastPageModal(): void {
+    const totalPages = this.GetTotalPagesModal();
+    if (this.currentPageModal !== totalPages) {
+      this.currentPageModal = totalPages;
+      this.cdr.detectChanges();
+    }
+  }
 
-  GetEditCount(): number {
-    return this.editedCases.length;
+  GoToPageModal(page: number): void {
+    if (page >= 1 && page <= this.GetTotalPagesModal() && page !== this.currentPageModal) {
+      this.currentPageModal = page;
+      this.cdr.detectChanges();
+    }
+  }
+
+  PreviousPageModal(): void {
+    if (this.currentPageModal > 1) {
+      this.currentPageModal--;
+      this.cdr.detectChanges();
+    }
+  }
+
+  NextPageModal(): void {
+    if (this.currentPageModal < this.GetTotalPagesModal()) {
+      this.currentPageModal++;
+      this.cdr.detectChanges();
+    }
+  }
+
+  GetPageNumbersModal(): number[] {
+    const totalPages = this.GetTotalPagesModal();
+    const maxPagesToShow = 5;
+    const pages: number[] = [];
+    const halfPages = Math.floor(maxPagesToShow / 2);
+
+    let startPage = Math.max(1, this.currentPageModal - halfPages);
+    let endPage = Math.min(totalPages, this.currentPageModal + halfPages);
+
+    if (this.currentPageModal <= halfPages) {
+      endPage = Math.min(maxPagesToShow, totalPages);
+    }
+
+    if (this.currentPageModal > totalPages - halfPages) {
+      startPage = Math.max(1, totalPages - maxPagesToShow + 1);
+    }
+
+    for (let i = startPage; i <= endPage; i++) {
+      pages.push(i);
+    }
+
+    return pages;
+  }
+
+  GetStartIndexModal(): number {
+    return this.editedCases.length === 0 ? 0 : (this.currentPageModal - 1) * this.itemsPerPageModal + 1;
+  }
+
+  GetEndIndexModal(): number {
+    const endIndex = this.currentPageModal * this.itemsPerPageModal;
+    return Math.min(endIndex, this.editedCases.length);
+  }
+
+  // ==================== UTILIDADES MODAL ====================
+
+  OnFileSelected(event: Event, record: EditRecord): void {
+    const input = event.target as HTMLInputElement;
+    if (input.files && input.files.length > 0) {
+      record.archivo = input.files[0];
+      this.cdr.detectChanges();
+    }
+  }
+
+  GetCampoLabel(campo: string): string {
+    const labels: { [key: string]: string } = {
+      'admision': 'Admisión',
+      'aclaracionAdmision': 'Aclaración de admisión',
+      'contestacion': 'Contestación',
+      'ampliacion': 'Ampliación',
+      'admisionContestacion': 'Admisión Contestación',
+      'alegatos': 'Alegatos',
+      'sentencia': 'Sentencia',
+      'aclaracionSentencia': 'Aclaración de sentencia',
+      'voluntarios': 'Voluntarios'
+    };
+    return labels[campo] || campo;
+  }
+
+  FinalizarRegistro(): void {
+    alert('¡Registro guardado exitosamente!\n\n' + 
+          `Se guardaron ${this.editedCases.length} cambio(s).`);
+    
+    this.editedCases = [];
+    this.isEditMode = false;
+    this.CloseRegistroModal();
+  }
+
+  CancelarRegistro(): void {
+    if (confirm('¿Estás seguro de cancelar? Se perderán todos los cambios realizados.')) {
+      this.editedCases = [];
+      this.isEditMode = false;
+      this.CloseRegistroModal();
+    }
   }
 }

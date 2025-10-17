@@ -11,8 +11,11 @@
         <button 
           class="btn-primary" 
           [class.btn-edit-active]="isEditMode"
-          (click)="AddNewRecord()">
-          {{ isEditMode ? 'Guardar cambios' : 'Comenzar registro' }}
+          (click)="AddNewRecord()"
+          [disabled]="loading">
+          <span *ngIf="!isEditMode">✏️ Comenzar registro</span>
+          <span *ngIf="isEditMode && editedCases.length === 0">💾 Guardar cambios</span>
+          <span *ngIf="isEditMode && editedCases.length > 0">💾 Guardar cambios ({{ editedCases.length }})</span>
         </button>
       </div>
     </div>
@@ -22,15 +25,13 @@
         <input 
           type="text" 
           class="search-input" 
-          placeholder="Buscar expediente... (Enter para buscar)"
+          placeholder="Buscar expediente..."
           [(ngModel)]="searchTerm"
           (input)="OnSearchInput()"
           (keypress)="OnSearchKeyPress($event)"
           [disabled]="loading"
         />
-        <svg class="search-icon" width="20" height="20" viewBox="0 0 20 20" fill="none">
-          <path d="M9 17A8 8 0 1 0 9 1a8 8 0 0 0 0 16zM19 19l-4.35-4.35" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
+        <i class="bi bi-search search-icon"></i>
       </div>
 
       <select 
@@ -48,11 +49,10 @@
       </div>
     </div>
 
-    <div *ngIf="loading" class="loading-indicator">
+    <div *ngIf="loading && !showRegistroModal" class="loading-indicator">
       <div class="spinner"></div>
-      <span>Cargando datos...</span>
+      <span><i class="bi bi-hourglass-split"></i> Cargando datos...</span>
     </div>
-
     <div class="table-container" *ngIf="!loading && trackingData.length > 0">
       <table class="tracking-table">
         <thead>
@@ -93,7 +93,6 @@
                 [class.active]="isEditMode"
                 [(ngModel)]="item.admision"
                 [disabled]="!isEditMode"
-                (ngModelChange)="OnDateChange(item, 'admision', $event)"
                 placeholder="dd/mm/aa"
               />
             </td>
@@ -105,7 +104,6 @@
                 [class.active]="isEditMode"
                 [(ngModel)]="item.aclaracionAdmision"
                 [disabled]="!isEditMode"
-                (ngModelChange)="OnDateChange(item, 'aclaracionAdmision', $event)"
                 placeholder="dd/mm/aa"
               />
             </td>
@@ -117,7 +115,6 @@
                 [class.active]="isEditMode"
                 [(ngModel)]="item.contestacion"
                 [disabled]="!isEditMode"
-                (ngModelChange)="OnDateChange(item, 'contestacion', $event)"
                 placeholder="dd/mm/aa"
               />
             </td>
@@ -129,7 +126,6 @@
                 [class.active]="isEditMode"
                 [(ngModel)]="item.ampliacion"
                 [disabled]="!isEditMode"
-                (ngModelChange)="OnDateChange(item, 'ampliacion', $event)"
                 placeholder="dd/mm/aa"
               />
             </td>
@@ -141,7 +137,6 @@
                 [class.active]="isEditMode"
                 [(ngModel)]="item.admisionContestacion"
                 [disabled]="!isEditMode"
-                (ngModelChange)="OnDateChange(item, 'admisionContestacion', $event)"
                 placeholder="dd/mm/aa"
               />
             </td>
@@ -153,7 +148,6 @@
                 [class.active]="isEditMode"
                 [(ngModel)]="item.alegatos"
                 [disabled]="!isEditMode"
-                (ngModelChange)="OnDateChange(item, 'alegatos', $event)"
                 placeholder="Texto"
               />
             </td>
@@ -167,7 +161,6 @@
                 [class.active]="isEditMode"
                 [(ngModel)]="item.sentencia"
                 [disabled]="!isEditMode"
-                (ngModelChange)="OnDateChange(item, 'sentencia', $event)"
                 placeholder="dd/mm/aa"
               />
             </td>
@@ -179,7 +172,6 @@
                 [class.active]="isEditMode"
                 [(ngModel)]="item.aclaracionSentencia"
                 [disabled]="!isEditMode"
-                (ngModelChange)="OnDateChange(item, 'aclaracionSentencia', $event)"
                 placeholder="dd/mm/aa"
               />
             </td>
@@ -191,7 +183,6 @@
                 [class.active]="isEditMode"
                 [(ngModel)]="item.voluntarios"
                 [disabled]="!isEditMode"
-                (ngModelChange)="OnDateChange(item, 'voluntarios', $event)"
                 placeholder="dd/mm/aa"
               />
             </td>
@@ -201,6 +192,7 @@
     </div>
 
     <div *ngIf="!loading && trackingData.length === 0" class="empty-state">
+      <i class="bi bi-folder2-open empty-icon"></i>
       <p>No se encontraron expedientes con los criterios de búsqueda.</p>
     </div>
 
@@ -215,7 +207,7 @@
           [disabled]="currentPage === 1 || loading"
           (click)="GoToFirstPage()"
           title="Primera página">
-          ««
+          <i class="bi bi-chevron-bar-left"></i>
         </button>
 
         <button 
@@ -223,7 +215,7 @@
           [disabled]="currentPage === 1 || loading"
           (click)="PreviousPage()"
           title="Página anterior">
-          ‹
+          <i class="bi bi-chevron-left"></i>
         </button>
         
         <button 
@@ -240,7 +232,7 @@
           [disabled]="currentPage === totalPages || loading"
           (click)="NextPage()"
           title="Página siguiente">
-          ›
+          <i class="bi bi-chevron-right"></i>
         </button>
 
         <button 
@@ -248,8 +240,158 @@
           [disabled]="currentPage === totalPages || loading"
           (click)="GoToLastPage()"
           title="Última página">
-          »»
+          <i class="bi bi-chevron-bar-right"></i>
         </button>
+      </div>
+    </div>
+
+    <div class="registro-modal-overlay" *ngIf="showRegistroModal">
+      <div class="registro-modal">
+        <div class="registro-modal-header">
+          <div>
+            <h2>Registrar archivos</h2>
+            <p>Registra los archivos de los que acabas de registrar una fecha</p>
+          </div>
+          <button class="modal-close-btn" (click)="CancelarRegistro()">
+            <i class="bi bi-x-lg"></i>
+          </button>
+        </div>
+
+        <div class="registro-modal-body">
+          <div class="expediente-card" *ngFor="let record of GetPaginatedEditedCases()">
+            <div class="expediente-card-header">
+              <span class="expediente-number">Expediente {{ record.expediente }}</span>
+              <div class="expediente-tags">
+                <span class="tag tag-blue" *ngIf="record.generarTarea">
+                  <i class="bi bi-check-circle-fill"></i> {{ record.generarTareaLabel }}
+                </span>
+                <span class="tag tag-blue" *ngIf="record.mandarPendientes">
+                  <i class="bi bi-check-circle-fill"></i> Mandar a pendientes de cumplimiento
+                </span>
+                <span class="tag tag-blue" *ngIf="record.comentarios">
+                  <i class="bi bi-check-circle-fill"></i> Comentarios
+                </span>
+              </div>
+            </div>
+
+            <div class="expediente-card-body">
+              <div class="card-row">
+                <div class="card-col">
+                  <label class="checkbox-label">
+                    <input type="checkbox" [(ngModel)]="record.generarTarea">
+                    <i class="bi" [class.bi-square]="!record.generarTarea" [class.bi-check-square-fill]="record.generarTarea"></i>
+                    {{ record.generarTareaLabel || 'Genera tarea' }}
+                  </label>
+                </div>
+                <div class="card-col">
+                  <label class="checkbox-label">
+                    <input type="checkbox" [(ngModel)]="record.mandarPendientes">
+                    <i class="bi" [class.bi-square]="!record.mandarPendientes" [class.bi-check-square-fill]="record.mandarPendientes"></i>
+                    Mandar a pendientes de cumplimiento
+                  </label>
+                </div>
+                <div class="card-col">
+                  <label class="checkbox-label">
+                    <input type="checkbox" [(ngModel)]="record.comentarios">
+                    <i class="bi" [class.bi-square]="!record.comentarios" [class.bi-check-square-fill]="record.comentarios"></i>
+                    Comentarios
+                  </label>
+                </div>
+              </div>
+
+              <div class="card-row">
+                <div class="file-upload-section">
+                  <label class="file-upload-label">
+                    <i class="bi bi-paperclip"></i>
+                    Adjuntar archivo
+                  </label>
+                  <div class="file-upload-wrapper">
+                    <input 
+                      type="file" 
+                      class="file-input" 
+                      (change)="OnFileSelected($event, record)"
+                      [id]="'file-' + record.expediente + '-' + record.campo">
+                    <label 
+                      [for]="'file-' + record.expediente + '-' + record.campo" 
+                      class="file-button">
+                      <i class="bi bi-upload"></i>
+                    </label>
+                   <span class="file-name" [ngClass]="{'placeholder': !record.archivo, 'has-file': record.archivo}">
+                      {{ record.archivo?.name || 'Seleccionar archivo' }}
+                    </span>
+                  </div>
+                </div>
+
+                <div class="comentarios-section">
+                  <input 
+                    type="text" 
+                    class="comentarios-input" 
+                    placeholder="Comentarios"
+                    [(ngModel)]="record.comentariosTexto">
+                </div>
+              </div>
+
+              <div class="card-info">
+                <span class="info-label">Campo modificado:</span>
+                <span class="info-value">{{ GetCampoLabel(record.campo) }}</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="modal-pagination-container" *ngIf="GetTotalPagesModal() > 1">
+            <div class="modal-pagination-info">
+              Mostrando {{ GetStartIndexModal() }}-{{ GetEndIndexModal() }} de {{ editedCases.length }}
+            </div>
+
+            <div class="modal-pagination">
+              <button 
+                class="pagination-btn-modal" 
+                [disabled]="currentPageModal === 1"
+                (click)="GoToFirstPageModal()"
+                title="Primera página">
+                <i class="bi bi-chevron-bar-left"></i>
+              </button>
+
+              <button 
+                class="pagination-btn-modal" 
+                [disabled]="currentPageModal === 1"
+                (click)="PreviousPageModal()"
+                title="Página anterior">
+                <i class="bi bi-chevron-left"></i>
+              </button>
+
+              <button 
+                *ngFor="let page of GetPageNumbersModal()"
+                class="pagination-btn-modal"
+                [class.active]="page === currentPageModal"
+                (click)="GoToPageModal(page)">
+                {{ page }}
+              </button>
+
+              <button 
+                class="pagination-btn-modal" 
+                [disabled]="currentPageModal === GetTotalPagesModal()"
+                (click)="NextPageModal()"
+                title="Página siguiente">
+                <i class="bi bi-chevron-right"></i>
+              </button>
+
+              <button 
+                class="pagination-btn-modal" 
+                [disabled]="currentPageModal === GetTotalPagesModal()"
+                (click)="GoToLastPageModal()"
+                title="Última página">
+                <i class="bi bi-chevron-bar-right"></i>
+              </button>
+            </div>
+          </div>
+          <div class="registro-modal-footer">
+            <span class="results-info">{{ editedCases.length }} resultados</span>
+            <button class="btn-finalizar" (click)="FinalizarRegistro()">
+              Finalizar registro
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   </app-page-header>
