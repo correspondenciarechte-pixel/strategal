@@ -122,9 +122,14 @@ export class NotificationCardComponent implements OnInit, AfterViewInit {
   }
 
 
-  RemoveNotification(id: number): void {
-    this.notifications = this.notifications.filter(n => n.id !== id);
-    this.displayedNotifications = this.displayedNotifications.filter(n => n.id !== id);
+ OnDismissNotification(notificationId: number): void {
+    this.apiService.Patch(`alerts/${notificationId}/handle`, {}).subscribe({
+      next: () => {
+        console.log(`Notificación ${notificationId} marcada como leída.`);
+        this.displayedNotifications = this.displayedNotifications.filter(n => n.id !== notificationId);
+        this.cdr.detectChanges();
+      },
+    });
   }
 
   GetPriorityClass(priority: string): string {

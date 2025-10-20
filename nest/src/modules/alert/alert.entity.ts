@@ -36,13 +36,13 @@ export class Alert {
   @Column({ type: 'boolean', default: false })
   isHandled: boolean;
 
-  @ManyToOne(() => User, user => user.alerts)
-  @JoinColumn({ name: 'handledBy' })
-  handledBy: User;
+  // @ManyToOne(() => User, user => user.alerts)
+  // @JoinColumn({ name: 'handledBy' })
+  // handledBy: User;
 
-  @ManyToOne(() => Priority, priority => priority.alerts)
-  @JoinColumn({ name: 'priorityId' })
-  priority: Priority;
+  // @ManyToOne(() => Priority, priority => priority.alerts)
+  // @JoinColumn({ name: 'priorityId' })
+  // priority: Priority;
 
   @CreateDateColumn()
   handledAt: Date;

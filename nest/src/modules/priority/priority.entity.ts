@@ -25,8 +25,8 @@ export class Priority {
   @OneToMany(() => Task, task => task.priority)
   tasks: Task[];
 
-  @OneToMany(() => Alert, alert => alert.priority)
-  alerts: Alert[];
+  // @OneToMany(() => Alert, alert => alert.priority)
+  // alerts: Alert[];
 
   @CreateDateColumn()
   createdAt: Date;
