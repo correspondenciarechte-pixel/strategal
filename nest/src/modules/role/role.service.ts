@@ -46,7 +46,7 @@ export class RoleService {
 
     async findAll(): Promise<Role[]> {
         // Incluye las relaciones que necesites cargar por defecto
-        return this.roleRepository.find({ relations: ['users', 'rolesMappings'] });
+        return this.roleRepository.find({ relations: ['users', 'roleMappings'] });
     }
 
   async FindRole(id: number): Promise<Role> {

@@ -1,4 +1,4 @@
-import { IsEmail, IsString, MinLength, MaxLength, IsOptional, IsIn } from 'class-validator';
+import { IsEmail, IsString, MinLength, MaxLength, IsOptional } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 export class AuthRegisterDto {
@@ -52,15 +52,21 @@ export class AuthRegisterDto {
     password: string;
 
     @ApiPropertyOptional({
-        description: 'User role',
-        example: 'User',
-        enum: ['SuperAdmin', 'Admin', 'Moderator', 'User'],
-        default: 'User'
+        description: 'User role - Can be any valid role from the Role table',
+        example: 'Usuario invitado',
+        examples: {
+            'Legal System Roles': {
+                value: 'Socio',
+                description: 'Roles del sistema legal: Socio, Gerente, Abogado, Auxiliar jurídico, Administración y tesorería, Usuario invitado'
+            },
+            'Generic Roles': {
+                value: 'User',
+                description: 'Roles genéricos: SuperAdmin, Admin, Moderator, User'
+            }
+        },
+        default: 'Usuario invitado'
     })
     @IsOptional()
-    @IsString()
-    @IsIn(['SuperAdmin', 'Admin', 'Moderator', 'User'], { 
-        message: 'Role must be one of: SuperAdmin, Admin, Moderator, User' 
-    })
-    role?: string = 'User';
+    @IsString({ message: 'Role must be a valid string' })
+    role?: string = 'Usuario invitado';
 }
