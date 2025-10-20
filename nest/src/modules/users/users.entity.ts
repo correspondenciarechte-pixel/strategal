@@ -1,4 +1,4 @@
-import { Entity, BaseEntity, PrimaryGeneratedColumn, Column, OneToMany, OneToOne, ManyToOne, JoinColumn, ManyToMany, JoinTable } from 'typeorm';
+import { Entity, BaseEntity, PrimaryGeneratedColumn, Column, OneToMany, OneToOne, ManyToOne, JoinColumn, ManyToMany, JoinTable, CreateDateColumn, UpdateDateColumn } from 'typeorm';
 import { UserAccessToken } from '../user-access-tokens/user-access-tokens.entity';
 import { RoleMapping } from '../roles-mapping/role-mapping.entity';
 import { Alert } from '../alert/alert.entity';
@@ -37,6 +37,18 @@ export class User extends BaseEntity {
 
     @Column({ default: false })
     active: boolean;
+
+    @Column({ type: 'boolean', default: false })
+    isDeleted: boolean;
+
+    @Column({ type: 'timestamp', nullable: true })
+    lastLoginAt: Date;
+
+    @CreateDateColumn()
+    createdAt: Date;
+
+    @UpdateDateColumn()
+    updatedAt: Date;
 
     @OneToMany(() => UserAccessToken, accessToken => accessToken.userId)
     accessTokens: UserAccessToken[];

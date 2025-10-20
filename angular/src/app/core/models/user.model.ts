@@ -7,6 +7,7 @@ export interface User {
   permissions: UserPermission[];
   isEmailVerified: boolean;
   isActive: boolean;
+  isDeleted?: boolean;
   createdAt: string;
   updatedAt: string;
   lastLoginAt?: string;
