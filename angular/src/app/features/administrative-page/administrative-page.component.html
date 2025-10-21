@@ -1,1 +1,31 @@
-<app-non-working-calendar></app-non-working-calendar>
+<div class="admin-layout-grid">
+
+  <header class="page-header">
+    
+    @if (authorities().length > 0) {
+    <mat-form-field appearance="outline" class="authority-select">
+     <mat-label>Autoridad</mat-label>
+       <mat-select [(ngModel)]="selectedAuthorityId" panelClass="authority-select-panel"> @for (auth of authorities(); track auth.id) {
+        <mat-option [value]="auth.id">
+            {{ auth.name }}
+        </mat-option>
+            }
+       </mat-select>
+    </mat-form-field>
+    } @else {
+      <p>Cargando autoridades...</p>
+    }
+  </header>
+
+  <aside class="sidebar">
+    @if (selectedAuthorityId(); as authId) {
+      <app-non-working-calendar [authorityId]="authId">
+      </app-non-working-calendar>
+    } @else {
+      <div class="calendar-placeholder">
+        <p>Seleccione una autoridad para ver su calendario.</p>
+      </div>
+    }
+  </aside>
+
+</div>

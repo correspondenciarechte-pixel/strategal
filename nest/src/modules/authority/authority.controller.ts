@@ -16,4 +16,9 @@ export class AuthoritiesController {
       return this.authoritiesService.GetBySubjectIds(subjectId);
   }
 
+  @Get('by-subject/:subjectId')
+  findBySubject(@Param('subjectId') subjectId: string) {
+    return this.authoritiesService.findBySubject(+subjectId);
+  }
+
 }

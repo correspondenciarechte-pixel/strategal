@@ -36,15 +36,15 @@
     </div>
   </div>
 
-  <div *ngIf="!isLoading()" class="calendar-widget">
-  
   <button 
     *ngIf="CanEditCalendar()" 
     class="edit-button" 
     (click)="ShowModal()">
     Agregar Día No Laboral
   </button>
-</div>
+
+  <div class="flex-spacer"></div>
+
 </div>
 
 

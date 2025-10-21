@@ -1,6 +1,6 @@
 // Estilos para el contenedor principal del widget
 .calendar-widget {
-  background: white;
+  background:#e9ecef;
   border-radius: var(--radius-xl);
   box-shadow: var(--shadow-md);
   padding: var(--space-6);
@@ -59,7 +59,7 @@
     text-align: center;
     font-weight: 600;
     font-size: 0.75rem;
-    color: var(--gray-500);
+    color: var(--gray-700);
     text-transform: uppercase;
   }
 }
@@ -69,7 +69,6 @@
   display: grid;
   grid-template-columns: repeat(7, 1fr);
   gap: var(--space-1);
-  flex-grow: 1;
 }
 
 // Estilo base para cada celda de día
@@ -109,7 +108,7 @@
   box-shadow: var(--shadow-sm);
 }
 
-// Botón de "Editar"
+// Botón de "Agegar Dia No Laboral"
 .edit-button {
   width: 100%;
   padding: var(--space-3) var(--space-4);
@@ -120,11 +119,15 @@
   border: 1px solid var(--primary-200);
   cursor: pointer;
   transition: var(--transition-base);
-  margin-top: var(--space-6);
 
   &:hover {
     background-color: var(--primary-200);
     box-shadow: var(--shadow-md);
     transform: translateY(-2px);
   }
+  
+  .flex-spacer {
+  flex-grow: 1; 
+}
+
 }

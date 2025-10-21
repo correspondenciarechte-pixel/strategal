@@ -1,10 +1,8 @@
-import { Component, OnInit, inject, signal, TemplateRef, ViewChild } from '@angular/core';
+import { Component, OnInit, inject, signal, TemplateRef, ViewChild, Input, SimpleChanges } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
-import { HttpClient } from '@angular/common/http';
 import { ActivatedRoute } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { forkJoin } from 'rxjs';
-import { environment } from '@environments/environment';
 import { ToastService } from '@app/core/services/toast.service';
 import { AuthService } from '@app/core/services/auth.service';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
@@ -13,6 +11,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatNativeDateModule } from '@angular/material/core';
+import { ApiService } from '@app/core/services/api.service';
 
 @Component({
   selector: 'app-non-working-calendar',
@@ -34,16 +33,14 @@ import { MatNativeDateModule } from '@angular/material/core';
 export class NonWorkingCalendarComponent implements OnInit {
 
   private readonly authService = inject(AuthService);
-  private readonly route = inject(ActivatedRoute);
-  private readonly http = inject(HttpClient);
+  private readonly apiService = inject(ApiService);
   private readonly datePipe = inject(DatePipe);
   private readonly toastService = inject(ToastService);
   private readonly dialog = inject(MatDialog);
 
   @ViewChild('dialogTemplate') dialogTemplate!: TemplateRef<any>;
 
-  private apiUrl = environment.apiUrl;
-  private authorityId!: number;
+  @Input() authorityId!: number;
   
   protected readonly authority = signal<any | null>(null);
   protected readonly nonWorkingDays = signal<Date[]>([]);
@@ -56,9 +53,11 @@ export class NonWorkingCalendarComponent implements OnInit {
   protected readonly currentUser = this.authService.currentUser;
   
   ngOnInit(): void {
-    this.authorityId = Number(this.route.snapshot.paramMap.get('authorityId'));
-    if (this.authorityId) {
-      this.LoadInitialData();
+  }
+
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes['authorityId'] && this.authorityId) {
+      this.LoadInitialData(); 
     }
   }
 
@@ -75,8 +74,8 @@ export class NonWorkingCalendarComponent implements OnInit {
 
   protected LoadInitialData(): void {
     this.isLoading.set(true);
-    const authorityDetails$ = this.http.get<any>(`${this.apiUrl}/Authorities/${this.authorityId}`);
-    const nonWorkingDays$ = this.http.get<any>(`${this.apiUrl}/non-working-days/authority/${this.authorityId}`);
+    const authorityDetails$ = this.apiService.Get<any>(`Authorities/${this.authorityId}`);
+    const nonWorkingDays$ = this.apiService.Get<any>(`non-working-days/authority/${this.authorityId}`);
 
     forkJoin([authorityDetails$, nonWorkingDays$]).subscribe({
       next: ([authorityResponse, nonWorkingDaysResponse]) => {
@@ -148,6 +147,7 @@ export class NonWorkingCalendarComponent implements OnInit {
     const dialogRef = this.dialog.open(this.dialogTemplate, {
       width: '450px',
       disableClose: true,
+      panelClass: 'non-working-day-dialog-container'
     });
     dialogRef.afterClosed().subscribe(result => {
       if (result === 'save') {
@@ -163,7 +163,7 @@ export class NonWorkingCalendarComponent implements OnInit {
       authorityId: this.authorityId
     };
     
-    this.http.post(`${this.apiUrl}/non-working-days`, payload).subscribe({
+    this.apiService.Post<any>('non-working-days/authority', payload).subscribe({
       next: () => {
         this.toastService.ShowSuccess('Fecha guardada exitosamente');
         this.LoadInitialData();

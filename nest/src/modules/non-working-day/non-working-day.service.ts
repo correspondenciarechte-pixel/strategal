@@ -6,6 +6,7 @@ import { CreateNonWorkingDayDto } from './dto/create-non-working-day.dto';
 
 @Injectable()
 export class NonWorkingDaysService {
+
   constructor(
     @InjectRepository(NonWorkingDay)
     private readonly nonWorkingDayRepository: Repository<NonWorkingDay>,

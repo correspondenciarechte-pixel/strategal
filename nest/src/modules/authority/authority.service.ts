@@ -10,6 +10,15 @@ export class AuthoritiesService {
     private authoritiesRepository: Repository<Authority>,
   ) {}
 
+  async findBySubject(subjectId: number): Promise<Authority[]> {
+    return this.authoritiesRepository.find({
+      where: {
+        subject: {
+          id: subjectId
+        }
+      },
+    });
+  }
    async FindOneById(id: number): Promise<Authority> {
     const authority = await this.authoritiesRepository.findOneBy({ id });
     if (!authority) {

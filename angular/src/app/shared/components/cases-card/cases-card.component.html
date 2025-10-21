@@ -34,7 +34,7 @@
     @if (!isLoading() && GetSubjectsWithData().length > 0) {
       <div class="subjects-grid">
         @for (subject of GetSubjectsWithData(); track subject.id) {
-          <div class="subject-card">
+          <div class="subject-card" (click)="NavigateToSubject(subject.id)">
             <h6 class="subject-title">{{ subject.name }}</h6>
             
             <!-- Authorities List -->
@@ -42,7 +42,7 @@
               <ul class="authorities-list">
                 @for (authority of subject.authorities; track authority.id) {
                   @if (authority.casesCount > 0) {
-                    <li class="authority-item" (click)="NavigateToAuthorityCalendar(authority.id)">
+                    <li class="authority-item">
                       {{ authority.name }}
                     </li>
                   }

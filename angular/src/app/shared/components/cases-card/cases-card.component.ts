@@ -31,9 +31,9 @@ export class CasesCardComponent implements OnInit {
     this.LoadSubjectsAndAuthorities();
   }
 
-   protected NavigateToAuthorityCalendar(authorityId: number): void {
-    if (authorityId) {
-      this.router.navigate(['/administrative', authorityId]);
+   protected NavigateToSubject(subjectId: number): void {
+    if (subjectId) {
+      this.router.navigate(['/administrative', subjectId]);
     }
   }
 
