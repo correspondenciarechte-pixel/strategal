@@ -1,4 +1,4 @@
-import { Body, Controller, Post, HttpCode, HttpStatus, BadRequestException, InternalServerErrorException } from '@nestjs/common';
+import { Body, Controller, Post, HttpCode, HttpStatus, BadRequestException, InternalServerErrorException,ConflictException } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBody } from '@nestjs/swagger';
 import { AuthService } from './auth.service';
 import { Public } from '../user-access-tokens/jwt-public';
@@ -50,11 +50,8 @@ export class AuthController {
             const { role = 'User', ...userInfo } = userData;
             return await this.authService.Register(userInfo, role);
         } catch (error) {
-            if (error.message.includes('correo ya ha sido utilizado') || error.message.includes('email')) {
-                throw new BadRequestException('Email address is already registered');
-            }
-            if (error.message.includes('username')) {
-                throw new BadRequestException('Username is already taken');
+            if (error instanceof ConflictException || error instanceof BadRequestException) {
+                throw error;
             }
             throw new InternalServerErrorException('Registration failed. Please try again.');
         }
