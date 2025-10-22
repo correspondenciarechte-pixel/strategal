@@ -136,6 +136,94 @@ export class CaseFilesController{
     }
   }
 
+  @Get('GetAllCasesPaginated')
+  @ApiBearerAuth()
+  @ApiOperation({ 
+    summary: 'Obtener todos los casos con paginación',
+    description: 'Obtiene casos con paginación, ordenamiento y búsqueda opcional'
+  })
+  async GetAllCasesPaginated(
+    @Query('page') page?: number,
+    @Query('limit') limit?: number,
+    @Query('search') search?: string,
+    @Query('sortBy') sortBy?: string,
+    @Query('sortOrder') sortOrder?: 'ASC' | 'DESC',
+    @Req() req?: CustomRequest
+  ) {
+    try {
+      this.caseFilesService.ValidateUser(req.user);
+
+      const filters = {
+        page: page ? Number(page) : 1,
+        limit: limit ? Number(limit) : 10,
+        search: search?.trim() || '',
+        sortBy: sortBy || 'caseNumber',
+        sortOrder: sortOrder || 'DESC'
+      };
+
+      const result = await this.caseFilesService.GetAllCasesPaginated(filters);
+
+      return {
+        success: true,
+        statusCode: 200,
+        message: 'Casos obtenidos exitosamente',
+        data: result,
+        timestamp: new Date().toISOString()
+      };
+
+    } catch (error) {
+      this.caseFilesService.HandleControllerError(error);
+    }
+  }
+
+    @Get('SearchCasesPaginated')
+    @ApiBearerAuth()
+    @ApiOperation({ 
+      summary: 'Buscar casos con paginación',
+      description: 'Busca casos por número de expediente con paginación'
+    })
+    async SearchCasesPaginated(
+      @Query('search') search: string,
+      @Query('page') page?: number,
+      @Query('limit') limit?: number,
+      @Query('sortBy') sortBy?: string,
+      @Query('sortOrder') sortOrder?: 'ASC' | 'DESC',
+      @Req() req?: CustomRequest
+    ) {
+      try {
+        this.caseFilesService.ValidateUser(req.user);
+
+        if (!search || search.trim().length === 0) {
+          throw new BadRequestException('El parámetro de búsqueda es requerido');
+        }
+
+        const filters = {
+          page: page ? Number(page) : 1,
+          limit: limit ? Number(limit) : 10,
+          sortBy: sortBy || 'caseNumber',
+          sortOrder: sortOrder || 'ASC'
+        };
+
+        const result = await this.caseFilesService.SearchCasesPaginated(
+          search.trim(), 
+          filters
+        );
+
+        return {
+          success: true,
+          statusCode: 200,
+          message: 'Búsqueda completada exitosamente',
+          data: result,
+          timestamp: new Date().toISOString()
+        };
+
+      } catch (error) {
+        this.caseFilesService.HandleControllerError(error);
+      }
+    }
+
+
+
 
   @Get('GetCaseBySearch')
   @ApiBearerAuth()
@@ -195,6 +283,63 @@ export class CaseFilesController{
       this.caseFilesService.HandleControllerError(error);
     }
       
+    }
+
+
+
+    @Get('GetAllCases')
+    @ApiBearerAuth()
+    @ApiOperation({ 
+      summary: 'Obtener todos los casos',
+      description: 'Obtiene todos los casos sin filtros para la vista de seguimiento'
+    })
+    @ApiResponse({
+      status: 200,
+      description: 'Casos obtenidos exitosamente',
+      schema: {
+        type: 'object',
+        properties: {
+          success: { type: 'boolean', example: true },
+          statusCode: { type: 'number', example: 200 },
+          message: { type: 'string', example: 'Todos los casos obtenidos exitosamente' },
+          data: {
+            type: 'array',
+            items: {
+              type: 'object',
+              properties: {
+                id: { type: 'number', example: 1 },
+                caseNumber: { type: 'string', example: 'EXP-2024-001' },
+                location: { type: 'string', example: 'LINEA' },
+                observations: { type: 'string', example: 'Efectivo apec...' },
+                currentStage: { type: 'string', example: 'Inicial' },
+                caseStatus: { type: 'string', example: 'activo' },
+                filingDate: { type: 'string', format: 'date', example: '2024-01-15' },
+                lastUpdateDate: { type: 'string', format: 'date', example: '2024-01-20' }
+              }
+            }
+          },
+          timestamp: { type: 'string', format: 'date-time' }
+        }
+      }
+    })
+    async GetAllCases(@Req() req: CustomRequest, @Query('limit') limit?: number) {
+      try {
+        this.caseFilesService.ValidateUser(req.user);
+
+        const caseLimit = limit && limit > 0 ? limit : 100;
+        const cases = await this.caseFilesService.GetAllCases(caseLimit);
+
+        return {
+          success: true,
+          statusCode: 200,
+          message: 'Todos los casos obtenidos exitosamente',
+          data: cases,
+          timestamp: new Date().toISOString()
+        };
+
+      } catch (error) {
+        this.caseFilesService.HandleControllerError(error);
+      }
     }
 
     @Get(':id')
@@ -285,4 +430,82 @@ export class CaseFilesController{
       this.caseFilesService.HandleControllerError(error);
     }
   }
+
+  @Get('SubjectsAndAuthoritiesSummary/:userId')
+  @ApiBearerAuth()
+  @ApiOperation({ 
+    summary: 'Obtener resumen de materias y autoridades por usuario',
+    description: 'Obtiene todas las materias (subjects) con sus autoridades y estadísticas de casos y tareas pendientes filtradas por usuario específico'
+  })
+  @ApiParam({
+    name: 'userId',
+    type: 'number',
+    description: 'ID del usuario para filtrar los datos',
+    example: 1
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Resumen obtenido exitosamente',
+    schema: {
+      type: 'object',
+      properties: {
+        success: { type: 'boolean', example: true },
+        statusCode: { type: 'number', example: 200 },
+        message: { type: 'string', example: 'Resumen de materias y autoridades obtenido exitosamente' },
+        data: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              id: { type: 'number', example: 1 },
+              name: { type: 'string', example: 'PROPIEDAD INTELECTUAL' },
+              totalCases: { type: 'number', example: 12, description: 'Casos asignados al usuario en esta materia' },
+              pendingTasksCount: { type: 'number', example: 6, description: 'Tareas pendientes del usuario en esta materia' },
+              authorities: {
+                type: 'array',
+                items: {
+                  type: 'object',
+                  properties: {
+                    id: { type: 'number', example: 1 },
+                    name: { type: 'string', example: 'IMPI - Instituto Mexicano de la Propiedad Industrial' },
+                    type: { type: 'string', example: 'Federal' },
+                    casesCount: { type: 'number', example: 12, description: 'Casos del usuario en esta autoridad' },
+                    pendingTasksCount: { type: 'number', example: 6, description: 'Tareas pendientes del usuario en esta autoridad' }
+                  }
+                }
+              }
+            }
+          }
+        },
+        timestamp: { type: 'string', format: 'date-time' }
+      }
+    }
+  })
+  async GetSubjectsAndAuthoritiesSummary(
+    @Param('userId', ParseIntPipe) userId: number, 
+    @Req() req: CustomRequest
+  ) {
+    try {
+      this.caseFilesService.ValidateUser(req.user);
+
+      const summary = await this.caseFilesService.GetSubjectsAndAuthoritiesSummary(userId);
+
+      return {
+        success: true,
+        statusCode: 200,
+        message: 'Resumen de materias y autoridades obtenido exitosamente',
+        data: summary,
+        timestamp: new Date().toISOString()
+      };
+
+    } catch (error) {
+      this.caseFilesService.HandleControllerError(error);
+    }
+  }
+
+
+
+
+
+  
 }

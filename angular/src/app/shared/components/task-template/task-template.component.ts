@@ -16,6 +16,11 @@ export interface TaskTemplate {
   createdAt: string;
   parsedTaskData?: any;
   taskData?: string; 
+  documentLinks?: Array<{
+    url: string;
+    fileName: string;
+    label: string;
+  }>;
 }
 
 export interface ApiResponse<T> {
@@ -360,7 +365,11 @@ OpenTaskFormFromTemplate(): void {
   this.showTaskFormModal = false;
   this.templateForTask = undefined;
   this.ResetForm();
+  
+  this.LoadTemplates();
+  
   this.cdr.detectChanges();
+
 }
 
     OnTaskFormModalCancel(): void {
@@ -382,6 +391,7 @@ OpenTaskFormFromTemplate(): void {
   this.templateForTask = undefined;
   this.cdr.detectChanges();
 }
+
 
   
 }

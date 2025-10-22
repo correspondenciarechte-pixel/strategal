@@ -15,6 +15,22 @@ import { Subject } from '../subject/subject.entity';
 import { Authority } from '../authority/authority.entity';
 import { CreateCaseFileRequestDto } from './dto/create-case-file-request.dto';
 
+export interface CaseFileFilters {
+  page?: number;
+  limit?: number;
+  search?: string;
+  sortBy?: string;
+  sortOrder?: 'ASC' | 'DESC';
+}
+
+export interface PaginatedCaseFileResponse {
+  cases: CaseFile[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}
+
 @Injectable()
 export class CaseFilesService {
   constructor(
@@ -180,6 +196,7 @@ export class CaseFilesService {
         'caseFile.id',
         'caseFile.caseNumber',
         'caseFile.currentStage',
+        'caseFile.location',
         'caseFile.caseStatus',
         'caseFile.filingDate',
         'caseFile.lastUpdateDate',
@@ -262,6 +279,211 @@ export class CaseFilesService {
   }
   
   return caseFile;
+}
+
+  /**
+   * Obtiene el resumen de materias y autoridades con conteo de casos y tareas pendientes por usuario
+   * @param userId ID del usuario para filtrar los datos
+   * @returns Array de materias con sus autoridades y estadísticas filtradas por usuario
+   */
+  async GetSubjectsAndAuthoritiesSummary(userId: number): Promise<any[]> {
+    try {
+      const subjects = await this.subjectRepository.find({
+        relations: ['authorities'],
+        order: { name: 'ASC' }
+      });
+
+      const result = [];
+
+      for (const subject of subjects) {
+        const userCasesCount = await this.caseFilesRepository
+          .createQueryBuilder('caseFile')
+          .innerJoin('caseFile.users', 'user')
+          .where('caseFile.subjectId = :subjectId', { subjectId: subject.id })
+          .andWhere('user.id = :userId', { userId })
+          .getCount();
+
+        // Contar tareas pendientes del usuario (Asignada = 1, Con Comentarios = 4) para esta materia
+        const pendingTasksCount = await this.taskRepository
+          .createQueryBuilder('task')
+          .innerJoin('task.caseFile', 'caseFile')
+          .innerJoin('caseFile.users', 'user')
+          .innerJoin('task.statusTask', 'statusTask')
+          .where('caseFile.subjectId = :subjectId', { subjectId: subject.id })
+          .andWhere('user.id = :userId', { userId })
+          .andWhere('task.assignedToId = :userId', { userId })
+          .andWhere('statusTask.id IN (:...statusIds)', { statusIds: [1, 4] })
+          .getCount();
+
+        const authoritiesWithStats = [];
+        
+        if (subject.authorities && subject.authorities.length > 0) {
+          for (const authority of subject.authorities) {
+            const authorityCasesCount = await this.caseFilesRepository
+              .createQueryBuilder('caseFile')
+              .innerJoin('caseFile.users', 'user')
+              .where('caseFile.authorityId = :authorityId', { authorityId: authority.id })
+              .andWhere('user.id = :userId', { userId })
+              .getCount();
+
+            const authorityPendingTasks = await this.taskRepository
+              .createQueryBuilder('task')
+              .innerJoin('task.caseFile', 'caseFile')
+              .innerJoin('caseFile.users', 'user')
+              .innerJoin('task.statusTask', 'statusTask')
+              .where('caseFile.authorityId = :authorityId', { authorityId: authority.id })
+              .andWhere('user.id = :userId', { userId })
+              .andWhere('task.assignedToId = :userId', { userId })
+              .andWhere('statusTask.id IN (:...statusIds)', { statusIds: [1, 4] })
+              .getCount();
+
+            authoritiesWithStats.push({
+              id: authority.id,
+              name: authority.name,
+              type: authority.type,
+              casesCount: authorityCasesCount,
+              pendingTasksCount: authorityPendingTasks
+            });
+          }
+        }
+
+        result.push({
+          id: subject.id,
+          name: subject.name,
+          totalCases: userCasesCount,
+          pendingTasksCount,
+          authorities: authoritiesWithStats
+        });
+      }
+
+      return result;
+    } catch (error) {
+      throw new Error(`Error al obtener resumen de materias y autoridades: ${error.message}`);
+    }
+  }
+
+
+  async GetAllCases(limit: number = 100): Promise<CaseFile[]> {
+  try {
+    const cases = await this.caseFilesRepository
+      .createQueryBuilder('caseFile')
+      .select([
+        'caseFile.id',
+        'caseFile.caseNumber',
+        'caseFile.location',
+        'caseFile.observations',
+        'caseFile.currentStage',
+        'caseFile.caseStatus',
+        'caseFile.filingDate',
+        'caseFile.lastUpdateDate',
+        'caseFile.statusColor'
+      ])
+      .orderBy('caseFile.caseNumber', 'DESC')  
+      .limit(limit)
+      .getMany();
+    
+    return cases;
+  } catch (error) {
+    throw new Error(`Error al obtener todos los casos: ${error.message}`);
+  }
+}
+
+
+async GetAllCasesPaginated(filters: CaseFileFilters): Promise<PaginatedCaseFileResponse> {
+  try {
+    const page = filters.page || 1;
+    const limit = filters.limit || 10;
+    const skip = (page - 1) * limit;
+    const sortBy = filters.sortBy || 'caseNumber';
+    const sortOrder = filters.sortOrder || 'DESC';
+
+    const queryBuilder = this.caseFilesRepository
+      .createQueryBuilder('caseFile')
+      .select([
+        'caseFile.id',
+        'caseFile.caseNumber',
+        'caseFile.location',
+        'caseFile.observations',
+        'caseFile.currentStage',
+        'caseFile.caseStatus',
+        'caseFile.filingDate',
+        'caseFile.lastUpdateDate',
+        'caseFile.statusColor'
+      ]);
+
+    if (filters.search && filters.search.trim()) {
+      queryBuilder.where(
+        'LOWER(caseFile.caseNumber) LIKE LOWER(:search)',
+        { search: `%${filters.search.trim()}%` }
+      );
+    }
+
+    const total = await queryBuilder.getCount();
+
+    const cases = await queryBuilder
+      .orderBy(`caseFile.${sortBy}`, sortOrder)
+      .skip(skip)
+      .take(limit)
+      .getMany();
+
+    return {
+      cases,
+      total,
+      page,
+      limit,
+      totalPages: Math.ceil(total / limit)
+    };
+  } catch (error) {
+    throw new Error(`Error al obtener casos paginados: ${error.message}`);
+  }
+}
+
+async SearchCasesPaginated(
+  searchTerm: string, 
+  filters: CaseFileFilters
+): Promise<PaginatedCaseFileResponse> {
+  try {
+    const page = filters.page || 1;
+    const limit = filters.limit || 10;
+    const skip = (page - 1) * limit;
+    const sortBy = filters.sortBy || 'caseNumber';
+    const sortOrder = filters.sortOrder || 'ASC';
+
+    const queryBuilder = this.caseFilesRepository
+      .createQueryBuilder('caseFile')
+      .select([
+        'caseFile.id',
+        'caseFile.caseNumber',
+        'caseFile.location',
+        'caseFile.observations',
+        'caseFile.currentStage',
+        'caseFile.caseStatus',
+        'caseFile.filingDate',
+        'caseFile.lastUpdateDate',
+        'caseFile.statusColor'
+      ])
+      .where('LOWER(caseFile.caseNumber) LIKE LOWER(:searchTerm)', { 
+        searchTerm: `%${searchTerm}%` 
+      });
+
+    const total = await queryBuilder.getCount();
+
+    const cases = await queryBuilder
+      .orderBy(`caseFile.${sortBy}`, sortOrder)
+      .skip(skip)
+      .take(limit)
+      .getMany();
+
+    return {
+      cases,
+      total,
+      page,
+      limit,
+      totalPages: Math.ceil(total / limit)
+    };
+  } catch (error) {
+    throw new Error(`Error al buscar casos paginados: ${error.message}`);
+  }
 }
 
 
