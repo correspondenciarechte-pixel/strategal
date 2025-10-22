@@ -105,7 +105,6 @@
   }
 }
 
-// ==================== BARRA DE BÚSQUEDA Y FILTROS ====================
 .search-bar {
   display: flex;
   gap: 12px;
@@ -196,7 +195,6 @@
   white-space: nowrap;
 }
 
-// ==================== LOADING ====================
 .loading-indicator {
   display: flex;
   flex-direction: column;
@@ -221,7 +219,6 @@
   100% { transform: rotate(360deg); }
 }
 
-// ==================== TABLA ====================
 .table-container {
   overflow-x: auto;
   margin-bottom: 20px;
@@ -250,7 +247,6 @@
     white-space: nowrap;
     font-size: 12px;
     
-    // Ajuste para columna de Expediente
     &:nth-child(1) {
       min-width: 140px;
       padding-left: 12px;
@@ -258,30 +254,29 @@
       background-color: #7bc77b;
     }
     
-    // Colores personalizados de las columnas (SIN Materia)
-    &:nth-child(3), /* Ubicación */
-    &:nth-child(4) { /* Observaciones */
+    &:nth-child(3), 
+    &:nth-child(4) {
       background-color: #7bc77b;
     }
     
-    &:nth-child(2), /* Nombre del cliente */
-    &:nth-child(12) { /* / */
+    &:nth-child(2), 
+    &:nth-child(12) { 
       background-color: white;
     }
     
-    &:nth-child(5), /* Promos pendientes */
-    &:nth-child(7), /* Aclaración de admisión */
-    &:nth-child(9), /* Ampliación */
-    &:nth-child(14) { /* Aclaración de sentencia */
+    &:nth-child(5), 
+    &:nth-child(7),
+    &:nth-child(9), 
+    &:nth-child(14) { 
       background-color: #F5F5DC;
     }
     
-    &:nth-child(6), /* Admisión */
-    &:nth-child(8), /* Contestación */
-    &:nth-child(10), /* Admisión Contestación */
-    &:nth-child(11), /* Alegatos */
-    &:nth-child(13), /* Sentencia */
-    &:nth-child(15) { /* Voluntarios */
+    &:nth-child(6), 
+    &:nth-child(8), 
+    &:nth-child(10), 
+    &:nth-child(11), 
+    &:nth-child(13), 
+    &:nth-child(15) { 
       background-color: #FFB6B6;
     }
   }
@@ -336,7 +331,6 @@
         font-weight: 500;
       }
 
-      // Tooltip CSS puro - SOLO visible en hover
       &:hover::after {
         content: attr(data-tooltip);
         position: absolute;
@@ -358,7 +352,6 @@
         font-weight: normal;
       }
 
-      // Flecha del tooltip - SOLO visible en hover
       &:hover::before {
         content: '';
         position: absolute;
@@ -376,7 +369,6 @@
     text-align: center;
   }
 
-  // 🔥 CELDAS EDITABLES
   .editable-cell {
     padding: 2px;
     background-color: #fffbf0;
@@ -429,7 +421,6 @@
   }
 }
 
-// ==================== ESTADO VACÍO ====================
 .empty-state {
   text-align: center;
   padding: 60px 20px;
@@ -448,7 +439,6 @@
   }
 }
 
-// ==================== MODAL DE REGISTRO DE ARCHIVOS ====================
 .registro-modal-overlay {
   position: fixed;
   top: 0;
@@ -825,7 +815,6 @@
   }
 }
 
-// ==================== PAGINACIÓN MEJORADA 🔥 ====================
 .pagination-container {
   display: flex;
   justify-content: space-between;
@@ -915,7 +904,6 @@
   }
 }
 
-// ==================== RESPONSIVE DESIGN ====================
 @media (max-width: 1200px) {
   .tracking-table {
     font-size: 12px;
@@ -1015,7 +1003,6 @@
   }
 }
 
-// ==================== PAGINACIÓN DEL MODAL ====================
 .modal-pagination-container {
   display: flex;
   justify-content: space-between;

@@ -5,6 +5,7 @@ import { Subject, takeUntil, debounceTime, distinctUntilChanged } from 'rxjs';
 import { ApiService } from '../../../core/services/api.service';
 import { ApiResponse } from '../../../core/models/api-response.model';
 import { BreadcrumbItem, PageHeaderComponent } from '../page-header/page-header.component';
+import { TrackingModalComponent, EditRecord } from '../tracking-modal/tracking-modal.component';
 
 interface CaseFile {
   id: number;
@@ -49,25 +50,10 @@ interface PaginatedResponse {
   totalPages: number;
 }
 
-// ==================== INTERFACE PARA MODAL DE REGISTRO ====================
-interface EditRecord {
-  expediente: string;
-  campo: string;
-  valorAnterior: string;
-  valorNuevo: string;
-  timestamp: Date;
-  generarTarea: boolean;
-  generarTareaLabel?: string;
-  mandarPendientes: boolean;
-  comentarios: boolean;
-  comentariosTexto: string;
-  archivo: File | null;
-}
-
 @Component({
   selector: 'app-tracking-board',
   standalone: true,
-  imports: [CommonModule, FormsModule, PageHeaderComponent],
+  imports: [CommonModule, FormsModule, PageHeaderComponent, TrackingModalComponent],
   templateUrl: './tracking-board.component.html',
   styleUrls: ['./tracking-board.component.scss'],
 })
@@ -96,12 +82,8 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
   isEditMode: boolean = false;
   editedCases: EditRecord[] = [];
 
-  // ==================== VARIABLES MODAL DE REGISTRO ====================
   showRegistroModal: boolean = false;
-  currentPageModal: number = 1;
-  itemsPerPageModal: number = 5;
 
-  // ==================== Filtro administrativo ====================
   private readonly ADMINISTRATIVO_SUBJECT_ID = 8;
 
   ngOnInit(): void {
@@ -368,133 +350,22 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
     });
   }
 
-  OnDateChange(item: TrackingData, campo: keyof TrackingData, nuevoValor: string): void {
-  }
-
   GetEditCount(): number {
     return this.editedCases.length;
   }
 
-  // ==================== MODAL DE REGISTRO DE ARCHIVOS ====================
+  // ==================== MODAL DE REGISTRO (MÉTODOS SIMPLIFICADOS) ====================
 
   OpenRegistroModal(): void {
     this.showRegistroModal = true;
-    this.currentPageModal = 1;
     this.cdr.detectChanges();
   }
 
   CloseRegistroModal(): void {
     this.showRegistroModal = false;
-    this.currentPageModal = 1;
   }
 
-  // ==================== PAGINACIÓN DEL MODAL ====================
-
-  GetPaginatedEditedCases(): EditRecord[] {
-    const startIndex = (this.currentPageModal - 1) * this.itemsPerPageModal;
-    const endIndex = startIndex + this.itemsPerPageModal;
-    return this.editedCases.slice(startIndex, endIndex);
-  }
-
-  GetTotalPagesModal(): number {
-    return Math.ceil(this.editedCases.length / this.itemsPerPageModal);
-  }
-
-  GoToFirstPageModal(): void {
-    if (this.currentPageModal !== 1) {
-      this.currentPageModal = 1;
-      this.cdr.detectChanges();
-    }
-  }
-
-  GoToLastPageModal(): void {
-    const totalPages = this.GetTotalPagesModal();
-    if (this.currentPageModal !== totalPages) {
-      this.currentPageModal = totalPages;
-      this.cdr.detectChanges();
-    }
-  }
-
-  GoToPageModal(page: number): void {
-    if (page >= 1 && page <= this.GetTotalPagesModal() && page !== this.currentPageModal) {
-      this.currentPageModal = page;
-      this.cdr.detectChanges();
-    }
-  }
-
-  PreviousPageModal(): void {
-    if (this.currentPageModal > 1) {
-      this.currentPageModal--;
-      this.cdr.detectChanges();
-    }
-  }
-
-  NextPageModal(): void {
-    if (this.currentPageModal < this.GetTotalPagesModal()) {
-      this.currentPageModal++;
-      this.cdr.detectChanges();
-    }
-  }
-
-  GetPageNumbersModal(): number[] {
-    const totalPages = this.GetTotalPagesModal();
-    const maxPagesToShow = 5;
-    const pages: number[] = [];
-    const halfPages = Math.floor(maxPagesToShow / 2);
-
-    let startPage = Math.max(1, this.currentPageModal - halfPages);
-    let endPage = Math.min(totalPages, this.currentPageModal + halfPages);
-
-    if (this.currentPageModal <= halfPages) {
-      endPage = Math.min(maxPagesToShow, totalPages);
-    }
-
-    if (this.currentPageModal > totalPages - halfPages) {
-      startPage = Math.max(1, totalPages - maxPagesToShow + 1);
-    }
-
-    for (let i = startPage; i <= endPage; i++) {
-      pages.push(i);
-    }
-
-    return pages;
-  }
-
-  GetStartIndexModal(): number {
-    return this.editedCases.length === 0 ? 0 : (this.currentPageModal - 1) * this.itemsPerPageModal + 1;
-  }
-
-  GetEndIndexModal(): number {
-    const endIndex = this.currentPageModal * this.itemsPerPageModal;
-    return Math.min(endIndex, this.editedCases.length);
-  }
-
-  // ==================== UTILIDADES MODAL ====================
-
-  OnFileSelected(event: Event, record: EditRecord): void {
-    const input = event.target as HTMLInputElement;
-    if (input.files && input.files.length > 0) {
-      record.archivo = input.files[0];
-      this.cdr.detectChanges();
-    }
-  }
-
-  GetCampoLabel(campo: string): string {
-    const labels: { [key: string]: string } = {
-      'admision': 'Admisión',
-      'aclaracionAdmision': 'Aclaración de admisión',
-      'contestacion': 'Contestación',
-      'ampliacion': 'Ampliación',
-      'admisionContestacion': 'Admisión Contestación',
-      'alegatos': 'Alegatos',
-      'sentencia': 'Sentencia',
-      'aclaracionSentencia': 'Aclaración de sentencia',
-      'voluntarios': 'Voluntarios'
-    };
-    return labels[campo] || campo;
-  }
-
-  FinalizarRegistro(): void {
+  OnFinalizarRegistro(): void {
     alert('¡Registro guardado exitosamente!\n\n' + 
           `Se guardaron ${this.editedCases.length} cambio(s).`);
     
@@ -503,7 +374,7 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
     this.CloseRegistroModal();
   }
 
-  CancelarRegistro(): void {
+  OnCancelarRegistro(): void {
     if (confirm('¿Estás seguro de cancelar? Se perderán todos los cambios realizados.')) {
       this.editedCases = [];
       this.isEditMode = false;

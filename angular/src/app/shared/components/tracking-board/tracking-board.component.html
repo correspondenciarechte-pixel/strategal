@@ -13,9 +13,9 @@
           [class.btn-edit-active]="isEditMode"
           (click)="AddNewRecord()"
           [disabled]="loading">
-          <span *ngIf="!isEditMode">✏️ Comenzar registro</span>
-          <span *ngIf="isEditMode && editedCases.length === 0">💾 Guardar cambios</span>
-          <span *ngIf="isEditMode && editedCases.length > 0">💾 Guardar cambios ({{ editedCases.length }})</span>
+          <span *ngIf="!isEditMode"> Comenzar registro</span>
+          <span *ngIf="isEditMode && editedCases.length === 0"> Guardar cambios</span>
+          <span *ngIf="isEditMode && editedCases.length > 0"> Guardar cambios ({{ editedCases.length }})</span>
         </button>
       </div>
     </div>
@@ -245,154 +245,12 @@
       </div>
     </div>
 
-    <div class="registro-modal-overlay" *ngIf="showRegistroModal">
-      <div class="registro-modal">
-        <div class="registro-modal-header">
-          <div>
-            <h2>Registrar archivos</h2>
-            <p>Registra los archivos de los que acabas de registrar una fecha</p>
-          </div>
-          <button class="modal-close-btn" (click)="CancelarRegistro()">
-            <i class="bi bi-x-lg"></i>
-          </button>
-        </div>
+    <app-tracking-modal
+      *ngIf="showRegistroModal"
+      [editedCases]="editedCases"
+      (onFinalizar)="OnFinalizarRegistro()"
+      (onCancelar)="OnCancelarRegistro()">
+    </app-tracking-modal>
 
-        <div class="registro-modal-body">
-          <div class="expediente-card" *ngFor="let record of GetPaginatedEditedCases()">
-            <div class="expediente-card-header">
-              <span class="expediente-number">Expediente {{ record.expediente }}</span>
-              <div class="expediente-tags">
-                <span class="tag tag-blue" *ngIf="record.generarTarea">
-                  <i class="bi bi-check-circle-fill"></i> {{ record.generarTareaLabel }}
-                </span>
-                <span class="tag tag-blue" *ngIf="record.mandarPendientes">
-                  <i class="bi bi-check-circle-fill"></i> Mandar a pendientes de cumplimiento
-                </span>
-                <span class="tag tag-blue" *ngIf="record.comentarios">
-                  <i class="bi bi-check-circle-fill"></i> Comentarios
-                </span>
-              </div>
-            </div>
-
-            <div class="expediente-card-body">
-              <div class="card-row">
-                <div class="card-col">
-                  <label class="checkbox-label">
-                    <input type="checkbox" [(ngModel)]="record.generarTarea">
-                    <i class="bi" [class.bi-square]="!record.generarTarea" [class.bi-check-square-fill]="record.generarTarea"></i>
-                    {{ record.generarTareaLabel || 'Genera tarea' }}
-                  </label>
-                </div>
-                <div class="card-col">
-                  <label class="checkbox-label">
-                    <input type="checkbox" [(ngModel)]="record.mandarPendientes">
-                    <i class="bi" [class.bi-square]="!record.mandarPendientes" [class.bi-check-square-fill]="record.mandarPendientes"></i>
-                    Mandar a pendientes de cumplimiento
-                  </label>
-                </div>
-                <div class="card-col">
-                  <label class="checkbox-label">
-                    <input type="checkbox" [(ngModel)]="record.comentarios">
-                    <i class="bi" [class.bi-square]="!record.comentarios" [class.bi-check-square-fill]="record.comentarios"></i>
-                    Comentarios
-                  </label>
-                </div>
-              </div>
-
-              <div class="card-row">
-                <div class="file-upload-section">
-                  <label class="file-upload-label">
-                    <i class="bi bi-paperclip"></i>
-                    Adjuntar archivo
-                  </label>
-                  <div class="file-upload-wrapper">
-                    <input 
-                      type="file" 
-                      class="file-input" 
-                      (change)="OnFileSelected($event, record)"
-                      [id]="'file-' + record.expediente + '-' + record.campo">
-                    <label 
-                      [for]="'file-' + record.expediente + '-' + record.campo" 
-                      class="file-button">
-                      <i class="bi bi-upload"></i>
-                    </label>
-                   <span class="file-name" [ngClass]="{'placeholder': !record.archivo, 'has-file': record.archivo}">
-                      {{ record.archivo?.name || 'Seleccionar archivo' }}
-                    </span>
-                  </div>
-                </div>
-
-                <div class="comentarios-section">
-                  <input 
-                    type="text" 
-                    class="comentarios-input" 
-                    placeholder="Comentarios"
-                    [(ngModel)]="record.comentariosTexto">
-                </div>
-              </div>
-
-              <div class="card-info">
-                <span class="info-label">Campo modificado:</span>
-                <span class="info-value">{{ GetCampoLabel(record.campo) }}</span>
-              </div>
-            </div>
-          </div>
-
-          <div class="modal-pagination-container" *ngIf="GetTotalPagesModal() > 1">
-            <div class="modal-pagination-info">
-              Mostrando {{ GetStartIndexModal() }}-{{ GetEndIndexModal() }} de {{ editedCases.length }}
-            </div>
-
-            <div class="modal-pagination">
-              <button 
-                class="pagination-btn-modal" 
-                [disabled]="currentPageModal === 1"
-                (click)="GoToFirstPageModal()"
-                title="Primera página">
-                <i class="bi bi-chevron-bar-left"></i>
-              </button>
-
-              <button 
-                class="pagination-btn-modal" 
-                [disabled]="currentPageModal === 1"
-                (click)="PreviousPageModal()"
-                title="Página anterior">
-                <i class="bi bi-chevron-left"></i>
-              </button>
-
-              <button 
-                *ngFor="let page of GetPageNumbersModal()"
-                class="pagination-btn-modal"
-                [class.active]="page === currentPageModal"
-                (click)="GoToPageModal(page)">
-                {{ page }}
-              </button>
-
-              <button 
-                class="pagination-btn-modal" 
-                [disabled]="currentPageModal === GetTotalPagesModal()"
-                (click)="NextPageModal()"
-                title="Página siguiente">
-                <i class="bi bi-chevron-right"></i>
-              </button>
-
-              <button 
-                class="pagination-btn-modal" 
-                [disabled]="currentPageModal === GetTotalPagesModal()"
-                (click)="GoToLastPageModal()"
-                title="Última página">
-                <i class="bi bi-chevron-bar-right"></i>
-              </button>
-            </div>
-          </div>
-          <div class="registro-modal-footer">
-            <span class="results-info">{{ editedCases.length }} resultados</span>
-            <button class="btn-finalizar" (click)="FinalizarRegistro()">
-              Finalizar registro
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
   </app-page-header>
 </div>
