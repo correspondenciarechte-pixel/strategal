@@ -1,7 +1,7 @@
 import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, JoinColumn } from 'typeorm';
 import { Authority } from '../authority/authority.entity';
 
-@Entity('NonWorkingDays')
+@Entity('non_working_days')
 export class NonWorkingDay {
   @PrimaryGeneratedColumn()
   id: number;

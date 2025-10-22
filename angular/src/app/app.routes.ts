@@ -57,9 +57,9 @@ export const routes: Routes = [
     },
 
     {
-        path: 'administrative/:subjectId',
+        path: 'subject/:subjectId',
         canActivate: [authGuard],
-        loadComponent: () => import('./features/administrative-page/administrative-page.component').then(m => m.AdministrativePageComponent)
+        loadComponent: () => import('./features/subject-page/subject-page.component').then(m => m.SubjectPageComponent)
     },
 
     {

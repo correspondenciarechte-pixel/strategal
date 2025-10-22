@@ -4,6 +4,18 @@
 
 <div *ngIf="!isLoading()" class="calendar-widget">
   
+  <div class="authority-select-container">
+    <select 
+      class="authority-select-discrete" 
+      [(ngModel)]="selectedAuthorityId"
+      (ngModelChange)="LoadInitialData()">
+      @for (auth of authorities(); track auth.id) {
+        <option [value]="auth.id">{{ auth.name }}</option>
+      }
+    </select>
+  </div>
+<br>
+<br>
   <div class="calendar-header">
     <div class="nav-arrows">
       <button (click)="PreviousMonth()">&lt;</button>
@@ -31,8 +43,14 @@
             'other-month': day.isOtherMonth,
             'today': day.isToday,
             'non-working-day': day.isNonWorkingDay
-         }">
+         }"
+         [title]="GetDayTooltip(day)">
       <span *ngIf="!day.isOtherMonth">{{ day.dayNumber }}</span>
+      <!-- Tooltip para días no laborales -->
+      <div *ngIf="day.isNonWorkingDay && !day.isOtherMonth" 
+           class="day-tooltip"
+           [innerHTML]="GetDayTooltip(day)">
+      </div>
     </div>
   </div>
 

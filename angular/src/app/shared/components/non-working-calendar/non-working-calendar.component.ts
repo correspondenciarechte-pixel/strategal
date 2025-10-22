@@ -40,10 +40,12 @@ export class NonWorkingCalendarComponent implements OnInit {
 
   @ViewChild('dialogTemplate') dialogTemplate!: TemplateRef<any>;
 
-  @Input() authorityId!: number;
+  @Input() subjectId!: number;
   
+  protected readonly authorities = signal<any[]>([]);
+  protected readonly selectedAuthorityId = signal<number | null>(null);
   protected readonly authority = signal<any | null>(null);
-  protected readonly nonWorkingDays = signal<Date[]>([]);
+  protected readonly nonWorkingDays = signal<any[]>([]);
   protected readonly isLoading = signal<boolean>(true);
   
   protected currentDate = new Date();
@@ -53,10 +55,16 @@ export class NonWorkingCalendarComponent implements OnInit {
   protected readonly currentUser = this.authService.currentUser;
   
   ngOnInit(): void {
+    if (this.subjectId) {
+      this.LoadAuthorities();
+    }
   }
 
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes['authorityId'] && this.authorityId) {
+    if (changes['subjectId'] && this.subjectId) {
+      this.LoadAuthorities();
+    }
+    if (changes['selectedAuthorityId'] && this.selectedAuthorityId()) {
       this.LoadInitialData(); 
     }
   }
@@ -64,24 +72,51 @@ export class NonWorkingCalendarComponent implements OnInit {
   protected CanEditCalendar(): boolean {
     const user = this.currentUser();
     
-    if (!user || !user.role) {
-      return false;
-    }
+    if (!user || !user.role) return false;
 
     const allowedRoles: string[] = ['Socio', 'Gerente', 'Abogado'];
-    return allowedRoles.includes(user.role);
+    const canEdit = allowedRoles.includes(user.role);
+    return canEdit;
+  }
+
+  protected LoadAuthorities(): void {
+    this.apiService.Get<any>(`authorities/by-subject/${this.subjectId}`).subscribe({
+      next: (response) => {
+        const authoritiesList = response.data || response;
+        this.authorities.set(authoritiesList);
+
+        if (authoritiesList.length > 0) {
+          this.selectedAuthorityId.set(authoritiesList[0].id);
+          this.LoadInitialData();
+        } else {
+          this.isLoading.set(false);
+        }
+      },
+      error: (err) => {
+        console.error("Error al cargar autoridades:", err);
+        this.toastService.ShowError('No se pudieron cargar las autoridades.');
+        this.isLoading.set(false);
+      }
+    });
   }
 
   protected LoadInitialData(): void {
+    if (!this.selectedAuthorityId()) {
+      this.isLoading.set(false);
+      return;
+    }
+    
     this.isLoading.set(true);
-    const authorityDetails$ = this.apiService.Get<any>(`Authorities/${this.authorityId}`);
-    const nonWorkingDays$ = this.apiService.Get<any>(`non-working-days/authority/${this.authorityId}`);
+    const authorityDetails$ = this.apiService.Get<any>(`Authorities/${this.selectedAuthorityId()}`);
+    const nonWorkingDays$ = this.apiService.Get<any>(`non-working-days/${this.selectedAuthorityId()}`);
 
     forkJoin([authorityDetails$, nonWorkingDays$]).subscribe({
       next: ([authorityResponse, nonWorkingDaysResponse]) => {
         this.authority.set(authorityResponse.data);
         if (nonWorkingDaysResponse && Array.isArray(nonWorkingDaysResponse.data)) {
-          this.nonWorkingDays.set(nonWorkingDaysResponse.data.map((d: any) => new Date(d.date)));
+          this.nonWorkingDays.set(nonWorkingDaysResponse.data);
+        } else {
+          this.nonWorkingDays.set([]);
         }
         this.GenerateCalendar();
         this.isLoading.set(false);
@@ -129,7 +164,24 @@ export class NonWorkingCalendarComponent implements OnInit {
   }
 
   protected IsNonWorkingDay(date: Date): boolean {
-    return this.nonWorkingDays().some(d => this.IsSameDay(d, date));
+    return this.nonWorkingDays().some(d => this.IsSameDay(new Date(d.date), date));
+  }
+
+  protected GetDayTooltip(day: any): string {
+    if (!day.isNonWorkingDay || day.isOtherMonth) {
+      return '';
+    }
+
+    // Buscar la información del día no laboral
+    const nonWorkingDayInfo = this.nonWorkingDays().find(d => 
+      this.IsSameDay(new Date(d.date), day.date)
+    );
+
+    if (nonWorkingDayInfo && nonWorkingDayInfo.description) {
+      return `Día no laboral: ${nonWorkingDayInfo.description}`;
+    }
+
+    return 'Día no laboral';
   }
   
   protected PreviousMonth(): void {
@@ -144,12 +196,12 @@ export class NonWorkingCalendarComponent implements OnInit {
 
   protected ShowModal(): void {
     this.newDate = { date: null, description: '' };
-    const dialogRef = this.dialog.open(this.dialogTemplate, {
+    const dialogRef = this.dialog.open(this.dialogTemplate as any, {
       width: '450px',
       disableClose: true,
       panelClass: 'non-working-day-dialog-container'
-    });
-    dialogRef.afterClosed().subscribe(result => {
+    }) as any;
+    dialogRef.afterClosed().subscribe((result: any) => {
       if (result === 'save') {
         this.SaveNonWorkingDay();
       }
@@ -160,10 +212,10 @@ export class NonWorkingCalendarComponent implements OnInit {
     const payload = {
       date: this.datePipe.transform(this.newDate.date, 'yyyy-MM-dd'),
       description: this.newDate.description,
-      authorityId: this.authorityId
+      authorityId: this.selectedAuthorityId()
     };
     
-    this.apiService.Post<any>('non-working-days/authority', payload).subscribe({
+    this.apiService.Post<any>('non-working-days', payload).subscribe({
       next: () => {
         this.toastService.ShowSuccess('Fecha guardada exitosamente');
         this.LoadInitialData();

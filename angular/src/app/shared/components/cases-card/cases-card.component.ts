@@ -33,7 +33,7 @@ export class CasesCardComponent implements OnInit {
 
    protected NavigateToSubject(subjectId: number): void {
     if (subjectId) {
-      this.router.navigate(['/administrative', subjectId]);
+      this.router.navigate(['/subject', subjectId]);
     }
   }
 

@@ -7,7 +7,40 @@
   display: flex;
   flex-direction: column;
   height: 100%;
-  min-height: 450px; // Altura mínima para que no se comprima
+  min-height: 450px; 
+  position: relative; 
+}
+
+.authority-select-container {
+  position: absolute;
+  top: var(--space-3);
+  left: var(--space-3);
+  z-index: 10;
+}
+
+.authority-select-discrete {
+  background: rgba(255, 255, 255, 0.9);
+  border: 1px solid var(--gray-300);
+  border-radius: var(--radius-md);
+  padding: var(--space-2) var(--space-3);
+  font-size: 0.875rem;
+  color: var(--gray-700);
+  box-shadow: var(--shadow-sm);
+  backdrop-filter: blur(4px);
+  min-width: 180px;
+  max-width: 250px;
+  transition: var(--transition-base);
+
+  &:hover {
+    background: rgba(255, 255, 255, 1);
+    box-shadow: var(--shadow-md);
+  }
+
+  &:focus {
+    outline: none;
+    border-color: var(--primary-500);
+    box-shadow: 0 0 0 2px rgba(var(--primary-500-rgb), 0.2);
+  }
 }
 
 // Estilos para el estado de carga
@@ -85,9 +118,16 @@
   cursor: pointer;
   transition: var(--transition-base);
   border: 2px solid transparent;
+  position: relative;
 
   &:hover {
     background-color: var(--gray-100);
+    
+    .day-tooltip {
+      opacity: 1;
+      visibility: visible;
+      transform: translateX(-50%) translateY(-2px);
+    }
   }
 }
 
@@ -106,6 +146,41 @@
   background-color: var(--primary-500) !important;
   color: white !important;
   box-shadow: var(--shadow-sm);
+}
+
+// Tooltip para días no laborales
+.day-tooltip {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%) translateY(0);
+  background-color: var(--gray-800);
+  color: white;
+  padding: 6px 8px;
+  border-radius: 4px;
+  font-size: 0.75rem;
+  white-space: nowrap;
+  z-index: 1000;
+  opacity: 0;
+  visibility: hidden;
+  transition: all 0.2s ease-in-out;
+  pointer-events: none;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+  min-width: max-content;
+  
+  // Flecha del tooltip apuntando hacia abajo
+  &::after {
+    content: '';
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 0;
+    height: 0;
+    border-left: 4px solid transparent;
+    border-right: 4px solid transparent;
+    border-top: 4px solid var(--gray-800);
+  }
 }
 
 // Botón de "Agegar Dia No Laboral"

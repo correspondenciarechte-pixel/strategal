@@ -3,7 +3,7 @@ import { NonWorkingDaysService } from './non-working-day.service';
 import { CreateNonWorkingDayDto } from './dto/create-non-working-day.dto';
 import { AuthGuard } from '../user-access-tokens/jwt.guard';
 
-@Controller('non-working-days/authority')
+@Controller('non-working-days')
 @UseGuards(AuthGuard)
 export class NonWorkingDaysController {
   constructor(private readonly nonWorkingDaysService: NonWorkingDaysService) {}
