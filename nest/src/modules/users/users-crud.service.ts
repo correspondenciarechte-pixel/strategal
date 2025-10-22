@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, Like } from 'typeorm';
 import { User } from './users.entity';
+import { PaginateUsersDto } from './dto/paginate-users.dto';
 
 @Injectable()
 export class UsersCrudService {
@@ -134,6 +135,90 @@ export class UsersCrudService {
             };
         } catch (error) {
             throw new Error(`Error deleting user: ${error.message}`);
+        }
+    }
+
+    async GetUsersPaginated(filters: PaginateUsersDto): Promise<any> {
+        try {
+            const queryBuilder = this.userRepository.createQueryBuilder('user')
+                .leftJoinAndSelect('user.roleMapping', 'roleMapping')
+                .leftJoinAndSelect('roleMapping.role', 'role')
+                .where('user.isDeleted = :isDeleted', { isDeleted: false });
+
+            if (filters.search && filters.search.trim()) {
+                queryBuilder.andWhere(
+                    '(LOWER(user.firstName) LIKE LOWER(:search) OR LOWER(user.lastName) LIKE LOWER(:search) OR LOWER(user.email) LIKE LOWER(:search))',
+                    { search: `%${filters.search.trim()}%` }
+                );
+            }
+
+            if (filters.role) {
+                queryBuilder.andWhere('role.name = :role', { role: filters.role });
+            }
+
+            if (filters.active !== undefined) {
+                queryBuilder.andWhere('user.active = :active', { active: filters.active });
+            }
+
+            const allowedSortFields = ['createdAt', 'updatedAt', 'firstName', 'lastName', 'email'];
+            const sortBy = allowedSortFields.includes(filters.sortBy) ? filters.sortBy : 'createdAt';
+            const sortOrder = filters.sortOrder || 'DESC';
+
+            queryBuilder.orderBy(`user.${sortBy}`, sortOrder);
+
+            const page = filters.page || 1;
+            const limit = filters.limit || 10;
+            const offset = (page - 1) * limit;
+
+            queryBuilder
+                .select([
+                    'user.id',
+                    'user.username',
+                    'user.firstName',
+                    'user.lastName',
+                    'user.email',
+                    'user.emailVerified',
+                    'user.active',
+                    'user.lastLoginAt',
+                    'user.createdAt',
+                    'user.updatedAt',
+                    'roleMapping.id',
+                    'role.id',
+                    'role.name'
+                ])
+                .skip(offset)
+                .take(limit);
+
+            const [users, total] = await queryBuilder.getManyAndCount();
+
+            const totalPages = Math.ceil(total / limit);
+
+            return {
+                success: true,
+                message: 'Users retrieved successfully',
+                data: users.map(user => ({
+                    id: user.id,
+                    username: user.username,
+                    firstName: user.firstName,
+                    lastName: user.lastName,
+                    email: user.email,
+                    emailVerified: user.emailVerified,
+                    active: user.active,
+                    lastLoginAt: user.lastLoginAt,
+                    createdAt: user.createdAt,
+                    updatedAt: user.updatedAt,
+                    role: user.roleMapping?.role?.name || 'User'
+                })),
+                meta: {
+                    totalItems: total,
+                    totalPages: totalPages,
+                    currentPage: page,
+                    itemsPerPage: limit
+                },
+                timestamp: new Date().toISOString()
+            };
+        } catch (error) {
+            throw new Error(`Error retrieving paginated users: ${error.message}`);
         }
     }
 }

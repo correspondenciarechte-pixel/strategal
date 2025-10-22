@@ -352,12 +352,10 @@ export class UsersCreateComponent implements OnInit {
                     }, 1500);
                 },
                 error: (error: any) => {
-                    console.error('Error creando usuario:', error);
-                    
-                    if (error.error?.message) {
+                    if (error.status === 409) {
+                        this.errorMessage.set('El email o nombre de usuario ya está en uso.');
+                    } else if (error.error?.message) {
                         this.errorMessage.set(error.error.message);
-                    } else if (error.status === 409) {
-                        this.errorMessage.set('El email o nombre de usuario ya está en uso');
                     } else {
                         this.errorMessage.set('Error al crear el usuario. Por favor, intenta de nuevo.');
                     }
