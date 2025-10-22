@@ -1037,3 +1037,44 @@ body {
   margin: 0;
   font-family: Roboto, "Helvetica Neue", sans-serif;
 }
+
+
+// Emergent window calendar issues
+.mat-datepicker-content {
+  background-color: white !important;
+  border-radius: 8px !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15) !important;
+}
+
+// authority select panel option spacing fix
+.authority-select-panel .mat-mdc-option {
+  padding-top: 12px !important;
+  padding-bottom: 12px !important;
+
+  height: auto !important;
+  line-height: 1.4 !important;
+}
+
+.cdk-overlay-pane {
+  z-index: 1050 !important;
+}
+
+
+.mat-mdc-form-field input.mat-mdc-input-element {
+  padding-left: var(--space-2, 8px) !important;
+}
+
+.mat-mdc-form-field .mat-mdc-select-value-text {
+  padding-left: var(--space-2, 8px) !important;
+}
+
+.non-working-day-dialog-container .mat-mdc-dialog-content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5, 24px); 
+  padding: 0 var(--space-6, 24px) var(--space-6, 24px) var(--space-6, 24px);
+}
+
+.non-working-day-dialog-container mat-error {
+  margin-top: var(--space-2, 8px) !important; // <-- Esta es la línea clave
+}

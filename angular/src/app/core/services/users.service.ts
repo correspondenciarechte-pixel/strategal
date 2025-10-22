@@ -158,6 +158,38 @@ export class UsersService {
   }
 
   /**
+   * Get paginated users from backend
+   * @param params - Pagination parameters
+   * @returns Observable<ApiResponse<any>> - Paginated response with meta
+   */
+  GetUsersPaginated(params: { 
+    page?: number; 
+    limit?: number; 
+    search?: string; 
+    sortBy?: string; 
+    sortOrder?: string;
+    role?: string;
+    active?: boolean;
+  }): Observable<ApiResponse<any>> {
+    const queryParams = new URLSearchParams();
+    
+    if (params.page) queryParams.append('page', params.page.toString());
+    if (params.limit) queryParams.append('limit', params.limit.toString());
+    if (params.search && params.search.trim()) queryParams.append('search', params.search.trim());
+    if (params.sortBy) queryParams.append('sortBy', params.sortBy);
+    if (params.sortOrder) queryParams.append('sortOrder', params.sortOrder);
+    if (params.role) queryParams.append('role', params.role);
+    if (params.active !== undefined) queryParams.append('active', params.active.toString());
+    
+    const queryString = queryParams.toString();
+    const endpoint = queryString 
+      ? `${this.usersEndpoint}/paginated?${queryString}` 
+      : `${this.usersEndpoint}/paginated`;
+    
+    return this.ApiService.Get<any>(endpoint);
+  }
+
+  /**
    * Build search parameters for user queries
    * @param search - Search term
    * @param limit - Optional result limit
