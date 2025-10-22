@@ -26,6 +26,9 @@ import { TaskComments } from '../task-comments/task-comments.entity';
 export class TasksService {
   private readonly logger = new Logger(TasksService.name);
   
+  private readonly STATUS_COMPLETADA = 'Completada';
+  private readonly STATUS_CON_COMENTARIOS = 'Con Comentarios';
+
   constructor(
     @InjectRepository(Task)
     private tasksRepository: Repository<Task>,
@@ -499,13 +502,31 @@ async CreateMultipleTasksForCaseFile(caseFileId: number, tasksData: CreateTaskDt
     return this.tasksRepository.save(task);
   }
 
-    async EvaluateTask(id: number, evaluateTaskDto: EvaluateTaskDto, user: any): Promise<Task> {
+async EvaluateTask(id: number, evaluateTaskDto: EvaluateTaskDto, user: any): Promise<Task> {
+    
+    const task = await this.tasksRepository.findOne({
+      where: { id },
+      relations: [
+        'statusTask',
+        'caseFile',
+        'caseFile.users',
+        'caseFile.users.roleMapping',
+        'caseFile.users.roleMapping.role',
+      ],
+    });
+
+    if (!task) {
+      throw new NotFoundException(`Task with ID ${id} not found`);
+    }
+
+    const oldStatusName = task.statusTask?.name;
     const newStatus = await this.statusTaskRepository.findOne({
       where: { id: evaluateTaskDto.statusTaskId }
     });
     if (!newStatus) {
       throw new BadRequestException(`StatusTask with ID ${evaluateTaskDto.statusTaskId} not found`);
     }
+    const newStatusName = newStatus.name;
 
     if (evaluateTaskDto.comments && evaluateTaskDto.comments.trim() !== '') {
       const newComment = this.taskCommentRepository.create({
@@ -516,9 +537,49 @@ async CreateMultipleTasksForCaseFile(caseFileId: number, tasksData: CreateTaskDt
       await this.taskCommentRepository.save(newComment);
     }
 
-    await this.tasksRepository.update(id, { statusTask: newStatus });
+    task.statusTask = newStatus;
+    await this.tasksRepository.save(task);
+
+    let notificationReason: string | null = null;
+    
+    if (newStatusName && newStatusName !== oldStatusName) {
+      if (newStatusName === this.STATUS_COMPLETADA) {
+        notificationReason = `La tarea "${task.title}" ha sido marcada como: ${newStatusName}.`;
+      } else if (newStatusName === this.STATUS_CON_COMENTARIOS) {
+        notificationReason = `La tarea "${task.title}" tiene nuevos comentarios.`;
+      }
+    }
+
+    if (notificationReason) {
+      const recipientIds = new Set<number>();
+
+      if (task.caseFile && task.caseFile.users) {
+        for (const caseUser of task.caseFile.users) {
+          const roleName = caseUser.roleMapping?.role?.name;
+          
+          if (roleName === 'Abogado' || roleName === 'Auxiliar jurídico') {
+            recipientIds.add(caseUser.id);
+          }
+        }
+      }
+      
+      recipientIds.delete(user.id);
+
+      for (const userId of recipientIds) {
+        try {
+          await this.alertsService.CreateNotification({
+            userId: userId,
+            taskId: task.id,
+            caseFileId: task.caseFile?.id,
+            reason: notificationReason,
+          });
+        } catch (error) {
+          this.logger.error(`Error al crear notificación para el usuario ${userId}: ${error.message}`, error.stack);
+        }
+      }
+    }
 
     return this.FindTaskById(id); 
-}
+  }
 }
 

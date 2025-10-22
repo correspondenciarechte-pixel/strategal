@@ -56,8 +56,8 @@ export class User extends BaseEntity {
     @OneToOne(() => RoleMapping, roleMapping => roleMapping.user, { cascade: true, eager: true })
     roleMapping: RoleMapping;
 
-    @OneToMany(() => Alert, alert => alert.handledBy)
-    alerts: Alert[];
+    // @OneToMany(() => Alert, alert => alert.handledBy)
+    // alerts: Alert[];
 
     @OneToMany(() => CaseFile, caseFile => caseFile.client)
     caseFiles: CaseFile[];
