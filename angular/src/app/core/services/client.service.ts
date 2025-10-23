@@ -2,7 +2,6 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { ApiService } from './api.service';
 import { Client } from '../models/client.interface'; 
-import { ApiResponse } from '../models/api-response.model';
 
 @Injectable({
   providedIn: 'root'

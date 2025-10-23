@@ -329,7 +329,6 @@ export class CaseFilesService {
           .andWhere('user.id = :userId', { userId })
           .getCount();
 
-        // Contar tareas pendientes del usuario (Asignada = 1, Con Comentarios = 4) para esta materia
         const pendingTasksCount = await this.taskRepository
           .createQueryBuilder('task')
           .innerJoin('task.caseFile', 'caseFile')

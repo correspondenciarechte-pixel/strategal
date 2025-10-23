@@ -1,5 +1,3 @@
-// --- src/clients/clients.controller.ts ---
-
 import { Controller, Get, Query, UseGuards } from '@nestjs/common';
 import { ClientsService } from './client.service';
 import { AuthGuard } from '../user-access-tokens/jwt.guard';

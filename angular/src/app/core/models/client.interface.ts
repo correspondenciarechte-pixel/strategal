@@ -3,5 +3,4 @@ export interface Client {
   name: string;
   email: string;
   phoneNumber: string;
-//   agregar los campos que pueden faltar
 }

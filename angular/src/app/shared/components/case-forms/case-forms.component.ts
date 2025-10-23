@@ -209,7 +209,7 @@ export class CaseFormsComponent implements OnInit, OnChanges {
   protected OnClientSearch(event: any): void {
     this.clientSearchQuery = event.target.value;
     this.isClientSelected = false;
-    
+
     const clientIdControl = this.caseForm.get('clientId');
     if (clientIdControl) {
       clientIdControl.reset();
@@ -337,7 +337,7 @@ private EnableNewClientFields(enable: boolean, client: Client | null = null): vo
       formData.append('clientId', formValues.clientId.toString());
 
     } else if (!this.isClientSelected && this.clientSearchQuery.length > 0) {
-      formData.append('newClient[name]', this.clientSearchQuery); // El nombre es el string de búsqueda
+      formData.append('newClient[name]', this.clientSearchQuery); 
       formData.append('newClient[email]', formValues.newClientEmail);
       formData.append('newClient[phoneNumber]', formValues.newClientPhone);
     }
