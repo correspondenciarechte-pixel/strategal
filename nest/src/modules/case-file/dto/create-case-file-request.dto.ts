@@ -1,5 +1,6 @@
-import { IsOptional, IsString, IsArray, IsNumber } from 'class-validator';
-import { Transform } from 'class-transformer';
+import { IsOptional, IsString, IsArray, IsNumber, ValidateNested } from 'class-validator';
+import { Transform, Type } from 'class-transformer';
+import { CreateClientDto } from '../../client/dto/create-client.dto';
 
 export class CreateCaseFileRequestDto {
   @IsString()
@@ -31,5 +32,14 @@ export class CreateCaseFileRequestDto {
   @IsArray()
   @Transform(({ value }) => typeof value === 'string' ? JSON.parse(value) : value)
   userId?: number[];
+
+  @IsOptional()
+  @Transform(({ value }) => parseInt(value)) 
+  clientId?: number;
+
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => CreateClientDto) 
+  newClient?: CreateClientDto;
 
 }

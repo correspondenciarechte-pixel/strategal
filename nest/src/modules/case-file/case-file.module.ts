@@ -18,6 +18,7 @@ import { DocumentsModule } from '../document/document.module';
 import { AlertModule } from '../alert/alert.module';
 import { TasksModule } from '../task/task.module';
 import { UsersModule } from '../users/users.module';
+import { ClientsModule } from '../client/client.module';
 
 @Module({
   imports: [
@@ -40,6 +41,7 @@ import { UsersModule } from '../users/users.module';
     AlertModule,
     TasksModule, 
     UsersModule,
+    ClientsModule
   ],
   controllers: [CaseFilesController],
   providers: [CaseFilesService],

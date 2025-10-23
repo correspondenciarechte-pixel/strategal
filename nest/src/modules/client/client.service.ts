@@ -1,42 +1,38 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { Repository, ILike } from 'typeorm';
 import { Client } from './client.entity';
+import { CreateClientDto } from './dto/create-client.dto';
 
 @Injectable()
 export class ClientsService {
   constructor(
     @InjectRepository(Client)
-    private clientsRepository: Repository<Client>,
+    private clientRepository: Repository<Client>,
   ) {}
 
-  async create(data: Partial<Client>): Promise<Client> {
-    const newClient = this.clientsRepository.create(data);
-    return this.clientsRepository.save(newClient);
+  async Create(createClientDto: CreateClientDto): Promise<Client> {
+    const newClient = this.clientRepository.create(createClientDto);
+    return this.clientRepository.save(newClient);
   }
-
-  async findAll(): Promise<Client[]> {
-    return this.clientsRepository.find({ relations: ['caseFiles', 'proposals', 'impiCaseFiles', 'corporateControls'] });
-  }
-
-  async findOne(id: number): Promise<Client> {
-    const client = await this.clientsRepository.findOne({ where: { id }, relations: ['caseFiles', 'proposals', 'impiCaseFiles', 'corporateControls'] });
+  
+  async FindOne(id: number): Promise<Client> {
+    const client = await this.clientRepository.findOne({ where: { id } });
     if (!client) {
-      throw new NotFoundException(`Client with ID ${id} not found`);
+      throw new NotFoundException(`Cliente con ID ${id} no encontrado.`);
     }
     return client;
   }
 
-  async update(id: number, data: Partial<Client>): Promise<Client> {
-    const client = await this.findOne(id);
-    this.clientsRepository.merge(client, data);
-    return this.clientsRepository.save(client);
-  }
-
-  async remove(id: number): Promise<void> {
-    const result = await this.clientsRepository.delete(id);
-    if (result.affected === 0) {
-      throw new NotFoundException(`Client with ID ${id} not found`);
+  async FindByName(name: string): Promise<Client[]> {
+    if (!name || name.trim().length < 2) {
+      return [];
     }
+    return this.clientRepository.find({
+      where: {
+        name: ILike(`%${name.trim()}%`),
+      },
+      take: 10,
+    });
   }
 }

@@ -1,8 +1,5 @@
-<!-- Modal Overlay -->
 <div class="modal-overlay" *ngIf="isVisible" (click)="CloseModal()">
-  <!-- Modal Content -->
   <div class="modal-content" (click)="$event.stopPropagation()">
-    <!-- Modal Header -->
     <div class="modal-header">
       <h4 class="modal-title">Crear caso nuevo</h4>
       <button type="button" class="btn-close" (click)="CloseModal()">
@@ -10,11 +7,9 @@
       </button>
     </div>
 
-    <!-- Modal Body -->
     <div class="modal-body">
         <form [formGroup]="caseForm" (ngSubmit)="OnSubmit()">
 
-          <!-- Row 1: Subject and Authority -->
           <div class="row mb-3">
             <div class="col-md-6">
               <label for="subjectId" class="form-label">Materia *</label>
@@ -61,7 +56,83 @@
             </div>
           </div>
 
-          <!-- Row 2: Case Number and Location -->
+          <div class="row mb-3">
+            <div class="col-md-12">
+              <label for="clientSearch" class="form-label">Nombre del cliente *</label>
+              <div class="position-relative">
+                <input 
+                  type="text" 
+                  class="form-control" 
+                  id="clientSearch"
+                  placeholder="Buscar cliente o escribir nuevo nombre"
+                  [value]="clientSearchQuery"
+                  (input)="OnClientSearch($event)"
+                  (focus)="OnClientInputFocus()"
+                  (blur)="OnClientInputBlur()"
+                  [class.is-invalid]="GetFieldError('clientId') && !isClientSelected"
+                  autocomplete="off">
+                
+                <div *ngIf="showClientDropdown && filteredClients.length > 0" 
+                     class="dropdown-menu show w-100" 
+                     style="position: absolute; top: 100%; z-index: 1000;"
+                     (mousedown)="PreventInputBlur($event)">
+                  <div *ngFor="let client of filteredClients" 
+                       class="dropdown-item" 
+                       (click)="SelectClient(client)"
+                       style="cursor: pointer;">
+                    <div class="d-flex align-items-center">
+                      <div class="flex-grow-1">
+                        <div class="fw-medium">{{ client.name }}</div>
+                        <div class="text-muted small">{{ client.email }}</div>
+                      </div>
+                      <i class="bi bi-plus-circle text-primary"></i> </div>
+                  </div>
+                </div>
+
+                <div *ngIf="showClientDropdown && filteredClients.length === 0 && clientSearchQuery.length > 0" 
+                     class="dropdown-menu show w-100" 
+                     style="position: absolute; top: 100%; z-index: 1000;"
+                     (mousedown)="PreventInputBlur($event)">
+                  <div class="dropdown-item text-muted text-center">
+                    <i>No se encontró. Se creará como nuevo cliente.</i>
+                  </div>
+                </div>
+              </div>
+              @if (GetFieldError('clientId') && !isClientSelected) {
+                <div class="invalid-feedback d-block">Debe seleccionar o ingresar un cliente.</div>
+              }
+            </div>
+          </div>
+
+          <div class="row mb-3">
+            <div class="col-md-6">
+              <label for="newClientEmail" class="form-label">Correo electrónico de cliente</label>
+              <input 
+                type="email" 
+                class="form-control" 
+                id="newClientEmail" 
+                formControlName="newClientEmail"
+                [class.is-invalid]="GetFieldError('newClientEmail')"
+                placeholder="ejemplo@cliente.com">
+              @if (GetFieldError('newClientEmail')) {
+                <div class="invalid-feedback">{{ GetFieldError('newClientEmail') }}</div>
+              }
+            </div>
+            <div class="col-md-6">
+              <label for="newClientPhone" class="form-label">Teléfono de cliente</label>
+              <input 
+                type="tel" 
+                class="form-control" 
+                id="newClientPhone" 
+                formControlName="newClientPhone"
+                [class.is-invalid]="GetFieldError('newClientPhone')"
+                placeholder="Ej. 55 1234 5678">
+              @if (GetFieldError('newClientPhone')) {
+                <div class="invalid-feedback">{{ GetFieldError('newClientPhone') }}</div>
+              }
+            </div>
+          </div>
+          
           <div class="row mb-3">
             <div class="col-md-6">
               <label for="caseNumber" class="form-label">Número de caso *</label>
@@ -87,7 +158,6 @@
             </div>
           </div>
 
-          <!-- Row 3: Filing Date -->
           <div class="row mb-3">
             <div class="col-md-6">
               <label for="filingDate" class="form-label">Fecha de presentación</label>
@@ -99,7 +169,6 @@
             </div>
           </div>
 
-          <!-- Row 4: Observations -->
           <div class="row mb-3">
             <div class="col-md-12">
               <label for="observations" class="form-label">Descripción</label>
@@ -112,12 +181,10 @@
             </div>
           </div>
 
-          <!-- Row 5: Assign to Users -->
           <div class="row mb-3">
             <div class="col-md-12">
               <label class="form-label">Asignar a *</label>
               
-              <!-- Searchbar para usuarios -->
               <div class="position-relative">
                 <input type="text" 
                        class="form-control" 
@@ -128,7 +195,6 @@
                        (blur)="OnUserInputBlur()"
                        [class.is-invalid]="GetFieldError('userId')">
                 
-                <!-- Dropdown de usuarios -->
                 <div *ngIf="showUserDropdown && filteredUsers.length > 0" 
                      class="dropdown-menu show w-100" 
                      style="position: absolute; top: 100%; z-index: 1000;"
@@ -147,7 +213,6 @@
                   </div>
                 </div>
 
-                <!-- Mensaje cuando no hay resultados -->
                 <div *ngIf="showUserDropdown && filteredUsers.length === 0 && userSearchQuery.length > 0" 
                      class="dropdown-menu show w-100" 
                      style="position: absolute; top: 100%; z-index: 1000;"
@@ -159,7 +224,6 @@
                 </div>
               </div>
 
-              <!-- Usuarios seleccionados -->
               <div *ngIf="selectedUsers.length > 0" class="mt-2">
                 <div class="d-flex flex-wrap gap-2">
                   <div *ngFor="let user of selectedUsers" 
@@ -181,7 +245,6 @@
         </form>
     </div>
 
-    <!-- Modal Footer -->
     <div class="modal-footer">
       <button 
         type="button" 
