@@ -1,0 +1,22 @@
+<div class="authority-card" (click)="OnCardClick()" role="button" tabindex="0" (keydown.enter)="OnCardClick()">
+  <div class="card-header">
+    <h3 class="authority-name">{{ authorityName }}</h3>
+    @if (authorityType) {
+      <span class="authority-type">{{ authorityType }}</span>
+    }
+  </div>
+  
+  <div class="card-stats">
+    <div class="stat-row">
+      <span class="stat-label">Total de casos</span>
+      <span class="stat-value">{{ casesCount }}</span>
+    </div>
+    
+    @if (delayedCount > 0) {
+      <div class="stat-row delayed">
+        <span class="stat-label">Rezagados</span>
+        <span class="stat-value delayed-value">{{ delayedCount }}</span>
+      </div>
+    }
+  </div>
+</div>

@@ -1,0 +1,29 @@
+<div class="subject-header">
+  <div class="header-content">
+    <div class="header-left">
+      @if (icon) {
+        <div class="subject-icon">
+          <i [class]="icon" aria-hidden="true"></i>
+        </div>
+      }
+      <div class="header-info">
+        <h2 class="subject-title">{{ subjectName }}</h2>
+        <p class="subject-subtitle">Gestión de casos y expedientes</p>
+      </div>
+    </div>
+    
+    <div class="header-stats">
+      <div class="stat-item">
+        <span class="stat-value">{{ totalCases }}</span>
+        <span class="stat-label">casos</span>
+      </div>
+      
+      @if (delayedCases > 0) {
+        <div class="stat-item delayed">
+          <span class="stat-value delayed-value">{{ delayedCases }}</span>
+          <span class="stat-label">rezagados</span>
+        </div>
+      }
+    </div>
+  </div>
+</div>

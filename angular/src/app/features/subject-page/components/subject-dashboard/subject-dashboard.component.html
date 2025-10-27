@@ -1,0 +1,34 @@
+<div class="subject-dashboard">
+  <app-subject-header
+    [subjectName]="subjectData.name"
+    [totalCases]="subjectData.totalCases"
+    [delayedCases]="subjectData.pendingTasksCount"
+    icon="bi bi-briefcase">
+  </app-subject-header>
+
+  @if (subjectData.authorities && subjectData.authorities.length > 0) {
+    <div class="authorities-section">
+      <h3 class="section-title">Autoridades</h3>
+      
+      <div class="authorities-grid">
+        @for (authority of subjectData.authorities; track authority.id) {
+          <app-authority-stats-card
+            [authorityName]="authority.name"
+            [casesCount]="authority.casesCount"
+            [delayedCount]="authority.pendingTasksCount"
+            [authorityType]="authority.type"
+            (cardClicked)="OnAuthorityClick(authority.id)">
+          </app-authority-stats-card>
+        }
+      </div>
+    </div>
+  } @else {
+    <div class="empty-state">
+      <div class="empty-icon">
+        <i class="bi bi-inbox" aria-hidden="true"></i>
+      </div>
+      <h4 class="empty-title">No hay autoridades registradas</h4>
+      <p class="empty-subtitle">No se encontraron autoridades para esta materia</p>
+    </div>
+  }
+</div>
