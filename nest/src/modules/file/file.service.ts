@@ -21,6 +21,47 @@ export class FilesService {
     return this.filesRepository.save(newFile);
   }
 
+  async findById(id: number): Promise<File> {
+    return this.filesRepository.findOne({ 
+      where: { id },
+      relations: ['document', 'document.caseFile']
+    });
+  }
+
+  async GetFileVersions(caseFileId: number, originalFileName: string): Promise<any[]> {
+    const files = await this.filesRepository.find({
+      relations: ['document', 'uploadedBy'],
+      where: {
+        document: { caseFile: { id: caseFileId } },
+        originalFileName: originalFileName
+      },
+      order: { version: 'DESC' }
+    });
+
+    return files.map(f => ({
+      id: f.id,
+      name: f.name,
+      originalFileName: f.originalFileName,
+      version: f.version,
+      url: f.url,
+      createdAt: f.createdAt,
+      uploadedBy: f.uploadedBy ? `${f.uploadedBy.firstName} ${f.uploadedBy.lastName}` : undefined,
+    }));
+  }
+ 
+  async GetLatestVersionNumber(caseFileId: number, originalFileName: string): Promise<number> {
+    const latestFile = await this.filesRepository.findOne({
+      relations: ['document'],
+      where: {
+        document: { caseFile: { id: caseFileId } },
+        originalFileName: originalFileName
+      },
+      order: { version: 'DESC' }
+    });
+    
+    return latestFile ? latestFile.version : 0;
+  }
+
   private EnsureCaseFolderExists(caseNumber: string): string {
     const caseFolder = path.join('./uploads', caseNumber);
     if (!fs.existsSync(caseFolder)) {
@@ -29,9 +70,22 @@ export class FilesService {
     return caseFolder;
   }
 
-  async UploadFile(file: Express.Multer.File, caseNumber?: string): Promise<{ message: string; file: File }> {
+  async UploadFile(file: Express.Multer.File, caseNumber?: string, caseFileId?: number, userId?: number): Promise<{ message: string; file: File }> {
     if (!file) {
       throw new HttpException('No se ha subido ningún archivo', HttpStatus.BAD_REQUEST);
+    }
+
+    const originalFileName = file.originalname || 'archivo_sin_nombre';
+    let version = 1;
+
+    if (caseFileId) {
+      const latestVersion = await this.GetLatestVersionNumber(caseFileId, originalFileName);
+      version = latestVersion + 1;
+    }
+
+    let uploadedByUser = null;
+    if (userId) {
+      uploadedByUser = await this.usersRepository.findOne({ where: { id: userId } });
     }
 
     const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
@@ -76,9 +130,12 @@ export class FilesService {
 
     const fileData: Partial<File> = {
       name: file.originalname || 'archivo_sin_nombre',
+      originalFileName: originalFileName,
+      version: version,
       mime: file.mimetype,
-      url: filePath,
+      url: filePath.replace(/^\./g, ''),
       weightBytes: file.size,
+      uploadedBy: uploadedByUser || undefined,
     };
 
     const newFile = await this.create(fileData);

@@ -71,7 +71,7 @@ export class SidebarComponent implements AfterViewInit {
                     route: '/dashboard/task-template', 
                 },
                 {
-                    id: 'new-case',
+                    id: 'tracking-board-page',
                     name: 'Tabla de seguimiento',
                     icon: 'bi-table',
                     route: '/dashboard/tracking-board-page', 

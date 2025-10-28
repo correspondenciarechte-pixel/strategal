@@ -1,0 +1,54 @@
+<div class="mb-3">
+  <h6 class="text-primary">{{ fileName }}</h6>
+  <p class="text-muted mb-0 small">Total de versiones: {{ versions.length }}</p>
+</div>
+
+@if (isLoading) {
+  <div class="text-center py-4">
+    <div class="spinner-border text-primary" role="status">
+      <span class="visually-hidden">Cargando...</span>
+    </div>
+    <p class="mt-2 text-muted">Cargando versiones...</p>
+  </div>
+} @else {
+  @if (versions.length === 0) {
+    <div class="alert alert-info text-center" role="alert">
+      <i class="bi bi-info-circle me-2"></i>
+      No hay versiones disponibles para este archivo
+    </div>
+  } @else {
+    <div class="versions-list">
+      @for (file of versions; track file.id) {
+        <div 
+          class="version-item" 
+          (click)="DownloadVersion(file)"
+          style="cursor: pointer;"
+          title="Click para descargar">
+          <div class="d-flex justify-content-between align-items-center">
+            <div class="flex-grow-1 d-flex align-items-center gap-3">
+              <div>
+                <div class="d-flex align-items-center gap-2 mb-1">
+                  <span class="badge bg-secondary">V{{ file.version }}</span>
+                  <span class="fw-medium">{{ DecodeName(file.name) }}</span>
+                  @if (file.version === versions[0].version) {
+                    <span class="badge bg-success small">Última versión</span>
+                  }
+                </div>
+              </div>
+              <div class="d-flex align-items-center gap-3 ms-auto">
+                <small class="text-muted">
+                  <i class="bi bi-clock me-1"></i>
+                  Subida el: {{ file.createdAt | date:'dd-MM-yyyy HH:mm' }}
+                </small>
+                <small class="text-muted">
+                  <i class="bi bi-person me-1"></i>
+                  Por: {{ file.uploadedBy || 'Sin información' }}
+                </small>
+              </div>
+            </div>
+          </div>
+        </div>
+      }
+    </div>
+  }
+}

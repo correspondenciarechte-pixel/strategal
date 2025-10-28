@@ -183,6 +183,13 @@ export class TaskcardComponent implements OnInit, AfterViewInit, OnDestroy {
       );
 
       this.priorities = response.data || [];
+      
+      if (this.priorities.length > 0 && !this.taskForm.get('priority')?.value) {
+        const defaultPriority = this.priorities.find(p => p.name === 'Baja') || this.priorities[0];
+        if (defaultPriority) {
+          this.taskForm.patchValue({ priority: defaultPriority.id });
+        }
+      }
     } catch (err) {
       this.toastService.ShowError('Error al cargar prioridades');
     } finally {
@@ -582,8 +589,8 @@ async RemoveRequisito(index: number, section: string = 'requisitos'): Promise<vo
    */
   private ValidateSubmissionData(): { isValid: boolean; formData?: any; caseId?: number; errorMessage?: string } {
     const formValues = this.taskForm.value;
-    const priority = this.priorities.find(p => p.name === formValues.priority);
-    const priorityId = priority ? priority.id : null;
+    const priorityId = formValues.priority ? Number(formValues.priority) : null;
+    const priority = priorityId ? this.priorities.find(p => p.id === priorityId) : null;
     const currentUser = this.authService.GetCurrentUser();
     const caseId = this.ResolveCaseId(formValues);
     
@@ -591,7 +598,7 @@ async RemoveRequisito(index: number, section: string = 'requisitos'): Promise<vo
       return { isValid: false, errorMessage: 'Usuario no autenticado' };
     }
 
-    if (!priorityId) {
+    if (!priority || !priorityId) {
       return { isValid: false, errorMessage: 'Por favor selecciona una prioridad válida' };
     }
     

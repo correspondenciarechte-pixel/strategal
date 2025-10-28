@@ -14,20 +14,20 @@
         @if (isAuthenticated()) {
         <!-- Authenticated: Logo on tablet+, minimal on mobile -->
         <button type="button" class="navbar-brand fw-bold btn btn-link text-white p-0 d-none d-md-inline-block" (click)="NavigateToHome()">
-            <img src="assets/strategal.png" alt="Logo" class="navbar-logo" height="40">
+            <img src="assets/startegal.png" alt="Logo" class="navbar-logo" height="40">
         </button>
         <!-- Small tablets: Show text -->
         <button type="button" class="navbar-brand fw-bold btn btn-link text-white p-0 d-none d-sm-inline-block d-md-none" (click)="NavigateToHome()">
-            <img src="assets/strategal.png" alt="Logo" class="navbar-logo" height="36">
+            <img src="assets/startegal.png" alt="Logo" class="navbar-logo" height="36">
         </button>
         <!-- Mobile phones -->
         <button type="button" class="navbar-brand fw-bold btn btn-link text-white p-0 d-sm-none" (click)="NavigateToHome()">
-            <img src="assets/strategal.png" alt="Logo" class="navbar-logo" height="32">
+            <img src="assets/startegal.png" alt="Logo" class="navbar-logo" height="32">
         </button>
         } @else {
         <!-- Unauthenticated: Always show clickable logo -->
         <button type="button" class="navbar-brand fw-bold btn btn-link text-white p-0" (click)="NavigateToHome()">
-            <img src="assets/strategal.png" alt="Logo" class="navbar-logo" height="40">
+            <img src="assets/startegal.png" alt="Logo" class="navbar-logo" height="40">
         </button>
         }
 

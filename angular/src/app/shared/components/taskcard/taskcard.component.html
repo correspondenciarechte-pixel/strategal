@@ -88,7 +88,7 @@
 
 
                 <!-- Caso seleccionado -->
-                <div *ngIf="selectedCase" class="mt-2">
+                <div *ngIf="selectedCase" class="mt-2 d-flex align-items-center gap-2">
                   <div class="badge bg-success d-flex align-items-center gap-2">
                     <span>{{ selectedCase.caseNumber }}</span>
                     <button type="button" 
@@ -96,6 +96,12 @@
                             (click)="RemoveSelectedCase()"
                             style="font-size: 0.7em;"></button>
                   </div>
+                  <a [href]="'/case-file/' + selectedCase.id" 
+                     target="_blank" 
+                     class="btn btn-sm btn-outline-primary">
+                    <i class="bi bi-box-arrow-up-right me-1"></i>
+                    Ver expediente
+                  </a>
                 </div>
               </div>
 
@@ -104,15 +110,17 @@
                   <div class="form-group mb-3">
                     <label class="form-label fw-semibold mb-2">Prioridad</label>
                     <select class="form-select" formControlName="priority" [disabled]="loadingPriorities">
-                      <option value="" disabled *ngIf="loadingPriorities">Cargando prioridades...</option>
-                      <option *ngFor="let priority of priorities" 
-                              [value]="priority.id"
-                              [style.color]="priority.color">
-                        {{ priority.name }}
-                      </option>
-                      <option value="" disabled *ngIf="!loadingPriorities && priorities.length === 0">
-                        No hay prioridades disponibles
-                      </option>
+                      @if (loadingPriorities) {
+                        <option [ngValue]="null" disabled>Selecciona una prioridad</option>
+                      } @else if (priorities.length > 0) {
+                        @for (priority of priorities; track priority.id) {
+                          <option [ngValue]="priority.id" [style.color]="priority.color">
+                            {{ priority.name }}
+                          </option>
+                        }
+                      } @else {
+                        <option [ngValue]="null" disabled>No hay prioridades disponibles</option>
+                      }
                     </select>
                   </div>
                 </div>
@@ -221,19 +229,13 @@
                   <div class="card-body p-2">
                     
                     <div class="d-flex align-items-start gap-2 mb-2">
-                      <input class="form-check-input mt-1"
-                            type="checkbox"
-                            [checked]="documento.checked"
-                            [id]="'doc-' + i"
-                            (change)="documento.checked = !documento.checked">
-                      
                       <div class="flex-grow-1">
                         <div *ngIf="!documento.editing" class="d-flex align-items-center gap-2">
                           <h6 class="mb-0 small flex-grow-1">{{ documento.label }}</h6>
                           <button type="button" 
                                   class="btn btn-link p-0 text-secondary" 
                                   (click)="StartEdit(i, 'documentos-apoyo')"
-                                  title="Editar documento">
+                                  title="Editar observaciones">
                             <i class="bi bi-pencil" style="font-size: 14px;"></i>
                           </button>
                         </div>
@@ -243,7 +245,7 @@
                                 class="form-control form-control-sm" 
                                 [value]="documento.label"
                                 [id]="'edit-input-documentos-apoyo-' + i"
-                                placeholder="Nombre del documento"
+                                placeholder="Observaciones del documento"
                                 #editDocInput
                                 (blur)="SaveEdit(i, editDocInput.value, 'documentos-apoyo')"
                                 (keyup.enter)="SaveEdit(i, editDocInput.value, 'documentos-apoyo')"

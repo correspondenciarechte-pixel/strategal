@@ -25,6 +25,47 @@ export interface SubjectSummary {
   authorities: AuthoritySummary[];
 }
 
+export interface HistoryFile {
+  id: number;
+  name: string;
+  originalFileName: string;
+  version: number;
+  url: string;
+  createdAt?: string; 
+  uploadedBy?: string;
+}
+
+export interface HistoryTask {
+  id: number;
+  title: string;
+  assignedBy: string;
+  assignedTo?: string | null;
+}
+
+export interface DocumentInfo {
+  id: number;
+  type: string;
+  createdAt: string;
+  files: HistoryFile[];
+}
+
+export interface HistoryItem {
+  task: HistoryTask | null;
+  documents: DocumentInfo[];
+  createdAt: string;
+}
+
+export interface CaseFileHistory {
+  caseFile: {
+    id: number;
+    caseNumber: string;
+    location: string;
+    observations: string;
+    currentStage: string;
+    caseStatus: string;
+  };
+  history: HistoryItem[];
+}
 
 @Injectable({
   providedIn: 'root'
@@ -49,6 +90,28 @@ export class CaseFileService {
    */
   GetSubjectsAndAuthoritiesSummary(userId: number): Observable<ApiResponse<SubjectSummary[]>> {
     return this.apiService.Get<SubjectSummary[]>(`case-files/SubjectsAndAuthoritiesSummary/${userId}`);
+  }
+
+  /**
+   * Obtiene el historial completo de documentos y tareas del expediente
+   * @param caseFileId ID del expediente
+   * @returns Observable con el historial del expediente
+   */
+  GetCaseFileHistory(caseFileId: number, q?: string, order: 'chronological' | 'alphabetical' = 'chronological'): Observable<ApiResponse<CaseFileHistory>> {
+    const params: any = {};
+    if (q && q.trim()) params.q = q.trim();
+    if (order) params.order = order;
+    return this.apiService.Get<CaseFileHistory>(`case-files/history/${caseFileId}`, params);
+  }
+
+  /**
+   * Obtiene todas las versiones de un archivo específico
+   * @param caseFileId ID del expediente
+   * @param fileName Nombre del archivo
+   * @returns Observable con las versiones del archivo
+   */
+  GetFileVersions(caseFileId: number, fileName: string): Observable<ApiResponse<HistoryFile[]>> {
+    return this.apiService.Get<HistoryFile[]>(`files/casefile/${caseFileId}/versions/${fileName}`);
   }
 
 }

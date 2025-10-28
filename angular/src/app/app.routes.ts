@@ -61,6 +61,11 @@ export const routes: Routes = [
         canActivate: [authGuard],
         loadComponent: () => import('./features/subject-page/subject-page.component').then(m => m.SubjectPageComponent)
     },
+    {
+        path: 'case-file/:id',
+        canActivate: [authGuard],
+        loadComponent: () => import('./features/case-file-detail/case-file-detail.component').then(m => m.CaseFileDetailComponent)
+    },
 
     {
         path: '**',

@@ -196,7 +196,7 @@ async CreateTaskForCaseFile(caseFileId: number, taskData: CreateTaskDto, creator
                 type: 'Documento de Apoyo',
                 category: 'Tarea',
                 documentTypeName: 'Documento de Apoyo',
-            }, file, caseFile.caseNumber);
+            }, file, caseFile.caseNumber, creatorId);
         }
     }
 
@@ -477,6 +477,7 @@ async CreateMultipleTasksForCaseFile(caseFileId: number, tasksData: CreateTaskDt
       },
       file,
       task.caseFile.caseNumber,
+      userPayload.id
     );
 
     if (task.documents) task.documents.push(createdDocument);

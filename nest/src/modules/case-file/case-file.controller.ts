@@ -342,6 +342,39 @@ export class CaseFilesController{
       }
     }
 
+    @Get('history/:id')
+    @ApiBearerAuth()
+    @ApiOperation({ 
+      summary: 'Obtener historial del expediente',
+      description: 'Obtiene el historial completo de documentos y tareas del expediente'
+    })
+    @ApiParam({
+      name: 'id',
+      type: 'number',
+      description: 'ID del caso',
+      example: 1
+    })
+    async GetCaseFileHistory(@Param('id', ParseIntPipe) id: number, @Req() req: CustomRequest) {
+      try {
+        this.caseFilesService.ValidateUser(req.user);
+        
+        const q = (req.query?.q as string) || '';
+        const orderParam = (req.query?.order as string) || 'chronological';
+        const order = orderParam === 'alphabetical' ? 'alphabetical' : 'chronological';
+        const history = await this.caseFilesService.GetCaseFileHistory(id, { q, order });
+        
+        return {
+          success: true,
+          statusCode: 200,
+          message: 'Historial obtenido exitosamente',
+          data: history,
+          timestamp: new Date().toISOString()
+        };
+      } catch (error) {
+        this.caseFilesService.HandleControllerError(error);
+      }
+    }
+
     @Get(':id')
     @ApiBearerAuth()
     @ApiOperation({ 

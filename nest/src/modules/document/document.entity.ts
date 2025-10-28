@@ -17,18 +17,6 @@ export class Document {
   @JoinColumn({ name: 'documentTypeId' })
   documentType: DocumentType;
 
-  @Column({ type: 'varchar' })
-  type: string;
-
-  @Column({ type: 'varchar', nullable: true })
-  category: string;
-
-  @Column({ type: 'varchar', nullable: true })
-  folderLink: string;
-
-  @Column({ type: 'boolean', default: false })
-  isDelivered: boolean;
-
   @Column({ type: 'text', nullable: true })
   observations: string;
 

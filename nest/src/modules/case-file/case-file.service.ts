@@ -463,53 +463,148 @@ async GetAllCasesPaginated(filters: CaseFileFilters): Promise<PaginatedCaseFileR
   }
 }
 
-async SearchCasesPaginated(
-  searchTerm: string, 
-  filters: CaseFileFilters
-): Promise<PaginatedCaseFileResponse> {
-  try {
-    const page = filters.page || 1;
-    const limit = filters.limit || 10;
-    const skip = (page - 1) * limit;
-    const sortBy = filters.sortBy || 'caseNumber';
-    const sortOrder = filters.sortOrder || 'ASC';
+  async SearchCasesPaginated(
+    searchTerm: string, 
+    filters: CaseFileFilters
+  ): Promise<PaginatedCaseFileResponse> {
+    try {
+      const page = filters.page || 1;
+      const limit = filters.limit || 10;
+      const skip = (page - 1) * limit;
+      const sortBy = filters.sortBy || 'caseNumber';
+      const sortOrder = filters.sortOrder || 'ASC';
 
-    const queryBuilder = this.caseFilesRepository
-      .createQueryBuilder('caseFile')
-      .select([
-        'caseFile.id',
-        'caseFile.caseNumber',
-        'caseFile.location',
-        'caseFile.observations',
-        'caseFile.currentStage',
-        'caseFile.caseStatus',
-        'caseFile.filingDate',
-        'caseFile.lastUpdateDate',
-        'caseFile.statusColor'
-      ])
-      .where('LOWER(caseFile.caseNumber) LIKE LOWER(:searchTerm)', { 
-        searchTerm: `%${searchTerm}%` 
+      const queryBuilder = this.caseFilesRepository
+        .createQueryBuilder('caseFile')
+        .select([
+          'caseFile.id',
+          'caseFile.caseNumber',
+          'caseFile.location',
+          'caseFile.observations',
+          'caseFile.currentStage',
+          'caseFile.caseStatus',
+          'caseFile.filingDate',
+          'caseFile.lastUpdateDate',
+          'caseFile.statusColor'
+        ])
+        .where('LOWER(caseFile.caseNumber) LIKE LOWER(:searchTerm)', { 
+          searchTerm: `%${searchTerm}%` 
+        });
+
+      const total = await queryBuilder.getCount();
+
+      const cases = await queryBuilder
+        .orderBy(`caseFile.${sortBy}`, sortOrder)
+        .skip(skip)
+        .take(limit)
+        .getMany();
+
+      return {
+        cases,
+        total,
+        page,
+        limit,
+        totalPages: Math.ceil(total / limit)
+      };
+    } catch (error) {
+      throw new Error(`Error al buscar casos paginados: ${error.message}`);
+    }
+  }
+
+  async GetCaseFileHistory(caseFileId: number, opts?: { q?: string; order?: 'chronological' | 'alphabetical' }) {
+    const caseFile = await this.caseFilesRepository.findOne({
+      where: { id: caseFileId },
+      relations: [
+        'documents',
+        'documents.task',
+        'documents.files',
+        'documents.files.uploadedBy',
+        'documents.task.assignedBy',
+        'documents.task.assignedTo',
+        'documents.task.priority'
+      ]
+    });
+
+    if (!caseFile) throw new NotFoundException(`Caso con ID ${caseFileId} no encontrado`);
+
+    const historyByTask = new Map();
+    
+    if (caseFile.documents && caseFile.documents.length > 0) {
+      for (const document of caseFile.documents) {
+        if (document.files && document.files.length > 0) {
+          const taskId = document.task?.id || 'no-task';
+          const uploadedBy = document.task?.assignedBy ? `${document.task.assignedBy.firstName} ${document.task.assignedBy.lastName}` : 'Sistema';
+          
+          if (!historyByTask.has(taskId)) {
+            const taskInfo = document.task ? {
+              id: document.task.id,
+              title: document.task.title,
+              assignedBy: document.task.assignedBy ? `${document.task.assignedBy.firstName} ${document.task.assignedBy.lastName}` : 'Sistema',
+              assignedTo: document.task.assignedTo ? `${document.task.assignedTo.firstName} ${document.task.assignedTo.lastName}` : null
+            } : null;
+
+            historyByTask.set(taskId, {
+              task: taskInfo,
+              documents: [],
+              createdAt: document.createdAt
+            });
+          }
+          
+          const taskEntry = historyByTask.get(taskId);
+          taskEntry.documents.push({
+            id: document.id,
+            type: document.type,
+            createdAt: document.createdAt,
+            files: document.files.map(file => ({
+              id: file.id,
+              name: file.name,
+              originalFileName: file.originalFileName,
+              version: file.version,
+              url: file.url,
+              createdAt: file.createdAt,
+              uploadedBy: file.uploadedBy ? `${file.uploadedBy.firstName} ${file.uploadedBy.lastName}` : uploadedBy
+            }))
+          });
+          
+          if (new Date(document.createdAt) > new Date(taskEntry.createdAt)) {
+            taskEntry.createdAt = document.createdAt;
+          }
+        }
+      }
+    }
+
+    let historyItems = Array.from(historyByTask.values());
+    const q = (opts?.q || '').trim().toLowerCase();
+    if (q) {
+      historyItems = historyItems.filter(item => {
+        const taskTitle = item.task?.title?.toLowerCase() || '';
+        const assignedBy = item.task?.assignedBy?.toLowerCase() || '';
+        const anyFileMatch = (item.documents || []).some(d => (d.files || []).some(f => (f.originalFileName || f.name || '').toLowerCase().includes(q)));
+        return taskTitle.includes(q) || assignedBy.includes(q) || anyFileMatch;
       });
+    }
 
-    const total = await queryBuilder.getCount();
-
-    const cases = await queryBuilder
-      .orderBy(`caseFile.${sortBy}`, sortOrder)
-      .skip(skip)
-      .take(limit)
-      .getMany();
+    if ((opts?.order || 'chronological') === 'alphabetical') {
+      historyItems.sort((a, b) => {
+        const aTitle = a.task?.title || '';
+        const bTitle = b.task?.title || '';
+        return aTitle.localeCompare(bTitle, 'es', { sensitivity: 'base' });
+      });
+    } else {
+      historyItems.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+    }
 
     return {
-      cases,
-      total,
-      page,
-      limit,
-      totalPages: Math.ceil(total / limit)
+      caseFile: {
+        id: caseFile.id,
+        caseNumber: caseFile.caseNumber,
+        location: caseFile.location,
+        observations: caseFile.observations,
+        currentStage: caseFile.currentStage,
+        caseStatus: caseFile.caseStatus
+      },
+      history: historyItems
     };
-  } catch (error) {
-    throw new Error(`Error al buscar casos paginados: ${error.message}`);
   }
-}
-
 
 }

@@ -52,7 +52,7 @@
             <p class="description">Adjuntar toda la información necesaria para el caso</p>
             
           <div class="action-buttons">
-            <button class="btn-consult" (click)="OnSendToReview()">
+            <button class="btn-consult" (click)="OpenCaseFile()">
               Consultar expediente
             </button>
 
@@ -108,11 +108,10 @@
                   @if (GetSupportDocuments().length > 0) {
                     @for (document of GetSupportDocuments(); track document.id) {
                      <div class="document-item">
-                       <span class="doc-label">{{ document.type }}</span>
                        @if (document.files && document.files.length > 0) {
                          @for (file of document.files; track file.id) {
-                           <a [href]="fileBaseUrl + '/' + (file.url || '#')" class="doc-link" target="_blank">
-                             {{ file.name }}
+                           <a [href]="fileBaseUrl + '/' + (file.url || '#')" class="file-link" target="_blank">
+                             {{ DecodeName(file.name) }}
                            </a>
                            <button class="btn-download" (click)="DownloadFile(file)">
                              <span class="material-symbols-outlined">download</span>
@@ -145,9 +144,8 @@
                   @if (document.files && document.files.length > 0) {
                     @for (file of document.files; track file.id) {
                       <div class="file-display-item">
-                        <a [href]="fileBaseUrl + '/' + file.url" class="file-link" target="_blank">{{ file.name }}</a>
+                        <a [href]="fileBaseUrl + '/' + file.url" class="file-link" target="_blank">{{ DecodeName(file.name) }}</a>
                         <div class="file-actions">
-                          <a [href]="fileBaseUrl + '/' + file.url" download class="action-icon"><span class="material-symbols-outlined">download</span></a>
                           <a [href]="fileBaseUrl + '/' + file.url" target="_blank" class="action-icon"><span class="material-symbols-outlined">open_in_new</span></a>
                         </div>
                       </div>

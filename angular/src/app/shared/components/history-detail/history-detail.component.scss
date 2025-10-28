@@ -1,0 +1,39 @@
+.detail-section {
+  padding-bottom: 1rem;
+  border-bottom: 1px solid #dee2e6;
+
+  &:last-child {
+    border-bottom: none;
+  }
+}
+
+.files-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  max-height: 300px;
+  overflow-y: auto;
+}
+
+.file-item {
+  padding: 0.75rem;
+  border: 1px solid #dee2e6;
+  border-radius: 6px;
+  background: #f8f9fa;
+  transition: all 0.2s;
+
+  &:hover {
+    border-color: #0d6efd;
+    background: #e7f1ff;
+  }
+}
+
+.modal-body {
+  @media (max-width: 768px) {
+    padding: 1rem;
+  }
+}
+
+.card {
+  border: 1px solid #dee2e6;
+}

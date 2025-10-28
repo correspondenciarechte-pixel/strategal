@@ -44,8 +44,10 @@ import { NonWorkingDayModule } from './modules/non-working-day/non-working-day.m
         entities: [__dirname + '/**/*.entity{.ts,.js}'],
         synchronize: configService.get<string>('DB_SYNCHRONIZE') === 'true',
         logging: configService.get<string>('DB_LOGGING') === 'true',
+        charset: 'utf8mb4_unicode_ci',
         extra: {
           connectionLimit: 10,
+          charset: 'utf8mb4_unicode_ci',
         },
         driver: require('mysql2')
       }),

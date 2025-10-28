@@ -195,6 +195,26 @@ export class TaskDetailComponent implements OnInit {
     this.toastService.ShowInfo(`Descargando ${file.name}...`);
   }
 
+  protected DecodeName(name: string | undefined): string {
+    if (!name) return '';
+    try {
+      return decodeURIComponent(escape(name));
+    } catch {
+      return name;
+    }
+  }
+
+  protected OpenCaseFile(): void {
+    const currentTask = this.task();
+    const caseId = currentTask?.caseFile?.id;
+    if (!caseId) {
+      this.toastService.ShowError('No se encontró el expediente asociado.');
+      return;
+    }
+    const url = `/case-file/${caseId}`;
+    window.open(url, '_blank');
+  }
+
   protected ToggleInstruction(instructionId: string): void {
     const expanded = new Set(this.expandedInstructions());
     if (expanded.has(instructionId)) {

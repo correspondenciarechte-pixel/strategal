@@ -30,7 +30,8 @@ export class DocumentsService {
   async CreateWithType(
     data: Partial<Document> & { documentTypeName?: string },
     file?: Express.Multer.File,
-    caseNumber?: string
+    caseNumber?: string,
+    userId?: number
   ): Promise<Document> {
     let documentType: DocumentType | null = null;
     
@@ -42,24 +43,29 @@ export class DocumentsService {
 
     const { documentTypeName, ...documentData } = data;
     
-    let uploadedFile = null;
-    if (file && caseNumber) {
-      const uploadResult = await this.filesService.UploadFile(file, caseNumber);
-      documentData.folderLink = uploadResult.file.url;
-      documentData.observations = documentData.observations || `Archivo subido automáticamente: ${file.originalname}`;
-      uploadedFile = uploadResult.file;
-    }
-    
     const newDocument = this.documentsRepository.create({
       ...documentData,
       documentType: documentType
     });
-    
+
     const savedDocument = await this.documentsRepository.save(newDocument);
     
-    if (uploadedFile) {
-      uploadedFile.document = savedDocument;
-      await this.filesService.create(uploadedFile);
+    if (file && caseNumber) {
+      const caseFileId = savedDocument.caseFile?.id || null;
+      const uploadResult = await this.filesService.UploadFile(file, caseNumber, caseFileId, userId);
+      
+      if (uploadResult.file) {
+        uploadResult.file.document = savedDocument;
+        await this.filesService.create(uploadResult.file);
+        
+        if (!savedDocument.folderLink) {
+          savedDocument.folderLink = uploadResult.file.url;
+        }
+        if (!savedDocument.observations) {
+          savedDocument.observations = `Archivo subido automáticamente: ${file.originalname}`;
+        }
+        await this.documentsRepository.save(savedDocument);
+      }
     }
     
     return savedDocument;

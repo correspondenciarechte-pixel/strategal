@@ -1,0 +1,130 @@
+<div class="case-file-container">
+<app-page-header [breadcrumbs]="breadcrumbs">
+
+    @if (isLoading()) {
+      <div class="loading-container">
+        <div class="spinner-border" role="status"></div>
+        <span class="ms-2">Cargando historial...</span>
+      </div>
+    } @else {
+      @if (historyData(); as data) {
+        <div class="history-card">
+          <div class="card-header">
+            <div class="header-left">
+              <div class="logo">Expediente {{ data.caseFile.caseNumber || 'XXX01' }}</div>
+              <div class="case-info">
+                <span>ID {{ data.caseFile.id }}</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="history-section">
+            <h2 class="history-title">Historial</h2>
+            
+            <div class="search-filters">
+              <input 
+                type="text" 
+                class="search-input" 
+                placeholder="Buscar archivo..." 
+                [value]="searchQuery()"
+                (input)="OnSearchChange($event)"
+              />
+              <select class="filter-select" (change)="OnOrderChange($event)">
+                <option value="chronological" [selected]="currentOrder() === 'chronological'">Orden cronológico</option>
+                <option value="alphabetical" [selected]="currentOrder() === 'alphabetical'">Orden alfabético</option>
+              </select>
+              <div class="action-buttons">
+                <button class="action-btn"><span class="material-symbols-outlined">description</span></button>
+                <button class="action-btn"><span class="material-symbols-outlined">folder</span></button>
+              </div>
+            </div>
+
+            <div class="results-count">{{ FilterHistoryItems().length }} resultados</div>
+
+            <div class="history-list">
+              @for (item of FilterHistoryItems(); track GetItemId(item); let i = $index) {
+                <div class="history-item">
+                  <div class="item-number">{{ i + 1 }}.-</div>
+                  <div class="item-content">
+                    <div class="item-header">
+                      @if (item.task) {
+                        <span class="task-badge">{{ item.task.title }}</span>
+                      }
+                      <span class="item-date">{{ item.createdAt | date:'dd MMM yyyy' }}</span>
+                    </div>
+                    <div class="item-files">
+                      @for (file of GetAllFilesFromItem(item); track file.id) {
+                        @if (HasMultipleVersionsInItem(item, file.originalFileName)) {
+                          <span 
+                            (click)="OpenVersionModal(file.originalFileName, data.caseFile.id)"
+                            class="file-link"
+                            style="cursor: pointer;"
+                          >
+                            {{ DecodeName(file.originalFileName) }}
+                          </span>
+                        } @else {
+                          <a [href]="GetFileUrl(file.url)" class="file-link" target="_blank">
+                            {{ DecodeName(file.originalFileName) }}
+                          </a>
+                        }
+                      }
+                    </div>
+                  </div>
+                  <button type="button" class="btn-details" (click)="OpenHistoryDetailModal(item)" [attr.data-bs-toggle]="null" [attr.data-bs-target]="null">Ver detalles</button>
+                </div>
+              }
+            </div>
+          </div>
+        </div>
+      }
+    }
+  </app-page-header>
+</div>
+
+<!-- Modal de versiones -->
+<div class="modal fade" [class.show]="showVersionsModal()" [style.display]="showVersionsModal() ? 'block' : 'none'" tabindex="-1" role="dialog">
+  <div class="modal-dialog modal-dialog-centered modal-lg" role="document">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">
+          <i class="bi bi-file-earmark-text me-2"></i>
+          Versiones del archivo
+        </h5>
+        <button type="button" class="btn-close" (click)="CloseVersionsModal()" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <app-file-versions #versionsModal [fileName]="DecodeName(selectedFileName)" [caseFileId]="selectedCaseFileId"></app-file-versions>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="CloseVersionsModal()">Cerrar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Backdrop para modal de versiones -->
+<div class="modal-backdrop fade" [class.show]="showVersionsModal()" *ngIf="showVersionsModal()"></div>
+
+<!-- Modal de detalles de historial -->
+<div class="modal fade" [class.show]="showHistoryDetailModal()" [style.display]="showHistoryDetailModal() ? 'block' : 'none'" tabindex="-1" role="dialog">
+  <div class="modal-dialog modal-dialog-centered modal-lg" role="document">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">
+          <i class="bi bi-info-circle me-2"></i>
+          Detalles del Historial
+        </h5>
+        <button type="button" class="btn-close" (click)="CloseHistoryDetailModal()" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <app-history-detail [historyItem]="selectedHistoryItem" [fileBaseUrl]="fileBaseUrl"></app-history-detail>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="CloseHistoryDetailModal()">Cerrar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Backdrop para modal de detalles -->
+<div class="modal-backdrop fade" [class.show]="showHistoryDetailModal()" *ngIf="showHistoryDetailModal()"></div>

@@ -1,5 +1,6 @@
-import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, JoinColumn, CreateDateColumn } from 'typeorm';
+import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, JoinColumn, CreateDateColumn, ManyToMany } from 'typeorm';
 import { Document } from '../document/document.entity';
+import { User } from '../users/users.entity';
 
 @Entity('Files')
 export class File {
@@ -14,6 +15,12 @@ export class File {
   name: string;
 
   @Column({ type: 'varchar', nullable: true })
+  originalFileName: string;
+
+  @Column({ type: 'int', default: 1 })
+  version: number;
+
+  @Column({ type: 'varchar', nullable: true })
   mime: string;
 
   @Column({ type: 'varchar' })
@@ -24,6 +31,10 @@ export class File {
 
   @Column({ type: 'varchar', nullable: true })
   tags: string;
+
+  @ManyToOne(() => User, { nullable: true })
+  @JoinColumn({ name: 'uploadedBy' })
+  uploadedBy: User;
 
   @CreateDateColumn()
   createdAt: Date;
