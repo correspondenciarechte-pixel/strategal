@@ -84,8 +84,16 @@
                 {{ item.observaciones }}
               </span>
             </td>
-            <td class="center-text">{{ item.promosPendientes }}</td>
-            
+            <td [class.editable-cell]="isEditMode">
+                <input 
+                  type="text" 
+                  class="cell-input center-text"
+                  [class.active]="isEditMode"
+                  [(ngModel)]="item.promosPendientes"
+                  [disabled]="!isEditMode"
+                  placeholder="dd/mm/aa"
+                />
+              </td>
             <td [class.editable-cell]="isEditMode">
               <input 
                 type="text" 

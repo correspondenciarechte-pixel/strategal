@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 
 export interface EditRecord {
   expediente: string;
+  caseFileId: number;
   campo: string;
   valorAnterior: string;
   valorNuevo: string;
