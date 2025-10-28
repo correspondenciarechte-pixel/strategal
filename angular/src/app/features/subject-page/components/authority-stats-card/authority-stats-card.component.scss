@@ -1,12 +1,16 @@
 .authority-card {
-  background: white;
-  border: 1px solid #e5e7eb;
-  border-radius: 8px;
-  padding: 1.25rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: #fff;
+  border: 1px solid #D4D4D4;
+  border-radius: 12px;
+  padding: 16px 24px;
   cursor: pointer;
   transition: all 0.2s ease;
-  position: relative;
-  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1);
+  box-shadow:
+    0px 1px 2px -1px rgba(0, 0, 0, 0.1),
+    0px 1px 3px 0px rgba(0, 0, 0, 0.1);
 
   &:hover {
     transform: translateY(-2px);
@@ -23,70 +27,84 @@
   }
 }
 
-.card-header {
-  margin-bottom: 1rem;
-  padding-bottom: 0.75rem;
-  border-bottom: 1px solid #f3f4f6;
+.authority-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
 }
 
 .authority-name {
-  margin: 0 0 0.5rem 0;
+  margin: 0;
   font-size: 1rem;
-  font-weight: 700;
-  color: #1f2937;
+  font-weight: 600;
+  color: #111827;
   line-height: 1.3;
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 }
 
 .authority-type {
-  display: inline-block;
-  font-size: 0.75rem;
-  color: #6b7280;
-  background: #f3f4f6;
-  padding: 0.25rem 0.5rem;
-  border-radius: 4px;
-  font-weight: 500;
+  font-size: 0.85rem;
+  color: #6B7280;
+  font-weight: 400;
 }
 
-.card-stats {
+.authority-stats {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
-}
-
-.stat-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-
-  &.delayed {
-    padding: 0.5rem;
-    background: #fef2f2;
-    border-radius: 6px;
-    margin-top: 0.25rem;
-  }
-}
-
-.stat-label {
-  font-size: 0.875rem;
-  color: #6b7280;
-  font-weight: 500;
+  align-items: flex-end;
+  gap: 8px;
+  text-align: right;
 }
 
 .stat-value {
-  font-size: 1.5rem;
+  font-size: 1.75rem;
   font-weight: 700;
-  color: #1f2937;
+  color: #111827;
   line-height: 1;
+}
 
-  &.delayed-value {
-    color: #ef4444;
-  }
+.stat-badge {
+  background: #FCA5A5;
+  color: white;
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 0.25rem 0.75rem;
+  border-radius: 4px;
+  white-space: nowrap;
 }
 
 @media (max-width: 768px) {
   .authority-card {
-    padding: 1rem;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 16px;
+  }
+
+  .authority-info {
+    width: 100%;
+  }
+
+  .authority-stats {
+    width: 100%;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .stat-value {
+    font-size: 1.5rem;
+  }
+
+  .stat-badge {
+    font-size: 0.75rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .authority-card {
+    padding: 12px;
   }
 
   .authority-name {
@@ -97,21 +115,8 @@
     font-size: 1.25rem;
   }
 
-  .stat-label {
-    font-size: 0.8125rem;
-  }
-}
-
-@media (max-width: 480px) {
-  .authority-card {
-    padding: 0.875rem;
-  }
-
-  .authority-name {
-    font-size: 0.85rem;
-  }
-
-  .stat-value {
-    font-size: 1.125rem;
+  .stat-badge {
+    font-size: 0.7rem;
+    padding: 0.2rem 0.6rem;
   }
 }

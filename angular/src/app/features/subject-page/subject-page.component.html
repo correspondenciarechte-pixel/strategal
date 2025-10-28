@@ -5,23 +5,25 @@
         <div class="loading-spinner"></div>
         <p class="loading-text">Cargando información de la materia...</p>
       </div>
-    }
-    
-    @if (!isLoading() && subjectData()) {
-      <app-subject-dashboard
-        [subjectData]="subjectData()!"
-        (authoritySelected)="OnAuthoritySelected($event)">
-      </app-subject-dashboard>
-    }
-    
-    @if (!isLoading() && !subjectData()) {
-      <div class="empty-state">
-        <div class="empty-icon">
-          <i class="bi bi-exclamation-circle"></i>
+    } @else {
+      <section class="subject-section">
+        <app-subject-header
+          [subjectName]="subjectData().name"
+          [totalCases]="subjectData().totalCases"
+          [delayedCases]="subjectData().pendingTasksCount">
+        </app-subject-header>
+
+        <div class="authorities-grid">
+          @for (authority of subjectData().authorities; track authority.id) {
+            <app-authority-stats-card
+              [authorityName]="authority.name"
+              [authorityType]="authority.type"
+              [casesCount]="authority.casesCount"
+              [delayedCount]="authority.pendingTasksCount">
+            </app-authority-stats-card>
+          }
         </div>
-        <h3 class="empty-title">Materia no encontrada</h3>
-        <p class="empty-subtitle">No se pudo cargar la información de esta materia</p>
-      </div>
+      </section>
     }
   </div>
   
