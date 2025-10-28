@@ -1,34 +1,32 @@
-<div class="subject-page">
-  <div class="main-content">
-    @if (isLoading()) {
-      <div class="loading-container">
-        <div class="loading-spinner"></div>
-        <p class="loading-text">Cargando información de la materia...</p>
-      </div>
-    } @else {
-      <section class="subject-section">
-        <app-subject-header
-          [subjectName]="subjectData().name"
-          [totalCases]="subjectData().totalCases"
-          [delayedCases]="subjectData().pendingTasksCount">
-        </app-subject-header>
+@if (isLoading()) {
+  <div class="loading-overlay">
+    <div class="loading-spinner"></div>
+    <p class="loading-text">Cargando información de la materia...</p>
+  </div>
+} @else {
+  <div class="subject-page-wrapper">
+    <section class="subject-section">
+      <app-subject-header
+        [subjectName]="subjectData().name"
+        [totalCases]="subjectData().totalCases"
+        [delayedCases]="subjectData().pendingTasksCount">
+      </app-subject-header>
 
-        <div class="authorities-grid">
-          @for (authority of subjectData().authorities; track authority.id) {
-            <app-authority-stats-card
-              [authorityName]="authority.name"
-              [authorityType]="authority.type"
-              [casesCount]="authority.casesCount"
-              [delayedCount]="authority.pendingTasksCount">
-            </app-authority-stats-card>
-          }
-        </div>
-      </section>
-    }
+      <div class="authorities-grid">
+        @for (authority of subjectData().authorities; track authority.id) {
+          <app-authority-stats-card
+            [authorityName]="authority.name"
+            [authorityType]="authority.type"
+            [casesCount]="authority.casesCount"
+            [delayedCount]="authority.pendingTasksCount">
+          </app-authority-stats-card>
+        }
+      </div>
+    </section>
+
+    <div class="calendar-sidebar">
+      <app-non-working-calendar [subjectId]="subjectId">
+      </app-non-working-calendar>
+    </div>
   </div>
-  
-  <div class="calendar-sidebar">
-    <app-non-working-calendar [subjectId]="subjectId">
-    </app-non-working-calendar>
-  </div>
-</div>
+}
