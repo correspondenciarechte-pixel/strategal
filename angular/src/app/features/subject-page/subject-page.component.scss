@@ -74,6 +74,25 @@
   margin-top: 24px;
 }
 
+.authority-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 80px;
+  border-radius: 8px;
+  border: 1px dashed #d4d4d4;
+  background: #fafafa;
+  color: #6b7280;
+  font-size: 0.9rem;
+  font-style: italic;
+  padding: 16px;
+  text-align: center;
+
+  p {
+    margin: 0;
+  }
+}
+
 @media (max-width: 1200px) {
   .subject-page-wrapper {
     grid-template-columns: 1fr;

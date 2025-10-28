@@ -14,12 +14,18 @@
 
       <div class="authorities-grid">
         @for (authority of subjectData().authorities; track authority.id) {
-          <app-authority-stats-card
-            [authorityName]="authority.name"
-            [authorityType]="authority.type"
-            [casesCount]="authority.casesCount"
-            [delayedCount]="authority.pendingTasksCount">
-          </app-authority-stats-card>
+          @if (subjectData().name === 'ADMINISTRATIVO') {
+            <app-authority-stats-card
+              [authorityName]="authority.name"
+              [authorityType]="authority.type"
+              [casesCount]="authority.casesCount"
+              [delayedCount]="authority.pendingTasksCount">
+            </app-authority-stats-card>
+          } @else {
+            <div class="authority-placeholder">
+              <p>{{ authority.name }}</p>
+            </div>
+          }
         }
       </div>
     </section>
