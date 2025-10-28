@@ -1,3 +1,4 @@
+import { Inject, forwardRef } from '@nestjs/common';
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository } from 'typeorm';
@@ -14,6 +15,8 @@ import { Alert } from '../alert/alert.entity';
 import { Subject } from '../subject/subject.entity';
 import { Authority } from '../authority/authority.entity';
 import { CreateCaseFileRequestDto } from './dto/create-case-file-request.dto';
+import { ClientsService } from '../client/client.service';
+import { Client } from '../client/client.entity';
 
 export interface CaseFileFilters {
   page?: number;
@@ -53,7 +56,12 @@ export class CaseFilesService {
     @InjectRepository(Authority)
     private authorityRepository: Repository<Authority>,
 
+    @Inject(forwardRef(() => ClientsService))
+    private clientsService: ClientsService,
+
   ) {}
+
+  
 
   private async GetUserOrFail(id: number): Promise<User> {
     const user = await this.userRepository.findOne({
@@ -90,6 +98,21 @@ export class CaseFilesService {
       return { caseFile: existingCaseFile, created: false };
     }
 
+    const { clientId, newClient } = caseFileData;
+    let clientToAssign: Client;
+
+    if (newClient) {
+      try {
+        clientToAssign = await this.clientsService.Create(newClient);
+      } catch (error) {
+        throw new BadRequestException(`No se pudo crear el nuevo cliente: ${error.message}`);
+      }
+    } else if (clientId) {
+      clientToAssign = await this.clientsService.FindOne(clientId);
+    } else {
+      throw new BadRequestException('Se debe proporcionar un "clientId" existente o los datos de un "newClient".');
+    }
+
     let subject: Subject | undefined;
     if (caseFileData.subjectId) {
       subject = await this.subjectRepository.findOne({ where: { id: caseFileData.subjectId }, relations: ['authorities'] });
@@ -105,7 +128,8 @@ export class CaseFilesService {
     const newCaseFile = this.caseFilesRepository.create({
       ...caseFileData,
       subject: subject,
-      authority: authority
+      authority: authority,
+      client: clientToAssign,
     });
 
     let usersToAssign: User[] = [];
@@ -228,7 +252,9 @@ export class CaseFilesService {
       observations: request.observations || '',
       subjectId: request.subjectId,
       authorityId: request.authorityId,
-      userId: request.userId
+      userId: request.userId,
+      clientId: request.clientId,
+      newClient: request.newClient
     };
   }
 
@@ -303,7 +329,6 @@ export class CaseFilesService {
           .andWhere('user.id = :userId', { userId })
           .getCount();
 
-        // Contar tareas pendientes del usuario (Asignada = 1, Con Comentarios = 4) para esta materia
         const pendingTasksCount = await this.taskRepository
           .createQueryBuilder('task')
           .innerJoin('task.caseFile', 'caseFile')

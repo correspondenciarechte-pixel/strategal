@@ -1,4 +1,6 @@
-import { IsOptional, IsString, IsDateString, IsNumber, IsArray } from 'class-validator';
+import { IsOptional, IsString, ValidateNested, IsDate, IsNumber, IsArray } from 'class-validator';
+import { Type } from 'class-transformer'; // <-- Importar Type
+import { CreateClientDto } from '../../client/dto/create-client.dto';
 
 export class CreateCaseFileDto {
 
@@ -26,11 +28,11 @@ export class CreateCaseFileDto {
   statusColor?: string;
 
   @IsOptional()
-  @IsDateString()
+  @IsString()
   filingDate?: Date;
 
   @IsOptional()
-  @IsDateString()
+  @IsString()
   lastUpdateDate?: Date;
 
   @IsOptional()
@@ -52,5 +54,10 @@ export class CreateCaseFileDto {
   @IsOptional()
   @IsNumber()
   authorityId?: number;
+
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => CreateClientDto)
+  newClient?: CreateClientDto;
 }
 

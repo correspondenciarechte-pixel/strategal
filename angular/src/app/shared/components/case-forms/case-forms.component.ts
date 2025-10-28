@@ -5,6 +5,8 @@ import { firstValueFrom } from 'rxjs';
 import { ApiService } from '@app/core/services/api.service';
 import { ToastService } from '@app/core/services/toast.service';
 import { AuthService } from '@app/core/services/auth.service';
+import { ClientService } from '@app/core/services/client.service';
+import { Client } from '@app/core/models/client.interface';
 
 interface Subject {
   id: number;
@@ -38,6 +40,8 @@ export class CaseFormsComponent implements OnInit, OnChanges {
   private readonly fb = inject(FormBuilder);
   private readonly toastService = inject(ToastService);
   private readonly authService = inject(AuthService);
+  private readonly clientService = inject(ClientService);
+
 
   @Input() isVisible: boolean = false;
   @Output() isVisibleChange = new EventEmitter<boolean>();
@@ -54,6 +58,10 @@ export class CaseFormsComponent implements OnInit, OnChanges {
   protected showUserDropdown: boolean = false;
   protected isLoading: boolean = false;
   protected isSubmitting: boolean = false;
+  protected filteredClients: Client[] = [];
+  protected clientSearchQuery: string = '';
+  protected showClientDropdown: boolean = false;
+  protected isClientSelected: boolean = false;
 
   constructor() {
     this.caseForm = this.fb.group({
@@ -63,7 +71,11 @@ export class CaseFormsComponent implements OnInit, OnChanges {
       observations: [''],
       subjectId: ['', [Validators.required]],
       authorityId: ['', [Validators.required]],
-      userId: ['', [Validators.required]]
+      userId: ['', [Validators.required]],
+      clientSearch: [''], 
+      clientId: [null], 
+      newClientEmail: [{ value: '', disabled: true }, [Validators.email]],
+      newClientPhone: [{ value: '', disabled: true }],
     });
   }
 
@@ -194,6 +206,96 @@ export class CaseFormsComponent implements OnInit, OnChanges {
     }, 200);
   }
 
+  protected OnClientSearch(event: any): void {
+    this.clientSearchQuery = event.target.value;
+    this.isClientSelected = false;
+
+    const clientIdControl = this.caseForm.get('clientId');
+    if (clientIdControl) {
+      clientIdControl.reset();
+    }
+    this.EnableNewClientFields(true);
+
+    if (this.clientSearchQuery.length > 0) {
+      this.SearchClientsInBackend(this.clientSearchQuery);
+      this.showClientDropdown = true;
+    } else {
+      this.filteredClients = [];
+      this.showClientDropdown = false;
+    }
+    
+    this.cdr.detectChanges();
+  }
+
+  async SearchClientsInBackend(query: string): Promise<void> {
+    try {
+      const clients = await firstValueFrom(
+        this.clientService.SearchByName(query)
+      );
+      this.filteredClients = clients || [];
+      this.showClientDropdown = true;
+    } catch (err) {
+      console.error('Error al buscar clientes:', err);
+      this.toastService.ShowError('Error al buscar clientes');
+      this.filteredClients = [];
+    } finally {
+      this.cdr.detectChanges();
+    }
+  }
+
+  SelectClient(client: Client): void {
+    const clientIdControl = this.caseForm.get('clientId');
+    if (clientIdControl) {
+      clientIdControl.setValue(client.id);
+      
+    this.isClientSelected = true;
+
+    this.clientSearchQuery = client.name; 
+    this.EnableNewClientFields(false, client); 
+
+    this.showClientDropdown = false;
+    this.filteredClients = [];
+    this.cdr.detectChanges();
+  }
+}
+
+ 
+private EnableNewClientFields(enable: boolean, client: Client | null = null): void {
+    const emailControl = this.caseForm.get('newClientEmail');
+    const phoneControl = this.caseForm.get('newClientPhone');
+
+    if (emailControl && phoneControl) {
+      
+      if (enable) {
+        emailControl.enable();
+        phoneControl.enable();
+        emailControl.reset();
+        phoneControl.reset();
+      } else if (client) {
+        emailControl.disable();
+        phoneControl.disable();
+        emailControl.setValue(client.email);
+        phoneControl.setValue(client.phoneNumber);
+      } else {
+        emailControl.disable();
+        phoneControl.disable();
+      }
+    }
+  }
+
+  OnClientInputFocus(): void {
+    if (this.clientSearchQuery.length > 0) {
+      this.showClientDropdown = true;
+    }
+  }
+
+  OnClientInputBlur(): void {
+    setTimeout(() => {
+      this.showClientDropdown = false;
+      this.cdr.detectChanges();
+    }, 200);
+  }
+
   protected async OnSubjectChange(): Promise<void> {
     this.caseForm.get('authorityId')?.setValue('');
     await this.LoadAuthorities();
@@ -201,6 +303,8 @@ export class CaseFormsComponent implements OnInit, OnChanges {
   }
 
   protected OnSubmit(): void {
+    this.UpdateClientValidators();
+
     if (this.caseForm.valid) {
       this.isSubmitting = true;
 
@@ -229,8 +333,40 @@ export class CaseFormsComponent implements OnInit, OnChanges {
     if (formValues.authorityId) {
       formData.append('authorityId', formValues.authorityId.toString());
     }
+    if (this.isClientSelected && formValues.clientId) {
+      formData.append('clientId', formValues.clientId.toString());
+
+    } else if (!this.isClientSelected && this.clientSearchQuery.length > 0) {
+      formData.append('newClient[name]', this.clientSearchQuery); 
+      formData.append('newClient[email]', formValues.newClientEmail);
+      formData.append('newClient[phoneNumber]', formValues.newClientPhone);
+    }
 
     return formData;
+  }
+
+  private UpdateClientValidators(): void {
+    const emailControl = this.caseForm.get('newClientEmail');
+    const phoneControl = this.caseForm.get('newClientPhone');
+    const clientIdControl = this.caseForm.get('clientId');
+
+if (emailControl && phoneControl && clientIdControl) {
+      
+      if (this.isClientSelected) {
+
+        emailControl.removeValidators([Validators.required]);
+        phoneControl.removeValidators([Validators.required]);
+        clientIdControl.setValidators([Validators.required]); 
+      } else {
+
+        emailControl.setValidators([Validators.required, Validators.email]);
+        phoneControl.setValidators([Validators.required]);
+        clientIdControl.clearValidators(); 
+      }
+      emailControl.updateValueAndValidity({ emitEvent: false });
+      phoneControl.updateValueAndValidity({ emitEvent: false });
+      clientIdControl.updateValueAndValidity({ emitEvent: false });
+    }
   }
 
   private AddCurrentUserToUserIdList(): number[] {
@@ -275,6 +411,11 @@ export class CaseFormsComponent implements OnInit, OnChanges {
     this.userSearchQuery = '';
     this.showUserDropdown = false;
     this.filteredUsers = [];
+    this.filteredClients = [];
+    this.clientSearchQuery = '';
+    this.showClientDropdown = false;
+    this.isClientSelected = false;
+    this.EnableNewClientFields(false); 
     
     if (this.subjects.length === 0) {
       this.LoadInitialData();
