@@ -69,12 +69,6 @@ export class SidebarComponent implements AfterViewInit {
                     name: 'Plantilla de Tarea',
                     icon: 'bi-file-earmark-plus',
                     route: '/dashboard/task-template', 
-                },
-                {
-                    id: 'tracking-board-page',
-                    name: 'Tabla de seguimiento',
-                    icon: 'bi-table',
-                    route: '/dashboard/tracking-board-page', 
                 }
             ]
         },

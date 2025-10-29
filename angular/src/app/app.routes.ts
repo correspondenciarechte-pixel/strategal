@@ -67,8 +67,13 @@ export const routes: Routes = [
         loadComponent: () => import('./features/case-file-detail/case-file-detail.component').then(m => m.CaseFileDetailComponent)
     },
 
+     {
+        path: 'tracking-board-page',
+        loadComponent: () => import('./features/tracking-board-page/tracking-board-page.component').then(m => m.TrackingBoardPageComponent)
+    },
     {
         path: '**',
         loadComponent: () => import('./features/not-found/not-found.component').then(m => m.NotFoundComponent)
-    }
+    },
+   
 ]; 
