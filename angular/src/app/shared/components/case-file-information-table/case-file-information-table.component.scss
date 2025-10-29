@@ -3,26 +3,16 @@
   padding: var(--space-6, 1.5rem) var(--space-8, 2rem); // Add fallbacks
 }
 
-.breadcrumb-nav {
-  margin-bottom: var(--space-6, 1.5rem);
-  font-size: 0.9rem;
-  color: var(--gray-600, #6c757d);
-
-  a {
-    color: var(--blue-600, #0a58ca);
-    text-decoration: none;
-    &:hover {
-      text-decoration: underline;
-    }
-  }
-}
 
 .table-page-container {
-  background-color: var(--white, #fff);
-  border: 1px solid var(--border-color, #dee2e6);
-  border-radius: var(--radius-lg, 0.5rem);
-  padding: var(--space-6, 1.5rem);
-  box-shadow: var(--shadow-sm, 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075));
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  min-height: 100vh;
+  background-color: var(--background-light);
+  padding: 1.5rem;
+
+  @media (max-width: 768px) {
+    padding: 1rem;
+  }
 }
 
 h2 {

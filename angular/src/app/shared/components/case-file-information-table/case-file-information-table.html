@@ -1,10 +1,10 @@
-<div class="breadcrumb-nav">
-  <a [routerLink]="['/subject', subjectId]">Administrativo</a> / {{ authorityName }} Información de expedientes
-</div>
 
 <div class="table-page-container">
-  <h2>Información de expedientes</h2>
-  <p class="subtitle">Listado y detalle de expedientes</p>
+  <app-page-header 
+  [title]="authorityName || 'Autoridad'"
+  subtitle="Información de expedientes"
+  [breadcrumbs]="headerBreadcrumbs"
+  [showBreadcrumbs]="true">
 
   <div class="results-count" *ngIf="!isLoading">
     {{ totalResultados }} resultados
@@ -71,4 +71,6 @@
       Siguiente
     </button>
   </div>
+  
+  </app-page-header>
 </div>

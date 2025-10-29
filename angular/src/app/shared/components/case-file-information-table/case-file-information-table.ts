@@ -3,11 +3,12 @@ import { CommonModule } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { CaseFileService, CaseFileInformation, PaginatedCaseFileResponse } from '../../../core/services/case-file.service'; // Ajusta la ruta
 import { ApiResponse } from '../../../core/models/api-response.model'; 
+import { BreadcrumbItem, PageHeaderComponent } from '../page-header/page-header.component';
 
 @Component({
   selector: 'app-case-file-information-table',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, RouterLink, PageHeaderComponent],
   templateUrl: './case-file-information-table.html',
   styleUrls: ['./case-file-information-table.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -28,11 +29,22 @@ export class CaseFileInformationTableComponent implements OnInit {
   protected paginaActual: number = 1;
   protected limitePorPagina: number = 10;
   protected totalPages: number = 1;
+  protected breadcrumbs: BreadcrumbItem[] = [];
+  protected headerBreadcrumbs: BreadcrumbItem[] = [];
 
   ngOnInit(): void {
     this.route.paramMap.subscribe(params => {
       this.authorityId = Number(params.get('authorityId'));
       this.subjectId = Number(params.get('subjectId'));
+      const nameFromQuery = this.route.snapshot.queryParamMap.get('authorityName');
+      if (nameFromQuery) {
+        this.authorityName = nameFromQuery;
+      }
+      this.headerBreadcrumbs = [
+        { label: 'Home', route: '/' },
+        { label: this.authorityName, route: this.subjectId ? `/subject/${this.subjectId}` : undefined },
+        { label: 'Información de expedientes', isActive: true }
+      ];
       if (this.authorityId) {
         this.LoadCaseFiles();
       } else {
