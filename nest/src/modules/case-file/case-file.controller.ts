@@ -138,71 +138,75 @@ export class CaseFilesController{
     }
   }
 
+    /// seguimiento de expedientes con paginación, búsqueda, subjects y filtros ///
+
   @Get('GetAllCasesPaginated')
   @UseGuards(AuthGuard)
-  @ApiBearerAuth()
-  @ApiOperation({ 
-    summary: 'Obtener todos los casos con paginación',
-    description: 'Obtiene casos con paginación, ordenamiento y búsqueda opcional'
-  })
+  @ApiBearerAuth()
+  @ApiOperation({ 
+    summary: 'Obtener todos los casos con paginación',
+    description: 'Obtiene casos con paginación, ordenamiento y búsqueda opcional'
+  })
   @UsePipes(new ValidationPipe({ transform: true, whitelist: true }))
-  async GetAllCasesPaginated(
+  async GetAllCasesPaginated(
     @Query() query: GetCasesPaginatedDto,
-    @Req() req?: CustomRequest
-  ) {
-    try {
-      this.caseFilesService.ValidateUser(req.user);
+    @Req() req?: CustomRequest
+  ) {
+    try {
+      this.caseFilesService.ValidateUser(req.user);
 
-      const filters: CaseFileFilters = {
-        page: query.page ? Number(query.page) : 1,
-        limit: query.limit ? Number(query.limit) : 10,
-        search: query.search?.trim() || '',
-        sortBy: query.sortBy || 'caseNumber',
-        sortOrder: query.sortOrder || 'DESC',
+      const filters: CaseFileFilters = {
+        page: query.page ? Number(query.page) : 1,
+        limit: query.limit ? Number(query.limit) : 10,
+        search: query.search?.trim() || '',
+        sortBy: query.sortBy || 'caseNumber',
+        sortOrder: (query.sortOrder as any) || 'DESC',
+        subjectId: (query as any).subjectId ? Number((query as any).subjectId) : undefined,
         authorityId: query.authorityId ? Number(query.authorityId) : undefined
-      };
+      };
 
-      const result = await this.caseFilesService.GetAllCasesPaginated(filters);
+      const result = await this.caseFilesService.GetAllCasesPaginated(filters);
 
-      return {
-        success: true,
-        statusCode: 200,
-        message: 'Casos obtenidos exitosamente',
-        data: result,
-        timestamp: new Date().toISOString()
-      };
+      return {
+        success: true,
+        statusCode: 200,
+        message: 'Casos obtenidos exitosamente',
+        data: result,
+        timestamp: new Date().toISOString()
+      };
 
-    } catch (error) {
-      this.caseFilesService.HandleControllerError(error);
-    }
-  }
+    } catch (error) {
+      this.caseFilesService.HandleControllerError(error);
+    }
+  }
 
   @Get('SearchCasesPaginated')
   @UseGuards(AuthGuard)
-    @ApiBearerAuth()
-    @ApiOperation({ 
-      summary: 'Buscar casos con paginación',
-      description: 'Busca casos por número de expediente con paginación'
-    })
-    @UsePipes(new ValidationPipe({ transform: true, whitelist: true })) 
-    async SearchCasesPaginated(
-      @Query() query: GetCasesPaginatedDto,
-      @Req() req?: CustomRequest
-    ) {
-      try {
-        this.caseFilesService.ValidateUser(req.user);
+  @ApiBearerAuth()
+  @ApiOperation({ 
+    summary: 'Buscar casos con paginación',
+    description: 'Busca casos por número de expediente con paginación'
+  })
+  @UsePipes(new ValidationPipe({ transform: true, whitelist: true })) 
+  async SearchCasesPaginated(
+    @Query() query: GetCasesPaginatedDto,
+    @Req() req?: CustomRequest
+  ) {
+    try {
+      this.caseFilesService.ValidateUser(req.user);
 
-        if (!query.search || query.search.trim().length === 0) {
+        if (!query.search || query.search.trim().length === 0) {
           throw new BadRequestException('El parámetro de búsqueda es requerido');
         }
 
-        const filters: CaseFileFilters = {
-          page: query.page ? Number(query.page) : 1,
-          limit: query.limit ? Number(query.limit) : 10,
-          sortBy: query.sortBy || 'caseNumber',
-          sortOrder: query.sortOrder || 'ASC',
+        const filters: CaseFileFilters = {
+          page: query.page ? Number(query.page) : 1,
+          limit: query.limit ? Number(query.limit) : 10,
+          sortBy: query.sortBy || 'caseNumber',
+          sortOrder: (query.sortOrder as any) || 'ASC',
+          subjectId: (query as any).subjectId ? Number((query as any).subjectId) : undefined,
           authorityId: query.authorityId ? Number(query.authorityId) : undefined
-        };
+        };
 
         const result = await this.caseFilesService.SearchCasesPaginated(
           query.search.trim(), 
@@ -221,6 +225,56 @@ export class CaseFilesController{
         this.caseFilesService.HandleControllerError(error);
       }
     }
+
+    /// Obtener todas las materias (subjects) ///
+
+    @Get('GetAllSubjects')
+    @ApiBearerAuth()
+    @ApiOperation({ 
+      summary: 'Obtener todas las materias',
+      description: 'Obtiene la lista de todas las materias (subjects) disponibles'
+    })
+    @ApiResponse({
+      status: 200,
+      description: 'Materias obtenidas exitosamente',
+      schema: {
+        type: 'object',
+        properties: {
+          success: { type: 'boolean', example: true },
+          statusCode: { type: 'number', example: 200 },
+          message: { type: 'string', example: 'Materias obtenidas exitosamente' },
+          data: {
+            type: 'array',
+            items: {
+              type: 'object',
+              properties: {
+                id: { type: 'number', example: 8 },
+                name: { type: 'string', example: 'ADMINISTRATIVO' }
+              }
+            }
+          },
+          timestamp: { type: 'string', format: 'date-time' }
+        }
+      }
+    })
+    async GetAllSubjects(@Req() req: CustomRequest) {
+      try {
+        this.caseFilesService.ValidateUser(req.user);
+
+        const subjects = await this.caseFilesService.GetAllSubjects();
+
+        return {
+          success: true,
+          statusCode: 200,
+          message: 'Materias obtenidas exitosamente',
+          data: subjects,
+          timestamp: new Date().toISOString()
+        };
+
+      } catch (error) {
+        this.caseFilesService.HandleControllerError(error);
+      }
+    }
 
 
 

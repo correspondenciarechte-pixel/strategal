@@ -1,9 +1,17 @@
 import { Component, OnInit, inject, ChangeDetectionStrategy, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { NonWorkingCalendarComponent } from '../../shared/components/non-working-calendar/non-working-calendar.component';
 import { CaseFileService, SubjectSummary, AuthoritySummary } from '../../core/services/case-file.service';
+import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { AuthService } from '../../core/services/auth.service';
+
+interface DashboardCard {
+  title: string;
+  description: string;
+  route: string;
+  queryParams?: Record<string, any>;
+}
 
 @Component({
   selector: 'app-subject-page',
@@ -11,6 +19,8 @@ import { AuthService } from '../../core/services/auth.service';
   imports: [
     CommonModule,
     NonWorkingCalendarComponent,
+    RouterLink,
+    PageHeaderComponent
   ],
   templateUrl: './subject-page.component.html',
   styleUrls: ['./subject-page.component.scss'],
@@ -27,8 +37,31 @@ export class SubjectPageComponent implements OnInit {
   protected subjectId!: number;
   protected isLoading: boolean = true;
   protected subjectName: string | undefined = '';
+  protected headerBreadcrumbs = [
+    { label: 'Home', route: '/' },
+    { label: this.subjectName || 'Materia', isActive: true }
+  ];
   protected authorities: AuthoritySummary[] = [];
 
+  
+  protected dashboardCards: DashboardCard[] = [
+    {
+      title: 'Seguimiento de Expedientes',
+      description: 'Lista de casos y expedientes',
+      route: '/tracking-board-page'
+    },
+  ];
+
+  get combinedCards(): DashboardCard[] {
+    const authorityCards: DashboardCard[] = (this.authorities || []).map(a => ({
+      title: `${a.name} Información de Expedientes`,
+      description: `Documentos relacionados por expediente • ${a.casesCount} casos • ${a.pendingTasksCount} pendientes`,
+      route: `/subject/${this.subjectId}/authority/${a.id}/cases`,
+      queryParams: { authorityName: a.name }
+    }));
+    return [...this.dashboardCards, ...authorityCards];
+  }
+  
   ngOnInit(): void {
     this.subjectId = Number(this.route.snapshot.paramMap.get('subjectId'));
     if (isNaN(this.subjectId)) {
@@ -69,6 +102,8 @@ export class SubjectPageComponent implements OnInit {
         'authority',
         authorityId,
         'cases'
-    ]);
+    ], {
+      queryParams: { authorityName }
+    });
   }
 }

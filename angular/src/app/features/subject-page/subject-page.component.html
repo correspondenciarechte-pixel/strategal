@@ -1,33 +1,34 @@
-<div *ngIf="isLoading" class="loading-placeholder">
-  <p>Cargando...</p>
-</div>
+<div class="subject-page-container">
 
-<div *ngIf="!isLoading" class="subject-page">
-  <div class="main-content">
-    <div class="card-view-container">
-      <h2 class="subject-title">{{ subjectName }}</h2>
-      <div class="content-placeholder">
-        <p>Contenido principal del dashboard (tarjetas administrativas)</p>
-      </div>
-      <div *ngIf="authorities.length > 0; else noAuthorities" class="info-cards-grid">
-        <div *ngFor="let auth of authorities" class="info-card">
-          <h4>{{ auth.name }} Información de Expedientes</h4>
-          <p>Documentos relacionados por expediente</p>
-          <div class="card-stats">
-            <span>{{ auth.casesCount }} casos</span>
-            <span class="rezagados">{{ auth.pendingTasksCount }} pendientes</span>
+  <app-page-header 
+    [title]="subjectName || 'Materia'"
+    subtitle="Gestión de casos y expedientes"
+    [breadcrumbs]="headerBreadcrumbs"
+    [showBreadcrumbs]="true">
+
+  <div *ngIf="isLoading" class="loading-placeholder">
+    <p>Cargando...</p>
+  </div>
+  
+  <div *ngIf="!isLoading" class="subject-page">
+    <div class="main-content">
+      <div class="cards-grid">
+        @for (card of combinedCards; track card.title) {
+          <div class="dashboard-card">
+            <div class="card-content">
+              <h3 class="card-title">{{ card.title }}</h3>
+              <p class="card-description">{{ card.description }}</p>
+            </div>
+            <a [routerLink]="card.route" [queryParams]="card.queryParams" class="card-button">
+              Acceder
+            </a>
           </div>
-          <button (click)="OnSelectAuthority(auth.id, auth.name)" class="acceder-button">
-            Acceder
-          </button>
-        </div>
+        }
       </div>
-      <ng-template #noAuthorities>
-        <p>No se encontraron autoridades para esta materia.</p>
-      </ng-template>
     </div>
-      </div>
-  <div class="calendar-sidebar">
-    <app-non-working-calendar [subjectId]="subjectId"></app-non-working-calendar>
-  </div>
+    <div class="calendar-sidebar">
+      <app-non-working-calendar [subjectId]="subjectId"></app-non-working-calendar>
+    </div>
+  </div>
+  </app-page-header>
 </div>
