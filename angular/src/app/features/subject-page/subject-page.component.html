@@ -6,6 +6,12 @@
 } @else {
   <div class="subject-page-wrapper">
     <section class="subject-section">
+      <div class="breadcrumb">
+        <span class="breadcrumb-item">Materias</span>
+        <span class="breadcrumb-separator">/</span>
+        <span class="breadcrumb-item breadcrumb-current">{{ subjectData().name }}</span>
+      </div>
+
       <app-subject-header
         [subjectName]="subjectData().name"
         [totalCases]="subjectData().totalCases"

@@ -69,17 +69,29 @@ export class SubjectPageComponent implements OnInit {
   private LoadSubjectData(): void {
     this.isLoading.set(true);
     
-    this.caseFileService.GetSubjectsAndAuthoritiesSummary(this.currentUser.id).subscribe({
+    if (!this.subjectId || isNaN(this.subjectId)) {
+      this.toastService.ShowError('ID de materia inválido');
+      this.isLoading.set(false);
+      return;
+    }
+    
+    this.caseFileService.GetSubjectsAndAuthoritiesSummaryAll().subscribe({
       next: (response) => {
         if (response.success && response.data) {
-          const current = response.data.find((s: SubjectSummary) => s.id === this.subjectId);
+          const current = response.data.find((s: SubjectSummary) => 
+            Number(s.id) === Number(this.subjectId)
+          );
+          
           if (current) {
             this.subjectData.set(current);
+          } else {
+            this.toastService.ShowError(`No se encontró la materia con ID ${this.subjectId}`);
           }
         }
         this.isLoading.set(false);
       },
-      error: () => {
+      error: (error) => {
+        this.toastService.ShowError('Error al cargar información de la materia');
         this.isLoading.set(false);
       }
     });

@@ -53,6 +53,28 @@
   top: var(--space-6);
 }
 
+.breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 24px;
+  font-size: 0.875rem;
+  color: #6b7280;
+
+  .breadcrumb-item {
+    transition: color 0.2s ease;
+  }
+
+  .breadcrumb-separator {
+    color: #d1d5db;
+  }
+
+  .breadcrumb-current {
+    color: #1f2937;
+    font-weight: 600;
+  }
+}
+
 .subject-section {
   background: transparent;
   border: 0;

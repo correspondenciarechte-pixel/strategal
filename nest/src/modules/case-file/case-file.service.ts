@@ -388,6 +388,75 @@ export class CaseFilesService {
     }
   }
 
+  /**
+   * Obtiene el resumen completo de materias y autoridades con conteo de TODOS los casos y tareas pendientes
+   * @returns Array de materias con sus autoridades y estadísticas completas (sin filtrar por usuario)
+   */
+  async GetSubjectsAndAuthoritiesSummaryAll(): Promise<any[]> {
+    try {
+      const subjects = await this.subjectRepository.find({
+        relations: ['authorities'],
+        order: { name: 'ASC' }
+      });
+
+      const result = [];
+
+      for (const subject of subjects) {
+        const totalCasesCount = await this.caseFilesRepository
+          .createQueryBuilder('caseFile')
+          .where('caseFile.subjectId = :subjectId', { subjectId: subject.id })
+          .getCount();
+
+        const pendingTasksCount = await this.taskRepository
+          .createQueryBuilder('task')
+          .innerJoin('task.caseFile', 'caseFile')
+          .innerJoin('task.statusTask', 'statusTask')
+          .where('caseFile.subjectId = :subjectId', { subjectId: subject.id })
+          .andWhere('statusTask.id IN (:...statusIds)', { statusIds: [1, 4] })
+          .getCount();
+
+        const authoritiesWithStats = [];
+        
+        if (subject.authorities && subject.authorities.length > 0) {
+          for (const authority of subject.authorities) {
+            const authorityCasesCount = await this.caseFilesRepository
+              .createQueryBuilder('caseFile')
+              .where('caseFile.authorityId = :authorityId', { authorityId: authority.id })
+              .getCount();
+
+            const authorityPendingTasks = await this.taskRepository
+              .createQueryBuilder('task')
+              .innerJoin('task.caseFile', 'caseFile')
+              .innerJoin('task.statusTask', 'statusTask')
+              .where('caseFile.authorityId = :authorityId', { authorityId: authority.id })
+              .andWhere('statusTask.id IN (:...statusIds)', { statusIds: [1, 4] })
+              .getCount();
+
+            authoritiesWithStats.push({
+              id: authority.id,
+              name: authority.name,
+              type: authority.type,
+              casesCount: authorityCasesCount,
+              pendingTasksCount: authorityPendingTasks
+            });
+          }
+        }
+        
+        result.push({
+          id: subject.id,
+          name: subject.name,
+          totalCases: totalCasesCount,
+          pendingTasksCount,
+          authorities: authoritiesWithStats
+        });
+      }
+
+      return result;
+    } catch (error) {
+      throw new Error(`Error al obtener resumen completo de materias y autoridades: ${error.message}`);
+    }
+  }
+
 
   async GetAllCases(limit: number = 100): Promise<CaseFile[]> {
   try {

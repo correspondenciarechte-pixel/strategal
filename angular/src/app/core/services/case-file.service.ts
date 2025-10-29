@@ -1,4 +1,3 @@
-// ✅ Jarabesoft Standard: Professional Case File Service
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ApiService } from './api.service';
@@ -49,6 +48,14 @@ export class CaseFileService {
    */
   GetSubjectsAndAuthoritiesSummary(userId: number): Observable<ApiResponse<SubjectSummary[]>> {
     return this.apiService.Get<SubjectSummary[]>(`case-files/SubjectsAndAuthoritiesSummary/${userId}`);
+  }
+
+  /**
+   * Obtiene el resumen completo de materias y autoridades con estadísticas de TODOS los casos y tareas
+   * @returns Observable con el resumen completo de materias, autoridades y sus estadísticas (sin filtrar por usuario)
+   */
+  GetSubjectsAndAuthoritiesSummaryAll(): Observable<ApiResponse<SubjectSummary[]>> {
+    return this.apiService.Get<SubjectSummary[]>('case-files/SubjectsAndAuthoritiesSummaryAll');
   }
 
 }
