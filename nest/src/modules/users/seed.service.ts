@@ -12,6 +12,7 @@ import { SubjectService } from '../subject/subject.service';
 import { AuthoritiesService } from '../authority/authority.service';
 import { PriorityService } from '../priority/priority.service';
 import { DocumentTypeService } from '../document-type/document-type.service';
+import { TrackingHeader } from '../TrackingCaseFile/entities/tracking-header.entity';
 
 @Injectable()
 export class SeedService implements OnModuleInit {
@@ -30,7 +31,11 @@ export class SeedService implements OnModuleInit {
         private readonly subjectService: SubjectService,
         private readonly authorityService: AuthoritiesService,
         private readonly priorityService: PriorityService,
-        private readonly documentTypeService: DocumentTypeService
+        private readonly documentTypeService: DocumentTypeService,
+        @InjectRepository(TrackingHeader)
+        private readonly trackingHeaderRepository: Repository<TrackingHeader>,
+
+
     ) {}
 
     async onModuleInit() {
@@ -241,6 +246,9 @@ export class SeedService implements OnModuleInit {
             this.logger.log('Creando tipos de documentos...');
             await this.seedDocumentTypes();
 
+            this.logger.log('Creando tracking headers...');
+            await this.seedTrackingHeaders();
+
             this.logger.log('Seeding automatico completado exitosamente!');
             this.logger.log('');
             this.logger.log('Cuentas creadas:');
@@ -380,4 +388,39 @@ export class SeedService implements OnModuleInit {
             }
         }
     }
+
+
+    private async seedTrackingHeaders(): Promise<void> {
+    const trackingHeadersData = [
+        { headerName: 'Expediente', authorityId: 13, subjectId: 8 },
+        { headerName: 'Nombre del cliente', authorityId: 13, subjectId: 8 },
+        { headerName: 'Ubicación', authorityId: 13, subjectId: 8 },
+        { headerName: 'Observaciones', authorityId: 13, subjectId: 8 },
+        { headerName: 'Promos pendientes', authorityId: 13, subjectId: 8 },
+        { headerName: 'Admisión', authorityId: 13, subjectId: 8 },
+        { headerName: 'Aclaración de Admisión', authorityId: 13, subjectId: 8 },
+        { headerName: 'Contestación', authorityId: 13, subjectId: 8 },
+        { headerName: 'Ampliación', authorityId: 13, subjectId: 8 },
+        { headerName: 'Admisión Contestación', authorityId: 13, subjectId: 8 },
+        { headerName: 'Alegatos', authorityId: 13, subjectId: 8 },
+        { headerName: 'Sentencia', authorityId: 13, subjectId: 8 },
+        { headerName: 'Aclaración de Sentencia', authorityId: 13, subjectId: 8 },
+        { headerName: 'Voluntarios', authorityId: 13, subjectId: 8 },
+    ];
+
+        for (const headerData of trackingHeadersData) {
+        const trackingHeader = this.trackingHeaderRepository.create({
+            headerName: headerData.headerName,
+            authorityId: headerData.authorityId,
+            subjectId: headerData.subjectId,
+        });
+        await this.trackingHeaderRepository.save(trackingHeader);
+        this.logger.log(`   Creado tracking header: ${headerData.headerName} (Authority ID: ${headerData.authorityId}, Subject ID: ${headerData.subjectId})`);
+        }
+    }
 }
+
+
+
+
+
