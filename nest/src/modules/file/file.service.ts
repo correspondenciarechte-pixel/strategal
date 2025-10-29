@@ -28,39 +28,7 @@ export class FilesService {
     });
   }
 
-  async GetFileVersions(caseFileId: number, originalFileName: string): Promise<any[]> {
-    const files = await this.filesRepository.find({
-      relations: ['document', 'uploadedBy'],
-      where: {
-        document: { caseFile: { id: caseFileId } },
-        originalFileName: originalFileName
-      },
-      order: { version: 'DESC' }
-    });
-
-    return files.map(f => ({
-      id: f.id,
-      name: f.name,
-      originalFileName: f.originalFileName,
-      version: f.version,
-      url: f.url,
-      createdAt: f.createdAt,
-      uploadedBy: f.uploadedBy ? `${f.uploadedBy.firstName} ${f.uploadedBy.lastName}` : undefined,
-    }));
-  }
  
-  async GetLatestVersionNumber(caseFileId: number, originalFileName: string): Promise<number> {
-    const latestFile = await this.filesRepository.findOne({
-      relations: ['document'],
-      where: {
-        document: { caseFile: { id: caseFileId } },
-        originalFileName: originalFileName
-      },
-      order: { version: 'DESC' }
-    });
-    
-    return latestFile ? latestFile.version : 0;
-  }
 
   private EnsureCaseFolderExists(caseNumber: string): string {
     const caseFolder = path.join('./uploads', caseNumber);
@@ -77,11 +45,6 @@ export class FilesService {
 
     const originalFileName = file.originalname || 'archivo_sin_nombre';
     let version = 1;
-
-    if (caseFileId) {
-      const latestVersion = await this.GetLatestVersionNumber(caseFileId, originalFileName);
-      version = latestVersion + 1;
-    }
 
     let uploadedByUser = null;
     if (userId) {
@@ -131,11 +94,9 @@ export class FilesService {
     const fileData: Partial<File> = {
       name: file.originalname || 'archivo_sin_nombre',
       originalFileName: originalFileName,
-      version: version,
       mime: file.mimetype,
       url: filePath.replace(/^\./g, ''),
       weightBytes: file.size,
-      uploadedBy: uploadedByUser || undefined,
     };
 
     const newFile = await this.create(fileData);

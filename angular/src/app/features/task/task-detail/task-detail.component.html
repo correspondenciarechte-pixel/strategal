@@ -108,22 +108,29 @@
                   @if (GetSupportDocuments().length > 0) {
                     @for (document of GetSupportDocuments(); track document.id) {
                      <div class="document-item">
-                       @if (document.files && document.files.length > 0) {
-                         @for (file of document.files; track file.id) {
-                           <a [href]="fileBaseUrl + '/' + (file.url || '#')" class="file-link" target="_blank">
-                             {{ DecodeName(file.name) }}
+                       @if (document.file) {
+                         <div class="mb-2">
+                           <div class="d-flex align-items-center justify-content-between">
+                             <a [href]="fileBaseUrl + '/' + (document.file.url || '#')" class="file-link" target="_blank" style="display: block;">
+                               {{ DecodeName(document.file.name) }}
+                             </a>
+                             <button class="btn-download" (click)="DownloadFile(document.file)">
+                               <span class="material-symbols-outlined">download</span>
+                             </button>
+                           </div>
+                           @if (document.observations) {
+                             <p class="text-muted small mb-0 mt-1 w-100">{{ document.observations }}</p>
+                           }
+                         </div>
+                       } @else {
+                         <div class="d-flex align-items-center">
+                           <a href="{{ document.folderLink || '#' }}" class="doc-link" target="_blank">
+                             {{ document.observations || document.type || 'documento.pdf' }}
                            </a>
-                           <button class="btn-download" (click)="DownloadFile(file)">
+                           <button class="btn-download" (click)="DownloadFile(document)">
                              <span class="material-symbols-outlined">download</span>
                            </button>
-                         }
-                       } @else {
-                         <a href="{{ document.folderLink || '#' }}" class="doc-link" target="_blank">
-                           {{ document.type }}.pdf
-                         </a>
-                         <button class="btn-download" (click)="DownloadFile(document)">
-                           <span class="material-symbols-outlined">download</span>
-                         </button>
+                         </div>
                        }
                      </div>
                    }
@@ -141,15 +148,13 @@
                 
                 @for (document of getTaskDocuments(currentTask.documents); track document.id) {
                   
-                  @if (document.files && document.files.length > 0) {
-                    @for (file of document.files; track file.id) {
-                      <div class="file-display-item">
-                        <a [href]="fileBaseUrl + '/' + file.url" class="file-link" target="_blank">{{ DecodeName(file.name) }}</a>
-                        <div class="file-actions">
-                          <a [href]="fileBaseUrl + '/' + file.url" target="_blank" class="action-icon"><span class="material-symbols-outlined">open_in_new</span></a>
-                        </div>
+                  @if (document.file) {
+                    <div class="file-display-item">
+                      <a [href]="fileBaseUrl + '/' + document.file.url" class="file-link" target="_blank">{{ document.observations || DecodeName(document.file.name) }}</a>
+                      <div class="file-actions">
+                        <a [href]="fileBaseUrl + '/' + document.file.url" target="_blank" class="action-icon"><span class="material-symbols-outlined">open_in_new</span></a>
                       </div>
-                    }
+                    </div>
                   }
                 }
               </div>

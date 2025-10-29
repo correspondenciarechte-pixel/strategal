@@ -1,8 +1,9 @@
-import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, JoinColumn, OneToMany, CreateDateColumn } from 'typeorm';
+import { Entity, PrimaryGeneratedColumn, Column, OneToOne, ManyToOne, JoinColumn, OneToMany, CreateDateColumn } from 'typeorm';
 import { CaseFile } from '../case-file/case-file.entity';
 import { File } from '../file/file.entity';
 import { Task } from '../task/task.entity';
 import { DocumentType } from '../document-type/document-type.entity';
+import { User } from '../users/users.entity';
 
 @Entity('Documents')
 export class Document {
@@ -23,10 +24,24 @@ export class Document {
   @CreateDateColumn()
   createdAt: Date;
 
-  @OneToMany(() => File, file => file.document)
-  files: File[];
+  @OneToOne(() => File, file => file.document)
+  file: File;
 
   @ManyToOne(() => Task, task => task.documents)
   @JoinColumn({ name: 'taskId' })
   task: Task;
+
+  @ManyToOne(() => Document, document => document.versions, { nullable: true })
+  @JoinColumn({ name: 'documentFatherId' })
+  documentFather: Document;
+
+  @OneToMany(() => Document, document => document.documentFather)
+  versions: Document[];
+
+  @Column({ type: 'int', default: 1 })
+  version: number;
+
+  @ManyToOne(() => User, { nullable: true })
+  @JoinColumn({ name: 'uploadedBy' })
+  uploadedBy: User;
 }

@@ -12,13 +12,6 @@ export class FilesController {
     return this.filesService.UploadFile(file);
   }
 
-  @Get('casefile/:caseFileId/versions/:fileName')
-  async getFileVersions(
-    @Param('caseFileId', ParseIntPipe) caseFileId: number,
-    @Param('fileName') fileName: string
-  ) {
-    return this.filesService.GetFileVersions(caseFileId, fileName);
-  }
 
   @Get(':id')
   async getFileById(@Param('id', ParseIntPipe) id: number) {

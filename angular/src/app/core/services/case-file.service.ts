@@ -25,14 +25,26 @@ export interface SubjectSummary {
   authorities: AuthoritySummary[];
 }
 
-export interface HistoryFile {
+
+export interface DocumentVersion {
   id: number;
-  name: string;
-  originalFileName: string;
   version: number;
-  url: string;
-  createdAt?: string; 
-  uploadedBy?: string;
+  createdAt: string;
+  documentType?: {
+    id: number;
+    name: string;
+  };
+  uploadedBy?: {
+    id: number;
+    firstName: string;
+    lastName: string;
+  } | string;
+  file: {
+    id: number;
+    name: string;
+    url: string;
+    originalFileName?: string;
+  };
 }
 
 export interface HistoryTask {
@@ -42,11 +54,22 @@ export interface HistoryTask {
   assignedTo?: string | null;
 }
 
+export interface HistoryFile {
+  id: number;
+  name: string;
+  originalFileName?: string;
+  version: number;
+  url: string;
+  createdAt?: string;
+  uploadedBy?: string;
+  documentType?: string;
+}
+
 export interface DocumentInfo {
   id: number;
-  type: string;
   createdAt: string;
-  files: HistoryFile[];
+  version: number;
+  file: HistoryFile;
 }
 
 export interface HistoryItem {
@@ -110,8 +133,8 @@ export class CaseFileService {
    * @param fileName Nombre del archivo
    * @returns Observable con las versiones del archivo
    */
-  GetFileVersions(caseFileId: number, fileName: string): Observable<ApiResponse<HistoryFile[]>> {
-    return this.apiService.Get<HistoryFile[]>(`files/casefile/${caseFileId}/versions/${fileName}`);
+  GetFileVersions(caseFileId: number, fileName: string): Observable<ApiResponse<DocumentVersion[]>> {
+    return this.apiService.Get<DocumentVersion[]>(`documents/casefile/${caseFileId}/versions/${fileName}`);
   }
 
 }

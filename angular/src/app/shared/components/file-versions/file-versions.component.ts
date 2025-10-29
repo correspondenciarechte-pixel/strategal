@@ -1,6 +1,6 @@
 import { Component, inject, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { CaseFileService, HistoryFile } from '@app/core/services/case-file.service';
+import { CaseFileService, DocumentVersion } from '@app/core/services/case-file.service';
 import { ToastService } from '@app/core/services/toast.service';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '@environments/environment';
@@ -19,7 +19,7 @@ export class FileVersionsComponent {
   @Input() caseFileId: number = 0;
   @Input() fileName: string = '';
   
-  protected versions: HistoryFile[] = [];
+  protected versions: DocumentVersion[] = [];
   protected isLoading: boolean = false;
   protected baseUrl = environment.apiUrl.replace(/\/api$/, '');
 
@@ -42,8 +42,8 @@ export class FileVersionsComponent {
     }
   }
 
-  DownloadVersion(file: HistoryFile): void {
-    const fileUrl = encodeURI(`${this.baseUrl}/${file.url}`);
+  DownloadVersion(file: DocumentVersion): void {
+    const fileUrl = encodeURI(`${this.baseUrl}/${file.file.url}`);
     window.open(fileUrl, '_blank');
   }
 
@@ -54,5 +54,12 @@ export class FileVersionsComponent {
     } catch {
       return name;
     }
+  }
+
+  GetUploadedBy(uploadedBy: any): string {
+    if (!uploadedBy) return 'Sin información';
+    if (typeof uploadedBy === 'string') return uploadedBy;
+    if (typeof uploadedBy === 'object' && uploadedBy.firstName && uploadedBy.lastName) return `${uploadedBy.firstName} ${uploadedBy.lastName}`;
+    return 'Sin información';
   }
 }

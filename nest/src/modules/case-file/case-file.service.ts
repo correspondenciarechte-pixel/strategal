@@ -517,8 +517,9 @@ async GetAllCasesPaginated(filters: CaseFileFilters): Promise<PaginatedCaseFileR
       relations: [
         'documents',
         'documents.task',
-        'documents.files',
-        'documents.files.uploadedBy',
+        'documents.file',
+        'documents.uploadedBy',
+        'documents.documentType',
         'documents.task.assignedBy',
         'documents.task.assignedTo',
         'documents.task.priority'
@@ -531,9 +532,9 @@ async GetAllCasesPaginated(filters: CaseFileFilters): Promise<PaginatedCaseFileR
     
     if (caseFile.documents && caseFile.documents.length > 0) {
       for (const document of caseFile.documents) {
-        if (document.files && document.files.length > 0) {
+        if (document.file) {
           const taskId = document.task?.id || 'no-task';
-          const uploadedBy = document.task?.assignedBy ? `${document.task.assignedBy.firstName} ${document.task.assignedBy.lastName}` : 'Sistema';
+          const uploadedBy = document.uploadedBy ? `${document.uploadedBy.firstName} ${document.uploadedBy.lastName}` : 'Sistema';
           
           if (!historyByTask.has(taskId)) {
             const taskInfo = document.task ? {
@@ -553,17 +554,10 @@ async GetAllCasesPaginated(filters: CaseFileFilters): Promise<PaginatedCaseFileR
           const taskEntry = historyByTask.get(taskId);
           taskEntry.documents.push({
             id: document.id,
-            type: document.type,
             createdAt: document.createdAt,
-            files: document.files.map(file => ({
-              id: file.id,
-              name: file.name,
-              originalFileName: file.originalFileName,
-              version: file.version,
-              url: file.url,
-              createdAt: file.createdAt,
-              uploadedBy: file.uploadedBy ? `${file.uploadedBy.firstName} ${file.uploadedBy.lastName}` : uploadedBy
-            }))
+            file: {...document.file,
+              documentType: document.documentType?.name,
+            },
           });
           
           if (new Date(document.createdAt) > new Date(taskEntry.createdAt)) {
@@ -579,7 +573,7 @@ async GetAllCasesPaginated(filters: CaseFileFilters): Promise<PaginatedCaseFileR
       historyItems = historyItems.filter(item => {
         const taskTitle = item.task?.title?.toLowerCase() || '';
         const assignedBy = item.task?.assignedBy?.toLowerCase() || '';
-        const anyFileMatch = (item.documents || []).some(d => (d.files || []).some(f => (f.originalFileName || f.name || '').toLowerCase().includes(q)));
+        const anyFileMatch = (item.documents || []).some(d => d.file && (d.file.originalFileName || d.file.name || '').toLowerCase().includes(q));
         return taskTitle.includes(q) || assignedBy.includes(q) || anyFileMatch;
       });
     }

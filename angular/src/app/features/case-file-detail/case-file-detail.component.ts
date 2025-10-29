@@ -49,11 +49,11 @@ export class CaseFileDetailComponent implements OnInit {
     return [
       { label: 'Home', route: '/dashboard', isActive: false },
       { label: 'Seguimiento', route: '/dashboard/tracking-board-page', isActive: false },
-      { label: 'Expediente' + (caseNumber ? ' ' + caseNumber : '') + (caseId ? ' ' + caseId : ''), isActive: true }
+      { label: 'Expediente' + (caseNumber ? ' ' + caseNumber : '') + (caseId ? ' - ID ' + caseId : ''), isActive: true }
     ];
   }
 
-  ngOnInit(): void {
+   ngOnInit() {
     this.LoadCaseFileHistory();
   }
 
@@ -99,8 +99,9 @@ export class CaseFileDetailComponent implements OnInit {
     this.LoadCaseFileHistory();
   }
 
-  protected FilterHistoryItems() { // backend ya filtra/ordena
+  protected FilterHistoryItems() { 
     const data = this.historyData();
+    console.log(data);
     return data?.history || [];
   }
   
@@ -112,8 +113,8 @@ export class CaseFileDetailComponent implements OnInit {
     const allFiles: any[] = [];
     if (item.documents) {
       item.documents.forEach((doc: any) => {
-        if (doc.files) {
-          allFiles.push(...doc.files);
+        if (doc.file) {
+          allFiles.push(doc.file);
         }
       });
     }
@@ -133,8 +134,8 @@ export class CaseFileDetailComponent implements OnInit {
     const allFiles: any[] = [];
     if (item.documents) {
       item.documents.forEach((doc: any) => {
-        if (doc.files) {
-          allFiles.push(...doc.files);
+        if (doc.file) {
+          allFiles.push(doc.file);
         }
       });
     }

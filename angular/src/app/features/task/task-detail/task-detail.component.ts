@@ -236,14 +236,12 @@ export class TaskDetailComponent implements OnInit {
   protected GetSupportDocuments(): TaskDocument[] {
     const task = this.task();
     if (!task?.documents) return [];
-    
-    const supportDocs = task.documents.filter(doc => doc.type === 'Documento de Apoyo');
+    const supportDocs = task.documents.filter(doc => doc.documentType?.name === 'Documentos de Apoyo' && doc.file);
     return supportDocs;
   }
 
   protected GetPriorityClass(priority?: any): string {
     const priorityName = priority?.name || priority;
-    console.log(priorityName);
     switch (priorityName?.toLowerCase()) {
       case 'alta':
         return 'priority-high';
@@ -260,7 +258,7 @@ export class TaskDetailComponent implements OnInit {
   if (!documents) {
     return [];
   }
-  return documents.filter(doc => doc.type === 'Documento de Tarea');
+  return documents.filter(doc => doc.documentType?.name === 'Tareas' && doc.file);
 }
 
   /**

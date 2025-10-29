@@ -613,7 +613,7 @@ async RemoveRequisito(index: number, section: string = 'requisitos'): Promise<vo
     const { formValues, priorityId, currentUser } = formData;
     const isUsingTemplate = this.mode === 'use-template' && this.templateData;
     
-    const taskData = await this.taskService.BuildTaskData(
+    const { taskData, documentosApoyoWithObservations } = await this.taskService.BuildTaskData(
       formValues,
       this.selectedUsers[0], 
       this.politicasProcedimientos,
@@ -624,7 +624,10 @@ async RemoveRequisito(index: number, section: string = 'requisitos'): Promise<vo
       isUsingTemplate ? this.templateData!.id : undefined
     );
 
-    return this.EnrichTaskData(taskData, formData.caseId);
+    return {
+      ...this.EnrichTaskData(taskData, formData.caseId),
+      documentosApoyoWithObservations
+    };
   }
 
   private EnrichTaskData(taskData: any, caseId?: number): any {
@@ -633,16 +636,6 @@ async RemoveRequisito(index: number, section: string = 'requisitos'): Promise<vo
     }
 
     if (caseId) taskData.caseId = caseId;
-
-    if (this.documentosApoyo && this.documentosApoyo.length > 0) {
-      taskData.documentLinks = this.documentosApoyo
-        .filter(d => d.fileName) 
-        .map(d => ({
-          fileName: d.fileName,
-          label: d.label || d.fileName,
-          url: (d as any).url || null 
-        }));
-    }
 
     return taskData;
   }
@@ -669,7 +662,10 @@ async RemoveRequisito(index: number, section: string = 'requisitos'): Promise<vo
       return;
     }
 
-    this.taskService.CreateTaskForCaseFileWithFiles(caseId, taskData).subscribe({
+    const documentosApoyoWithObservations = taskData.documentosApoyoWithObservations;
+    const { documentosApoyoWithObservations: _, ...cleanTaskData } = taskData;
+
+    this.taskService.CreateTaskForCaseFileWithFiles(caseId, cleanTaskData, documentosApoyoWithObservations).subscribe({
       next: (response) => this.HandleTaskSubmitSuccess({ data: response, message: 'Tarea creada correctamente' }),
       error: (err) => this.toastService.ShowError(this.GetErrorMessage(err)),
       complete: () => { this.submitting = false; this.cdr.detectChanges(); }
