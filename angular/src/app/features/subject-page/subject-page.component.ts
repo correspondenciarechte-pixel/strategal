@@ -1,12 +1,18 @@
 import { Component, OnInit, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { NonWorkingCalendarComponent } from '../../shared/components/non-working-calendar/non-working-calendar.component';
 import { SubjectHeaderComponent } from './components/subject-header/subject-header.component';
 import { AuthorityStatsCardComponent } from './components/authority-stats-card/authority-stats-card.component';
 import { CaseFileService, SubjectSummary } from '@app/core/services/case-file.service';
 import { AuthService } from '@app/core/services/auth.service';
 import { ToastService } from '@app/core/services/toast.service';
+
+interface DashboardCard {
+  title: string;
+  description: string;
+  route: string;
+}
 
 @Component({
   selector: 'app-subject-page',
@@ -15,7 +21,8 @@ import { ToastService } from '@app/core/services/toast.service';
     CommonModule,
     NonWorkingCalendarComponent,
     SubjectHeaderComponent,
-    AuthorityStatsCardComponent
+    AuthorityStatsCardComponent,
+    RouterLink
   ],
   templateUrl: './subject-page.component.html',
   styleUrls: ['./subject-page.component.scss'],
@@ -37,6 +44,14 @@ export class SubjectPageComponent implements OnInit {
   protected readonly isLoading = signal<boolean>(true);
   protected subjectId!: number;
   protected currentUser: any;
+  
+  protected dashboardCards: DashboardCard[] = [
+    {
+      title: 'Seguimiento de Expedientes',
+      description: 'Lista de casos y expedientes',
+      route: '/tracking-board-page'
+    },
+  ];
   
   ngOnInit(): void {
     this.subjectId = Number(this.route.snapshot.paramMap.get('subjectId'));

@@ -28,6 +28,21 @@
           }
         }
       </div>
+
+     <br>
+      <div class="cards-grid">
+        @for (card of dashboardCards; track card.title) {
+          <div class="dashboard-card">
+            <div class="card-content">
+              <h3 class="card-title">{{ card.title }}</h3>
+              <p class="card-description">{{ card.description }}</p>
+            </div>
+            <a [routerLink]="card.route" class="card-button">
+              Acceder
+            </a>
+          </div>
+        }
+      </div>
     </section>
 
     <div class="calendar-sidebar">

@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { forwardRef, Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { UsersService } from './users.service';
 import { UsersController } from './users.controller';
@@ -16,6 +16,7 @@ import { SubjectModule } from '../subject/subject.module';
 import { AuthoritiesModule } from '../authority/authority.module';
 import { PriorityModule } from '../priority/priority.module';
 import { DocumentTypeModule } from '../document-type/document-type.module';
+import { TrackingCaseFilesModule } from '../TrackingCaseFile/tracking-case-file.module';
 
 @Module({
   imports: [
@@ -29,6 +30,7 @@ import { DocumentTypeModule } from '../document-type/document-type.module';
     AuthoritiesModule,
     PriorityModule,
     DocumentTypeModule,
+    forwardRef(() => TrackingCaseFilesModule),
   ],
   providers: [UsersService, UsersCrudService, SeedService,],
   controllers: [UsersController],
