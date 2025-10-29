@@ -54,13 +54,11 @@
 }
 
 .subject-section {
-  background: var(--Colors-Neutral-Neutral200, #F8F8F8);
-  border: 1px solid var(--Colors-Neutral-Neutral500, #D4D4D4);
-  border-radius: 12px;
-  box-shadow:
-    0px 1px 2px -1px rgba(0, 0, 0, 0.1),
-    0px 1px 3px 0px rgba(0, 0, 0, 0.1);
-  padding: 24.8px 24.8px 30.8px 24.8px;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 0;
   margin: 0 auto;
   max-width: 1400px;
   width: 100%;
