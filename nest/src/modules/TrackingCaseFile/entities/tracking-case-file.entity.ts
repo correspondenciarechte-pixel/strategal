@@ -4,7 +4,7 @@ import { CaseFile } from '../../case-file/case-file.entity';
 import { TrackingHeader } from './tracking-header.entity';
 import { Document } from '../../document/document.entity';
 
-@Entity('Tracking_case_files')
+@Entity('TrackingCaseFile')
 export class TrackingCaseFile {
   @PrimaryGeneratedColumn()
   id: number;
