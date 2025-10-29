@@ -1,0 +1,74 @@
+<div class="breadcrumb-nav">
+  <a [routerLink]="['/subject', subjectId]">Administrativo</a> / {{ authorityName }} Información de expedientes
+</div>
+
+<div class="table-page-container">
+  <h2>Información de expedientes</h2>
+  <p class="subtitle">Listado y detalle de expedientes</p>
+
+  <div class="results-count" *ngIf="!isLoading">
+    {{ totalResultados }} resultados
+  </div>
+
+  <div *ngIf="isLoading" class="loading-state">
+    <p>Cargando expedientes...</p>
+  </div>
+
+  <div class="table-responsive" *ngIf="!isLoading">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Expediente</th>
+          <th>Nombre de cliente</th>
+          <th>Abogado</th>
+          <th>Contacto</th>
+          <th>Correo electrónico</th>
+          <th>Domicilio</th>
+          <th>Datos Identificación</th>
+          <th>Autorizados</th>
+          <th>Honorarios</th>
+          <th>Devolucion Documentos</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let item of expedientes">
+          <td>{{ item.id || '-' }}</td>
+          <td>{{ item.caseNumber || '-' }}</td>
+          <td>{{ item.client.name || '-' }}</td>
+          <td>{{ GetMainLawyerName(item) }}</td>
+          <td>{{ item.client.phoneNumber || '-' }}</td>
+          <td>{{ item.client.email || '-' }}</td>
+          <td>{{ item.client.address || '-' }}</td> 
+          <td>{{ '-' }}</td>
+          <td>{{ '-' }}</td>
+          <td>-</td>
+          <td>-</td>
+        </tr>
+        <tr *ngIf="expedientes.length === 0">
+          <td [colSpan]="11" class="no-results-row">
+            No se encontraron expedientes para esta autoridad.
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="paginacion-container" *ngIf="!isLoading && totalPages > 1">
+    <button
+      class="pagination-button"
+      (click)="CambiarPagina(paginaActual - 1)"
+      [disabled]="paginaActual === 1">
+      Anterior
+    </button>
+    <span class="pagination-info">
+      Página {{ paginaActual }} de {{ totalPages }}
+    </span>
+    <button
+      class="pagination-button"
+      (click)="CambiarPagina(paginaActual + 1)"
+      [disabled]="paginaActual === totalPages">
+      Siguiente
+    </button>
+  </div>
+</div>

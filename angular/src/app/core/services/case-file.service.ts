@@ -25,6 +25,45 @@ export interface SubjectSummary {
   authorities: AuthoritySummary[];
 }
 
+export interface CaseFileClient { 
+  id: number;
+  name: string;
+  phoneNumber: string;
+  email: string;
+  address: string;
+}
+
+export interface CaseFileUser { 
+  id: number;
+  name: string;
+}
+
+export interface CaseFileInformation {
+  id: number;
+  caseNumber: string;
+  client: CaseFileClient; 
+  users: CaseFileUser[];
+  location: string;
+  observations: string; 
+}
+
+export interface PaginatedCaseFileResponse {
+  cases: CaseFileInformation[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}
+
+export interface CaseFilesParams {
+  page: number;
+  limit: number;
+  search?: string;
+  authorityId?: number;
+  sortBy?: string;
+  sortOrder?: 'ASC' | 'DESC';
+}
+
 
 @Injectable({
   providedIn: 'root'
@@ -50,5 +89,33 @@ export class CaseFileService {
   GetSubjectsAndAuthoritiesSummary(userId: number): Observable<ApiResponse<SubjectSummary[]>> {
     return this.apiService.Get<SubjectSummary[]>(`case-files/SubjectsAndAuthoritiesSummary/${userId}`);
   }
+
+  GetCaseFilesPaginated(
+    params: CaseFilesParams
+  ): Observable<ApiResponse<PaginatedCaseFileResponse>> {
+    
+  const queryParams: { [param: string]: string | number } = {};
+
+    queryParams['page'] = params.page.toString();
+    queryParams['limit'] = params.limit.toString();
+
+    if (params.search) {
+      queryParams['search'] = params.search;
+    }
+    if (params.authorityId) {
+      queryParams['authorityId'] = params.authorityId.toString();
+    }
+    if (params.sortBy) {
+      queryParams['sortBy'] = params.sortBy;
+    }
+    if (params.sortOrder) {
+      queryParams['sortOrder'] = params.sortOrder;
+    }
+
+    return this.apiService.Get<PaginatedCaseFileResponse>(
+      'case-files/GetAllCasesPaginated',
+      queryParams
+    );
+  }
 
 }

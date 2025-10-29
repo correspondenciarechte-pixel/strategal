@@ -166,10 +166,10 @@ import { User } from '@app/core/models/user.model';
                                                                     role="switch" 
                                                                     [id]="'switch-' + user.id"
                                                                     [checked]="user.isActive"
-                                                                    [disabled]="isTogglingUser() === user.id"
+                                                                    [disabled]="isTogglingUser() === user.id.toString()"
                                                                     (change)="ToggleUserStatus(user)">
                                                                 <label class="form-check-label" [for]="'switch-' + user.id">
-                                                                    @if (isTogglingUser() === user.id) {
+                                                                    @if (isTogglingUser() === user.id.toString()) {
                                                                         <span class="spinner-border spinner-border-sm me-1"></span>
                                                                     }
                                                                     <span [class]="user.isActive ? 'text-success fw-semibold' : 'text-secondary'">
@@ -198,10 +198,10 @@ import { User } from '@app/core/models/user.model';
                                                                 <button 
                                                                     type="button" 
                                                                     class="btn btn-outline-danger"
-                                                                    [disabled]="isDeletingUser() === user.id"
+                                                                    [disabled]="isDeletingUser() === user.id.toString()"
                                                                     (click)="DeleteUser(user)"
                                                                     title="Eliminar">
-                                                                    @if (isDeletingUser() === user.id) {
+                                                                    @if (isDeletingUser() === user.id.toString()) {
                                                                         <span class="spinner-border spinner-border-sm"></span>
                                                                     } @else {
                                                                         <i class="bi bi-trash"></i>
@@ -404,11 +404,11 @@ export class UsersListComponent implements OnInit {
     }
 
     protected ToggleUserStatus(user: User): void {
-        this.isTogglingUser.set(user.id);
+        this.isTogglingUser.set(user.id.toString());
         this.errorMessage.set('');
         const newStatus = !user.isActive;
 
-        this.usersService.UpdateUser(parseInt(user.id), { active: newStatus })
+        this.usersService.UpdateUser(Number(user.id), { active: newStatus })
             .pipe(takeUntilDestroyed(this.destroyRef))
             .subscribe({
                 next: (response: any) => {
@@ -452,11 +452,11 @@ export class UsersListComponent implements OnInit {
             return;
         }
 
-        this.isDeletingUser.set(user.id);
+        this.isDeletingUser.set(user.id.toString());
         this.errorMessage.set('');
         this.successMessage.set('');
 
-        this.usersService.DeleteUser(parseInt(user.id))
+        this.usersService.DeleteUser(Number(user.id))
             .pipe(takeUntilDestroyed(this.destroyRef))
             .subscribe({
                 next: () => {
