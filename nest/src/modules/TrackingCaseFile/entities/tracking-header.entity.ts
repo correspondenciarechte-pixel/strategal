@@ -2,7 +2,7 @@ import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateCol
 import { Authority } from '../../authority/authority.entity';
 import { Subject } from '../../subject/subject.entity';
 
-@Entity('Tracking_headers')
+@Entity('TrackingHeaders')
 export class TrackingHeader {
   @PrimaryGeneratedColumn()
   id: number;

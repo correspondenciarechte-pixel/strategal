@@ -5,7 +5,7 @@ import { AuthGuard } from '../user-access-tokens/jwt.guard';
 import { CustomRequest } from '../../common/interfaces/custom-request.interface';
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiQuery, ApiParam, ApiConsumes, ApiBody } from '@nestjs/swagger';
 
-@Controller('tracking-case-files')
+@Controller('TrackingCaseFile')
 @UseGuards(AuthGuard)
 @ApiBearerAuth()
 export class TrackingCaseFilesController {

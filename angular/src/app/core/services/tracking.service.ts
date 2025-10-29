@@ -44,7 +44,7 @@ export class TrackingService {
 
   GetTrackingHeaders(authorityId: number, subjectId: number): Observable<ApiResponse<TrackingHeader[]>> {
     return this.apiService.Get<TrackingHeader[]>(
-      'tracking-case-files/headers',
+      'TrackingCaseFile/headers',
       { authorityId, subjectId }
     );
   }
@@ -84,7 +84,7 @@ export class TrackingService {
 
   GetTrackingByCaseFile(caseFileId: number): Observable<ApiResponse<TrackingCaseFile[]>> {
     return this.apiService.Get<TrackingCaseFile[]>(
-      `tracking-case-files/case/${caseFileId}`
+      `TrackingCaseFile/case/${caseFileId}`
     );
   }
 
@@ -97,7 +97,7 @@ export class TrackingService {
 
   GetCaseFileHistory(caseFileId: number): Observable<ApiResponse<any>> {
     return this.apiService.Get<any>(
-      `tracking-case-files/case/${caseFileId}/history`
+      `TrackingCaseFile/case/${caseFileId}/history`
     );
   }
 
@@ -115,7 +115,7 @@ export class TrackingService {
     });
 
     return this.apiService.Post<any>(
-      'tracking-case-files/bulk-save',
+      'TrackingCaseFile/bulk-save',
       formData
     );
   }
