@@ -425,20 +425,34 @@ export class CaseFilesService {
       const sortOrder = filters.sortOrder || 'DESC';
 
       const queryBuilder = this.caseFilesRepository
-        .createQueryBuilder('caseFile')
-        .leftJoin('caseFile.client', 'client')
-        .leftJoin('caseFile.subject', 'subject')
-        .select([
-          'caseFile.id',
-          'caseFile.caseNumber',
-          'caseFile.location',
-          'caseFile.observations',
-          'caseFile.currentStage',
-          'caseFile.caseStatus',
-          'caseFile.filingDate',
-          'caseFile.lastUpdateDate',
-          'caseFile.statusColor',
-        ]);
+        .createQueryBuilder('caseFile')
+        .leftJoinAndSelect('caseFile.client', 'client')
+        .leftJoinAndSelect('caseFile.subject', 'subject')
+        .leftJoinAndSelect('caseFile.users', 'user')
+        .leftJoinAndSelect('user.role', 'role')
+        .select([
+          'caseFile.id',
+          'caseFile.caseNumber',
+          'caseFile.location',
+          'caseFile.observations',
+          'caseFile.currentStage',
+          'caseFile.caseStatus',
+          'caseFile.filingDate',
+          'caseFile.lastUpdateDate',
+          'caseFile.statusColor',
+          'subject.id',
+          'subject.name',
+          'client.id',
+          'client.name',
+          'client.phoneNumber',
+          'client.email',
+          'client.address',
+          'user.id',
+          'user.firstName',
+          'user.lastName',
+          'role.name',
+          'role.accessLevel'
+        ]);
 
       if (filters.search && filters.search.trim()) {
         queryBuilder.where(
@@ -490,6 +504,7 @@ export class CaseFilesService {
       const queryBuilder = this.caseFilesRepository
         .createQueryBuilder('caseFile')
         .leftJoinAndSelect('caseFile.subject', 'subject') 
+        .leftJoin('caseFile.client', 'client')
         .select([
           'caseFile.id',
           'caseFile.caseNumber',
@@ -501,7 +516,9 @@ export class CaseFilesService {
           'caseFile.lastUpdateDate',
           'caseFile.statusColor',
           'subject.id',        
-          'subject.name'
+          'subject.name',
+          'client.id',
+          'client.name'
         ])
         .where('LOWER(caseFile.caseNumber) LIKE LOWER(:searchTerm)', { 
           searchTerm: `%${searchTerm}%` 
@@ -533,6 +550,120 @@ export class CaseFilesService {
     }
   }
 
+  async GetCaseFileHistory(caseFileId: number, opts?: { q?: string; order?: 'chronological' | 'alphabetical'; page?: number; limit?: number }) {
+    const caseFile = await this.caseFilesRepository.findOne({
+      where: { id: caseFileId },
+      relations: [
+        'documents',
+        'documents.task',
+        'documents.file',
+        'documents.uploadedBy',
+        'documents.documentType',
+        'documents.task.assignedBy',
+        'documents.task.assignedTo',
+        'documents.task.priority',
+        'trackingCaseFiles',
+        'trackingCaseFiles.document',
+        'trackingCaseFiles.document.file',
+        'trackingCaseFiles.document.documentType',
+        'trackingCaseFiles.updateByUser',
+        'trackingCaseFiles.trackingHeader'
+      ]
+    });
+
+    if (!caseFile) throw new NotFoundException(`Caso con ID ${caseFileId} no encontrado`);
+
+    const historyByTask = new Map<string | number, any>();
+
+    const buildTaskInfoFromTask = (task: any, fallbackTitle: string, fallbackAssignedBy: string) => {
+      if (task) {
+        return {
+          id: task.id,
+          title: task.title || fallbackTitle,
+          assignedBy: task.assignedBy ? `${task.assignedBy.firstName} ${task.assignedBy.lastName}` : fallbackAssignedBy,
+          assignedTo: task.assignedTo ? `${task.assignedTo.firstName} ${task.assignedTo.lastName}` : null
+        };
+      }
+      return { id: null, title: fallbackTitle, assignedBy: fallbackAssignedBy, assignedTo: null };
+    };
+
+    const pushDoc = (key: string | number, doc: any, taskInfo: any, createdAt: Date, displayDate?: Date, extra?: Partial<{ kind: string; trackingDate: Date; dueDate: Date }>) => {
+      if (!historyByTask.has(key)) {
+        historyByTask.set(key, { task: taskInfo, documents: [], createdAt, displayDate: displayDate || createdAt, kind: extra?.kind });
+      }
+      const entry = historyByTask.get(key);
+      entry.documents.push({
+        id: doc.id,
+        createdAt: doc.createdAt,
+        file: { ...doc.file, documentType: doc.documentType?.name }
+      });
+      if (new Date(doc.createdAt) > new Date(entry.createdAt)) entry.createdAt = doc.createdAt;
+      if (displayDate) entry.displayDate = displayDate;
+      if (extra?.trackingDate) entry.trackingDate = extra.trackingDate;
+      if (extra?.dueDate) entry.dueDate = extra.dueDate;
+      if (extra?.kind) entry.kind = extra.kind;
+    };
+
+    // Documentos (apoyo o con tarea)
+    for (const document of caseFile.documents || []) {
+      if (!document?.file) continue;
+      if ((document.documentType?.name || '').toLowerCase() === 'seguimiento') continue; 
+      const key = document.task?.id ?? `doc-${document.id}`;
+      const uploader = document.uploadedBy ? `${document.uploadedBy.firstName} ${document.uploadedBy.lastName}` : 'Sistema';
+      const title = document.task ? (document.task.title || 'Tarea') : (document.documentType?.name || 'Documento');
+      const taskInfo = buildTaskInfoFromTask(document.task, title, uploader);
+      pushDoc(key, document, taskInfo, document.createdAt, undefined, { kind: document.task ? 'task' : 'support', dueDate: document.task?.dueDate || undefined });
+    }
+
+    // Seguimientos
+    for (const tracking of caseFile.trackingCaseFiles || []) {
+      if (!tracking?.document?.file) continue;
+      const key = `tracking-${tracking.id}`;
+      const assignedByName = tracking.updateByUser ? `${tracking.updateByUser.firstName} ${tracking.updateByUser.lastName}` : 'Sistema';
+      const title = tracking.trackingHeader?.headerName || 'Seguimiento';
+      const taskInfo = buildTaskInfoFromTask(null, title, assignedByName);
+      pushDoc(key, tracking.document, taskInfo, tracking.trackingDate || tracking.createdAt, tracking.trackingDate || tracking.createdAt, { kind: 'tracking', trackingDate: tracking.trackingDate || tracking.createdAt });
+    }
+
+    let historyItems = Array.from(historyByTask.values());
+    const q = (opts?.q || '').trim().toLowerCase();
+    if (q) {
+      historyItems = historyItems.filter(item => {
+        const taskTitle = item.task?.title?.toLowerCase() || '';
+        const assignedBy = item.task?.assignedBy?.toLowerCase() || '';
+        const anyFileMatch = (item.documents || []).some(d => d.file && (d.file.originalFileName || d.file.name || '').toLowerCase().includes(q));
+        return taskTitle.includes(q) || assignedBy.includes(q) || anyFileMatch;
+      });
+    }
+
+    const order = opts?.order || 'chronological';
+    if (order === 'alphabetical') {
+      historyItems.sort((a, b) => (a.task?.title || '').localeCompare(b.task?.title || '', 'es', { sensitivity: 'base' }));
+    } else {
+      historyItems.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+    }
+
+    // paginación
+    const page = opts?.page && opts.page > 0 ? opts.page : 1;
+    const limit = opts?.limit && opts.limit > 0 ? opts.limit : 10;
+    const total = historyItems.length;
+    const totalPages = Math.max(1, Math.ceil(total / limit));
+    const start = (page - 1) * limit;
+    const paginated = historyItems.slice(start, start + limit);
+
+    return {
+      caseFile: {
+        id: caseFile.id,
+        caseNumber: caseFile.caseNumber,
+        location: caseFile.location,
+        observations: caseFile.observations,
+        currentStage: caseFile.currentStage,
+        caseStatus: caseFile.caseStatus
+      },
+      history: paginated,
+      meta: { total, page, limit, totalPages }
+    };
+  }
 
   async GetAllSubjects(): Promise<Subject[]> {
     try {
@@ -542,6 +673,66 @@ export class CaseFilesService {
     } catch (error) {
       throw new Error(`Error al obtener materias: ${error.message}`);
     }
+  }
+
+
+  async GetCaseFilesByClient(clientId: number): Promise<Array<{
+    id: number;
+    caseNumber: string;
+    observations?: string;
+    caseStatus: string;
+    lastUpdateDate: Date | null;
+    authority?: { id: number; name: string };
+    lawyers?: Array<{ id: number; name: string; role: string; accessLevel: number }>;
+  }>> {
+    const cases = await this.caseFilesRepository
+      .createQueryBuilder('caseFile')
+      .leftJoin('caseFile.authority', 'authority')
+      .leftJoin('caseFile.users', 'user')
+      .leftJoin('user.role', 'role')
+      .select([
+        'caseFile.id',
+        'caseFile.caseNumber',
+        'caseFile.observations',
+        'caseFile.caseStatus',
+        'caseFile.lastUpdateDate',
+        'authority.id',
+        'authority.name',
+        'user.id',
+        'user.firstName',
+        'user.lastName',
+        'role.name',
+        'role.accessLevel'
+      ])
+      .where('caseFile.clientId = :clientId', { clientId })
+      .orderBy('caseFile.lastUpdateDate', 'DESC')
+      .addOrderBy('role.accessLevel', 'DESC')
+      .getMany();
+
+    // Mapear usuarios por expediente y ordenarlos por accessLevel desc
+    const result = cases.map((cf: any) => {
+      const users = (cf.users || []) as Array<any>;
+      const lawyers = users
+        .map(u => ({
+          id: u.id,
+          name: `${u.firstName} ${u.lastName}`.trim(),
+          role: u.role?.name || 'Usuario',
+          accessLevel: typeof u.role?.accessLevel === 'number' ? u.role.accessLevel : 0,
+        }))
+        .sort((a, b) => b.accessLevel - a.accessLevel);
+
+      return {
+        id: cf.id,
+        caseNumber: cf.caseNumber,
+        observations: cf.observations,
+        caseStatus: cf.caseStatus,
+        lastUpdateDate: cf.lastUpdateDate ?? null,
+        authority: cf.authority ? { id: cf.authority.id, name: cf.authority.name } : undefined,
+        lawyers,
+      };
+    });
+
+    return result as any;
   }
 
 

@@ -40,8 +40,11 @@
           <td>{{ item.client.phoneNumber || '-' }}</td>
           <td>{{ item.client.email || '-' }}</td>
           <td>{{ item.client.address || '-' }}</td> 
+          
           <td>{{ '-' }}</td>
-          <td>{{ '-' }}</td>
+          <td>
+            <span>{{ GetAuthorizedUsersString(item) }}</span>
+          </td>
           <td>-</td>
           <td>-</td>
         </tr>

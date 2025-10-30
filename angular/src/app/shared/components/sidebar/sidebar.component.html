@@ -56,7 +56,7 @@
             @if (folder.expanded && !isCollapsed()) {
             <!-- Normal expanded view -->
             <div class="nav-folder-items">
-                @for (item of folder.items; track item.id) {
+                @for (item of folder.items; track $index) {
                 <a [routerLink]="item.route" 
                    routerLinkActive="nav-item-active"
                    [routerLinkActiveOptions]="{exact: item.route === '/dashboard'}"
@@ -79,7 +79,7 @@
             <!-- ✅ Sub-items con tooltips simples en modo colapsado -->
             @if (isCollapsed()) {
                 <div class="nav-folder-items-simple">
-                    @for (item of folder.items; track item.id) {
+                    @for (item of folder.items; track $index) {
                         <a [routerLink]="item.route" 
                            routerLinkActive="nav-item-active"
                            class="nav-item-collapsed" 

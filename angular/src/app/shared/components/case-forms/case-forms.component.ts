@@ -340,7 +340,13 @@ private EnableNewClientFields(enable: boolean, client: Client | null = null): vo
       formData.append('newClient[name]', this.clientSearchQuery); 
       formData.append('newClient[email]', formValues.newClientEmail);
       formData.append('newClient[phoneNumber]', formValues.newClientPhone);
+    
+      if (formValues.location) {
+        formData.append('newClient[address]', formValues.location);
+      }
     }
+
+    
 
     return formData;
   }

@@ -18,6 +18,9 @@ export class Client {
   @Column({ type: 'varchar', nullable: true })
   phoneNumber: string;
 
+  @Column({ type: 'varchar', nullable: true })
+  address: string;
+
   @CreateDateColumn()
   createdAt: Date;
 

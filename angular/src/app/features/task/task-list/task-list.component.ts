@@ -35,7 +35,7 @@ export class TaskListComponent implements OnInit {
     this.LoadTasks();
   }
 
-LoadTasks(): void {
+ public LoadTasks(): void {
   this.isLoading = true;
 
   this.taskService.GetMyTasks().subscribe({

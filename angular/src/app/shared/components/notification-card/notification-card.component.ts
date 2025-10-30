@@ -79,7 +79,7 @@ export class NotificationCardComponent implements OnInit, AfterViewInit {
     }, LOAD_DELAY);
   }
 
-  LoadNotifications(): void {
+  public LoadNotifications(): void {
     this.isLoadingNotifications = true;
     const user = this.authService.currentUser();
     

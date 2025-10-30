@@ -1,7 +1,7 @@
 import { Component, OnInit, inject, ChangeDetectionStrategy, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { CaseFileService, CaseFileInformation, PaginatedCaseFileResponse } from '../../../core/services/case-file.service'; // Ajusta la ruta
+import { CaseFileService, CaseFileInformation, PaginatedCaseFileResponse, CaseFileUser } from '../../../core/services/case-file.service'; // Ajusta la ruta
 import { ApiResponse } from '../../../core/models/api-response.model'; 
 import { BreadcrumbItem, PageHeaderComponent } from '../page-header/page-header.component';
 
@@ -55,13 +55,52 @@ export class CaseFileInformationTableComponent implements OnInit {
     });
   }
 
+  private GetSortedUsers(users: CaseFileUser[]): CaseFileUser[] {
+    if (!users || users.length === 0) {
+      return [];
+    }
+
+    return users.sort((a, b) => {
+      const levelA = a.role?.accessLevel ?? 0;
+      const levelB = b.role?.accessLevel ?? 0;
+      return levelB - levelA;
+    });
+  }
+
   public GetMainLawyerName(item: CaseFileInformation): string {
-    if (item.users && item.users.length > 0) {
-      const user = item.users[0];
-      return `${user.name || ''}`.trim();
-    }
-    return 'No asignado';
-  }
+    if (!item.users || item.users.length === 0) {
+      return 'No asignado';
+    }
+
+    const sortedUsers = this.GetSortedUsers(item.users);
+    const mainLawyer = sortedUsers[0];
+
+    const name = `${mainLawyer.firstName || ''} ${mainLawyer.lastName || ''}`.trim();
+    
+    return name.length > 0 ? name : (mainLawyer.name || 'No asignado');
+  }
+
+  public GetAuthorizedUsers(item: CaseFileInformation): CaseFileUser[] {
+    if (!item.users || item.users.length <= 1) {
+      return [];
+    }
+
+    const sortedUsers = this.GetSortedUsers(item.users);
+    
+    return sortedUsers.slice(1);
+  }
+
+  public GetAuthorizedUsersString(item: CaseFileInformation): string {
+    const authorizedUsers = this.GetAuthorizedUsers(item);
+
+    if (authorizedUsers.length === 0) {
+      return '-';
+    }
+
+    return authorizedUsers
+      .map(user => (user.firstName + ' ' + user.lastName).trim())
+      .join(', ');
+  }
 
   public LoadCaseFiles(): void {
     if (!this.authorityId) return;

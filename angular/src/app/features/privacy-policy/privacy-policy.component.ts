@@ -12,6 +12,6 @@ import { RouterLink } from '@angular/router';
 })
 export class PrivacyPolicyComponent {
     protected readonly lastUpdated = '30 de Enero, 2025';
-    protected readonly companyName = 'Angular Auth Template';
-    protected readonly contactEmail = 'privacy@example.com';
+    protected readonly companyName = 'Strategal';
+    protected readonly contactEmail = 'contacto@strategalsl.com';
 } 

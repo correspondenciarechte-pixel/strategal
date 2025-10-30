@@ -1,0 +1,67 @@
+.client-cases {
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  min-height: 100vh;
+  background-color: var(--background-light);
+  padding: 1.5rem;
+
+  @media (max-width: 768px) {
+    padding: 1rem;
+  }
+
+  .client-meta {
+    gap: .5rem;
+  }
+
+  .meta-item {
+    display: inline-flex;
+    align-items: center;
+    padding: .375rem .625rem;
+    border-radius: 10px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    color: #0f172a;
+    .label { font-weight: 600; margin-right: .25rem; }
+    .value { color: #334155; }
+  }
+
+  .client-brief {
+    .client-avatar {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      background: #eef2ff;
+      color: #3730a3;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 30px;
+      flex: 0 0 64px;
+    }
+
+    .client-fields {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(180px, 1fr));
+      gap: .4rem 1rem;
+      padding-left: 1rem;
+      border-left: 1px solid #e2e8f0;
+
+      @media (max-width: 576px) {
+        grid-template-columns: 1fr;
+        border-left: none;
+        padding-left: 0;
+      }
+    }
+
+    .field { 
+      .label { font-weight: 600; margin-right: .25rem; }
+      .value { color: #334155; }
+    }
+  }
+
+  .client-card-body {
+    background: linear-gradient(180deg, #fafaff 0%, #ffffff 60%);
+    border-radius: 12px;
+  }
+}
+
+

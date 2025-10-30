@@ -1,7 +1,8 @@
 import { Component, OnInit, OnDestroy, inject, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Subject, takeUntil, debounceTime, distinctUntilChanged, forkJoin } from 'rxjs';
+import { Subject, takeUntil, debounceTime, distinctUntilChanged, forkJoin, finalize } from 'rxjs';
+import { RouterLink } from '@angular/router';
 import { ApiService } from '../../../core/services/api.service';
 import { TrackingService, TrackingHeader, TrackingCaseFile, TrackingRecordPayload } from '../../../core/services/tracking.service';
 import { ApiResponse } from '../../../core/models/api-response.model';
@@ -19,6 +20,7 @@ interface CaseFile {
   lastUpdateDate?: Date;
   statusColor?: string;
   subject?: { id: number; name: string };
+  client?: { id: number; name: string };
 }
 
 interface TrackingData {
@@ -27,6 +29,7 @@ interface TrackingData {
   nombreCliente: string;
   ubicacion: string;
   observaciones: string;
+  _clientId?: number;
   promosPendientes: string;
   admision: string;
   aclaracionAdmision: string;
@@ -53,7 +56,7 @@ interface PaginatedResponse {
 @Component({
   selector: 'app-tracking-board',
   standalone: true,
-  imports: [CommonModule, FormsModule, PageHeaderComponent, TrackingModalComponent],
+  imports: [CommonModule, FormsModule, RouterLink, PageHeaderComponent, TrackingModalComponent],
   templateUrl: './tracking-board.component.html',
   styleUrls: ['./tracking-board.component.scss'],
 })
@@ -112,7 +115,10 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
       ),
       cases: this.GetCasesObservable()
     })
-    .pipe(takeUntil(this.destroy$))
+    .pipe(
+      takeUntil(this.destroy$),
+      finalize(() => { this.loading = false; this.cdr.detectChanges(); })
+    )
     .subscribe({
       next: (result) => {
         if (result.headers.success && result.headers.data) {
@@ -126,14 +132,10 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
           this.ResetTableData();
         }
 
-        this.loading = false;
-        this.cdr.detectChanges();
       },
       error: (error) => {
         console.error('Error cargando datos iniciales:', error);
         this.ResetTableData();
-        this.loading = false;
-        this.cdr.detectChanges();
       }
     });
   }
@@ -178,7 +180,8 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
       expediente: caseFile.caseNumber || 'N/A',
       ubicacion: caseFile.location || 'Sin ubicación',
       observaciones: caseFile.observations || 'Sin observaciones',
-      nombreCliente: 'Luis Roberto Varentino Cantu Gonzalez',
+      _clientId: caseFile.client?.id,
+      nombreCliente: caseFile.client?.name || 'Cliente',
       division: '-',
       
       promosPendientes: this.trackingService.ExtractFormattedDate(trackingMap, 'Promos pendientes'),
@@ -234,7 +237,10 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
     this.cdr.detectChanges();
 
     this.GetCasesObservable()
-      .pipe(takeUntil(this.destroy$))
+      .pipe(
+        takeUntil(this.destroy$),
+        finalize(() => { this.loading = false; this.cdr.detectChanges(); })
+      )
       .subscribe({
         next: (response) => {
           if (response.success && response.data) {
@@ -242,14 +248,10 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
           } else {
             this.ResetTableData();
           }
-          this.loading = false;
-          this.cdr.detectChanges();
         },
         error: (error) => {
           console.error('Error cargando casos:', error);
           this.ResetTableData();
-          this.loading = false;
-          this.cdr.detectChanges();
         }
       });
   }

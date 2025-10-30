@@ -7,7 +7,7 @@ import { Task, TaskDocument, TaskRequirement } from '@app/core/models/task.model
 import { PageHeaderComponent, BreadcrumbItem } from '@app/shared/components/page-header/page-header.component';
 import { finalize } from 'rxjs'
 import { environment } from '@environments/environment';
-import { MatDialog, MatDialogModule } from '@angular/material/dialog';
+import { MatDialog } from '@angular/material/dialog';
 import { AuthService } from '@app/core/services/auth.service';
 import { EvaluateTaskComponent } from '../evaluate-task/evaluate-task.component';
 
@@ -195,6 +195,26 @@ export class TaskDetailComponent implements OnInit {
     this.toastService.ShowInfo(`Descargando ${file.name}...`);
   }
 
+  protected DecodeName(name: string | undefined): string {
+    if (!name) return '';
+    try {
+      return decodeURIComponent(escape(name));
+    } catch {
+      return name;
+    }
+  }
+
+  protected OpenCaseFile(): void {
+    const currentTask = this.task();
+    const caseId = currentTask?.caseFile?.id;
+    if (!caseId) {
+      this.toastService.ShowError('No se encontró el expediente asociado.');
+      return;
+    }
+    const url = `/case-file/${caseId}`;
+    window.open(url, '_blank');
+  }
+
   protected ToggleInstruction(instructionId: string): void {
     const expanded = new Set(this.expandedInstructions());
     if (expanded.has(instructionId)) {
@@ -216,14 +236,12 @@ export class TaskDetailComponent implements OnInit {
   protected GetSupportDocuments(): TaskDocument[] {
     const task = this.task();
     if (!task?.documents) return [];
-    
-    const supportDocs = task.documents.filter(doc => doc.type === 'Documento de Apoyo');
+    const supportDocs = task.documents.filter(doc => doc.documentType?.name === 'Documentos de Apoyo' && doc.file);
     return supportDocs;
   }
 
   protected GetPriorityClass(priority?: any): string {
     const priorityName = priority?.name || priority;
-    console.log(priorityName);
     switch (priorityName?.toLowerCase()) {
       case 'alta':
         return 'priority-high';
@@ -240,7 +258,7 @@ export class TaskDetailComponent implements OnInit {
   if (!documents) {
     return [];
   }
-  return documents.filter(doc => doc.type === 'Documento de Tarea');
+  return documents.filter(doc => doc.documentType?.name === 'Tareas' && doc.file);
 }
 
   /**

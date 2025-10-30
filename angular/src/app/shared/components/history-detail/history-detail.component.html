@@ -1,0 +1,99 @@
+@if (historyItem) {
+  @if (historyItem.task) {
+    <div class="detail-section mb-3">
+      <h6 class="text-muted small mb-2">Tarea asociada</h6>
+      <div class="card bg-light">
+        <div class="card-body p-3">
+          <div class="mb-2 d-flex gap-3">
+            <div class="flex-shrink-0" style="min-width: 120px;">
+              <strong>Título:</strong>
+            </div>
+            <div class="flex-grow-1">{{ historyItem.task.title }}</div>
+          </div>
+          <div class="mb-2 d-flex gap-3">
+            <div class="flex-shrink-0" style="min-width: 120px;">
+              <strong>Asignada por:</strong>
+            </div>
+            <div class="flex-grow-1">{{ historyItem.task.assignedBy }}</div>
+          </div>
+          @if (historyItem.task.assignedTo) {
+            <div class="d-flex gap-3">
+              <div class="flex-shrink-0" style="min-width: 120px;">
+                <strong>Asignada a:</strong>
+              </div>
+              <div class="flex-grow-1">{{ historyItem.task.assignedTo }}</div>
+            </div>
+          }
+        </div>
+      </div>
+    </div>
+  }
+
+  <div style="width: 100%; border-bottom: 1px solid #dee2e6; margin-bottom: 1rem;"></div>
+  <div class="mb-3" style="display: flex; gap: 0.5rem; align-items: flex-start;">
+    <div class="detail-section" style="flex:1;">
+      <h6 class="text-muted small mb-1">Fecha de creación</h6>
+      <p class="mb-0">{{ historyItem.createdAt | date:'dd/MM/yyyy HH:mm' }}</p>
+    </div>
+
+    @if (historyItem.trackingDate) {
+      <div class="detail-section" style="flex:1;">
+        <h6 class="text-muted small mb-1">Fecha de seguimiento</h6>
+        <p class="mb-0">{{ historyItem.trackingDate | date:'dd/MM/yyyy' }}</p>
+      </div>
+    } @else if (historyItem.dueDate || historyItem.task?.dueDate) {
+      <div class="detail-section" style="flex:1;">
+        <h6 class="text-muted small mb-1">Fecha de entrega</h6>
+        <p class="mb-0">{{ (historyItem.dueDate || historyItem.task?.dueDate) | date:'dd/MM/yyyy' }}</p>
+      </div>
+    }
+  </div>
+  <div style="width: 100%; border-bottom: 1px solid #dee2e6; margin-bottom: 1rem;"></div>
+
+  <div class="detail-section">
+    <h6 class="text-muted small mb-2">Archivos adjuntos (última versión)</h6>
+    @if (latestVersionsWithTypes.length > 0) {
+      <div class="files-list">
+        @for (file of latestVersionsWithTypes; track file.id) {
+          <div class="file-item" (click)="OpenFile(file.url)" style="cursor: pointer;" title="Click para ver el documento">
+            <div class="d-flex justify-content-between align-items-start">
+              <div class="flex-grow-1 me-3">
+                <div class="d-flex align-items-center gap-2 mb-2">
+                  <i class="bi bi-file-earmark text-primary"></i>
+                  <span class="fw-medium">{{ DecodeName(file.originalFileName || file.name) }}</span>
+                  @if (file.version > 1) {
+                    <span class="badge bg-secondary small">V{{ file.version }}</span>
+                  }
+                </div>
+                <div class="d-flex align-items-center gap-3 text-muted small">
+                  @if (file.createdAt) {
+                    <span><i class="bi bi-calendar3 me-1"></i>{{ file.createdAt | date:'dd/MM/yyyy' }}</span>
+                  }
+                  @if (file.uploadedBy) {
+                    <span><i class="bi bi-person me-1"></i>{{ file.uploadedBy }}</span>
+                  }
+                </div>
+              </div>
+              <div class="flex-shrink-0 d-flex flex-column align-items-end gap-2">
+                @if (file.documentType) {
+                  <span class="badge bg-primary" style="font-size: 0.75rem;">{{ file.documentType }}</span>
+                }
+                <i class="bi bi-box-arrow-up-right text-primary fs-5"></i>
+              </div>
+            </div>
+          </div>
+        }
+      </div>
+    } @else {
+      <div class="alert alert-info text-center" role="alert">
+        <i class="bi bi-info-circle me-2"></i>
+        No hay archivos adjuntos
+      </div>
+    }
+  </div>
+} @else {
+  <div class="alert alert-warning text-center" role="alert">
+    <i class="bi bi-exclamation-triangle me-2"></i>
+    No hay información disponible
+  </div>
+}
