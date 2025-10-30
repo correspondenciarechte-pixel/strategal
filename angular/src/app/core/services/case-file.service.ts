@@ -146,7 +146,16 @@ export class CaseFileService {
   }
 
   /**
-   * Obtiene el historial completo de documentos y tareas del expediente
+   
+* Obtiene el resumen completo de materias y autoridades con estadísticas de TODOS los casos y tareas
+   * @returns Observable con el resumen completo de materias, autoridades y sus estadísticas (sin filtrar por usuario)
+   */
+  GetSubjectsAndAuthoritiesSummaryAll(): Observable<ApiResponse<SubjectSummary[]>> {
+    return this.apiService.Get<SubjectSummary[]>('case-files/SubjectsAndAuthoritiesSummaryAll');
+  }
+  /**
+   
+* Obtiene el historial completo de documentos y tareas del expediente
    * @param caseFileId ID del expediente
    * @returns Observable con el historial del expediente
    */
