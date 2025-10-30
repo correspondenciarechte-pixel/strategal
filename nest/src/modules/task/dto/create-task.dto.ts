@@ -79,6 +79,13 @@ export class CreateTaskDto {
   @IsOptional()
   documentosApoyo?: Express.Multer.File[];
 
+  @ApiProperty({ description: 'Support documents observations (per file order)', required: false, type: [String] })
+  @IsOptional()
+  @IsArray()
+  @Transform(({ value }) => Array.isArray(value) ? value : (value !== undefined ? [value] : []))
+  @IsString({ each: true })
+  documentosApoyoObservations?: string[];
+
   @ApiProperty({ description: 'User ID who assigned the task', required: true })
   @IsOptional()
   @Transform(({ value }) => parseInt(value))

@@ -5,10 +5,11 @@ import { FilesController } from './file.controller';
 import { File } from './file.entity';
 import { UsersModule } from '../users/users.module';
 import { DocumentsModule } from '../document/document.module';
+import { User } from '../users/users.entity';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([File]),
+    TypeOrmModule.forFeature([File, User]),
     forwardRef(() => UsersModule),
     forwardRef(() => DocumentsModule), 
   ],

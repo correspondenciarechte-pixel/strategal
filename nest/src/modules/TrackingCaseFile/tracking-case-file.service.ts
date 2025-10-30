@@ -44,7 +44,7 @@ export class TrackingCaseFilesService {
 
   async FindAllByCaseFile(caseFileId: number): Promise<TrackingCaseFile[]> {
     return await this.trackingRepository.find({
-      where: { caseFileId },
+      where: { caseFile: { id: caseFileId } },
       relations: ['trackingHeader', 'document', 'updateByUser'],
       order: { trackingDate: 'DESC' },
     });
@@ -71,29 +71,27 @@ export class TrackingCaseFilesService {
 
         let tracking = await this.trackingRepository.findOne({
           where: {
-            caseFileId: record.caseFileId,
-            trackingHeaderId: record.trackingHeaderId,
+            caseFile: { id: record.caseFileId },
+            trackingHeader: { id: record.trackingHeaderId },
           },
         });
 
-        let documentId: number | null = null;
+        let uploadedDocumentId: number | null = null;
         if (record.fileIndex !== undefined && files[record.fileIndex]) {
           const file = files[record.fileIndex];
 
           const uploadedDoc = await this.documentsService.CreateWithType(
             {
-              type: 'Seguimiento',
-              category: 'Tracking',
               documentTypeName: 'Seguimiento',
               observations: record.comments || `Documento: ${file.originalname}`,
               caseFile: { id: record.caseFileId } as any,
-              isDelivered: false,
             },
             file,
             caseFile.caseNumber,
+            userId
           );
 
-          documentId = uploadedDoc.id;
+          uploadedDocumentId = uploadedDoc.id;
           this.logger.log(` Archivo subido: ${file.originalname}`);
         }
 
@@ -105,18 +103,18 @@ export class TrackingCaseFilesService {
         if (tracking) {
           tracking.trackingDate = trackingDate;
           tracking.comments = record.comments || tracking.comments;
-          tracking.updateByUserId = userId;
-          if (documentId) tracking.documentId = documentId;
+          tracking.updateByUser = { id: userId } as any;
+          if (uploadedDocumentId) tracking.document = { id: uploadedDocumentId } as any;
           tracking = await this.trackingRepository.save(tracking);
           this.logger.log(`Actualizado: Case ${record.caseFileId}`);
         } else {
           tracking = this.trackingRepository.create({
-            caseFileId: record.caseFileId,
-            trackingHeaderId: record.trackingHeaderId,
+            caseFile: { id: record.caseFileId } as any,
+            trackingHeader: { id: record.trackingHeaderId } as any,
             trackingDate,
             comments: record.comments,
-            updateByUserId: userId,
-            documentId,
+            updateByUser: { id: userId } as any,
+            document: uploadedDocumentId ? ({ id: uploadedDocumentId } as any) : null,
           });
           tracking = await this.trackingRepository.save(tracking);
           this.logger.log(`Creado: Case ${record.caseFileId}`);

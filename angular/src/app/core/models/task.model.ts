@@ -123,8 +123,11 @@ export interface TaskDocument {
   isDelivered: boolean;
   observations?: string;
   createdAt: string;
-  files?: TaskFile[];
-
+  file?: TaskFile;
+  documentType?: {
+    id: number;
+    name: string;
+  };
 }
 
 export interface TaskFile {

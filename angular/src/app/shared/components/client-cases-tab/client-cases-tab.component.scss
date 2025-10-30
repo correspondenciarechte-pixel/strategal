@@ -1,0 +1,37 @@
+.client-cases-wrapper {
+  .card-title {
+    letter-spacing: -0.2px;
+  }
+
+  .case-card {
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    transition: box-shadow 0.2s ease, transform 0.1s ease;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+
+    &:hover {
+      box-shadow: 0 8px 24px rgba(0,0,0,0.08);
+      transform: translateY(-1px);
+    }
+  }
+
+  .status-pill {
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #f1f5f9;
+    color: #0f172a;
+  }
+
+  .lawyer-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 0 2px;
+  }
+
+  .lawyer-top {
+    font-weight: 700;
+  }
+}
+
+

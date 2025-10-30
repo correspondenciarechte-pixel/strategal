@@ -1,12 +1,13 @@
-import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, JoinColumn, CreateDateColumn } from 'typeorm';
+import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, OneToOne, JoinColumn, CreateDateColumn, ManyToMany } from 'typeorm';
 import { Document } from '../document/document.entity';
+import { User } from '../users/users.entity';
 
 @Entity('Files')
 export class File {
   @PrimaryGeneratedColumn()
   id: number;
 
-  @ManyToOne(() => Document, document => document.files)
+  @OneToOne(() => Document, document => document.file)
   @JoinColumn({ name: 'documentId' })
   document: Document;
 
@@ -18,6 +19,9 @@ export class File {
 
   @Column({ type: 'varchar' })
   url: string;
+
+  @Column({ type: 'varchar', nullable: true })
+  originalFileName: string;
 
   @Column({ type: 'bigint', nullable: true })
   weightBytes: number;

@@ -12,6 +12,7 @@ import { CorporateControl } from '../corporate-control/corporate-control.entity'
 import { CaseFileRequirement } from './case-file-requirement.entity';
 import { Subject } from '../subject/subject.entity';
 import { Authority } from '../authority/authority.entity';
+import { TrackingCaseFile } from '../TrackingCaseFile/entities/tracking-case-file.entity';
 
 @Entity('CaseFiles')
 @Index(['caseNumber'])
@@ -100,5 +101,8 @@ export class CaseFile {
 
   @OneToMany(() => CaseFileRequirement, req => req.caseFile, { cascade: true })
   requirements: CaseFileRequirement[];
+
+  @OneToMany(() => TrackingCaseFile, tracking => tracking.caseFile)
+  trackingCaseFiles: TrackingCaseFile[];
 
 }
