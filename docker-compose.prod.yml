@@ -48,6 +48,8 @@ services:
     environment:
       NODE_ENV: production
     restart: always
+    ports:
+      - "${FRONTEND_PORT:-4000}:80"
     deploy:
       resources:
         limits:
