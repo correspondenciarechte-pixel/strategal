@@ -7,6 +7,9 @@ import { Task, TaskDocument, TaskRequirement } from '@app/core/models/task.model
 import { PageHeaderComponent, BreadcrumbItem } from '@app/shared/components/page-header/page-header.component';
 import { finalize } from 'rxjs'
 import { environment } from '@environments/environment';
+import { MatDialog, MatDialogModule } from '@angular/material/dialog';
+import { AuthService } from '@app/core/services/auth.service';
+import { EvaluateTaskComponent } from '../evaluate-task/evaluate-task.component';
 
 @Component({
   selector: 'app-task-detail',
@@ -21,11 +24,22 @@ export class TaskDetailComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly cdr = inject(ChangeDetectorRef);
+  private readonly authService = inject(AuthService);
+  private readonly dialog = inject(MatDialog);
 
   protected readonly task = signal<Task | null>(null);
   protected readonly isLoading = signal<boolean>(true);
   protected readonly isTimerRunning = signal<boolean>(false);
   protected readonly selectedFile = signal<File | null>(null);
+  protected userRole: string | null = null;
+
+  private static readonly TASK_STATUS = {
+    ASIGNADA: 'Asignada',
+    EN_REVISION: 'En revisión',
+    ENTREGADA: 'Entregada',
+    CON_COMENTARIOS: 'Con Comentarios',
+    COMPLETADA: 'Completada'
+  } as const;
 
   protected breadcrumbs: BreadcrumbItem[] = [
     { label: 'Home', route: '/dashboard', isActive: false },
@@ -41,6 +55,7 @@ export class TaskDetailComponent implements OnInit {
   private startTime: Date | null = null;
 
   ngOnInit(): void {
+    this.userRole = this.authService.userRole(); 
     this.LoadTaskDetails();
   }
 
@@ -62,12 +77,31 @@ export class TaskDetailComponent implements OnInit {
         this.cdr.detectChanges();
       },
       error: (error: any) => {
-        console.error('Error al cargar la tarea:', error);
         this.toastService.ShowError('Error al cargar los detalles de la tarea');
         this.isLoading.set(false);
         this.cdr.detectChanges();
         this.router.navigate(['/dashboard']);
       }
+    });
+  }
+
+   protected OpenReviewModal(): void {
+    const currentTask = this.task();
+    if (!currentTask) {
+        this.toastService.ShowError('No se ha podido identificar la tarea actual.');
+        return;
+    }
+
+    const dialogRef = this.dialog.open(EvaluateTaskComponent, {
+        width: '450px',
+        data: { taskId: currentTask.id }
+    });
+
+    dialogRef.afterClosed().subscribe(result => {
+        if (result === true) {
+            this.toastService.ShowSuccess('Tarea actualizada. Recargando...');
+            this.LoadTaskDetails();
+        }
     });
   }
 
@@ -189,16 +223,14 @@ export class TaskDetailComponent implements OnInit {
 
   protected GetPriorityClass(priority?: any): string {
     const priorityName = priority?.name || priority;
+    console.log(priorityName);
     switch (priorityName?.toLowerCase()) {
       case 'alta':
-      case 'high':
-        return 'priority-urgent';
-      case 'media':
-      case 'medium':
         return 'priority-high';
-      case 'baja':
-      case 'low':
+      case 'media':
         return 'priority-medium';
+      case 'baja':
+        return 'priority-low';
       default:
         return 'priority-low';
     }
@@ -211,5 +243,17 @@ export class TaskDetailComponent implements OnInit {
   return documents.filter(doc => doc.type === 'Documento de Tarea');
 }
 
+  /**
+   * Determina si el botón debe estar deshabilitado
+   * El botón estará deshabilitado cuando el status sea "Asignada" o "Completada"
+   */
+  protected IsButtonDisabled(): boolean {
+    const currentTask = this.task();
+    if (!currentTask?.statusTask?.name) return false;
+    
+    const statusName = currentTask.statusTask.name;
+    return statusName === TaskDetailComponent.TASK_STATUS.ASIGNADA || 
+           statusName === TaskDetailComponent.TASK_STATUS.COMPLETADA;
+  }
 
 }

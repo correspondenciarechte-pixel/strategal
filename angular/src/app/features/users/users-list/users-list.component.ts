@@ -1,8 +1,10 @@
-// ✅ Jarabesoft Standard: Users List Component
 import { CommonModule } from '@angular/common';
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, signal, OnInit, DestroyRef } from '@angular/core';
 import { Router } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AuthService } from '@app/core/services/auth.service';
+import { UsersService } from '@app/core/services/users.service';
+import { User } from '@app/core/models/user.model';
 
 @Component({
     selector: 'app-users-list',
@@ -37,62 +39,126 @@ import { AuthService } from '@app/core/services/auth.service';
                     <div class="col-12">
                         <div class="card">
                             <div class="card-body">
-                                <div class="table-responsive">
-                                    <table class="table table-hover">
-                                        <thead>
-                                            <tr>
-                                                <th>Usuario</th>
-                                                <th>Email</th>
-                                                <th>Rol</th>
-                                                <th>Estado</th>
-                                                <th>Último Acceso</th>
-                                                <th>Acciones</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            @for (user of mockUsers(); track user.id) {
+                                @if (isLoading()) {
+                                    <div class="text-center py-5">
+                                        <div class="spinner-border text-primary" role="status">
+                                            <span class="visually-hidden">Cargando...</span>
+                                        </div>
+                                    </div>
+                                }
+
+                                @if (errorMessage()) {
+                                    <div class="alert alert-danger" role="alert">
+                                        <i class="bi bi-exclamation-triangle me-2"></i>
+                                        {{ errorMessage() }}
+                                    </div>
+                                }
+
+                                @if (successMessage()) {
+                                    <div class="alert alert-success alert-dismissible fade show" role="alert">
+                                        <i class="bi bi-check-circle me-2"></i>
+                                        {{ successMessage() }}
+                                        <button type="button" class="btn-close" (click)="successMessage.set('')"></button>
+                                    </div>
+                                }
+
+                                @if (!isLoading() && users().length === 0) {
+                                    <div class="text-center py-5 text-muted">
+                                        <i class="bi bi-inbox fs-1"></i>
+                                        <p class="mt-3">No hay usuarios registrados</p>
+                                    </div>
+                                }
+
+                                @if (!isLoading() && users().length > 0) {
+                                    <div class="table-responsive">
+                                        <table class="table table-hover">
+                                            <thead>
                                                 <tr>
-                                                    <td>
-                                                        <div class="d-flex align-items-center">
-                                                            <div class="user-avatar me-3">
-                                                                <i class="bi bi-person-circle"></i>
-                                                            </div>
-                                                            <div>
-                                                                <div class="fw-semibold">{{ user.name }}</div>
-                                                                <small class="text-muted">{{ '@' + user.username }}</small>
-                                                            </div>
-                                                        </div>
-                                                    </td>
-                                                    <td>{{ user.email }}</td>
-                                                    <td>
-                                                        <span [class]="GetRoleBadgeClass(user.role)">
-                                                            {{ user.role }}
-                                                        </span>
-                                                    </td>
-                                                    <td>
-                                                        <span [class]="GetStatusBadgeClass(user.active)">
-                                                            {{ user.active ? 'Activo' : 'Inactivo' }}
-                                                        </span>
-                                                    </td>
-                                                    <td>{{ user.lastLogin }}</td>
-                                                    <td>
-                                                        <div class="btn-group btn-group-sm">
-                                                            <button type="button" class="btn btn-outline-primary">
-                                                                <i class="bi bi-eye"></i>
-                                                            </button>
-                                                            <button type="button" class="btn btn-outline-secondary">
-                                                                <i class="bi bi-pencil"></i>
-                                                            </button>
-                                                            <button type="button" class="btn btn-outline-danger">
-                                                                <i class="bi bi-trash"></i>
-                                                            </button>
-                                                        </div>
-                                                    </td>
+                                                    <th>Usuario</th>
+                                                    <th>Email</th>
+                                                    <th>Rol</th>
+                                                    <th>Estado</th>
+                                                    <th>Último Acceso</th>
+                                                    <th>Acciones</th>
                                                 </tr>
-                                            }
-                                        </tbody>
-                                    </table>
-                                </div>
+                                            </thead>
+                                            <tbody>
+                                                @for (user of users(); track user.id) {
+                                                    <tr>
+                                                        <td>
+                                                            <div class="d-flex align-items-center">
+                                                                <div class="user-avatar me-3">
+                                                                    <i class="bi bi-person-circle"></i>
+                                                                </div>
+                                                                <div>
+                                                                    <div class="fw-semibold">{{ user.firstName + ' ' + user.lastName }}</div>
+                                                                    <small class="text-muted">{{ user.email }}</small>
+                                                                </div>
+                                                            </div>
+                                                        </td>
+                                                        <td>{{ user.email }}</td>
+                                                        <td>
+                                                            <span [class]="GetRoleBadgeClass(user.role)">
+                                                                {{ user.role }}
+                                                            </span>
+                                                        </td>
+                                                        <td>
+                                                            <div class="form-check form-switch">
+                                                                <input 
+                                                                    class="form-check-input" 
+                                                                    type="checkbox" 
+                                                                    role="switch" 
+                                                                    [id]="'switch-' + user.id"
+                                                                    [checked]="user.isActive"
+                                                                    [disabled]="isTogglingUser() === user.id"
+                                                                    (change)="ToggleUserStatus(user)">
+                                                                <label class="form-check-label" [for]="'switch-' + user.id">
+                                                                    @if (isTogglingUser() === user.id) {
+                                                                        <span class="spinner-border spinner-border-sm me-1"></span>
+                                                                    }
+                                                                    <span [class]="user.isActive ? 'text-success fw-semibold' : 'text-secondary'">
+                                                                        {{ user.isActive ? 'Activo' : 'Inactivo' }}
+                                                                    </span>
+                                                                </label>
+                                                            </div>
+                                                        </td>
+                                                        <td>{{ user.lastLoginAt ? (user.lastLoginAt | date:'short') : 'Nunca' }}</td>
+                                                        <td>
+                                                            <div class="btn-group btn-group-sm">
+                                                                <button 
+                                                                    type="button" 
+                                                                    class="btn btn-outline-primary"
+                                                                    [disabled]="true"
+                                                                    title="Ver detalles">
+                                                                    <i class="bi bi-eye"></i>
+                                                                </button>
+                                                                <button 
+                                                                    type="button" 
+                                                                    class="btn btn-outline-secondary"
+                                                                    [disabled]="true"
+                                                                    title="Editar">
+                                                                    <i class="bi bi-pencil"></i>
+                                                                </button>
+                                                                <button 
+                                                                    type="button" 
+                                                                    class="btn btn-outline-danger"
+                                                                    [disabled]="isDeletingUser() === user.id"
+                                                                    (click)="DeleteUser(user)"
+                                                                    title="Eliminar">
+                                                                    @if (isDeletingUser() === user.id) {
+                                                                        <span class="spinner-border spinner-border-sm"></span>
+                                                                    } @else {
+                                                                        <i class="bi bi-trash"></i>
+                                                                    }
+                                                                </button>
+                                                            </div>
+                                                        </td>
+                                                    </tr>
+                                                }
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                }
                             </div>
                         </div>
                     </div>
@@ -123,51 +189,128 @@ import { AuthService } from '@app/core/services/auth.service';
             font-size: 0.75rem;
             padding: 0.375rem 0.75rem;
         }
+
+        .form-switch .form-check-input {
+            cursor: pointer;
+            width: 3rem;
+            height: 1.5rem;
+        }
+
+        .form-switch .form-check-input:disabled {
+            cursor: not-allowed;
+            opacity: 0.5;
+        }
+
+        .form-check-label {
+            cursor: pointer;
+            margin-left: 0.5rem;
+        }
     `]
 })
-export class UsersListComponent {
+export class UsersListComponent implements OnInit {
     private readonly router = inject(Router);
     private readonly authService = inject(AuthService);
+    private readonly usersService = inject(UsersService);
+    private readonly destroyRef = inject(DestroyRef);
 
-    // Mock data for demonstration
-    protected readonly mockUsers = signal([
-        {
-            id: 1,
-            name: 'Super Admin',
-            username: 'superadmin',
-            email: 'superadmin@authtemplate.com',
-            role: 'SuperAdmin',
-            active: true,
-            lastLogin: 'Hace 2 horas'
-        },
-        {
-            id: 2,
-            name: 'Administrator',
-            username: 'admin',
-            email: 'admin@authtemplate.com',
-            role: 'Admin',
-            active: true,
-            lastLogin: 'Hace 1 día'
-        },
-        {
-            id: 3,
-            name: 'Moderator User',
-            username: 'moderator',
-            email: 'moderator@authtemplate.com',
-            role: 'Moderator',
-            active: true,
-            lastLogin: 'Hace 3 días'
-        },
-        {
-            id: 4,
-            name: 'Regular User',
-            username: 'user',
-            email: 'user@authtemplate.com',
-            role: 'User',
-            active: false,
-            lastLogin: 'Hace 1 semana'
+    protected readonly users = signal<User[]>([]);
+    protected readonly isLoading = signal<boolean>(false);
+    protected readonly errorMessage = signal<string>('');
+    protected readonly successMessage = signal<string>('');
+    protected readonly isTogglingUser = signal<string | null>(null);
+    protected readonly isDeletingUser = signal<string | null>(null);
+
+    ngOnInit(): void {
+        this.LoadUsers();
+    }
+
+    protected LoadUsers(): void {
+        this.isLoading.set(true);
+        this.errorMessage.set('');
+
+        this.usersService.GetAllUsers()
+            .pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe({
+                next: (users: User[]) => {
+                    this.users.set(users);
+                    this.isLoading.set(false);
+                },
+                error: (error: any) => {
+                    console.error('Error cargando usuarios:', error);
+                    this.errorMessage.set('Error al cargar usuarios. Por favor, intenta de nuevo.');
+                    this.isLoading.set(false);
+                }
+            });
+    }
+
+    protected ToggleUserStatus(user: User): void {
+        this.isTogglingUser.set(user.id);
+        this.errorMessage.set('');
+        const newStatus = !user.isActive;
+
+        this.usersService.UpdateUser(parseInt(user.id), { active: newStatus })
+            .pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe({
+                next: (response: any) => {
+                    if (response.data) {
+                        const updatedUserData = response.data;
+                        this.users.update((users: User[]) => 
+                            users.map((u: User) => u.id === user.id ? {
+                                ...u,
+                                isActive: updatedUserData.active !== undefined ? updatedUserData.active : newStatus,
+                                isEmailVerified: updatedUserData.emailVerified,
+                                firstName: updatedUserData.firstName,
+                                lastName: updatedUserData.lastName,
+                                email: updatedUserData.email,
+                                lastLoginAt: updatedUserData.lastLoginAt,
+                                updatedAt: updatedUserData.updatedAt
+                            } : u)
+                        );
+                    } else {
+                        this.users.update((users: User[]) => 
+                            users.map((u: User) => u.id === user.id ? { ...u, isActive: newStatus } : u)
+                        );
+                    }
+                    this.successMessage.set(
+                        `Usuario ${user.firstName} ${user.lastName} ${newStatus ? 'activado' : 'desactivado'} correctamente`
+                    );
+                    this.isTogglingUser.set(null);
+                    
+                    setTimeout(() => this.successMessage.set(''), 3000);
+                },
+                error: (error: any) => {
+                    this.errorMessage.set('Error al actualizar el estado del usuario. Por favor, intenta de nuevo.');
+                    this.isTogglingUser.set(null);
+                }
+            });
+    }
+
+    protected DeleteUser(user: User): void {
+        const confirmMessage = `¿Estás seguro de eliminar al usuario ${user.firstName} ${user.lastName}?`;
+        
+        if (!confirm(confirmMessage)) {
+            return;
         }
-    ]);
+
+        this.isDeletingUser.set(user.id);
+        this.errorMessage.set('');
+        this.successMessage.set('');
+
+        this.usersService.DeleteUser(parseInt(user.id))
+            .pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe({
+                next: () => {
+                    this.users.update(users => users.filter(u => u.id !== user.id));
+                    this.successMessage.set(`Usuario ${user.firstName} ${user.lastName} eliminado de la lista`);
+                    this.isDeletingUser.set(null);
+                    setTimeout(() => this.successMessage.set(''), 3000);
+                },
+                error: () => {
+                    this.errorMessage.set('Error al eliminar el usuario. Por favor, intenta de nuevo.');
+                    this.isDeletingUser.set(null);
+                }
+            });
+    }
 
     protected CreateUser(): void {
         this.router.navigate(['/users/create']);
@@ -176,15 +319,13 @@ export class UsersListComponent {
     protected GetRoleBadgeClass(role: string): string {
         const baseClass = 'badge';
         switch (role) {
-            case 'SuperAdmin': return `${baseClass} bg-danger`;
-            case 'Admin': return `${baseClass} bg-warning text-dark`;
-            case 'Moderator': return `${baseClass} bg-info`;
-            case 'User': return `${baseClass} bg-primary`;
+            case 'Socio': return `${baseClass} bg-danger`;
+            case 'Gerente': return `${baseClass} bg-warning text-dark`;
+            case 'Abogado': return `${baseClass} bg-info`;
+            case 'Auxiliar jurídico': return `${baseClass} bg-primary`;
+            case 'Administración y tesorería': return `${baseClass} bg-success`;
+            case 'Usuario invitado': return `${baseClass} bg-secondary`;
             default: return `${baseClass} bg-secondary`;
         }
-    }
-
-    protected GetStatusBadgeClass(active: boolean): string {
-        return active ? 'badge bg-success' : 'badge bg-secondary';
     }
 }

@@ -1,5 +1,27 @@
-// ✅ Jarabesoft Standard: Layout-specific styles
-// Main layout structure with sidebar integration
+// ================================
+// GLOBAL LAYOUT OVERRIDES - Jarabesoft Standard
+// ================================
+
+
+:host {
+  display: block;
+  width: 100vw;
+  height: 100vh;
+  background: var(--gray-50);
+  overflow: hidden;
+  position: fixed;
+  top: 0;
+  left: 0;
+}
+
+
+::ng-deep body {
+  background: var(--gray-50) !important;
+  margin: 0;
+  padding: 0;
+  height: 100vh;
+  overflow: hidden;
+}
 
 // ================================
 // LAYOUT STRUCTURE
@@ -7,35 +29,36 @@
 .app-layout {
     display: flex;
     flex-direction: column;
-    min-height: 100vh;
+    height: 100vh;
+    width: 100vw;
     background: var(--gray-50);
+    overflow: hidden;
 }
 
 .layout-body {
     flex: 1;
     display: flex;
     position: relative;
-    
-    // Permitir que el contenido se ajuste naturalmente
-    overflow: visible;
-    
-    // En móviles, controlar el overflow
-    @media (max-width: 575.98px) {
-        overflow: hidden;
-    }
+    width: 100%;
+    height: 100%;
+    background: var(--gray-50);
+    overflow: hidden;
 }
 
-// Adjust layout height based on authentication status
+/**
+ * Ajustes específicos basados en el estado de autenticación
+ * Responsabilidad: Gestión de alturas según contexto de usuario
+ */
 .app-layout {
     &.layout-authenticated {
         .layout-body {
-            min-height: calc(100vh - var(--navbar-height));
+            height: calc(100vh - var(--navbar-height));
         }
     }
     
     &:not(.layout-authenticated) {
         .layout-body {
-            min-height: calc(100vh - var(--navbar-height) - var(--footer-height));
+            height: calc(100vh - var(--navbar-height) - var(--footer-height));
         }
     }
 }
@@ -45,23 +68,22 @@
 // ================================
 .layout-content {
     flex: 1;
-    transition: var(--transition-base);
-    position: relative;
-    overflow: auto; // Permitir scroll solo en el contenido
+    height: 100%;
     background: var(--gray-50);
+    overflow-y: auto;
+    overflow-x: hidden;
+    position: relative;
     
-    // Asegurar que el contenido no se superponga
-    min-width: 0; // Importante para flexbox
-    
-    // Eliminando cálculos complejos - dejamos que flexbox maneje el layout
+    // Optimización para flexbox
+    min-width: 0;
+    min-height: 0;
     
     &.layout-content-with-sidebar {
-        /* flex: 1 hace que ocupe el espacio restante automáticamente */
-        /* No necesitamos calc() con flexbox */
+        flex: 1;
     }
 
     &.layout-content-full {
-        /* Ocupar todo el ancho cuando no hay sidebar */
+        flex: 1;
     }
 }
 

@@ -1,0 +1,278 @@
+import { Component, OnInit, OnDestroy, inject, ChangeDetectorRef } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { Subject, takeUntil, debounceTime, distinctUntilChanged } from 'rxjs';
+import { ApiService } from '../../../core/services/api.service';
+import { ApiResponse } from '../../../core/models/api-response.model';
+import { BreadcrumbItem, PageHeaderComponent } from '../page-header/page-header.component';
+
+interface CaseFile {
+  id: number;
+  caseNumber: string;
+  location?: string;
+  observations: string;
+  currentStage?: string;
+  caseStatus?: string;
+  filingDate?: Date;
+  lastUpdateDate?: Date;
+  statusColor?: string;
+}
+
+interface TrackingData {
+  expediente: string;
+  nombreCliente: string;
+  ubicacion: string;
+  observaciones: string;
+  promosPendientes: string;
+  admision: string;
+  aclaracionAdmision: string;
+  contestacion: string;
+  ampliacion: string;
+  admisionContestacion: string;
+  alegatos: string;
+  division: string;
+  sentencia: string;
+  aclaracionSentencia: string;
+  voluntarios: string;
+}
+
+interface PaginatedResponse {
+  cases: CaseFile[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}
+
+@Component({
+  selector: 'app-tracking-board',
+  standalone: true,
+  imports: [CommonModule, FormsModule, PageHeaderComponent],
+  templateUrl: './tracking-board.component.html',
+  styleUrls: ['./tracking-board.component.scss'],
+})
+export class TrackingBoardComponent implements OnInit, OnDestroy {
+  private readonly apiService = inject(ApiService);
+  private readonly cdr = inject(ChangeDetectorRef);
+  private readonly destroy$ = new Subject<void>();
+  private readonly searchSubject = new Subject<string>();
+
+  protected breadcrumbs: BreadcrumbItem[] = [
+    { label: 'Home', route: '/dashboard', isActive: false },
+    { label: 'Seguimiento de Expedientes', isActive: true }
+  ];
+
+  protected trackingData: TrackingData[] = [];
+  protected searchTerm: string = '';
+  protected loading: boolean = false;
+  
+  protected totalResults: number = 0;
+  protected currentPage: number = 1;
+  protected itemsPerPage: number = 10;
+  protected totalPages: number = 0;
+  
+  protected pageSizeOptions: number[] = [5, 10, 25, 50, 100];
+
+  ngOnInit(): void {
+    this.SetupSearchDebounce();
+    this.LoadCases();
+  }
+
+  ngOnDestroy(): void {
+    this.destroy$.next();
+    this.destroy$.complete();
+    this.searchSubject.complete();
+  }
+
+  private SetupSearchDebounce(): void {
+    this.searchSubject
+      .pipe(
+        debounceTime(1000),
+        distinctUntilChanged(),
+        takeUntil(this.destroy$)
+      )
+      .subscribe(() => {
+        this.FilterCases();
+      });
+  }
+
+  LoadCases(): void {
+    this.loading = true;
+    this.cdr.detectChanges();
+
+    const endpoint = this.searchTerm.trim() 
+      ? 'case-files/SearchCasesPaginated' 
+      : 'case-files/GetAllCasesPaginated';
+
+    const params = {
+      page: this.currentPage,
+      limit: this.itemsPerPage,
+      sortBy: 'caseNumber',
+      sortOrder: 'DESC' as 'ASC' | 'DESC',
+      ...(this.searchTerm.trim() && { search: this.searchTerm.trim() })
+    };
+
+    this.apiService.Get<PaginatedResponse>(endpoint, params)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (response: ApiResponse<PaginatedResponse>) => {
+          if (response.success && response.data) {
+            this.trackingData = response.data.cases.map(c => this.MapCaseFileToTracking(c));
+            this.totalResults = response.data.total;
+            this.currentPage = response.data.page;
+            this.totalPages = response.data.totalPages;
+          } else {
+            this.trackingData = [];
+            this.totalResults = 0;
+            this.totalPages = 0;
+          }
+          this.loading = false;
+          this.cdr.detectChanges();
+        },
+        error: (error: any) => {
+          console.error('Error al cargar casos:', error);
+          this.trackingData = [];
+          this.totalResults = 0;
+          this.totalPages = 0;
+          this.loading = false;
+          this.cdr.detectChanges();
+        }
+      });
+  }
+
+  FilterCases(): void {
+    this.currentPage = 1;
+    this.LoadCases();
+  }
+
+  OnSearchInput(): void {
+    this.searchSubject.next(this.searchTerm);
+  }
+
+    OnSearchKeyPress(event: KeyboardEvent): void {
+    if (event.key === 'Enter') {
+      this.FilterCases();
+    }
+  }
+
+  private MapCaseFileToTracking(caseFile: CaseFile): TrackingData {
+    return {
+      expediente: caseFile.caseNumber || 'N/A',
+      ubicacion: caseFile.location || 'Sin ubicación',
+      observaciones: caseFile.observations || 'Sin observaciones',
+      nombreCliente: 'Luis Roberto Varentino Cantu Gonzalez',
+      promosPendientes: '-',
+      admision: this.FormatDate(caseFile.filingDate),
+      aclaracionAdmision: '01/02/24',
+      contestacion: '22/02/24',
+      ampliacion: '12/04/24',
+      admisionContestacion: '3/05/24',
+      alegatos: 'Alegatos',
+      division: '-',
+      sentencia: '14/06/24',
+      aclaracionSentencia: '15/10/24',
+      voluntarios: '25/06/24'
+    };
+  }
+
+  private FormatDate(date: Date | undefined): string {
+    if (!date) return '-';
+    const d = new Date(date);
+    return `${d.getDate().toString().padStart(2, '0')}/${(d.getMonth() + 1).toString().padStart(2, '0')}/${d.getFullYear().toString().slice(2)}`;
+  }
+
+  GetPaginatedData(): TrackingData[] {
+    return this.trackingData;
+  }
+
+
+  GoToFirstPage(): void {
+    if (this.currentPage !== 1 && !this.loading) {
+      this.currentPage = 1;
+      this.LoadCases();
+    }
+  }
+
+  GoToLastPage(): void {
+    if (this.currentPage !== this.totalPages && !this.loading) {
+      this.currentPage = this.totalPages;
+      this.LoadCases();
+    }
+  }
+
+  PreviousPage(): void {
+    if (this.currentPage > 1 && !this.loading) {
+      this.currentPage--;
+      this.LoadCases();
+    }
+  }
+
+  NextPage(): void {
+    if (this.currentPage < this.totalPages && !this.loading) {
+      this.currentPage++;
+      this.LoadCases();
+    }
+  }
+
+  GoToPage(page: number): void {
+    if (page >= 1 && page <= this.totalPages && page !== this.currentPage && !this.loading) {
+      this.currentPage = page;
+      this.LoadCases();
+    }
+  }
+
+  OnPageSizeChange(event: Event): void {
+    const target = event.target as HTMLSelectElement;
+    const newPageSize = parseInt(target.value, 10);
+    
+    if (newPageSize !== this.itemsPerPage && !this.loading) {
+      this.itemsPerPage = newPageSize;
+      this.currentPage = 1;
+      this.LoadCases();
+    }
+  }
+
+  GetPageNumbers(): number[] {
+    const pages: number[] = [];
+    const maxPagesToShow = 5;
+    const halfPages = Math.floor(maxPagesToShow / 2);
+
+    let startPage = Math.max(1, this.currentPage - halfPages);
+    let endPage = Math.min(this.totalPages, this.currentPage + halfPages);
+
+    if (this.currentPage <= halfPages) {
+      endPage = Math.min(maxPagesToShow, this.totalPages);
+    }
+
+    if (this.currentPage > this.totalPages - halfPages) {
+      startPage = Math.max(1, this.totalPages - maxPagesToShow + 1);
+    }
+
+    for (let i = startPage; i <= endPage; i++) {
+      pages.push(i);
+    }
+
+    return pages;
+  }
+
+  GetStartIndex(): number {
+    return this.totalResults === 0 ? 0 : (this.currentPage - 1) * this.itemsPerPage + 1;
+  }
+
+  GetEndIndex(): number {
+    const endIndex = this.currentPage * this.itemsPerPage;
+    return Math.min(endIndex, this.totalResults);
+  }
+
+  GetTotalPages(): number {
+    return this.totalPages;
+  }
+
+  TrackByExpediente(index: number, item: TrackingData): string {
+    return `${index}-${item.expediente}`;
+  }
+
+  AddNewRecord(): void {
+    console.log('Añadir nuevo registro');
+  }
+}

@@ -63,5 +63,5 @@ services:
     tty: true
 
 volumes:
-  mysql-data-dev:
+  mysql-data:
     driver: local

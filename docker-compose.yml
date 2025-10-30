@@ -93,7 +93,7 @@ services:
       - ./angular/logs:/var/log/nginx
 
 volumes:
-  mysql-data:
+  mysql-data-dev:
     driver: local
 
 networks:
