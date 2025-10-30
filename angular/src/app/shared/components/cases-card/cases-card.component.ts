@@ -37,7 +37,7 @@ export class CasesCardComponent implements OnInit {
     }
   }
 
-  private LoadSubjectsAndAuthorities(): void {
+  public LoadSubjectsAndAuthorities(): void {
     const currentUser = this.currentUser();
     
     if (!currentUser?.id) {
