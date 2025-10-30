@@ -130,7 +130,8 @@ export class TasksService {
         'statusTask',
         'priority',
         'documents',      
-        'documents.files', 
+        'documents.file',
+        'documents.documentType',
         'instructions',
         'requirements', 
         'taskComments',       
@@ -146,7 +147,7 @@ export class TasksService {
 
   
 
-async CreateTaskForCaseFile(caseFileId: number, taskData: CreateTaskDto, creatorId: number, files?: Express.Multer.File[]): Promise<Task> {
+async CreateTaskForCaseFile(caseFileId: number, taskData: CreateTaskDto, creatorId: number, files?: Express.Multer.File[], observations?: string[]): Promise<Task> {
     const caseFile = await this.caseFileRepository.findOne({ where: { id: caseFileId } });
     if (!caseFile) {
         throw new NotFoundException(`CaseFile with ID ${caseFileId} not found`);
@@ -189,14 +190,15 @@ async CreateTaskForCaseFile(caseFileId: number, taskData: CreateTaskDto, creator
 
 
     if (files && files.length > 0) {
-        for (const file of files) {
+        for (let i = 0; i < files.length; i++) {
+            const file = files[i];
+            const observation = observations && observations[i] ? observations[i] : null;
             await this.documentsService.CreateWithType({
                 caseFile: caseFile,
                 task: savedTask,
-                type: 'Documento de Apoyo',
-                category: 'Tarea',
-                documentTypeName: 'Documento de Apoyo',
-            }, file, caseFile.caseNumber);
+                documentTypeName: 'Documentos de Apoyo',
+                observations: observation,
+            }, file, caseFile.caseNumber, creatorId);
         }
     }
 
@@ -470,13 +472,11 @@ async CreateMultipleTasksForCaseFile(caseFileId: number, tasksData: CreateTaskDt
       {
         caseFile: task.caseFile,
         task: task,
-        type: 'Documento de Tarea',
-        category: 'Tarea',
-        observations: file.originalname,
-        documentTypeName: 'Documento de Tarea',
+        documentTypeName: 'Tareas',
       },
       file,
       task.caseFile.caseNumber,
+      userPayload.id
     );
 
     if (task.documents) task.documents.push(createdDocument);

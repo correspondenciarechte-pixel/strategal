@@ -3,11 +3,21 @@
     <div class="section-header">
       <div>
         <h2 class="section-title">Seguimiento de Expedientes</h2>
-        <p class="section-subtitle">Lista de casos activos y su progreso</p>
+        <p class="section-subtitle">
+          {{ isEditMode ? 'Modo edición activado' : 'Lista de casos activos y su progreso' }}
+        </p>
       </div>
-      <button class="btn-primary" (click)="AddNewRecord()" disabled>
-        Comenzar registro
-      </button>
+      <div class="header-actions">
+        <button 
+          class="btn-primary" 
+          [class.btn-edit-active]="isEditMode"
+          (click)="AddNewRecord()"
+          [disabled]="loading">
+          <span *ngIf="!isEditMode"> Comenzar registro</span>
+          <span *ngIf="isEditMode && editedCases.length === 0"> Guardar cambios</span>
+          <span *ngIf="isEditMode && editedCases.length > 0"> Guardar cambios ({{ editedCases.length }})</span>
+        </button>
+      </div>
     </div>
 
     <div class="search-bar">
@@ -21,16 +31,8 @@
           (keypress)="OnSearchKeyPress($event)"
           [disabled]="loading"
         />
-        <svg class="search-icon" width="20" height="20" viewBox="0 0 20 20" fill="none">
-          <path d="M9 17A8 8 0 1 0 9 1a8 8 0 0 0 0 16zM19 19l-4.35-4.35" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
+        <i class="bi bi-search search-icon"></i>
       </div>
-      
-      <select class="filter-dropdown" disabled>
-        <option>Primera sala</option>
-        <option>Segunda sala</option>
-        <option>Tercera sala</option>
-      </select>
 
       <select 
         class="page-size-selector"
@@ -43,15 +45,14 @@
       </select>
 
       <div class="results-count">
-        Mostrando {{ GetStartIndex() }}-{{ GetEndIndex() }} de {{ totalResults }} resultados
+        Mostrando {{ GetStartIndex() }}-{{ GetEndIndex() }} de {{ totalResults }} resultados (ADMINISTRATIVO)
       </div>
     </div>
 
-    <div *ngIf="loading" class="loading-indicator">
+    <div *ngIf="loading && !showRegistroModal" class="loading-indicator">
       <div class="spinner"></div>
-      <span>Cargando datos...</span>
+      <span><i class="bi bi-hourglass-split"></i> Cargando datos...</span>
     </div>
-
     <div class="table-container" *ngIf="!loading && trackingData.length > 0">
       <table class="tracking-table">
         <thead>
@@ -75,27 +76,140 @@
         </thead>
         <tbody>
           <tr *ngFor="let item of GetPaginatedData(); trackBy: TrackByExpediente" class="table-row">
-            <td class="expediente-cell">{{ item.expediente }}</td>
-            <td>{{ item.nombreCliente }}</td>
+            <td class="expediente-cell">
+              <a [routerLink]="['/case-file', item.caseFileId]" class="expediente-link">{{ item.expediente }}</a>
+            </td>
+            <td>
+              <a 
+                [routerLink]="['/case-client', item._clientId]"
+                [queryParams]="{ clientName: item.nombreCliente }"
+                class="client-link">
+                {{ item.nombreCliente }}
+              </a>
+            </td>
             <td>{{ item.ubicacion }}</td>
-            <td class="observaciones-cell">{{ item.observaciones }}</td>
-            <td class="center-text">{{ item.promosPendientes }}</td>
-            <td>{{ item.admision }}</td>
-            <td>{{ item.aclaracionAdmision }}</td>
-            <td>{{ item.contestacion }}</td>
-            <td>{{ item.ampliacion }}</td>
-            <td>{{ item.admisionContestacion }}</td>
-            <td>{{ item.alegatos }}</td>
+            <td class="observaciones-cell">
+              <span class="obs-text" [attr.data-tooltip]="item.observaciones">
+                {{ item.observaciones }}
+              </span>
+            </td>
+            <td [class.editable-cell]="isEditMode">
+                <input 
+                  type="text" 
+                  class="cell-input center-text"
+                  [class.active]="isEditMode"
+                  [(ngModel)]="item.promosPendientes"
+                  [disabled]="!isEditMode"
+                  placeholder="dd/mm/aa"
+                />
+              </td>
+            <td [class.editable-cell]="isEditMode">
+              <input 
+                type="text" 
+                class="cell-input"
+                [class.active]="isEditMode"
+                [(ngModel)]="item.admision"
+                [disabled]="!isEditMode"
+                placeholder="dd/mm/aa"
+              />
+            </td>
+            
+            <td [class.editable-cell]="isEditMode">
+              <input 
+                type="text" 
+                class="cell-input"
+                [class.active]="isEditMode"
+                [(ngModel)]="item.aclaracionAdmision"
+                [disabled]="!isEditMode"
+                placeholder="dd/mm/aa"
+              />
+            </td>
+            
+            <td [class.editable-cell]="isEditMode">
+              <input 
+                type="text" 
+                class="cell-input"
+                [class.active]="isEditMode"
+                [(ngModel)]="item.contestacion"
+                [disabled]="!isEditMode"
+                placeholder="dd/mm/aa"
+              />
+            </td>
+            
+            <td [class.editable-cell]="isEditMode">
+              <input 
+                type="text" 
+                class="cell-input"
+                [class.active]="isEditMode"
+                [(ngModel)]="item.ampliacion"
+                [disabled]="!isEditMode"
+                placeholder="dd/mm/aa"
+              />
+            </td>
+            
+            <td [class.editable-cell]="isEditMode">
+              <input 
+                type="text" 
+                class="cell-input"
+                [class.active]="isEditMode"
+                [(ngModel)]="item.admisionContestacion"
+                [disabled]="!isEditMode"
+                placeholder="dd/mm/aa"
+              />
+            </td>
+            
+            <td [class.editable-cell]="isEditMode">
+              <input 
+                type="text" 
+                class="cell-input"
+                [class.active]="isEditMode"
+                [(ngModel)]="item.alegatos"
+                [disabled]="!isEditMode"
+                placeholder="Texto"
+              />
+            </td>
+            
             <td class="center-text">{{ item.division }}</td>
-            <td>{{ item.sentencia }}</td>
-            <td>{{ item.aclaracionSentencia }}</td>
-            <td>{{ item.voluntarios }}</td>
+            
+            <td [class.editable-cell]="isEditMode">
+              <input 
+                type="text" 
+                class="cell-input"
+                [class.active]="isEditMode"
+                [(ngModel)]="item.sentencia"
+                [disabled]="!isEditMode"
+                placeholder="dd/mm/aa"
+              />
+            </td>
+            
+            <td [class.editable-cell]="isEditMode">
+              <input 
+                type="text" 
+                class="cell-input"
+                [class.active]="isEditMode"
+                [(ngModel)]="item.aclaracionSentencia"
+                [disabled]="!isEditMode"
+                placeholder="dd/mm/aa"
+              />
+            </td>
+            
+            <td [class.editable-cell]="isEditMode">
+              <input 
+                type="text" 
+                class="cell-input"
+                [class.active]="isEditMode"
+                [(ngModel)]="item.voluntarios"
+                [disabled]="!isEditMode"
+                placeholder="dd/mm/aa"
+              />
+            </td>
           </tr>
         </tbody>
       </table>
     </div>
 
     <div *ngIf="!loading && trackingData.length === 0" class="empty-state">
+      <i class="bi bi-folder2-open empty-icon"></i>
       <p>No se encontraron expedientes con los criterios de búsqueda.</p>
     </div>
 
@@ -110,7 +224,7 @@
           [disabled]="currentPage === 1 || loading"
           (click)="GoToFirstPage()"
           title="Primera página">
-          ««
+          <i class="bi bi-chevron-bar-left"></i>
         </button>
 
         <button 
@@ -118,7 +232,7 @@
           [disabled]="currentPage === 1 || loading"
           (click)="PreviousPage()"
           title="Página anterior">
-          ‹
+          <i class="bi bi-chevron-left"></i>
         </button>
         
         <button 
@@ -135,7 +249,7 @@
           [disabled]="currentPage === totalPages || loading"
           (click)="NextPage()"
           title="Página siguiente">
-          ›
+          <i class="bi bi-chevron-right"></i>
         </button>
 
         <button 
@@ -143,9 +257,17 @@
           [disabled]="currentPage === totalPages || loading"
           (click)="GoToLastPage()"
           title="Última página">
-          »»
+          <i class="bi bi-chevron-bar-right"></i>
         </button>
       </div>
     </div>
+
+    <app-tracking-modal
+      *ngIf="showRegistroModal"
+      [editedCases]="editedCases"
+      (onFinalizar)="OnFinalizarRegistro()"
+      (onCancelar)="OnCancelarRegistro()">
+    </app-tracking-modal>
+
   </app-page-header>
 </div>

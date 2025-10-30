@@ -146,6 +146,15 @@ export class TaskService {
       .map(doc => doc.file as File);
   }
 
+  ProcessSupportDocumentsWithObservations(documentos: any[]): {file: File, observations: string}[] {
+    return documentos
+      .filter(doc => doc.file && doc.file instanceof File)
+      .map(doc => ({
+        file: doc.file as File,
+        observations: doc.label || ''
+      }));
+  }
+
   /**
    * Descarga un archivo desde una URL y lo convierte en File
    * @param url URL del archivo
@@ -257,12 +266,16 @@ export class TaskService {
     priorityId: number,
     currentUserId: number,
     templateId?: number
-  ): Promise<CreateTaskDto> {
+  ): Promise<{taskData: CreateTaskDto, documentosApoyoWithObservations?: {file: File, observations: string}[]}> {
     const processedInstructions = this.ProcessInstructions(instrucciones);
     
     const processedDocuments = templateId 
       ? await this.ProcessTemplateDocuments(documentosApoyo, templateId)
       : this.ProcessSupportDocuments(documentosApoyo);
+
+    const documentosApoyoWithObservations = templateId 
+      ? undefined 
+      : this.ProcessSupportDocumentsWithObservations(documentosApoyo);
 
     const formData: CreateTaskFormData = {
       title: formValues.title,
@@ -275,12 +288,15 @@ export class TaskService {
       assignedById: currentUserId.toString()
     };
 
-    return this.MapFormDataToCreateTaskDto(formData, processedDocuments.length > 0 ? processedDocuments : undefined);
+    return {
+      taskData: this.MapFormDataToCreateTaskDto(formData, processedDocuments.length > 0 ? processedDocuments : undefined),
+      documentosApoyoWithObservations
+    };
   }
 
 
 
-  CreateTaskForCaseFileWithFiles(caseFileId: number, taskData: CreateTaskDto): Observable<any> {
+  CreateTaskForCaseFileWithFiles(caseFileId: number, taskData: CreateTaskDto, documentosApoyoWithObservations?: {file: File, observations: string}[]): Observable<any> {
     const formData = new FormData();
     
     formData.append('title', taskData.title);
@@ -298,9 +314,14 @@ export class TaskService {
     }
     if (taskData.assignedById) formData.append('assignedById', taskData.assignedById.toString());
     
-    if (taskData.documentosApoyo && taskData.documentosApoyo.length > 0) {
-      taskData.documentosApoyo.forEach((file) => {
-        formData.append(`documentosApoyo`, file);
+    if (documentosApoyoWithObservations && documentosApoyoWithObservations.length > 0) {
+      const observations: string[] = [];
+      documentosApoyoWithObservations.forEach((doc) => {
+        formData.append(`documentosApoyo`, doc.file);
+        observations.push(doc.observations || '');
+      });
+      observations.forEach((obs, index) => {
+        formData.append(`documentosApoyoObservations[${index}]`, obs);
       });
     }
     

@@ -1,10 +1,13 @@
 import { Component, OnInit, OnDestroy, inject, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Subject, takeUntil, debounceTime, distinctUntilChanged } from 'rxjs';
+import { Subject, takeUntil, debounceTime, distinctUntilChanged, forkJoin, finalize } from 'rxjs';
+import { RouterLink } from '@angular/router';
 import { ApiService } from '../../../core/services/api.service';
+import { TrackingService, TrackingHeader, TrackingCaseFile, TrackingRecordPayload } from '../../../core/services/tracking.service';
 import { ApiResponse } from '../../../core/models/api-response.model';
 import { BreadcrumbItem, PageHeaderComponent } from '../page-header/page-header.component';
+import { TrackingModalComponent, EditRecord } from '../tracking-modal/tracking-modal.component';
 
 interface CaseFile {
   id: number;
@@ -16,13 +19,17 @@ interface CaseFile {
   filingDate?: Date;
   lastUpdateDate?: Date;
   statusColor?: string;
+  subject?: { id: number; name: string };
+  client?: { id: number; name: string };
 }
 
 interface TrackingData {
+  caseFileId: number;
   expediente: string;
   nombreCliente: string;
   ubicacion: string;
   observaciones: string;
+  _clientId?: number;
   promosPendientes: string;
   admision: string;
   aclaracionAdmision: string;
@@ -34,6 +41,8 @@ interface TrackingData {
   sentencia: string;
   aclaracionSentencia: string;
   voluntarios: string;
+  _originalValues?: { [key: string]: string };
+  _trackingData?: { [key: string]: TrackingCaseFile };
 }
 
 interface PaginatedResponse {
@@ -47,15 +56,20 @@ interface PaginatedResponse {
 @Component({
   selector: 'app-tracking-board',
   standalone: true,
-  imports: [CommonModule, FormsModule, PageHeaderComponent],
+  imports: [CommonModule, FormsModule, RouterLink, PageHeaderComponent, TrackingModalComponent],
   templateUrl: './tracking-board.component.html',
   styleUrls: ['./tracking-board.component.scss'],
 })
 export class TrackingBoardComponent implements OnInit, OnDestroy {
+  
   private readonly apiService = inject(ApiService);
+  private readonly trackingService = inject(TrackingService);
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly destroy$ = new Subject<void>();
   private readonly searchSubject = new Subject<string>();
+
+  private readonly ADMINISTRATIVO_SUBJECT_ID = 8;
+  private readonly TJAJAL_AUTHORITY_ID = 13;
 
   protected breadcrumbs: BreadcrumbItem[] = [
     { label: 'Home', route: '/dashboard', isActive: false },
@@ -63,6 +77,9 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
   ];
 
   protected trackingData: TrackingData[] = [];
+  protected trackingHeaders: TrackingHeader[] = [];
+  protected headerMap: Map<string, number> = new Map();
+  
   protected searchTerm: string = '';
   protected loading: boolean = false;
   
@@ -70,12 +87,15 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
   protected currentPage: number = 1;
   protected itemsPerPage: number = 10;
   protected totalPages: number = 0;
-  
   protected pageSizeOptions: number[] = [5, 10, 25, 50, 100];
+
+  protected isEditMode: boolean = false;
+  protected editedCases: EditRecord[] = [];
+  protected showRegistroModal: boolean = false;
 
   ngOnInit(): void {
     this.SetupSearchDebounce();
-    this.LoadCases();
+    this.LoadInitialData();
   }
 
   ngOnDestroy(): void {
@@ -84,22 +104,118 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
     this.searchSubject.complete();
   }
 
-  private SetupSearchDebounce(): void {
-    this.searchSubject
-      .pipe(
-        debounceTime(1000),
-        distinctUntilChanged(),
-        takeUntil(this.destroy$)
-      )
-      .subscribe(() => {
-        this.FilterCases();
-      });
-  }
-
-  LoadCases(): void {
+  private LoadInitialData(): void {
     this.loading = true;
     this.cdr.detectChanges();
 
+    forkJoin({
+      headers: this.trackingService.GetTrackingHeaders(
+        this.TJAJAL_AUTHORITY_ID,
+        this.ADMINISTRATIVO_SUBJECT_ID
+      ),
+      cases: this.GetCasesObservable()
+    })
+    .pipe(
+      takeUntil(this.destroy$),
+      finalize(() => { this.loading = false; this.cdr.detectChanges(); })
+    )
+    .subscribe({
+      next: (result) => {
+        if (result.headers.success && result.headers.data) {
+          this.trackingHeaders = result.headers.data;
+          this.headerMap = this.trackingService.BuildHeaderMap(this.trackingHeaders);
+        }
+
+        if (result.cases.success && result.cases.data) {
+          this.ProcessCasesData(result.cases.data);
+        } else {
+          this.ResetTableData();
+        }
+
+      },
+      error: (error) => {
+        console.error('Error cargando datos iniciales:', error);
+        this.ResetTableData();
+      }
+    });
+  }
+
+  private ProcessCasesData(paginatedData: PaginatedResponse): void {
+    const caseIds = paginatedData.cases.map(c => c.id);
+    
+    if (caseIds.length === 0) {
+      this.ResetTableData();
+      return;
+    }
+
+    this.trackingService.GetTrackingForMultipleCases(caseIds)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (responses) => {
+          this.trackingData = paginatedData.cases.map((caseFile, index) => {
+            const records = (responses[index].success && responses[index].data) 
+              ? responses[index].data 
+              : [];
+            return this.MapCaseToTrackingData(caseFile, records || []);
+          });
+
+          this.totalResults = paginatedData.total;
+          this.currentPage = paginatedData.page;
+          this.totalPages = paginatedData.totalPages;
+          
+          this.cdr.detectChanges();
+        },
+        error: (error) => {
+          console.error('Error cargando tracking records:', error);
+          this.cdr.detectChanges();
+        }
+      });
+  }
+
+  private MapCaseToTrackingData(caseFile: CaseFile, records: TrackingCaseFile[]): TrackingData {
+    const trackingMap = this.trackingService.BuildTrackingMap(records);
+
+    return {
+      caseFileId: caseFile.id,
+      expediente: caseFile.caseNumber || 'N/A',
+      ubicacion: caseFile.location || 'Sin ubicación',
+      observaciones: caseFile.observations || 'Sin observaciones',
+      _clientId: caseFile.client?.id,
+      nombreCliente: caseFile.client?.name || 'Cliente',
+      division: '-',
+      
+      promosPendientes: this.trackingService.ExtractFormattedDate(trackingMap, 'Promos pendientes'),
+      admision: this.trackingService.ExtractFormattedDate(trackingMap, 'Admisión'),
+      aclaracionAdmision: this.trackingService.ExtractFormattedDate(trackingMap, 'Aclaración de Admisión'),
+      contestacion: this.trackingService.ExtractFormattedDate(trackingMap, 'Contestación'),
+      ampliacion: this.trackingService.ExtractFormattedDate(trackingMap, 'Ampliación'),
+      admisionContestacion: this.trackingService.ExtractFormattedDate(trackingMap, 'Admisión Contestación'),
+      alegatos: this.trackingService.ExtractFormattedDate(trackingMap, 'Alegatos'),
+      sentencia: this.trackingService.ExtractFormattedDate(trackingMap, 'Sentencia'),
+      aclaracionSentencia: this.trackingService.ExtractFormattedDate(trackingMap, 'Aclaración de Sentencia'),
+      voluntarios: this.trackingService.ExtractFormattedDate(trackingMap, 'Voluntarios'),
+      
+      _trackingData: trackingMap
+    };
+  }
+
+  private ResetTableData(): void {
+    this.trackingData = [];
+    this.totalResults = 0;
+    this.totalPages = 0;
+  }
+
+  private SetupSearchDebounce(): void {
+    this.searchSubject
+      .pipe(
+        debounceTime(800),
+        distinctUntilChanged(),
+        takeUntil(this.destroy$)
+      )
+      .subscribe(() => this.FilterCases());
+  }
+
+  private GetCasesObservable() {
     const endpoint = this.searchTerm.trim() 
       ? 'case-files/SearchCasesPaginated' 
       : 'case-files/GetAllCasesPaginated';
@@ -109,33 +225,33 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
       limit: this.itemsPerPage,
       sortBy: 'caseNumber',
       sortOrder: 'DESC' as 'ASC' | 'DESC',
+      subjectId: this.ADMINISTRATIVO_SUBJECT_ID,
       ...(this.searchTerm.trim() && { search: this.searchTerm.trim() })
     };
 
-    this.apiService.Get<PaginatedResponse>(endpoint, params)
-      .pipe(takeUntil(this.destroy$))
+    return this.apiService.Get<PaginatedResponse>(endpoint, params);
+  }
+
+  LoadCases(): void {
+    this.loading = true;
+    this.cdr.detectChanges();
+
+    this.GetCasesObservable()
+      .pipe(
+        takeUntil(this.destroy$),
+        finalize(() => { this.loading = false; this.cdr.detectChanges(); })
+      )
       .subscribe({
-        next: (response: ApiResponse<PaginatedResponse>) => {
+        next: (response) => {
           if (response.success && response.data) {
-            this.trackingData = response.data.cases.map(c => this.MapCaseFileToTracking(c));
-            this.totalResults = response.data.total;
-            this.currentPage = response.data.page;
-            this.totalPages = response.data.totalPages;
+            this.ProcessCasesData(response.data);
           } else {
-            this.trackingData = [];
-            this.totalResults = 0;
-            this.totalPages = 0;
+            this.ResetTableData();
           }
-          this.loading = false;
-          this.cdr.detectChanges();
         },
-        error: (error: any) => {
-          console.error('Error al cargar casos:', error);
-          this.trackingData = [];
-          this.totalResults = 0;
-          this.totalPages = 0;
-          this.loading = false;
-          this.cdr.detectChanges();
+        error: (error) => {
+          console.error('Error cargando casos:', error);
+          this.ResetTableData();
         }
       });
   }
@@ -149,42 +265,15 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
     this.searchSubject.next(this.searchTerm);
   }
 
-    OnSearchKeyPress(event: KeyboardEvent): void {
+  OnSearchKeyPress(event: KeyboardEvent): void {
     if (event.key === 'Enter') {
       this.FilterCases();
     }
   }
 
-  private MapCaseFileToTracking(caseFile: CaseFile): TrackingData {
-    return {
-      expediente: caseFile.caseNumber || 'N/A',
-      ubicacion: caseFile.location || 'Sin ubicación',
-      observaciones: caseFile.observations || 'Sin observaciones',
-      nombreCliente: 'Luis Roberto Varentino Cantu Gonzalez',
-      promosPendientes: '-',
-      admision: this.FormatDate(caseFile.filingDate),
-      aclaracionAdmision: '01/02/24',
-      contestacion: '22/02/24',
-      ampliacion: '12/04/24',
-      admisionContestacion: '3/05/24',
-      alegatos: 'Alegatos',
-      division: '-',
-      sentencia: '14/06/24',
-      aclaracionSentencia: '15/10/24',
-      voluntarios: '25/06/24'
-    };
-  }
-
-  private FormatDate(date: Date | undefined): string {
-    if (!date) return '-';
-    const d = new Date(date);
-    return `${d.getDate().toString().padStart(2, '0')}/${(d.getMonth() + 1).toString().padStart(2, '0')}/${d.getFullYear().toString().slice(2)}`;
-  }
-
   GetPaginatedData(): TrackingData[] {
     return this.trackingData;
   }
-
 
   GoToFirstPage(): void {
     if (this.currentPage !== 1 && !this.loading) {
@@ -223,10 +312,10 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
 
   OnPageSizeChange(event: Event): void {
     const target = event.target as HTMLSelectElement;
-    const newPageSize = parseInt(target.value, 10);
+    const newSize = parseInt(target.value, 10);
     
-    if (newPageSize !== this.itemsPerPage && !this.loading) {
-      this.itemsPerPage = newPageSize;
+    if (newSize !== this.itemsPerPage && !this.loading) {
+      this.itemsPerPage = newSize;
       this.currentPage = 1;
       this.LoadCases();
     }
@@ -234,21 +323,21 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
 
   GetPageNumbers(): number[] {
     const pages: number[] = [];
-    const maxPagesToShow = 5;
-    const halfPages = Math.floor(maxPagesToShow / 2);
+    const maxVisible = 5;
+    const half = Math.floor(maxVisible / 2);
 
-    let startPage = Math.max(1, this.currentPage - halfPages);
-    let endPage = Math.min(this.totalPages, this.currentPage + halfPages);
+    let start = Math.max(1, this.currentPage - half);
+    let end = Math.min(this.totalPages, this.currentPage + half);
 
-    if (this.currentPage <= halfPages) {
-      endPage = Math.min(maxPagesToShow, this.totalPages);
+    if (this.currentPage <= half) {
+      end = Math.min(maxVisible, this.totalPages);
     }
 
-    if (this.currentPage > this.totalPages - halfPages) {
-      startPage = Math.max(1, this.totalPages - maxPagesToShow + 1);
+    if (this.currentPage > this.totalPages - half) {
+      start = Math.max(1, this.totalPages - maxVisible + 1);
     }
 
-    for (let i = startPage; i <= endPage; i++) {
+    for (let i = start; i <= end; i++) {
       pages.push(i);
     }
 
@@ -260,8 +349,7 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
   }
 
   GetEndIndex(): number {
-    const endIndex = this.currentPage * this.itemsPerPage;
-    return Math.min(endIndex, this.totalResults);
+    return Math.min(this.currentPage * this.itemsPerPage, this.totalResults);
   }
 
   GetTotalPages(): number {
@@ -273,6 +361,188 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
   }
 
   AddNewRecord(): void {
-    console.log('Añadir nuevo registro');
+    if (!this.isEditMode) {
+      this.StartEditMode();
+    } else {
+      this.FinishEditMode();
+    }
+  }
+
+  private StartEditMode(): void {
+    this.isEditMode = true;
+    
+    this.trackingData.forEach(item => {
+      item._originalValues = {
+        promosPendientes: item.promosPendientes,
+        admision: item.admision,
+        aclaracionAdmision: item.aclaracionAdmision,
+        contestacion: item.contestacion,
+        ampliacion: item.ampliacion,
+        admisionContestacion: item.admisionContestacion,
+        alegatos: item.alegatos,
+        sentencia: item.sentencia,
+        aclaracionSentencia: item.aclaracionSentencia,
+        voluntarios: item.voluntarios
+      };
+    });
+  }
+
+  private FinishEditMode(): void {
+    this.CaptureAllChanges();
+   
+    if (this.editedCases.length > 0) {
+      this.OpenRegistroModal();
+    } else {
+      alert('No se detectaron cambios.');
+      this.isEditMode = false;
+    }
+  }
+
+  private CaptureAllChanges(): void {
+    this.editedCases = [];
+    
+    const editableFields: Array<keyof TrackingData> = [
+      'promosPendientes',
+      'admision', 
+      'aclaracionAdmision', 
+      'contestacion', 
+      'ampliacion',
+      'admisionContestacion', 
+      'alegatos', 
+      'sentencia', 
+      'aclaracionSentencia', 
+      'voluntarios'
+    ];
+
+    this.trackingData.forEach(item => {
+      editableFields.forEach(field => {
+        const original = item._originalValues?.[field] || '';
+        const current = (item[field] as string) || '';
+
+        if (original !== current) {
+          this.editedCases.push({
+            expediente: item.expediente,
+            caseFileId: item.caseFileId,
+            campo: field as string,
+            valorAnterior: original,
+            valorNuevo: current,
+            timestamp: new Date(),
+            generarTarea: false,
+            generarTareaLabel: 'Genera tarea',
+            mandarPendientes: false,
+            comentarios: false,
+            comentariosTexto: '',
+            archivo: null
+          });
+        }
+      });
+    });
+  }
+
+  GetEditCount(): number {
+    return this.editedCases.length;
+  }
+
+  private SaveChanges(): void {
+    if (this.editedCases.length === 0) {
+      alert('No hay cambios para guardar.');
+      return;
+    }
+
+    this.loading = true;
+    this.cdr.detectChanges();
+
+    const { records, files } = this.BuildPayload();
+
+    if (records.length === 0) {
+      alert('Error: No se pudieron procesar los cambios.');
+      this.loading = false;
+      return;
+    }
+
+    this.trackingService.BulkSaveTrackingRecords(records, files)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (response) => {
+          if (response.success) {
+            const filesMsg = files.length > 0 ? ` con ${files.length} archivo(s)` : '';
+            alert(`¡Éxito! Se guardaron ${records.length} cambio(s)${filesMsg}.`);
+            this.ResetEditMode();
+            this.LoadCases();
+          } else {
+            alert('Error: ' + response.message);
+            this.loading = false;
+          }
+        },
+        error: (error) => {
+          console.error('Error guardando:', error);
+          alert('Error de red. Revisa la consola.');
+          this.loading = false;
+          this.cdr.detectChanges();
+        }
+      });
+  }
+
+  private BuildPayload(): { records: TrackingRecordPayload[], files: File[] } {
+    const files: File[] = [];
+    
+    const records = this.editedCases
+      .map(edit => {
+        const trackingHeaderId = this.headerMap.get(edit.campo);
+        
+        if (!trackingHeaderId) {
+          return null;
+        }
+
+        const payload: TrackingRecordPayload = {
+          caseFileId: edit.caseFileId,
+          trackingHeaderId,
+          trackingDate: this.trackingService.ParseDateToISO(edit.valorNuevo),
+          comments: edit.comentariosTexto || undefined,
+          generateTask: edit.generarTarea,
+          sendToPending: edit.mandarPendientes
+        };
+
+        if (edit.archivo) {
+          payload.fileIndex = files.length;
+          files.push(edit.archivo);
+        }
+
+        if (!this.trackingService.ValidatePayload(payload)) {
+          return null;
+        }
+
+        return payload;
+      })
+      .filter(r => r !== null) as TrackingRecordPayload[];
+
+    return { records, files };
+  }
+
+  private ResetEditMode(): void {
+    this.editedCases = [];
+    this.isEditMode = false;
+  }
+
+  OpenRegistroModal(): void {
+    this.showRegistroModal = true;
+    this.cdr.detectChanges();
+  }
+
+  CloseRegistroModal(): void {
+    this.showRegistroModal = false;
+  }
+
+  OnFinalizarRegistro(): void {
+    this.CloseRegistroModal();
+    this.SaveChanges();
+  }
+
+  OnCancelarRegistro(): void {
+    if (confirm('¿Cancelar cambios?')) {
+      this.ResetEditMode();
+      this.CloseRegistroModal();
+      this.LoadCases();
+    }
   }
 }
