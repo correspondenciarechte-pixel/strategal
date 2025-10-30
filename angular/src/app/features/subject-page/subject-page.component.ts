@@ -7,6 +7,7 @@ import { AuthorityStatsCardComponent } from './components/authority-stats-card/a
 import { CaseFileService, SubjectSummary } from '@app/core/services/case-file.service';
 import { AuthService } from '@app/core/services/auth.service';
 import { ToastService } from '@app/core/services/toast.service';
+import { PageHeaderComponent, BreadcrumbItem } from '@app/shared/components/page-header/page-header.component';
 
 interface DashboardCard {
   title: string;
@@ -22,7 +23,8 @@ interface DashboardCard {
     NonWorkingCalendarComponent,
     SubjectHeaderComponent,
     AuthorityStatsCardComponent,
-    RouterLink
+    RouterLink,
+    PageHeaderComponent
   ],
   templateUrl: './subject-page.component.html',
   styleUrls: ['./subject-page.component.scss'],
@@ -44,7 +46,12 @@ export class SubjectPageComponent implements OnInit {
   protected readonly isLoading = signal<boolean>(true);
   protected subjectId!: number;
   protected currentUser: any;
-  
+  get breadcrumbItems(): BreadcrumbItem[] {
+    return [
+    { label: 'Home', route: '/' },
+    { label: this.subjectData().name, isActive: true }
+  ];
+}
   protected dashboardCards: DashboardCard[] = [
     {
       title: 'Seguimiento de Expedientes',
@@ -56,6 +63,7 @@ export class SubjectPageComponent implements OnInit {
   ngOnInit(): void {
     this.subjectId = Number(this.route.snapshot.paramMap.get('subjectId'));
     this.currentUser = this.authService.currentUser();
+
     
     if (!this.currentUser?.id) {
       this.toastService.ShowError('Usuario no autenticado');
