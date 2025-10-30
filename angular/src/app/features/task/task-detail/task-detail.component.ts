@@ -7,7 +7,7 @@ import { Task, TaskDocument, TaskRequirement } from '@app/core/models/task.model
 import { PageHeaderComponent, BreadcrumbItem } from '@app/shared/components/page-header/page-header.component';
 import { finalize } from 'rxjs'
 import { environment } from '@environments/environment';
-import { MatDialog, MatDialogModule } from '@angular/material/dialog';
+import { MatDialog } from '@angular/material/dialog';
 import { AuthService } from '@app/core/services/auth.service';
 import { EvaluateTaskComponent } from '../evaluate-task/evaluate-task.component';
 

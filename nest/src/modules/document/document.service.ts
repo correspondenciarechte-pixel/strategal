@@ -133,4 +133,22 @@ export class DocumentsService {
 
     return allVersions;
   }
+
+  async GetFileVersionsByDocumentId(caseFileId: number, documentId: number): Promise<Document[]> {
+    const baseDoc = await this.documentsRepository.findOne({
+      where: { id: documentId, caseFile: { id: caseFileId } },
+      relations: ['documentFather']
+    });
+    if (!baseDoc) return [];
+    const fatherId = baseDoc.documentFather?.id || baseDoc.id;
+    const allVersions = await this.documentsRepository.find({
+      where: [
+        { id: fatherId, caseFile: { id: caseFileId } },
+        { documentFather: { id: fatherId }, caseFile: { id: caseFileId } }
+      ],
+      relations: ['file', 'uploadedBy'],
+      order: { createdAt: 'DESC' }
+    });
+    return allVersions;
+  }
 }

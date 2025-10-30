@@ -1,0 +1,43 @@
+<div class="client-cases">
+  <app-page-header [breadcrumbs]="breadcrumbs" [title]="clientName() || 'Cliente'">
+    <div class="row g-3 mb-3">
+      <div class="col-12">
+        <div class="card shadow-sm">
+          
+          <div class="card-body client-card-body">
+            
+            <h5 class="mb-4">Detalles del cliente</h5>
+            
+            <div class="client-brief d-flex align-items-center">
+              <div class="client-avatar me-3">
+                <i class="bi bi-person-circle"></i>
+              </div>
+              <div class="client-fields">
+                <div class="field" *ngIf="clientDetail()?.email">
+                  <span class="label">Correo:</span>
+                  <span class="value">{{ clientDetail()?.email }}</span>
+                </div>
+                <div class="field" *ngIf="clientDetail()?.phoneNumber">
+                  <span class="label">Teléfono:</span>
+                  <span class="value">{{ clientDetail()?.phoneNumber }}</span>
+                </div>
+                <div class="field" *ngIf="clientDetail()?.address">
+                  <span class="label">Domicilio:</span>
+                  <span class="value">{{ clientDetail()?.address }}</span>
+                </div>
+                <div class="field" *ngIf="clientDetail()?.createdAt">
+                  <span class="label">Creado:</span>
+                  <span class="value">{{ clientDetail()?.createdAt | date:'dd/MM/yyyy' }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <app-client-cases-tab [clientId]="clientId()" [clientName]="clientName()"></app-client-cases-tab>
+  </app-page-header>
+</div>
+
+

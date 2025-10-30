@@ -6,6 +6,7 @@ export interface HistoryDetailData extends HistoryItem {
   task: HistoryTask | null;
   documents: DocumentInfo[];
   createdAt: string;
+  dueDate?: string;
 }
 
 @Component({
@@ -26,17 +27,21 @@ export class HistoryDetailComponent {
     
     for (const doc of this.historyItem.documents) {
       if (doc.file) {
-        const key = doc.file.originalFileName || doc.file.name;
+        const type = (doc.file.documentType || '').toString().toLowerCase();
+        const name = doc.file.originalFileName || doc.file.name;
+        const key = `${type}|${name}`;
         const existing = fileMap.get(key);
-        
-        if (!existing || doc.version > existing.version) {
-          fileMap.set(key, doc.file);
+
+        const currentDate = new Date(doc.createdAt || doc.file.createdAt || 0).getTime();
+        const existingDate = existing ? new Date(existing.createdAt || 0).getTime() : -1;
+
+        if (!existing || currentDate > existingDate) {
+          fileMap.set(key, { ...doc.file, createdAt: doc.createdAt || doc.file.createdAt });
         }
       }
     }
     
     const result = Array.from(fileMap.values());
-    console.log(result, 'result');
     return result;
   }
 

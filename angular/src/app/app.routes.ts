@@ -9,6 +9,11 @@ export const routes: Routes = [
         pathMatch: 'full'
     },
     {
+        path: 'case-client/:clientId',
+        canActivate: [authGuard],
+        loadComponent: () => import('./features/client-cases-page/client-cases-page.component').then(m => m.ClientCasesPageComponent)
+    },
+    {
         path: 'auth',
         canActivate: [guestGuard],
         loadChildren: () => import('./features/auth/auth.routes').then(m => m.AUTH_ROUTES)

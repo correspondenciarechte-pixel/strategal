@@ -18,6 +18,7 @@ export class FileVersionsComponent {
 
   @Input() caseFileId: number = 0;
   @Input() fileName: string = '';
+  @Input() documentId?: number;
   
   protected versions: DocumentVersion[] = [];
   protected isLoading: boolean = false;
@@ -31,7 +32,9 @@ export class FileVersionsComponent {
     this.isLoading = true;
     try {
       const response = await firstValueFrom(
-        this.caseFileService.GetFileVersions(this.caseFileId, this.fileName)
+        this.documentId
+          ? this.caseFileService.GetFileVersionsById(this.caseFileId, this.documentId)
+          : this.caseFileService.GetFileVersions(this.caseFileId, this.fileName)
       );
       this.versions = response.data || [];
     } catch (error) {

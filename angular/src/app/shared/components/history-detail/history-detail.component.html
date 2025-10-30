@@ -29,10 +29,26 @@
     </div>
   }
 
-  <div class="detail-section mb-3">
-    <h6 class="text-muted small mb-1">Fecha de creación</h6>
-    <p class="mb-0">{{ historyItem.createdAt | date:'dd/MM/yyyy HH:mm' }}</p>
+  <div style="width: 100%; border-bottom: 1px solid #dee2e6; margin-bottom: 1rem;"></div>
+  <div class="mb-3" style="display: flex; gap: 0.5rem; align-items: flex-start;">
+    <div class="detail-section" style="flex:1;">
+      <h6 class="text-muted small mb-1">Fecha de creación</h6>
+      <p class="mb-0">{{ historyItem.createdAt | date:'dd/MM/yyyy HH:mm' }}</p>
+    </div>
+
+    @if (historyItem.trackingDate) {
+      <div class="detail-section" style="flex:1;">
+        <h6 class="text-muted small mb-1">Fecha de seguimiento</h6>
+        <p class="mb-0">{{ historyItem.trackingDate | date:'dd/MM/yyyy' }}</p>
+      </div>
+    } @else if (historyItem.dueDate || historyItem.task?.dueDate) {
+      <div class="detail-section" style="flex:1;">
+        <h6 class="text-muted small mb-1">Fecha de entrega</h6>
+        <p class="mb-0">{{ (historyItem.dueDate || historyItem.task?.dueDate) | date:'dd/MM/yyyy' }}</p>
+      </div>
+    }
   </div>
+  <div style="width: 100%; border-bottom: 1px solid #dee2e6; margin-bottom: 1rem;"></div>
 
   <div class="detail-section">
     <h6 class="text-muted small mb-2">Archivos adjuntos (última versión)</h6>

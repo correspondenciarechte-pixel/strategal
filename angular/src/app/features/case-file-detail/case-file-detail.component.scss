@@ -140,6 +140,7 @@
   border: 1px solid #e0e0e0;
   border-radius: 8px;
   transition: all 0.2s;
+  background-color: #ffffff;
 
   &:hover {
     border-color: #4a90e2;
@@ -150,7 +151,7 @@
 .item-number {
   font-weight: 600;
   color: #666;
-  min-width: 40px;
+  min-width: 10px;
 }
 
 .item-content {
@@ -183,7 +184,7 @@
 .task-badge {
   color: #333;
   font-weight: 500;
-  font-size: 0.875rem;
+  font-size: 0.4;
 }
 
 .item-date {
@@ -205,6 +206,19 @@
   &:hover {
     text-decoration: underline;
   }
+}
+
+.tracking-link {
+  color: #2563eb !important;
+  font-weight: 600;
+}
+
+.file-versions-trigger {
+  margin-left: .25rem;
+  color: #6b7280;
+  cursor: pointer;
+  font-size: 0.8rem;
+  &:hover { text-decoration: underline; color: #374151; }
 }
 
 .btn-details {

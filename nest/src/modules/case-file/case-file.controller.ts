@@ -426,7 +426,9 @@ export class CaseFilesController{
         const q = (req.query?.q as string) || '';
         const orderParam = (req.query?.order as string) || 'chronological';
         const order = orderParam === 'alphabetical' ? 'alphabetical' : 'chronological';
-        const history = await this.caseFilesService.GetCaseFileHistory(id, { q, order });
+        const page = req.query?.page ? Number(req.query.page) : 1;
+        const limit = req.query?.limit ? Number(req.query.limit) : 10;
+        const history = await this.caseFilesService.GetCaseFileHistory(id, { q, order, page, limit });
         
         return {
           success: true,
@@ -596,6 +598,29 @@ export class CaseFilesController{
         timestamp: new Date().toISOString()
       };
 
+    } catch (error) {
+      this.caseFilesService.HandleControllerError(error);
+    }
+  }
+
+  @Get('ByCllient/:clientId')
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'Obtener expedientes por cliente',
+    description: 'Devuelve la lista de expedientes pertenecientes al cliente indicado'
+  })
+  @ApiParam({ name: 'clientId', type: 'number', description: 'ID del cliente', example: 1 })
+  async GetCaseFilesByClient(@Param('clientId', ParseIntPipe) clientId: number, @Req() req: CustomRequest) {
+    try {
+      this.caseFilesService.ValidateUser(req.user);
+      const result = await this.caseFilesService.GetCaseFilesByClient(clientId);
+      return {
+        success: true,
+        statusCode: 200,
+        message: 'Expedientes del cliente obtenidos exitosamente',
+        data: result,
+        timestamp: new Date().toISOString()
+      };
     } catch (error) {
       this.caseFilesService.HandleControllerError(error);
     }
