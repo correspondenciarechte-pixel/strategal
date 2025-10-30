@@ -1,109 +1,109 @@
-import { Component, OnInit, inject, ChangeDetectionStrategy, ChangeDetectorRef } from '@angular/core';
+import { Component, OnInit, inject, signal, ChangeDetectionStrategy } from '@angular/core'; 
 import { CommonModule } from '@angular/common';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { NonWorkingCalendarComponent } from '../../shared/components/non-working-calendar/non-working-calendar.component';
-import { CaseFileService, SubjectSummary, AuthoritySummary } from '../../core/services/case-file.service';
-import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
-import { AuthService } from '../../core/services/auth.service';
+import { SubjectHeaderComponent } from './components/subject-header/subject-header.component';
+import { AuthorityStatsCardComponent } from './components/authority-stats-card/authority-stats-card.component';
+import { CaseFileService, SubjectSummary } from '@app/core/services/case-file.service';
+import { AuthService } from '@app/core/services/auth.service';
+import { ToastService } from '@app/core/services/toast.service';
+import { PageHeaderComponent, BreadcrumbItem } from '@app/shared/components/page-header/page-header.component';
 
 interface DashboardCard {
-  title: string;
-  description: string;
-  route: string;
-  queryParams?: Record<string, any>;
+  title: string;
+  description: string;
+  route: string;
+  queryParams?: Record<string, any>;
 }
 
 @Component({
-  selector: 'app-subject-page',
-  standalone: true,
-  imports: [
-    CommonModule,
-    NonWorkingCalendarComponent,
-    RouterLink,
-    PageHeaderComponent
-  ],
-  templateUrl: './subject-page.component.html',
-  styleUrls: ['./subject-page.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush
+  selector: 'app-subject-page',
+  imports: [
+    CommonModule,
+    NonWorkingCalendarComponent,
+    SubjectHeaderComponent, 
+    AuthorityStatsCardComponent, 
+    RouterLink,
+    PageHeaderComponent
+  ],
+  templateUrl: './subject-page.component.html',
+  styleUrls: ['./subject-page.component.scss'],
+  changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class SubjectPageComponent implements OnInit {
+  private readonly route = inject(ActivatedRoute);
+  private readonly caseFileService = inject(CaseFileService);
+  private readonly authService = inject(AuthService);
+  private readonly toastService = inject(ToastService); 
 
-  private readonly route = inject(ActivatedRoute);
-  private readonly caseFileService = inject(CaseFileService);
-  private readonly authService = inject(AuthService);
-  private readonly cdr = inject(ChangeDetectorRef);
-  private readonly router = inject(Router);
+  protected readonly subjectData = signal<SubjectSummary>({
+    id: 0,
+    name: '',
+    totalCases: 0,
+    pendingTasksCount: 0,
+    authorities: []
+  });
+  protected readonly isLoading = signal<boolean>(true);
+  protected subjectId!: number;
+  protected currentUser: any;
 
-  protected subjectId!: number;
-  protected isLoading: boolean = true;
-  protected subjectName: string | undefined = '';
-  protected headerBreadcrumbs = [
-    { label: 'Home', route: '/' },
-    { label: this.subjectName || 'Materia', isActive: true }
-  ];
-  protected authorities: AuthoritySummary[] = [];
+  get breadcrumbItems(): BreadcrumbItem[] {
+    return [
+    { label: 'Home', route: '/' },
+    { label: this.subjectData().name, isActive: true }
+  ];
+}
 
-  
-  protected dashboardCards: DashboardCard[] = [
-    {
-      title: 'Seguimiento de Expedientes',
-      description: 'Lista de casos y expedientes',
-      route: '/tracking-board-page'
-    },
-  ];
+  protected dashboardCards: DashboardCard[] = [
+    {
+      title: 'Seguimiento de Expedientes',
+      description: 'Lista de casos y expedientes',
+      route: '/tracking-board-page'
+    },
+  ];
 
-  get combinedCards(): DashboardCard[] {
-    const authorityCards: DashboardCard[] = (this.authorities || []).map(a => ({
-      title: `${a.name} Información de Expedientes`,
-      description: `Documentos relacionados por expediente • ${a.casesCount} casos • ${a.pendingTasksCount} pendientes`,
-      route: `/subject/${this.subjectId}/authority/${a.id}/cases`,
-      queryParams: { authorityName: a.name }
-    }));
-    return [...this.dashboardCards, ...authorityCards];
-  }
-  
-  ngOnInit(): void {
-    this.subjectId = Number(this.route.snapshot.paramMap.get('subjectId'));
-    if (isNaN(this.subjectId)) {
-        console.error("Invalid Subject ID in route.");
-        this.isLoading = false;
-        return;
-    }
-    this.LoadSubjectData();
-  }
+  
+  ngOnInit(): void {
+    this.subjectId = Number(this.route.snapshot.paramMap.get('subjectId'));
+    
+    this.currentUser = this.authService.currentUser();
+    if (!this.currentUser?.id) {
+      this.toastService.ShowError('Usuario no autenticado');
+      this.isLoading.set(false);
+      return;
+    }
 
-  private LoadSubjectData(): void {
-    this.isLoading = true;
-    this.cdr.detectChanges();
-    const currentUser = this.authService.GetCurrentUser()!;
-    if (!currentUser) {}
-    const currentUserId: number = currentUser.id; 
+    this.LoadSubjectData();
+  }
 
-    this.caseFileService.GetSubjectsAndAuthoritiesSummary(currentUserId).subscribe({
-      next: (response) => {
-          if (response.success && response.data) {
-             const currentSubject = response.data.find(s => s.id === this.subjectId);
-             if (currentSubject) {
-                this.subjectName = currentSubject.name;
-                this.authorities = currentSubject.authorities;
-             } else { this.authorities = []; }
-          } else { this.authorities = []; }
-          this.isLoading = false;
-          this.cdr.detectChanges();
-      },
-      error: (err) => {}
-    });
-  }
-
-  public OnSelectAuthority(authorityId: number, authorityName: string): void {
-    this.router.navigate([
-        '/subject',
-        this.subjectId,
-        'authority',
-        authorityId,
-        'cases'
-    ], {
-      queryParams: { authorityName }
-    });
-  }
+  private LoadSubjectData(): void {
+    this.isLoading.set(true);
+    
+    if (!this.subjectId || isNaN(this.subjectId)) {
+      this.toastService.ShowError('ID de materia inválido');
+      this.isLoading.set(false);
+      return;
+    }
+    
+    this.caseFileService.GetSubjectsAndAuthoritiesSummaryAll().subscribe({
+      next: (response) => {
+        if (response.success && response.data) {
+          const current = response.data.find((s: SubjectSummary) => 
+            Number(s.id) === Number(this.subjectId)
+          );
+          
+          if (current) {
+            this.subjectData.set(current);
+          } else {
+            this.toastService.ShowError(`No se encontró la materia con ID ${this.subjectId}`);
+          }
+        }
+        this.isLoading.set(false);
+      },
+      error: (error) => {
+        this.toastService.ShowError('Error al cargar información de la materia');
+        this.isLoading.set(false);
+      }
+    });
+  }
 }

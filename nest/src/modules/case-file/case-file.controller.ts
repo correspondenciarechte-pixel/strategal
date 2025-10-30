@@ -22,6 +22,7 @@ import {
   ValidationPipe
 } from '@nestjs/common';
 import { CaseFilesService, CaseFileFilters } from './case-file.service';
+import { Public } from '../user-access-tokens/jwt-public';
 import { CaseFile } from './case-file.entity';
 import { CreateCaseFileDto } from './dto/case-file.dto';
 import { CreateCaseFileRequestDto } from './dto/create-case-file-request.dto';
@@ -395,6 +396,33 @@ export class CaseFilesController{
 
       } catch (error) {
         this.caseFilesService.HandleControllerError(error);
+      }
+    }
+
+    @Public()
+    @Get('SubjectsAndAuthoritiesSummaryAll')
+    @ApiBearerAuth()
+    @ApiOperation({ 
+      summary: 'Obtener resumen completo de materias y autoridades',
+      description: 'Obtiene todas las materias con sus autoridades y estadísticas de todos los casos y tareas pendientes'
+    })
+    @ApiResponse({
+      status: 200,
+      description: 'Resumen completo obtenido exitosamente'
+    })
+    async GetSubjectsAndAuthoritiesSummaryAll() {
+      try {
+        const summary = await this.caseFilesService.GetSubjectsAndAuthoritiesSummaryAll();
+
+        return {
+          success: true,
+          statusCode: 200,
+          message: 'Resumen completo de materias y autoridades obtenido exitosamente',
+          data: summary,
+          timestamp: new Date().toISOString()
+        };
+      } catch (error) {
+        throw error;
       }
     }
 

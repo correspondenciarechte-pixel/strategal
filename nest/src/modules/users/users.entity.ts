@@ -1,3 +1,4 @@
+import { Exclude } from 'class-transformer';
 import { Entity, BaseEntity, PrimaryGeneratedColumn, Column, OneToMany, OneToOne, ManyToOne, JoinColumn, ManyToMany, JoinTable, CreateDateColumn, UpdateDateColumn } from 'typeorm';
 import { UserAccessToken } from '../user-access-tokens/user-access-tokens.entity';
 import { RoleMapping } from '../roles-mapping/role-mapping.entity';
@@ -29,6 +30,7 @@ export class User extends BaseEntity {
     @Column({nullable: true }) 
     colorHex: string;
 
+    @Exclude()
     @Column({ nullable: false })
     password: string;
 
