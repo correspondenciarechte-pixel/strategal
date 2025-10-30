@@ -76,8 +76,17 @@
         </thead>
         <tbody>
           <tr *ngFor="let item of GetPaginatedData(); trackBy: TrackByExpediente" class="table-row">
-            <td class="expediente-cell">{{ item.expediente }}</td>
-            <td>{{ item.nombreCliente }}</td>
+            <td class="expediente-cell">
+              <a [routerLink]="['/case-file', item.caseFileId]" class="expediente-link">{{ item.expediente }}</a>
+            </td>
+            <td>
+              <a 
+                [routerLink]="['/case-client', item._clientId]"
+                [queryParams]="{ clientName: item.nombreCliente }"
+                class="client-link">
+                {{ item.nombreCliente }}
+              </a>
+            </td>
             <td>{{ item.ubicacion }}</td>
             <td class="observaciones-cell">
               <span class="obs-text" [attr.data-tooltip]="item.observaciones">

@@ -5,13 +5,11 @@
   </div>
 } @else {
   <div class="subject-page-wrapper">
+    <app-page-header
+      [breadcrumbs]="breadcrumbItems">
     <section class="subject-section">
-      <div class="breadcrumb">
-        <span class="breadcrumb-item">Materias</span>
-        <span class="breadcrumb-separator">/</span>
-        <span class="breadcrumb-item breadcrumb-current">{{ subjectData().name }}</span>
-      </div>
 
+      
       <app-subject-header
         [subjectName]="subjectData().name"
         [totalCases]="subjectData().totalCases"
@@ -36,24 +34,28 @@
       </div>
 
      <br>
-      <div class="cards-grid">
-        @for (card of dashboardCards; track card.title) {
-          <div class="dashboard-card">
-            <div class="card-content">
-              <h3 class="card-title">{{ card.title }}</h3>
-              <p class="card-description">{{ card.description }}</p>
+      <div class="cards-calendar">
+        <div class="cards-grid">
+          @for (card of dashboardCards; track card.title) {
+            <div class="dashboard-card">
+              <div class="card-content">
+                <h3 class="card-title">{{ card.title }}</h3>
+                <p class="card-description">{{ card.description }}</p>
+              </div>
+              <a [routerLink]="card.route" class="card-button">
+                Acceder
+              </a>
             </div>
-            <a [routerLink]="card.route" class="card-button">
-              Acceder
-            </a>
-          </div>
-        }
+          }
+        </div>
+        <div class="calendar-sidebar">
+          <app-non-working-calendar [subjectId]="subjectId">
+          </app-non-working-calendar>
+        </div>
       </div>
     </section>
-
-    <div class="calendar-sidebar">
-      <app-non-working-calendar [subjectId]="subjectId">
-      </app-non-working-calendar>
-    </div>
+    </app-page-header>
+    
+ 
   </div>
 }

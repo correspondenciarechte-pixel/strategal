@@ -36,7 +36,7 @@ export class CasesStatsCardComponent implements OnInit {
     this.LoadStats();
   }
 
-  private LoadStats(): void {
+  public LoadStats(): void {
     if (!this.currentUser?.id) {
       this.toastService.ShowError('Usuario no encontrado');
       return;

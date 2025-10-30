@@ -9,6 +9,11 @@ export const routes: Routes = [
         pathMatch: 'full'
     },
     {
+        path: 'case-client/:clientId',
+        canActivate: [authGuard],
+        loadComponent: () => import('./features/client-cases-page/client-cases-page.component').then(m => m.ClientCasesPageComponent)
+    },
+    {
         path: 'auth',
         canActivate: [guestGuard],
         loadChildren: () => import('./features/auth/auth.routes').then(m => m.AUTH_ROUTES)
@@ -61,6 +66,12 @@ export const routes: Routes = [
         canActivate: [authGuard],
         loadComponent: () => import('./features/subject-page/subject-page.component').then(m => m.SubjectPageComponent)
     },
+    {
+        path: 'case-file/:id',
+        canActivate: [authGuard],
+        loadComponent: () => import('./features/case-file-detail/case-file-detail.component').then(m => m.CaseFileDetailComponent)
+    },
+
      {
         path: 'tracking-board-page',
         loadComponent: () => import('./features/tracking-board-page/tracking-board-page.component').then(m => m.TrackingBoardPageComponent)

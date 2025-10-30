@@ -25,6 +25,101 @@ export interface SubjectSummary {
 }
 
 
+export interface DocumentVersion {
+  id: number;
+  version: number;
+  createdAt: string;
+  documentType?: {
+    id: number;
+    name: string;
+  };
+  uploadedBy?: {
+    id: number;
+    firstName: string;
+    lastName: string;
+  } | string;
+  file: {
+    id: number;
+    name: string;
+    url: string;
+    originalFileName?: string;
+  };
+}
+
+export interface HistoryTask {
+  id: number;
+  title: string;
+  assignedBy: string;
+  assignedTo?: string | null;
+  dueDate?: string; 
+}
+
+export interface HistoryFile {
+  id: number;
+  name: string;
+  originalFileName?: string;
+  version: number;
+  url: string;
+  createdAt?: string;
+  uploadedBy?: string;
+  documentType?: string;
+}
+
+export interface DocumentInfo {
+  id: number;
+  createdAt: string;
+  version: number;
+  file: HistoryFile;
+}
+
+export interface HistoryItem {
+  task: HistoryTask | null;
+  documents: DocumentInfo[];
+  createdAt: string;
+  displayDate?: string;
+  trackingDate?: string;
+  kind?: 'tracking' | 'task' | 'support';
+}
+
+export interface CaseFileHistory {
+  caseFile: {
+    id: number;
+    caseNumber: string;
+    location: string;
+    observations: string;
+    currentStage: string;
+    caseStatus: string;
+  };
+  history: HistoryItem[];
+  meta?: { total: number; page: number; limit: number; totalPages: number };
+}
+
+export interface CaseFileBasic {
+  id: number;
+  caseNumber: string;
+  client?: { id: number; name: string };
+  authority?: { id: number; name: string };
+}
+
+export interface ClientCaseFileCard {
+  id: number;
+  caseNumber: string;
+  observations?: string;
+  caseStatus?: string;
+  lastUpdateDate?: string;
+  authority?: { id: number; name: string };
+  lawyers?: { id: number; name: string; role: string; accessLevel: number }[];
+}
+
+export interface ClientDetail {
+  id: number;
+  name: string;
+  phoneNumber?: string;
+  email?: string;
+  address?: string;
+  createdAt?: string;
+}
+
 @Injectable({
   providedIn: 'root'
 })
@@ -51,11 +146,63 @@ export class CaseFileService {
   }
 
   /**
-   * Obtiene el resumen completo de materias y autoridades con estadísticas de TODOS los casos y tareas
+   
+* Obtiene el resumen completo de materias y autoridades con estadísticas de TODOS los casos y tareas
    * @returns Observable con el resumen completo de materias, autoridades y sus estadísticas (sin filtrar por usuario)
    */
   GetSubjectsAndAuthoritiesSummaryAll(): Observable<ApiResponse<SubjectSummary[]>> {
     return this.apiService.Get<SubjectSummary[]>('case-files/SubjectsAndAuthoritiesSummaryAll');
+  }
+  /**
+   
+* Obtiene el historial completo de documentos y tareas del expediente
+   * @param caseFileId ID del expediente
+   * @returns Observable con el historial del expediente
+   */
+  GetCaseFileHistory(
+    caseFileId: number,
+    q?: string,
+    order: 'chronological' | 'alphabetical' = 'chronological',
+    page: number = 1,
+    limit: number = 10
+  ): Observable<ApiResponse<CaseFileHistory>> {
+    const params: any = { page, limit };
+    if (q && q.trim()) params.q = q.trim();
+    if (order) params.order = order;
+    return this.apiService.Get<CaseFileHistory>(`case-files/history/${caseFileId}`, params);
+  }
+
+  /**
+   * Obtiene un expediente por ID (para datos básicos como cliente/autoridad)
+   */
+  GetCaseFileById(caseFileId: number): Observable<ApiResponse<CaseFileBasic>> {
+    return this.apiService.Get<CaseFileBasic>(`case-files/${caseFileId}`);
+  }
+
+  /**
+   * Lista expedientes por cliente (para pestaña del cliente)
+   */
+  GetClientCaseFiles(clientId: number): Observable<ApiResponse<ClientCaseFileCard[]>> {
+    return this.apiService.Get<ClientCaseFileCard[]>(`case-files/ByCllient/${clientId}`);
+  }
+
+  GetClientById(clientId: number): Observable<ApiResponse<ClientDetail>> {
+    return this.apiService.Get<ClientDetail>(`clients/${clientId}`);
+  }
+
+  /**
+   * Obtiene todas las versiones de un archivo específico
+   * @param caseFileId ID del expediente
+   * @param fileName Nombre del archivo
+   * @returns Observable con las versiones del archivo
+   */
+  GetFileVersions(caseFileId: number, fileName: string): Observable<ApiResponse<DocumentVersion[]>> {
+    const safeName = encodeURIComponent(fileName);
+    return this.apiService.Get<DocumentVersion[]>(`documents/casefile/${caseFileId}/versions/${safeName}`);
+  }
+
+  GetFileVersionsById(caseFileId: number, documentId: number): Observable<ApiResponse<DocumentVersion[]>> {
+    return this.apiService.Get<DocumentVersion[]>(`documents/casefile/${caseFileId}/versions/by-id/${documentId}`);
   }
 
 }

@@ -39,16 +39,24 @@
 }
 
 .subject-page-wrapper {
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  min-height: 100vh;
+  background-color: var(--background-light);
+  padding: 1.5rem;
+
+  @media (max-width: 768px) {
+    padding: 1rem;
+  }
+}
+
+.cards-calendar {
   display: grid;
   grid-template-columns: 2fr 1fr;
-  gap: var(--space-6);
-  min-height: calc(100vh - 120px);
+  gap: 24px;
+  align-items: start;
 }
 
 .calendar-sidebar {
-  grid-column: 2;
-  grid-row: 1;
-  align-self: start;
   position: sticky;
   top: var(--space-6);
 }
@@ -76,6 +84,7 @@
 }
 
 .subject-section {
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
   background: transparent;
   border: 0;
   border-radius: 0;
@@ -114,16 +123,8 @@
 }
 
 @media (max-width: 1200px) {
-  .subject-page-wrapper {
-    grid-template-columns: 1fr;
-    gap: var(--space-4);
-  }
-  
-  .calendar-sidebar {
-    grid-column: 1;
-    grid-row: 2;
-    position: static;
-  }
+  .cards-calendar { grid-template-columns: 1fr; }
+  .calendar-sidebar { position: static; }
 }
 
 @media (max-width: 1024px) {
