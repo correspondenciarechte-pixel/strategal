@@ -3,14 +3,13 @@ import { CommonModule } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { AuthService } from '@app/core/services/auth.service';
-import { FooterComponent } from '../footer/footer.component';
 import { NavbarComponent } from '../navbar/navbar.component';
 import { SidebarComponent } from '../sidebar/sidebar.component';
 
 @Component({
     selector: 'app-layout',
     standalone: true,
-    imports: [CommonModule, RouterOutlet, NavbarComponent, SidebarComponent, FooterComponent],
+    imports: [CommonModule, RouterOutlet, NavbarComponent, SidebarComponent],
     templateUrl: './layout.component.html',
     styleUrls: ['./layout.component.scss']
 })

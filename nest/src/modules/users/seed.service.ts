@@ -1,4 +1,4 @@
-import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
+﻿import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Role } from '../role/role.entity';
@@ -195,9 +195,9 @@ export class SeedService implements OnModuleInit {
                         });
                         await this.roleMappingRepository.save(roleMapping);
                     }
-                    this.logger.log(`   Creado usuario: ${userData.username} (${userData.email}) con rol: ${roleName}`);
+                    this.logger.log(`   Creado usuario: ${userData.username} (${userData.email}) con rol: ${roleName}`);
                 } else {
-                    this.logger.log(`   Usuario ya existe: ${userData.email}`);
+                    this.logger.log(`   Usuario ya existe: ${userData.email}`);
                     if (role) {
                         let roleMapping = await this.roleMappingRepository.findOne({
                             where: { user: { id: existingUser.id } },
@@ -211,14 +211,14 @@ export class SeedService implements OnModuleInit {
                                 role: role
                             });
                             await this.roleMappingRepository.save(roleMapping);
-                            this.logger.log(`   Creado mapeo de rol faltante: ${userData.email} -> ${roleName}`);
+                            this.logger.log(`   Creado mapeo de rol faltante: ${userData.email} -> ${roleName}`);
                         } else if (roleMapping.principalType !== role.name || roleMapping.role.id !== role.id) {
                             roleMapping.principalType = role.name;
                             roleMapping.role = role;
                             await this.roleMappingRepository.save(roleMapping);
                             this.logger.log(`    Actualizado mapeo de rol: ${userData.email} -> ${roleName}`);
                         } else {
-                            this.logger.log(`   Mapeo de rol correcto: ${userData.email} -> ${roleName}`);
+                            this.logger.log(`   Mapeo de rol correcto: ${userData.email} -> ${roleName}`);
                         }
                     }
                 }
@@ -252,12 +252,12 @@ export class SeedService implements OnModuleInit {
             this.logger.log('Seeding automatico completado exitosamente!');
             this.logger.log('');
             this.logger.log('Cuentas creadas:');
-            this.logger.log('   Socio: socio@strategal.com / Password123!');
-            this.logger.log('   Gerente: gerente@strategal.com / Password123!');
-            this.logger.log('   Abogado: abogado@strategal.com / Password123!');
-            this.logger.log('   Auxiliar jurídico: auxiliar@strategal.com / Password123!');
-            this.logger.log('   Administración y tesorería: tesoreria@strategal.com / Password123!');
-            this.logger.log('   Usuario invitado: invitado@strategal.com / Password123!');
+            this.logger.log('   Socio: socio@strategal.com / Password123!');
+            this.logger.log('   Gerente: gerente@strategal.com / Password123!');
+            this.logger.log('   Abogado: abogado@strategal.com / Password123!');
+            this.logger.log('   Auxiliar jurídico: auxiliar@strategal.com / Password123!');
+            this.logger.log('   Administración y tesorería: tesoreria@strategal.com / Password123!');
+            this.logger.log('   Usuario invitado: invitado@strategal.com / Password123!');
 
         } catch (error) {
             this.logger.error('Error durante el seeding automatico:', error);

@@ -1,6 +1,6 @@
-import { Component, OnInit, inject, ChangeDetectionStrategy, ChangeDetectorRef } from '@angular/core';
+﻿import { Component, OnInit, inject, ChangeDetectionStrategy, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 import { CaseFileService, CaseFileInformation, PaginatedCaseFileResponse, CaseFileUser } from '../../../core/services/case-file.service'; // Ajusta la ruta
 import { ApiResponse } from '../../../core/models/api-response.model'; 
 import { BreadcrumbItem, PageHeaderComponent } from '../page-header/page-header.component';
@@ -8,7 +8,7 @@ import { BreadcrumbItem, PageHeaderComponent } from '../page-header/page-header.
 @Component({
   selector: 'app-case-file-information-table',
   standalone: true,
-  imports: [CommonModule, RouterLink, PageHeaderComponent],
+  imports: [CommonModule, PageHeaderComponent],
   templateUrl: './case-file-information-table.html',
   styleUrls: ['./case-file-information-table.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -56,51 +56,51 @@ export class CaseFileInformationTableComponent implements OnInit {
   }
 
   private GetSortedUsers(users: CaseFileUser[]): CaseFileUser[] {
-    if (!users || users.length === 0) {
-      return [];
-    }
+    if (!users || users.length === 0) {
+      return [];
+    }
 
-    return users.sort((a, b) => {
-      const levelA = a.role?.accessLevel ?? 0;
-      const levelB = b.role?.accessLevel ?? 0;
-      return levelB - levelA;
-    });
-  }
+    return users.sort((a, b) => {
+      const levelA = a.role?.accessLevel ?? 0;
+      const levelB = b.role?.accessLevel ?? 0;
+      return levelB - levelA;
+    });
+  }
 
   public GetMainLawyerName(item: CaseFileInformation): string {
-    if (!item.users || item.users.length === 0) {
-      return 'No asignado';
-    }
+    if (!item.users || item.users.length === 0) {
+      return 'No asignado';
+    }
 
-    const sortedUsers = this.GetSortedUsers(item.users);
-    const mainLawyer = sortedUsers[0];
+    const sortedUsers = this.GetSortedUsers(item.users);
+    const mainLawyer = sortedUsers[0];
 
-    const name = `${mainLawyer.firstName || ''} ${mainLawyer.lastName || ''}`.trim();
-    
-    return name.length > 0 ? name : (mainLawyer.name || 'No asignado');
-  }
+    const name = `${mainLawyer.firstName || ''} ${mainLawyer.lastName || ''}`.trim();
+    
+    return name.length > 0 ? name : (mainLawyer.name || 'No asignado');
+  }
 
   public GetAuthorizedUsers(item: CaseFileInformation): CaseFileUser[] {
-    if (!item.users || item.users.length <= 1) {
-      return [];
-    }
+    if (!item.users || item.users.length <= 1) {
+      return [];
+    }
 
-    const sortedUsers = this.GetSortedUsers(item.users);
-    
-    return sortedUsers.slice(1);
-  }
+    const sortedUsers = this.GetSortedUsers(item.users);
+    
+    return sortedUsers.slice(1);
+  }
 
   public GetAuthorizedUsersString(item: CaseFileInformation): string {
-    const authorizedUsers = this.GetAuthorizedUsers(item);
+    const authorizedUsers = this.GetAuthorizedUsers(item);
 
-    if (authorizedUsers.length === 0) {
-      return '-';
-    }
+    if (authorizedUsers.length === 0) {
+      return '-';
+    }
 
-    return authorizedUsers
-      .map(user => (user.firstName + ' ' + user.lastName).trim())
-      .join(', ');
-  }
+    return authorizedUsers
+      .map(user => (user.firstName + ' ' + user.lastName).trim())
+      .join(', ');
+  }
 
   public LoadCaseFiles(): void {
     if (!this.authorityId) return;

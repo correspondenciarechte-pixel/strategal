@@ -1,4 +1,4 @@
-import { 
+﻿import { 
   Controller, 
   Get, 
   Post, 
@@ -197,8 +197,8 @@ export class CaseFilesController{
       this.caseFilesService.ValidateUser(req.user);
 
         if (!query.search || query.search.trim().length === 0) {
-          throw new BadRequestException('El parámetro de búsqueda es requerido');
-        }
+          throw new BadRequestException('El parámetro de búsqueda es requerido');
+        }
 
         const filters: CaseFileFilters = {
           page: query.page ? Number(query.page) : 1,
@@ -209,23 +209,23 @@ export class CaseFilesController{
           authorityId: query.authorityId ? Number(query.authorityId) : undefined
         };
 
-        const result = await this.caseFilesService.SearchCasesPaginated(
-          query.search.trim(), 
-          filters
-        );
+        const result = await this.caseFilesService.SearchCasesPaginated(
+          query.search.trim(), 
+          filters
+        );
 
-        return {
-          success: true,
-          statusCode: 200,
-          message: 'Búsqueda completada exitosamente',
-          data: result,
-          timestamp: new Date().toISOString()
-        };
+        return {
+          success: true,
+          statusCode: 200,
+          message: 'Búsqueda completada exitosamente',
+          data: result,
+          timestamp: new Date().toISOString()
+        };
 
-      } catch (error) {
-        this.caseFilesService.HandleControllerError(error);
-      }
-    }
+      } catch (error) {
+        this.caseFilesService.HandleControllerError(error);
+      }
+    }
 
     /// Obtener todas las materias (subjects) ///
 

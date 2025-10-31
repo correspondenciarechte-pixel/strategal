@@ -1,4 +1,4 @@
-import { Injectable, inject } from '@angular/core';
+﻿import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ApiService } from './api.service';
 import { ApiResponse } from '../models/api-response.model';
@@ -36,11 +36,11 @@ export interface CaseFileUser {
   id: number;
   name: string;
   firstName?: string;
-  lastName?: string;
-  role?: {
-    name: string;
-    accessLevel: number;
-  };
+  lastName?: string;
+  role?: {
+    name: string;
+    accessLevel: number;
+  };
 }
 
 export interface CaseFileInformation {
@@ -181,47 +181,47 @@ export class CaseFileService {
 
 
 GetCaseFilesPaginated(
-    params: CaseFilesParams
-  ): Observable<ApiResponse<PaginatedCaseFileResponse>> {
-    
-  const queryParams: { [param: string]: string | number } = {};
+    params: CaseFilesParams
+  ): Observable<ApiResponse<PaginatedCaseFileResponse>> {
+    
+  const queryParams: { [param: string]: string | number } = {};
 
-    queryParams['page'] = params.page.toString();
-    queryParams['limit'] = params.limit.toString();
+    queryParams['page'] = params.page.toString();
+    queryParams['limit'] = params.limit.toString();
 
-    if (params.search) {
-      queryParams['search'] = params.search;
-    }
-    if (params.authorityId) {
-      queryParams['authorityId'] = params.authorityId.toString();
-    }
-    if (params.sortBy) {
-      queryParams['sortBy'] = params.sortBy;
-   }
-    if (params.sortOrder) {
-      queryParams['sortOrder'] = params.sortOrder;
-    }
+    if (params.search) {
+      queryParams['search'] = params.search;
+    }
+    if (params.authorityId) {
+      queryParams['authorityId'] = params.authorityId.toString();
+    }
+    if (params.sortBy) {
+      queryParams['sortBy'] = params.sortBy;
+   }
+    if (params.sortOrder) {
+      queryParams['sortOrder'] = params.sortOrder;
+    }
 
-    return this.apiService.Get<PaginatedCaseFileResponse>(
-      'case-files/GetAllCasesPaginated',
-      queryParams
-    );
-  }
+    return this.apiService.Get<PaginatedCaseFileResponse>(
+      'case-files/GetAllCasesPaginated',
+      queryParams
+    );
+  }
 
-  /**
-   
+  /**
+   
 * Obtiene el resumen completo de materias y autoridades con estadísticas de TODOS los casos y tareas
-   * @returns Observable con el resumen completo de materias, autoridades y sus estadísticas (sin filtrar por usuario)
-   */
-  GetSubjectsAndAuthoritiesSummaryAll(): Observable<ApiResponse<SubjectSummary[]>> {
-    return this.apiService.Get<SubjectSummary[]>('case-files/SubjectsAndAuthoritiesSummaryAll');
-  }
-  /**
-   
+   * @returns Observable con el resumen completo de materias, autoridades y sus estadísticas (sin filtrar por usuario)
+   */
+  GetSubjectsAndAuthoritiesSummaryAll(): Observable<ApiResponse<SubjectSummary[]>> {
+    return this.apiService.Get<SubjectSummary[]>('case-files/SubjectsAndAuthoritiesSummaryAll');
+  }
+  /**
+   
 * Obtiene el historial completo de documentos y tareas del expediente
-   * @param caseFileId ID del expediente
-   * @returns Observable con el historial del expediente
-   */
+   * @param caseFileId ID del expediente
+   * @returns Observable con el historial del expediente
+   */
 
   GetCaseFileHistory(
     caseFileId: number,

@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, Output, OnInit, OnChanges, SimpleChanges, ChangeDetectionStrategy, ChangeDetectorRef, inject } from '@angular/core';
+﻿import { Component, EventEmitter, Input, Output, OnInit, OnChanges, SimpleChanges, ChangeDetectionStrategy, ChangeDetectorRef, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
@@ -342,8 +342,8 @@ private EnableNewClientFields(enable: boolean, client: Client | null = null): vo
       formData.append('newClient[phoneNumber]', formValues.newClientPhone);
     
       if (formValues.location) {
-        formData.append('newClient[address]', formValues.location);
-      }
+        formData.append('newClient[address]', formValues.location);
+      }
     }
 
     

@@ -1,4 +1,4 @@
-import { CommonModule } from '@angular/common';
+﻿import { CommonModule } from '@angular/common';
 import { Component, computed, inject, OnInit, ViewChild } from '@angular/core';
 import { Router, RouterModule } from '@angular/router';
 import { ToastService } from '@app/core/services/toast.service';
@@ -50,36 +50,36 @@ export class DashboardComponent implements OnInit {
     }
 
     protected OnCaseCreated(caseData: any): void {
-        this.toastService.ShowSuccess('Caso creado exitosamente');
+        this.toastService.ShowSuccess('Caso creado exitosamente');
         this.RefreshAllDashboardComponents();
 
-        if (this.casesCard) {
-          this.casesCard.LoadSubjectsAndAuthorities();
-        }
+        if (this.casesCard) {
+          this.casesCard.LoadSubjectsAndAuthorities();
+        }
         if (this.casesStatsCard) {
-          this.casesStatsCard.LoadStats();
+          this.casesStatsCard.LoadStats();
         }
         if (this.notificationCard) {
-          this.notificationCard.LoadNotifications();
-        }
+          this.notificationCard.LoadNotifications();
+        }
         if (this.taskList) {
-           this.taskList.LoadTasks();
-        }
-    }
+           this.taskList.LoadTasks();
+        }
+    }
 
     private RefreshAllDashboardComponents(): void {
-        if (this.casesCard) {
-          this.casesCard.LoadSubjectsAndAuthorities();
-        }
-        
-        if (this.casesStatsCard) {
-          this.casesStatsCard.LoadStats();
-        }
+        if (this.casesCard) {
+          this.casesCard.LoadSubjectsAndAuthorities();
+        }
+        
+        if (this.casesStatsCard) {
+          this.casesStatsCard.LoadStats();
+        }
 
-        if (this.taskList) {
-          this.taskList.LoadTasks();
-        }
-    }
+        if (this.taskList) {
+          this.taskList.LoadTasks();
+        }
+    }
 
     protected GetStatusIcon(status: string): string {
         switch (status.toLowerCase()) {

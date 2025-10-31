@@ -1,4 +1,4 @@
-import { Inject, forwardRef } from '@nestjs/common';
+﻿import { Inject, forwardRef } from '@nestjs/common';
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository } from 'typeorm';
@@ -494,34 +494,34 @@ export class CaseFilesService {
       const sortOrder = filters.sortOrder || 'DESC';
 
       const queryBuilder = this.caseFilesRepository
-        .createQueryBuilder('caseFile')
-        .leftJoinAndSelect('caseFile.client', 'client')
-        .leftJoinAndSelect('caseFile.subject', 'subject')
+        .createQueryBuilder('caseFile')
+        .leftJoinAndSelect('caseFile.client', 'client')
+        .leftJoinAndSelect('caseFile.subject', 'subject')
         .leftJoinAndSelect('caseFile.users', 'user')
-        .leftJoinAndSelect('user.role', 'role')
-        .select([
-          'caseFile.id',
-          'caseFile.caseNumber',
-          'caseFile.location',
-          'caseFile.observations',
-          'caseFile.currentStage',
-          'caseFile.caseStatus',
-          'caseFile.filingDate',
-          'caseFile.lastUpdateDate',
-          'caseFile.statusColor',
-          'subject.id',
-          'subject.name',
-          'client.id',
-          'client.name',
+        .leftJoinAndSelect('user.role', 'role')
+        .select([
+          'caseFile.id',
+          'caseFile.caseNumber',
+          'caseFile.location',
+          'caseFile.observations',
+          'caseFile.currentStage',
+          'caseFile.caseStatus',
+          'caseFile.filingDate',
+          'caseFile.lastUpdateDate',
+          'caseFile.statusColor',
+          'subject.id',
+          'subject.name',
+          'client.id',
+          'client.name',
           'client.phoneNumber',
-          'client.email',
-          'client.address',
+          'client.email',
+          'client.address',
           'user.id',
-          'user.firstName',
-          'user.lastName',
-          'role.name',
-          'role.accessLevel'
-        ]);
+          'user.firstName',
+          'user.lastName',
+          'role.name',
+          'role.accessLevel'
+        ]);
 
       if (filters.search && filters.search.trim()) {
         queryBuilder.where(

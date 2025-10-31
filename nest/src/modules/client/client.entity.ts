@@ -1,4 +1,4 @@
-import { Entity, PrimaryGeneratedColumn, Column, OneToMany, CreateDateColumn, UpdateDateColumn } from 'typeorm';
+﻿import { Entity, PrimaryGeneratedColumn, Column, OneToMany, CreateDateColumn, UpdateDateColumn } from 'typeorm';
 import { CaseFile } from '../case-file/case-file.entity';
 import { Proposal } from '../proposal/proposal.entity';
 import { ImpiCaseFile } from '../impi-case-file/impi-case-file.entity';
@@ -19,7 +19,7 @@ export class Client {
   phoneNumber: string;
 
   @Column({ type: 'varchar', nullable: true })
-  address: string;
+  address: string;
 
   @CreateDateColumn()
   createdAt: Date;
