@@ -1,6 +1,7 @@
 import { Component, OnInit, OnDestroy, inject, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute } from '@angular/router';
 import { Subject, takeUntil, debounceTime, distinctUntilChanged, forkJoin, finalize } from 'rxjs';
 import { ApiService } from '../../../core/services/api.service';
 import { TrackingService, TrackingHeader, TrackingCaseFile, TrackingRecordPayload } from '../../../core/services/tracking.service';
@@ -62,12 +63,14 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
   
   private readonly apiService = inject(ApiService);
   private readonly trackingService = inject(TrackingService);
+  private readonly route = inject(ActivatedRoute);
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly destroy$ = new Subject<void>();
   private readonly searchSubject = new Subject<string>();
 
-  private readonly ADMINISTRATIVO_SUBJECT_ID = 8;
-  private readonly TJAJAL_AUTHORITY_ID = 13;
+  protected subjectId: number | null = null;
+  protected authorityId: number | null = null;
+  protected authorityName: string = 'Autoridad';
 
   protected breadcrumbs: BreadcrumbItem[] = [
     { label: 'Home', route: '/dashboard', isActive: false },
@@ -92,8 +95,26 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
   protected showRegistroModal: boolean = false;
 
   ngOnInit(): void {
-    this.SetupSearchDebounce();
-    this.LoadInitialData();
+    this.route.paramMap.subscribe(params => {
+      this.authorityId = params.get('authorityId') ? Number(params.get('authorityId')) : null;
+      this.subjectId = params.get('subjectId') ? Number(params.get('subjectId')) : null;
+      
+      const nameFromQuery = this.route.snapshot.queryParamMap.get('authorityName');
+      if (nameFromQuery) {
+        this.authorityName = nameFromQuery;
+      }
+
+      if (this.subjectId) {
+        this.breadcrumbs = [
+          { label: 'Home', route: '/dashboard', isActive: false },
+          { label: this.authorityName, route: `/subject/${this.subjectId}`, isActive: false },
+          { label: 'Seguimiento de Expedientes', isActive: true }
+        ];
+      }
+
+      this.SetupSearchDebounce();
+      this.LoadInitialData();
+    });
   }
 
   ngOnDestroy(): void {
@@ -103,13 +124,20 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
   }
 
   private LoadInitialData(): void {
+    if (!this.authorityId || !this.subjectId) {
+      console.error('AuthorityId o SubjectId no encontrados en la ruta.');
+      this.loading = false;
+      this.cdr.detectChanges();
+      return;
+    }
+
     this.loading = true;
     this.cdr.detectChanges();
 
     forkJoin({
       headers: this.trackingService.GetTrackingHeaders(
-        this.TJAJAL_AUTHORITY_ID,
-        this.ADMINISTRATIVO_SUBJECT_ID
+        this.authorityId,
+        this.subjectId
       ),
       cases: this.GetCasesObservable()
     })
@@ -218,12 +246,12 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
       ? 'case-files/SearchCasesPaginated' 
       : 'case-files/GetAllCasesPaginated';
 
-    const params = {
+    const params: any = {
       page: this.currentPage,
       limit: this.itemsPerPage,
       sortBy: 'caseNumber',
       sortOrder: 'DESC' as 'ASC' | 'DESC',
-      subjectId: this.ADMINISTRATIVO_SUBJECT_ID,
+      authorityId: this.authorityId?.toString(),
       ...(this.searchTerm.trim() && { search: this.searchTerm.trim() })
     };
 

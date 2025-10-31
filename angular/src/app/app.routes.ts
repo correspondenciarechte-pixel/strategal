@@ -71,6 +71,11 @@ export const routes: Routes = [
         loadComponent: () => import('./shared/components/case-file-information-table/case-file-information-table').then(m => m.CaseFileInformationTableComponent)
     },
     {
+        path: 'subject/:subjectId/authority/:authorityId/tracking',
+        canActivate: [authGuard],
+        loadComponent: () => import('./shared/components/tracking-board/tracking-board.component').then(m => m.TrackingBoardComponent)
+    },
+    {
         path: 'case-file/:id',
         canActivate: [authGuard],
         loadComponent: () => import('./features/case-file-detail/case-file-detail.component').then(m => m.CaseFileDetailComponent)
