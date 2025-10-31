@@ -9,7 +9,6 @@
       [breadcrumbs]="breadcrumbItems">
     <section class="subject-section">
 
-      
       <app-subject-header
         [subjectName]="subjectData().name"
         [totalCases]="subjectData().totalCases"
@@ -23,7 +22,8 @@
               [authorityName]="authority.name"
               [authorityType]="authority.type"
               [casesCount]="authority.casesCount"
-              [delayedCount]="authority.pendingTasksCount">
+              [delayedCount]="authority.pendingTasksCount"
+              (cardClicked)="OnSelectAuthority(authority.id, authority.name)">
             </app-authority-stats-card>
           } @else {
             <div class="authority-placeholder">
@@ -33,10 +33,9 @@
         }
       </div>
 
-     <br>
       <div class="cards-calendar">
         <div class="cards-grid">
-          @for (card of dashboardCards; track card.title) {
+          @for (card of combinedCards; track card.title) {
             <div class="dashboard-card">
               <div class="card-content">
                 <h3 class="card-title">{{ card.title }}</h3>
@@ -56,6 +55,6 @@
     </section>
     </app-page-header>
     
- 
+
   </div>
 }

@@ -1,6 +1,6 @@
-import { Component, OnInit, inject, signal, ChangeDetectionStrategy } from '@angular/core';
+﻿import { Component, OnInit, inject, signal, ChangeDetectionStrategy } from '@angular/core'; 
 import { CommonModule } from '@angular/common';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { NonWorkingCalendarComponent } from '../../shared/components/non-working-calendar/non-working-calendar.component';
 import { SubjectHeaderComponent } from './components/subject-header/subject-header.component';
 import { AuthorityStatsCardComponent } from './components/authority-stats-card/authority-stats-card.component';
@@ -13,16 +13,16 @@ interface DashboardCard {
   title: string;
   description: string;
   route: string;
+  queryParams?: Record<string, any>;
 }
 
 @Component({
   selector: 'app-subject-page',
-  standalone: true,
   imports: [
     CommonModule,
     NonWorkingCalendarComponent,
-    SubjectHeaderComponent,
-    AuthorityStatsCardComponent,
+    SubjectHeaderComponent, 
+    AuthorityStatsCardComponent, 
     RouterLink,
     PageHeaderComponent
   ],
@@ -34,7 +34,8 @@ export class SubjectPageComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly caseFileService = inject(CaseFileService);
   private readonly authService = inject(AuthService);
-  private readonly toastService = inject(ToastService);
+  private readonly toastService = inject(ToastService); 
+  private readonly router = inject(Router);
 
   protected readonly subjectData = signal<SubjectSummary>({
     id: 0,
@@ -46,12 +47,14 @@ export class SubjectPageComponent implements OnInit {
   protected readonly isLoading = signal<boolean>(true);
   protected subjectId!: number;
   protected currentUser: any;
+
   get breadcrumbItems(): BreadcrumbItem[] {
     return [
     { label: 'Home', route: '/' },
     { label: this.subjectData().name, isActive: true }
   ];
 }
+
   protected dashboardCards: DashboardCard[] = [
     {
       title: 'Seguimiento de Expedientes',
@@ -59,12 +62,12 @@ export class SubjectPageComponent implements OnInit {
       route: '/tracking-board-page'
     },
   ];
+
   
   ngOnInit(): void {
     this.subjectId = Number(this.route.snapshot.paramMap.get('subjectId'));
-    this.currentUser = this.authService.currentUser();
-
     
+    this.currentUser = this.authService.currentUser();
     if (!this.currentUser?.id) {
       this.toastService.ShowError('Usuario no autenticado');
       this.isLoading.set(false);
@@ -103,5 +106,26 @@ export class SubjectPageComponent implements OnInit {
         this.isLoading.set(false);
       }
     });
+  }
+
+  get combinedCards(): DashboardCard[] {
+    const subject = this.subjectData();
+    const authorityCards: DashboardCard[] = (subject.authorities || []).map(a => ({
+      title: 'Información de Expedientes',
+      description: `${a.name}`,
+      route: `/subject/${this.subjectId}/authority/${a.id}/cases`,
+      queryParams: { authorityName: a.name },
+    }));
+    return [...this.dashboardCards, ...authorityCards];
+  }
+
+  public OnSelectAuthority(authorityId: number, authorityName: string): void {
+    this.router.navigate([
+      '/subject',
+      this.subjectId,
+      'authority',
+      authorityId,
+      'cases'
+    ], { queryParams: { authorityName } });
   }
 }
