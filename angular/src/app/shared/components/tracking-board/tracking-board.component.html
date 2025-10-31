@@ -53,6 +53,7 @@
       <div class="spinner"></div>
       <span><i class="bi bi-hourglass-split"></i> Cargando datos...</span>
     </div>
+
     <div class="table-container" *ngIf="!loading && trackingData.length > 0">
       <table class="tracking-table">
         <thead>
@@ -76,41 +77,38 @@
         </thead>
         <tbody>
           <tr *ngFor="let item of GetPaginatedData(); trackBy: TrackByExpediente" class="table-row">
-            <td class="expediente-cell">
-              <a [routerLink]="['/case-file', item.caseFileId]" class="expediente-link">{{ item.expediente }}</a>
-            </td>
-            <td>
-              <a 
-                [routerLink]="['/case-client', item._clientId]"
-                [queryParams]="{ clientName: item.nombreCliente }"
-                class="client-link">
-                {{ item.nombreCliente }}
-              </a>
-            </td>
+            <td class="expediente-cell">{{ item.expediente }}</td>
+            <td>{{ item.nombreCliente }}</td>
             <td>{{ item.ubicacion }}</td>
             <td class="observaciones-cell">
               <span class="obs-text" [attr.data-tooltip]="item.observaciones">
                 {{ item.observaciones }}
               </span>
             </td>
+
             <td [class.editable-cell]="isEditMode">
-                <input 
-                  type="text" 
-                  class="cell-input center-text"
-                  [class.active]="isEditMode"
-                  [(ngModel)]="item.promosPendientes"
-                  [disabled]="!isEditMode"
-                  placeholder="dd/mm/aa"
-                />
-              </td>
+              <input 
+                type="text" 
+                class="cell-input center-text"
+                [class.active]="isEditMode"
+                [class.invalid-date]="isEditMode && !IsValidDateFormat(item.promosPendientes)"
+                [(ngModel)]="item.promosPendientes"
+                [disabled]="!isEditMode"
+                placeholder="dd/mm/aa"
+                [title]="isEditMode && !IsValidDateFormat(item.promosPendientes) ? 'Formato inválido. Use: dd/mm/aa' : ''"
+              />
+            </td>
+
             <td [class.editable-cell]="isEditMode">
               <input 
                 type="text" 
                 class="cell-input"
                 [class.active]="isEditMode"
+                [class.invalid-date]="isEditMode && !IsValidDateFormat(item.admision)"
                 [(ngModel)]="item.admision"
                 [disabled]="!isEditMode"
                 placeholder="dd/mm/aa"
+                [title]="isEditMode && !IsValidDateFormat(item.admision) ? 'Formato inválido. Use: dd/mm/aa' : ''"
               />
             </td>
             
@@ -119,9 +117,11 @@
                 type="text" 
                 class="cell-input"
                 [class.active]="isEditMode"
+                [class.invalid-date]="isEditMode && !IsValidDateFormat(item.aclaracionAdmision)"
                 [(ngModel)]="item.aclaracionAdmision"
                 [disabled]="!isEditMode"
                 placeholder="dd/mm/aa"
+                [title]="isEditMode && !IsValidDateFormat(item.aclaracionAdmision) ? 'Formato inválido. Use: dd/mm/aa' : ''"
               />
             </td>
             
@@ -130,9 +130,11 @@
                 type="text" 
                 class="cell-input"
                 [class.active]="isEditMode"
+                [class.invalid-date]="isEditMode && !IsValidDateFormat(item.contestacion)"
                 [(ngModel)]="item.contestacion"
                 [disabled]="!isEditMode"
                 placeholder="dd/mm/aa"
+                [title]="isEditMode && !IsValidDateFormat(item.contestacion) ? 'Formato inválido. Use: dd/mm/aa' : ''"
               />
             </td>
             
@@ -141,9 +143,11 @@
                 type="text" 
                 class="cell-input"
                 [class.active]="isEditMode"
+                [class.invalid-date]="isEditMode && !IsValidDateFormat(item.ampliacion)"
                 [(ngModel)]="item.ampliacion"
                 [disabled]="!isEditMode"
                 placeholder="dd/mm/aa"
+                [title]="isEditMode && !IsValidDateFormat(item.ampliacion) ? 'Formato inválido. Use: dd/mm/aa' : ''"
               />
             </td>
             
@@ -152,9 +156,11 @@
                 type="text" 
                 class="cell-input"
                 [class.active]="isEditMode"
+                [class.invalid-date]="isEditMode && !IsValidDateFormat(item.admisionContestacion)"
                 [(ngModel)]="item.admisionContestacion"
                 [disabled]="!isEditMode"
                 placeholder="dd/mm/aa"
+                [title]="isEditMode && !IsValidDateFormat(item.admisionContestacion) ? 'Formato inválido. Use: dd/mm/aa' : ''"
               />
             </td>
             
@@ -163,9 +169,11 @@
                 type="text" 
                 class="cell-input"
                 [class.active]="isEditMode"
+                [class.invalid-date]="isEditMode && !IsValidDateFormat(item.alegatos)"
                 [(ngModel)]="item.alegatos"
                 [disabled]="!isEditMode"
-                placeholder="Texto"
+                placeholder="dd/mm/aa"
+                [title]="isEditMode && !IsValidDateFormat(item.alegatos) ? 'Formato inválido. Use: dd/mm/aa' : ''"
               />
             </td>
             
@@ -176,9 +184,11 @@
                 type="text" 
                 class="cell-input"
                 [class.active]="isEditMode"
+                [class.invalid-date]="isEditMode && !IsValidDateFormat(item.sentencia)"
                 [(ngModel)]="item.sentencia"
                 [disabled]="!isEditMode"
                 placeholder="dd/mm/aa"
+                [title]="isEditMode && !IsValidDateFormat(item.sentencia) ? 'Formato inválido. Use: dd/mm/aa' : ''"
               />
             </td>
             
@@ -187,9 +197,11 @@
                 type="text" 
                 class="cell-input"
                 [class.active]="isEditMode"
+                [class.invalid-date]="isEditMode && !IsValidDateFormat(item.aclaracionSentencia)"
                 [(ngModel)]="item.aclaracionSentencia"
                 [disabled]="!isEditMode"
                 placeholder="dd/mm/aa"
+                [title]="isEditMode && !IsValidDateFormat(item.aclaracionSentencia) ? 'Formato inválido. Use: dd/mm/aa' : ''"
               />
             </td>
             
@@ -198,9 +210,11 @@
                 type="text" 
                 class="cell-input"
                 [class.active]="isEditMode"
+                [class.invalid-date]="isEditMode && !IsValidDateFormat(item.voluntarios)"
                 [(ngModel)]="item.voluntarios"
                 [disabled]="!isEditMode"
                 placeholder="dd/mm/aa"
+                [title]="isEditMode && !IsValidDateFormat(item.voluntarios) ? 'Formato inválido. Use: dd/mm/aa' : ''"
               />
             </td>
           </tr>

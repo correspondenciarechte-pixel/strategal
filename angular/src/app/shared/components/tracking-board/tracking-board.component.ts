@@ -2,10 +2,8 @@ import { Component, OnInit, OnDestroy, inject, ChangeDetectorRef } from '@angula
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Subject, takeUntil, debounceTime, distinctUntilChanged, forkJoin, finalize } from 'rxjs';
-import { RouterLink } from '@angular/router';
 import { ApiService } from '../../../core/services/api.service';
 import { TrackingService, TrackingHeader, TrackingCaseFile, TrackingRecordPayload } from '../../../core/services/tracking.service';
-import { ApiResponse } from '../../../core/models/api-response.model';
 import { BreadcrumbItem, PageHeaderComponent } from '../page-header/page-header.component';
 import { TrackingModalComponent, EditRecord } from '../tracking-modal/tracking-modal.component';
 
@@ -56,7 +54,7 @@ interface PaginatedResponse {
 @Component({
   selector: 'app-tracking-board',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, PageHeaderComponent, TrackingModalComponent],
+  imports: [CommonModule, FormsModule, PageHeaderComponent, TrackingModalComponent],
   templateUrl: './tracking-board.component.html',
   styleUrls: ['./tracking-board.component.scss'],
 })
@@ -388,15 +386,19 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
   }
 
   private FinishEditMode(): void {
-    this.CaptureAllChanges();
-   
-    if (this.editedCases.length > 0) {
-      this.OpenRegistroModal();
-    } else {
-      alert('No se detectaron cambios.');
-      this.isEditMode = false;
-    }
+  if (!this.ValidateAllDates()) {
+    return; 
   }
+
+  this.CaptureAllChanges();
+ 
+  if (this.editedCases.length > 0) {
+    this.OpenRegistroModal();
+  } else {
+    alert('No se detectaron cambios.');
+    this.isEditMode = false;
+  }
+}
 
   private CaptureAllChanges(): void {
     this.editedCases = [];
@@ -517,6 +519,67 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
       .filter(r => r !== null) as TrackingRecordPayload[];
 
     return { records, files };
+  }
+
+ 
+  private ValidateAllDates(): boolean {
+    const editableFields: Array<keyof TrackingData> = [
+      'promosPendientes',
+      'admision', 
+      'aclaracionAdmision', 
+      'contestacion', 
+      'ampliacion',
+      'admisionContestacion', 
+      'alegatos', 
+      'sentencia', 
+      'aclaracionSentencia', 
+      'voluntarios'
+    ];
+
+    const invalidDates: string[] = [];
+
+    this.trackingData.forEach(item => {
+      editableFields.forEach(field => {
+        const value = (item[field] as string) || '';
+        if (value && value !== '-' && !this.trackingService.IsValidDateFormat(value)) {
+          invalidDates.push(`${item.expediente} - ${this.GetFieldLabel(field)}: "${value}"`);
+        }
+      });
+    });
+
+    if (invalidDates.length > 0) {
+      const errorMsg = 
+        'Fechas inválidas detectadas:\n\n' +
+        invalidDates.slice(0, 5).join('\n') +
+        (invalidDates.length > 5 ? `\n... y ${invalidDates.length - 5} más` : '') +
+        '\n\nFormato correcto: dd/mm/aa (ejemplo: 23/10/24)';
+      
+      alert(errorMsg);
+      return false;
+    }
+
+    return true;
+  }
+
+  private GetFieldLabel(field: string): string {
+    const labels: { [key: string]: string } = {
+      'promosPendientes': 'Promos pendientes',
+      'admision': 'Admisión',
+      'aclaracionAdmision': 'Aclaración de admisión',
+      'contestacion': 'Contestación',
+      'ampliacion': 'Ampliación',
+      'admisionContestacion': 'Admisión Contestación',
+      'alegatos': 'Alegatos',
+      'sentencia': 'Sentencia',
+      'aclaracionSentencia': 'Aclaración de sentencia',
+      'voluntarios': 'Voluntarios'
+    };
+    return labels[field] || field;
+  }
+
+
+  IsValidDateFormat(value: string): boolean {
+    return this.trackingService.IsValidDateFormat(value);
   }
 
   private ResetEditMode(): void {
