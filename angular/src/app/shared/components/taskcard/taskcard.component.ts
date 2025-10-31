@@ -100,15 +100,15 @@ export class TaskcardComponent implements OnInit, AfterViewInit, OnDestroy {
     });
   }
 
-  ngOnInit(): void {
-    this.users = [];
-    this.LoadPriorities();
-    this.SetupSearchDebounce();
+  async ngOnInit(): Promise<void> {
+  this.users = [];
+  await this.LoadPriorities(); 
+  this.SetupSearchDebounce();
 
-    if (this.templateData && (this.templateData as any).parsedTaskData) {
+  if (this.templateData && (this.templateData as any).parsedTaskData) {
     this.LoadFromSavedTaskData((this.templateData as any).parsedTaskData); 
-    }
   }
+}
 
 
   ngAfterViewInit(): void {
@@ -175,28 +175,28 @@ export class TaskcardComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   async LoadPriorities(): Promise<void> {
-    this.loadingPriorities = true;
+  this.loadingPriorities = true;
 
-    try {
-      const response = await firstValueFrom(
-        this.apiService.Get<any[]>('priorities', null, 300000)
-      );
+  try {
+    const response = await firstValueFrom(
+      this.apiService.Get<any[]>('priorities', null, 300000)
+    );
 
-      this.priorities = response.data || [];
-      
-      if (this.priorities.length > 0 && !this.taskForm.get('priority')?.value) {
-        const defaultPriority = this.priorities.find(p => p.name === 'Baja') || this.priorities[0];
-        if (defaultPriority) {
-          this.taskForm.patchValue({ priority: defaultPriority.id });
-        }
+    this.priorities = response.data || [];
+    
+    if (this.priorities.length > 0 && !this.taskForm.get('priority')?.value) {
+      const defaultPriority = this.priorities.find(p => p.name === 'Baja') || this.priorities[0];
+      if (defaultPriority) {
+        this.taskForm.patchValue({ priority: defaultPriority.id });
       }
-    } catch (err) {
-      this.toastService.ShowError('Error al cargar prioridades');
-    } finally {
-      this.loadingPriorities = false;
-      this.cdr.detectChanges();
     }
+  } catch (err) {
+    this.toastService.ShowError('Error al cargar prioridades');
+  } finally {
+    this.loadingPriorities = false;
+    this.cdr.detectChanges();
   }
+}
 
 OnFileSelected(event: any, section: string): void {
   const file = event.target.files[0];
@@ -609,26 +609,33 @@ async RemoveRequisito(index: number, section: string = 'requisitos'): Promise<vo
     };
   }
 
-  private async BuildTaskDataFromForm(formData: any): Promise<any> {
-    const { formValues, priorityId, currentUser } = formData;
-    const isUsingTemplate = this.mode === 'use-template' && this.templateData;
-    
-    const { taskData, documentosApoyoWithObservations } = await this.taskService.BuildTaskData(
-      formValues,
-      this.selectedUsers[0], 
-      this.politicasProcedimientos,
-      this.instrucciones,
-      this.documentosApoyo,
-      priorityId,
-      parseInt(currentUser.id, 10),
-      isUsingTemplate ? this.templateData!.id : undefined
-    );
+private async BuildTaskDataFromForm(formData: any): Promise<any> {
+  const { formValues, priorityId, currentUser } = formData;
+  const isUsingTemplate = this.mode === 'use-template' && this.templateData;
+  
+  const caseId = this.ResolveCaseId(formValues);
+  
+  const { taskData, documentosApoyoWithObservations } = await this.taskService.BuildTaskData(
+    formValues,
+    this.selectedUsers[0], 
+    this.politicasProcedimientos,
+    this.instrucciones,
+    this.documentosApoyo,
+    priorityId,
+    parseInt(currentUser.id, 10),
+    isUsingTemplate ? this.templateData!.id : undefined
+  );
 
-    return {
-      ...this.EnrichTaskData(taskData, formData.caseId),
-      documentosApoyoWithObservations
-    };
-  }
+  
+  const enrichedTaskData = {
+    ...taskData,
+    caseId: caseId || null, 
+    politicasFileName: this.politicasProcedimientos?.fileName,
+    documentosApoyoWithObservations
+  };
+
+  return enrichedTaskData;
+}
 
   private EnrichTaskData(taskData: any, caseId?: number): any {
     if (this.politicasProcedimientos?.fileName) {
@@ -641,19 +648,19 @@ async RemoveRequisito(index: number, section: string = 'requisitos'): Promise<vo
   }
 
 
-  private async ProcessTaskSubmission(taskData: any, caseId?: number): Promise<void> {
-    if (!this.taskService.ValidateTaskData(taskData)) {
-      this.HandleSubmissionError('Por favor completa todos los campos requeridos');
-      return;
-    }
-    
-    const shouldSaveToTemplate = this.mode === 'save-to-template';
-    if (shouldSaveToTemplate) {
-      this.SaveTaskDataToTemplate(taskData);
-    } else {
-      await this.CreateTaskFromData(taskData, caseId);
-    }
+ private async ProcessTaskSubmission(taskData: any, caseId?: number): Promise<void> {
+  if (!this.taskService.ValidateTaskData(taskData)) {
+    this.HandleSubmissionError('Por favor completa todos los campos requeridos');
+    return;
   }
+  
+  const shouldSaveToTemplate = this.mode === 'save-to-template';
+  if (shouldSaveToTemplate) {
+    this.SaveTaskDataToTemplate(taskData); 
+  } else {
+    await this.CreateTaskFromData(taskData, caseId);
+  }
+}
 
  
   private async CreateTaskFromData(taskData: any, caseId?: number): Promise<void> {
@@ -680,6 +687,7 @@ async RemoveRequisito(index: number, section: string = 'requisitos'): Promise<vo
   }
 
 private SaveTaskDataToTemplate(taskData: any): void {
+  
   const taskDataJson = JSON.stringify(taskData);
   
   this.apiService.Put(`task-templates/${this.templateData!.id}/taskdata`, { taskData: taskDataJson }).subscribe({
@@ -687,7 +695,7 @@ private SaveTaskDataToTemplate(taskData: any): void {
       if (response?.success) {
         const hasChanges = this.documentosApoyo.some(doc => doc.file) || this.removedDocumentFileNames.length > 0;
         
-        if (hasChanges)   await this.UploadTemplateDocuments();
+        if (hasChanges) await this.UploadTemplateDocuments();
         
         this.HandleTaskSubmitSuccess({ data: response.data, message: 'Tarea guardada en plantilla correctamente' });
       }
@@ -699,7 +707,6 @@ private SaveTaskDataToTemplate(taskData: any): void {
     }
   });
 }
-
   private HandleTaskSubmitSuccess(response: any): void {
     const message = response?.message || 'Tarea creada correctamente';
     
@@ -778,7 +785,7 @@ private SaveTaskDataToTemplate(taskData: any): void {
    * @param formValues - Valores del formulario
    * @returns number | null - ID del caso o null si no se encuentra
    */
-  private ResolveCaseId(formValues: any): number | null {
+    private ResolveCaseId(formValues: any): number | null {
     if (this.caseFileId) return this.caseFileId;
     if (formValues.caseId) return formValues.caseId; 
     if (this.selectedCase?.id) return this.selectedCase.id;
@@ -786,15 +793,16 @@ private SaveTaskDataToTemplate(taskData: any): void {
     return null;
   }
 
-
     private LoadFromSavedTaskData(savedData: any): void {
     const priorityById = this.priorities.find(p => p.id === savedData.priorityId);
     const priorityName = priorityById ? priorityById.name : 'Baja';
+    const priorityId = savedData.priorityId || (priorityById ? priorityById.id : null);
+
 
     this.taskForm.patchValue({
       title: savedData.title || '',
       description: savedData.description || '',
-      priority: priorityName,
+      priority: priorityId,
       dueDate: savedData.dueDate ? savedData.dueDate.split('T')[0] : null,
     });
 
