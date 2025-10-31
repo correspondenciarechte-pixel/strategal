@@ -599,6 +599,12 @@ export class CaseFilesService {
         });
       }
 
+      if (filters.authorityId) {
+        queryBuilder.andWhere('caseFile.authorityId = :authorityId', { 
+          authorityId: filters.authorityId 
+        });
+      }
+
       const total = await queryBuilder.getCount();
 
       const cases = await queryBuilder

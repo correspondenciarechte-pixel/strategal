@@ -55,13 +55,7 @@ export class SubjectPageComponent implements OnInit {
   ];
 }
 
-  protected dashboardCards: DashboardCard[] = [
-    {
-      title: 'Seguimiento de Expedientes',
-      description: 'Lista de casos y expedientes',
-      route: '/tracking-board-page'
-    },
-  ];
+  protected dashboardCards: DashboardCard[] = [];
 
   
   ngOnInit(): void {
@@ -110,13 +104,23 @@ export class SubjectPageComponent implements OnInit {
 
   get combinedCards(): DashboardCard[] {
     const subject = this.subjectData();
-    const authorityCards: DashboardCard[] = (subject.authorities || []).map(a => ({
+    const cards: DashboardCard[] = [];
+    
+    const infoCards: DashboardCard[] = (subject.authorities || []).map(a => ({
       title: 'Información de Expedientes',
       description: `${a.name}`,
       route: `/subject/${this.subjectId}/authority/${a.id}/cases`,
       queryParams: { authorityName: a.name },
     }));
-    return [...this.dashboardCards, ...authorityCards];
+
+    const trackingCards: DashboardCard[] = (subject.authorities || []).map(a => ({
+      title: 'Seguimiento de Expedientes',
+      description: `${a.name}`,
+      route: `/subject/${this.subjectId}/authority/${a.id}/tracking`,
+      queryParams: { authorityName: a.name },
+    }));
+
+    return [...cards, ...infoCards, ...trackingCards];
   }
 
   public OnSelectAuthority(authorityId: number, authorityName: string): void {

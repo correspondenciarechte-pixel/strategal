@@ -427,6 +427,7 @@ export class CaseFilesController{
     }
 
     @Get('history/:id')
+    @UseGuards(AuthGuard)
     @ApiBearerAuth()
     @ApiOperation({ 
       summary: 'Obtener historial del expediente',
@@ -626,6 +627,7 @@ export class CaseFilesController{
   }
 
   @Get('ByCllient/:clientId')
+  @UseGuards(AuthGuard)
   @ApiBearerAuth()
   @ApiOperation({
     summary: 'Obtener expedientes por cliente',
