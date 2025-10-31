@@ -1,4 +1,4 @@
-import { Injectable, inject } from '@angular/core';
+﻿import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ApiService } from './api.service';
 import { ApiResponse } from '../models/api-response.model';
@@ -22,6 +22,51 @@ export interface SubjectSummary {
   totalCases: number;
   pendingTasksCount: number;
   authorities: AuthoritySummary[];
+}
+
+export interface CaseFileClient { 
+  id: number;
+  name: string;
+  phoneNumber: string;
+  email: string;
+  address: string;
+}
+
+export interface CaseFileUser { 
+  id: number;
+  name: string;
+  firstName?: string;
+  lastName?: string;
+  role?: {
+    name: string;
+    accessLevel: number;
+  };
+}
+
+export interface CaseFileInformation {
+  id: number;
+  caseNumber: string;
+  client: CaseFileClient; 
+  users: CaseFileUser[];
+  location: string;
+  observations: string; 
+}
+
+export interface PaginatedCaseFileResponse {
+  cases: CaseFileInformation[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}
+
+export interface CaseFilesParams {
+  page: number;
+  limit: number;
+  search?: string;
+  authorityId?: number;
+  sortBy?: string;
+  sortOrder?: 'ASC' | 'DESC';
 }
 
 
@@ -126,23 +171,41 @@ export interface ClientDetail {
 export class CaseFileService {
   private readonly apiService = inject(ApiService);
 
-  
-  /**
-   * Obtiene los conteos de casos y tareas para el dashboard de un usuario específico
-   * @param userId ID del usuario para obtener los conteos
-   * @returns Observable con los conteos de casos y tareas pendientes
-   */
   GetDashboardCounts(userId: number): Observable<ApiResponse<DashboardCounts>> {
     return this.apiService.Get<DashboardCounts>(`case-files/TasksAndCasesCounts/${userId}`);
   }
 
-  /**
-   * Obtiene el resumen de materias y autoridades con estadísticas de casos y tareas por usuario
-   * @param userId ID del usuario para filtrar los datos
-   * @returns Observable con el resumen de materias, autoridades y sus estadísticas filtradas por usuario
-   */
   GetSubjectsAndAuthoritiesSummary(userId: number): Observable<ApiResponse<SubjectSummary[]>> {
     return this.apiService.Get<SubjectSummary[]>(`case-files/SubjectsAndAuthoritiesSummary/${userId}`);
+  }
+
+
+GetCaseFilesPaginated(
+    params: CaseFilesParams
+  ): Observable<ApiResponse<PaginatedCaseFileResponse>> {
+    
+  const queryParams: { [param: string]: string | number } = {};
+
+    queryParams['page'] = params.page.toString();
+    queryParams['limit'] = params.limit.toString();
+
+    if (params.search) {
+      queryParams['search'] = params.search;
+    }
+    if (params.authorityId) {
+      queryParams['authorityId'] = params.authorityId.toString();
+    }
+    if (params.sortBy) {
+      queryParams['sortBy'] = params.sortBy;
+   }
+    if (params.sortOrder) {
+      queryParams['sortOrder'] = params.sortOrder;
+    }
+
+    return this.apiService.Get<PaginatedCaseFileResponse>(
+      'case-files/GetAllCasesPaginated',
+      queryParams
+    );
   }
 
   /**
@@ -159,6 +222,7 @@ export class CaseFileService {
    * @param caseFileId ID del expediente
    * @returns Observable con el historial del expediente
    */
+
   GetCaseFileHistory(
     caseFileId: number,
     q?: string,
@@ -171,17 +235,11 @@ export class CaseFileService {
     if (order) params.order = order;
     return this.apiService.Get<CaseFileHistory>(`case-files/history/${caseFileId}`, params);
   }
-
-  /**
-   * Obtiene un expediente por ID (para datos básicos como cliente/autoridad)
-   */
+ 
   GetCaseFileById(caseFileId: number): Observable<ApiResponse<CaseFileBasic>> {
     return this.apiService.Get<CaseFileBasic>(`case-files/${caseFileId}`);
   }
 
-  /**
-   * Lista expedientes por cliente (para pestaña del cliente)
-   */
   GetClientCaseFiles(clientId: number): Observable<ApiResponse<ClientCaseFileCard[]>> {
     return this.apiService.Get<ClientCaseFileCard[]>(`case-files/ByCllient/${clientId}`);
   }
@@ -190,12 +248,7 @@ export class CaseFileService {
     return this.apiService.Get<ClientDetail>(`clients/${clientId}`);
   }
 
-  /**
-   * Obtiene todas las versiones de un archivo específico
-   * @param caseFileId ID del expediente
-   * @param fileName Nombre del archivo
-   * @returns Observable con las versiones del archivo
-   */
+
   GetFileVersions(caseFileId: number, fileName: string): Observable<ApiResponse<DocumentVersion[]>> {
     const safeName = encodeURIComponent(fileName);
     return this.apiService.Get<DocumentVersion[]>(`documents/casefile/${caseFileId}/versions/${safeName}`);

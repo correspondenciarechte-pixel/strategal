@@ -1,8 +1,8 @@
 <div class="mb-3">
   <div class="d-flex align-items-start gap-2">
     <h6 class="text-primary">{{ DecodeName(fileName) }}</h6>
-    @if (versions[0]?.documentType) {
-      <span class="badge bg-primary" style="font-size: 0.75rem;">{{ versions[0].documentType?.name || 'Sin tipo' }}</span>
+    @if (versions.length > 0 && versions[0].documentType) {
+      <span class="badge bg-primary" style="font-size: 0.75rem;">{{ versions[0].documentType.name || 'Sin tipo' }}</span>
     }
   </div>
   <p class="text-muted mb-0 small">Total de versiones: {{ versions.length }}</p>

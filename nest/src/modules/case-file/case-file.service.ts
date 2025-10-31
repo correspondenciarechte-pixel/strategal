@@ -1,4 +1,4 @@
-import { Inject, forwardRef } from '@nestjs/common';
+﻿import { Inject, forwardRef } from '@nestjs/common';
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository } from 'typeorm';
@@ -24,6 +24,7 @@ export interface CaseFileFilters {
   search?: string;
   sortBy?: string;
   sortOrder?: 'ASC' | 'DESC';
+  authorityId?: number;
   subjectId?: number;
 }
 
@@ -484,8 +485,6 @@ export class CaseFilesService {
 }
 
 
-
-      /// seguimiento de expedientes con paginación, búsqueda y filtros ///
   async GetAllCasesPaginated(filters: CaseFileFilters): Promise<PaginatedCaseFileResponse> {
     try {
       const page = filters.page || 1;
@@ -496,8 +495,10 @@ export class CaseFilesService {
 
       const queryBuilder = this.caseFilesRepository
         .createQueryBuilder('caseFile')
+        .leftJoinAndSelect('caseFile.client', 'client')
         .leftJoinAndSelect('caseFile.subject', 'subject')
-        .leftJoin('caseFile.client', 'client')
+        .leftJoinAndSelect('caseFile.users', 'user')
+        .leftJoinAndSelect('user.role', 'role')
         .select([
           'caseFile.id',
           'caseFile.caseNumber',
@@ -508,23 +509,33 @@ export class CaseFilesService {
           'caseFile.filingDate',
           'caseFile.lastUpdateDate',
           'caseFile.statusColor',
-          'subject.id',        
+          'subject.id',
           'subject.name',
           'client.id',
-          'client.name'
+          'client.name',
+          'client.phoneNumber',
+          'client.email',
+          'client.address',
+          'user.id',
+          'user.firstName',
+          'user.lastName',
+          'role.name',
+          'role.accessLevel'
         ]);
 
       if (filters.search && filters.search.trim()) {
-        queryBuilder.andWhere(
-          'LOWER(caseFile.caseNumber) LIKE LOWER(:search)',
+        queryBuilder.where(
+          '(LOWER(caseFile.caseNumber) LIKE LOWER(:search) OR LOWER(client.name) LIKE LOWER(:search))',
           { search: `%${filters.search.trim()}%` }
         );
       }
 
       if (filters.subjectId) {
-        queryBuilder.andWhere('caseFile.subjectId = :subjectId', { 
-          subjectId: filters.subjectId 
-        });
+        queryBuilder.andWhere('caseFile.subjectId = :subjectId', { subjectId: filters.subjectId });
+      }
+
+      if (filters.authorityId) {
+        queryBuilder.andWhere('caseFile.authorityId = :authorityId', { authorityId: filters.authorityId });
       }
 
       const total = await queryBuilder.getCount();
