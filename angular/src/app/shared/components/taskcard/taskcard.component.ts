@@ -94,21 +94,23 @@ export class TaskcardComponent implements OnInit, AfterViewInit, OnDestroy {
     this.taskForm = this.fb.group({
       title: ['', Validators.required],
       description: [''],
-      priority: ['Baja', Validators.required],
+      priority: [null, Validators.required], 
       dueDate: [null],
       caseId: [null]
     });
   }
 
+  
   async ngOnInit(): Promise<void> {
-  this.users = [];
-  await this.LoadPriorities(); 
-  this.SetupSearchDebounce();
+    this.users = [];
+    await this.LoadPriorities(); 
+    this.SetupSearchDebounce();
 
-  if (this.templateData && (this.templateData as any).parsedTaskData) {
-    this.LoadFromSavedTaskData((this.templateData as any).parsedTaskData); 
+    
+    if (this.templateData && (this.templateData as any).parsedTaskData) {
+      this.LoadFromSavedTaskData((this.templateData as any).parsedTaskData); 
+    }
   }
-}
 
 
   ngAfterViewInit(): void {
@@ -175,28 +177,29 @@ export class TaskcardComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   async LoadPriorities(): Promise<void> {
-  this.loadingPriorities = true;
+    this.loadingPriorities = true;
 
-  try {
-    const response = await firstValueFrom(
-      this.apiService.Get<any[]>('priorities', null, 300000)
-    );
+    try {
+      const response = await firstValueFrom(
+        this.apiService.Get<any[]>('priorities', null, 300000)
+      );
 
-    this.priorities = response.data || [];
-    
-    if (this.priorities.length > 0 && !this.taskForm.get('priority')?.value) {
-      const defaultPriority = this.priorities.find(p => p.name === 'Baja') || this.priorities[0];
-      if (defaultPriority) {
-        this.taskForm.patchValue({ priority: defaultPriority.id });
+      this.priorities = response.data || [];
+      
+      const currentPriority = this.taskForm.get('priority')?.value;
+      if (this.priorities.length > 0 && !currentPriority) {
+        const defaultPriority = this.priorities.find(p => p.name === 'Baja') || this.priorities[0];
+        if (defaultPriority) {
+          this.taskForm.patchValue({ priority: defaultPriority.id }, { emitEvent: false });
+        }
       }
+    } catch (err) {
+      this.toastService.ShowError('Error al cargar prioridades');
+    } finally {
+      this.loadingPriorities = false;
+      this.cdr.detectChanges();
     }
-  } catch (err) {
-    this.toastService.ShowError('Error al cargar prioridades');
-  } finally {
-    this.loadingPriorities = false;
-    this.cdr.detectChanges();
   }
-}
 
 OnFileSelected(event: any, section: string): void {
   const file = event.target.files[0];
@@ -712,8 +715,10 @@ private SaveTaskDataToTemplate(taskData: any): void {
     
     alert(message);
     
+    const defaultPriority = this.priorities.find(p => p.name === 'Baja') || this.priorities[0];
+    
     this.taskForm.reset({
-      priority: 'Baja'
+      priority: defaultPriority?.id || null
     });
     
     this.requisitos = [];
@@ -793,18 +798,18 @@ private SaveTaskDataToTemplate(taskData: any): void {
     return null;
   }
 
-    private LoadFromSavedTaskData(savedData: any): void {
-    const priorityById = this.priorities.find(p => p.id === savedData.priorityId);
-    const priorityName = priorityById ? priorityById.name : 'Baja';
-    const priorityId = savedData.priorityId || (priorityById ? priorityById.id : null);
+  private LoadFromSavedTaskData(savedData: any): void {
+  const priorityId = savedData.priorityId || null;
+  const finalPriorityId = priorityId || 
+      (this.priorities.find(p => p.name === 'Baja')?.id) || 
+      (this.priorities[0]?.id);
 
-
-    this.taskForm.patchValue({
-      title: savedData.title || '',
-      description: savedData.description || '',
-      priority: priorityId,
-      dueDate: savedData.dueDate ? savedData.dueDate.split('T')[0] : null,
-    });
+  this.taskForm.patchValue({
+    title: savedData.title || '',
+    description: savedData.description || '',
+    priority: finalPriorityId, 
+    dueDate: savedData.dueDate ? savedData.dueDate.split('T')[0] : null,
+  });
 
     if (savedData.caseId) {
     this.taskForm.patchValue({ caseId: savedData.caseId });
