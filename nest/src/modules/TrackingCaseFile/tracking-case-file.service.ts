@@ -37,7 +37,7 @@ export class TrackingCaseFilesService {
   ): Promise<TrackingHeader[]> {
     return await this.headerRepository.find({
       where: { authorityId, subjectId },
-      order: { id: 'ASC' },
+      order: { displayOrder: 'ASC', id: 'ASC' },
     });
   }
 

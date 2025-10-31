@@ -45,6 +45,9 @@ export class ClientCasesPageComponent implements OnInit {
             this.clientDetail.set(resp.data);
             if (!name && resp.data.name) this.clientName.set(resp.data.name);
           }
+        },
+        error: (error) => {
+          console.error('Error loading client detail:', error);
         }
       });
     }

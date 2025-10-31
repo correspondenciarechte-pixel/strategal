@@ -300,6 +300,23 @@
     }
   }
 
+  .case-file-link {
+    color: #2196F3;
+    text-decoration: none;
+    font-weight: 500;
+    transition: all 0.2s ease;
+    cursor: pointer;
+
+    &:hover {
+      color: #1976D2;
+      text-decoration: underline;
+    }
+
+    &:active {
+      color: #0d47a1;
+    }
+  }
+
   .expediente-cell {
     color: #2196F3;
     font-weight: 500;

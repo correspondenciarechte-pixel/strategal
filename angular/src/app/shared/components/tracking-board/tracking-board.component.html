@@ -9,9 +9,10 @@
       </div>
       <div class="header-actions">
         <button 
+          type="button"
           class="btn-primary" 
           [class.btn-edit-active]="isEditMode"
-          (click)="AddNewRecord()"
+          (click)="AddNewRecord($event)"
           [disabled]="loading">
           <span *ngIf="!isEditMode"> Comenzar registro</span>
           <span *ngIf="isEditMode && editedCases.length === 0"> Guardar cambios</span>
@@ -58,164 +59,46 @@
       <table class="tracking-table">
         <thead>
           <tr>
-            <th>Expediente</th>
-            <th>Nombre del cliente</th>
-            <th>Ubicación</th>
-            <th>Observaciones</th>
-            <th>Promos pendientes</th>
-            <th>Admisión</th>
-            <th>Aclaración de admisión</th>
-            <th>Contestación</th>
-            <th>Ampliación</th>
-            <th>Admisión Contestación</th>
-            <th>Alegatos</th>
-            <th>/</th>
-            <th>Sentencia</th>
-            <th>Aclaración de sentencia</th>
-            <th>Voluntarios</th>
+            <th *ngFor="let header of trackingHeaders">{{ header.headerName }}</th>
           </tr>
         </thead>
         <tbody>
           <tr *ngFor="let item of GetPaginatedData(); trackBy: TrackByExpediente" class="table-row">
-            <td class="expediente-cell">{{ item.expediente }}</td>
-            <td>{{ item.nombreCliente }}</td>
-            <td>{{ item.ubicacion }}</td>
-            <td class="observaciones-cell">
-              <span class="obs-text" [attr.data-tooltip]="item.observaciones">
-                {{ item.observaciones }}
-              </span>
-            </td>
-
-            <td [class.editable-cell]="isEditMode">
-              <input 
-                type="text" 
-                class="cell-input center-text"
-                [class.active]="isEditMode"
-                [class.invalid-date]="isEditMode && !IsValidDateFormat(item.promosPendientes)"
-                [(ngModel)]="item.promosPendientes"
-                [disabled]="!isEditMode"
-                placeholder="dd/mm/aa"
-                [title]="isEditMode && !IsValidDateFormat(item.promosPendientes) ? 'Formato inválido. Use: dd/mm/aa' : ''"
-              />
-            </td>
-
-            <td [class.editable-cell]="isEditMode">
-              <input 
-                type="text" 
-                class="cell-input"
-                [class.active]="isEditMode"
-                [class.invalid-date]="isEditMode && !IsValidDateFormat(item.admision)"
-                [(ngModel)]="item.admision"
-                [disabled]="!isEditMode"
-                placeholder="dd/mm/aa"
-                [title]="isEditMode && !IsValidDateFormat(item.admision) ? 'Formato inválido. Use: dd/mm/aa' : ''"
-              />
-            </td>
-            
-            <td [class.editable-cell]="isEditMode">
-              <input 
-                type="text" 
-                class="cell-input"
-                [class.active]="isEditMode"
-                [class.invalid-date]="isEditMode && !IsValidDateFormat(item.aclaracionAdmision)"
-                [(ngModel)]="item.aclaracionAdmision"
-                [disabled]="!isEditMode"
-                placeholder="dd/mm/aa"
-                [title]="isEditMode && !IsValidDateFormat(item.aclaracionAdmision) ? 'Formato inválido. Use: dd/mm/aa' : ''"
-              />
-            </td>
-            
-            <td [class.editable-cell]="isEditMode">
-              <input 
-                type="text" 
-                class="cell-input"
-                [class.active]="isEditMode"
-                [class.invalid-date]="isEditMode && !IsValidDateFormat(item.contestacion)"
-                [(ngModel)]="item.contestacion"
-                [disabled]="!isEditMode"
-                placeholder="dd/mm/aa"
-                [title]="isEditMode && !IsValidDateFormat(item.contestacion) ? 'Formato inválido. Use: dd/mm/aa' : ''"
-              />
-            </td>
-            
-            <td [class.editable-cell]="isEditMode">
-              <input 
-                type="text" 
-                class="cell-input"
-                [class.active]="isEditMode"
-                [class.invalid-date]="isEditMode && !IsValidDateFormat(item.ampliacion)"
-                [(ngModel)]="item.ampliacion"
-                [disabled]="!isEditMode"
-                placeholder="dd/mm/aa"
-                [title]="isEditMode && !IsValidDateFormat(item.ampliacion) ? 'Formato inválido. Use: dd/mm/aa' : ''"
-              />
-            </td>
-            
-            <td [class.editable-cell]="isEditMode">
-              <input 
-                type="text" 
-                class="cell-input"
-                [class.active]="isEditMode"
-                [class.invalid-date]="isEditMode && !IsValidDateFormat(item.admisionContestacion)"
-                [(ngModel)]="item.admisionContestacion"
-                [disabled]="!isEditMode"
-                placeholder="dd/mm/aa"
-                [title]="isEditMode && !IsValidDateFormat(item.admisionContestacion) ? 'Formato inválido. Use: dd/mm/aa' : ''"
-              />
-            </td>
-            
-            <td [class.editable-cell]="isEditMode">
-              <input 
-                type="text" 
-                class="cell-input"
-                [class.active]="isEditMode"
-                [class.invalid-date]="isEditMode && !IsValidDateFormat(item.alegatos)"
-                [(ngModel)]="item.alegatos"
-                [disabled]="!isEditMode"
-                placeholder="dd/mm/aa"
-                [title]="isEditMode && !IsValidDateFormat(item.alegatos) ? 'Formato inválido. Use: dd/mm/aa' : ''"
-              />
-            </td>
-            
-            <td class="center-text">{{ item.division }}</td>
-            
-            <td [class.editable-cell]="isEditMode">
-              <input 
-                type="text" 
-                class="cell-input"
-                [class.active]="isEditMode"
-                [class.invalid-date]="isEditMode && !IsValidDateFormat(item.sentencia)"
-                [(ngModel)]="item.sentencia"
-                [disabled]="!isEditMode"
-                placeholder="dd/mm/aa"
-                [title]="isEditMode && !IsValidDateFormat(item.sentencia) ? 'Formato inválido. Use: dd/mm/aa' : ''"
-              />
-            </td>
-            
-            <td [class.editable-cell]="isEditMode">
-              <input 
-                type="text" 
-                class="cell-input"
-                [class.active]="isEditMode"
-                [class.invalid-date]="isEditMode && !IsValidDateFormat(item.aclaracionSentencia)"
-                [(ngModel)]="item.aclaracionSentencia"
-                [disabled]="!isEditMode"
-                placeholder="dd/mm/aa"
-                [title]="isEditMode && !IsValidDateFormat(item.aclaracionSentencia) ? 'Formato inválido. Use: dd/mm/aa' : ''"
-              />
-            </td>
-            
-            <td [class.editable-cell]="isEditMode">
-              <input 
-                type="text" 
-                class="cell-input"
-                [class.active]="isEditMode"
-                [class.invalid-date]="isEditMode && !IsValidDateFormat(item.voluntarios)"
-                [(ngModel)]="item.voluntarios"
-                [disabled]="!isEditMode"
-                placeholder="dd/mm/aa"
-                [title]="isEditMode && !IsValidDateFormat(item.voluntarios) ? 'Formato inválido. Use: dd/mm/aa' : ''"
-              />
+            <td *ngFor="let header of trackingHeaders">
+              @if (IsLinkableHeader(header.headerName) && GetLinkableRoute(header.headerName, item).length > 0) {
+                <a 
+                  class="case-file-link"
+                  (click)="NavigateToRoute(header.headerName, item, $event)">
+                  {{ GetLinkableValue(item, header.headerName) }}
+                </a>
+              }
+              @else if (header.headerName === 'Nombre del cliente' && !item._clientId) {
+                <span>{{ item.nombreCliente }}</span>
+              }
+              @else if (header.headerName === 'Ubicación') {
+                <span>{{ item.ubicacion }}</span>
+              }
+              @else if (header.headerName === 'Observaciones') {
+                <span class="observaciones-cell">
+                  <span class="obs-text" [attr.data-tooltip]="item.observaciones">
+                    {{ item.observaciones }}
+                  </span>
+                </span>
+              }
+              @else {
+                <div [class.editable-cell]="isEditMode">
+                  <input 
+                    type="text" 
+                    class="cell-input"
+                    [class.active]="isEditMode"
+                    [class.invalid-date]="isEditMode && !IsValidDateFormat(item._headerValues[header.headerName])"
+                    [(ngModel)]="item._headerValues[header.headerName]"
+                    [disabled]="!isEditMode"
+                    placeholder="dd/mm/aa"
+                    [title]="isEditMode && !IsValidDateFormat(item._headerValues[header.headerName]) ? 'Formato inválido. Use: dd/mm/aa' : ''"
+                  />
+                </div>
+              }
             </td>
           </tr>
         </tbody>

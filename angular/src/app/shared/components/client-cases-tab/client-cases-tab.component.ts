@@ -38,7 +38,11 @@ export class ClientCasesTabComponent implements OnInit {
         this.caseFiles.set(resp.data || []);
         this.isLoading.set(false);
       },
-      error: () => this.isLoading.set(false)
+      error: (error) => {
+        console.error('Error loading client case files:', error);
+        this.caseFiles.set([]);
+        this.isLoading.set(false);
+      }
     });
   }
   

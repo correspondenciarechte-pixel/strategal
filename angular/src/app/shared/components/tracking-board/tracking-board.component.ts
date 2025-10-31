@@ -1,7 +1,7 @@
 import { Component, OnInit, OnDestroy, inject, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { Subject, takeUntil, debounceTime, distinctUntilChanged, forkJoin, finalize } from 'rxjs';
 import { ApiService } from '../../../core/services/api.service';
 import { TrackingService, TrackingHeader, TrackingCaseFile, TrackingRecordPayload } from '../../../core/services/tracking.service';
@@ -29,18 +29,8 @@ interface TrackingData {
   ubicacion: string;
   observaciones: string;
   _clientId?: number;
-  promosPendientes: string;
-  admision: string;
-  aclaracionAdmision: string;
-  contestacion: string;
-  ampliacion: string;
-  admisionContestacion: string;
-  alegatos: string;
-  division: string;
-  sentencia: string;
-  aclaracionSentencia: string;
-  voluntarios: string;
-  _originalValues?: { [key: string]: string };
+  _headerValues: { [headerName: string]: string }; 
+  _originalValues?: { [headerName: string]: string }; 
   _trackingData?: { [key: string]: TrackingCaseFile };
 }
 
@@ -64,6 +54,7 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
   private readonly apiService = inject(ApiService);
   private readonly trackingService = inject(TrackingService);
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly destroy$ = new Subject<void>();
   private readonly searchSubject = new Subject<string>();
@@ -200,6 +191,14 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
 
   private MapCaseToTrackingData(caseFile: CaseFile, records: TrackingCaseFile[]): TrackingData {
     const trackingMap = this.trackingService.BuildTrackingMap(records);
+    
+    const headerValues: { [headerName: string]: string } = {};
+    this.trackingHeaders.forEach(header => {
+      headerValues[header.headerName] = this.trackingService.ExtractFormattedDate(
+        trackingMap, 
+        header.headerName
+      );
+    });
 
     return {
       caseFileId: caseFile.id,
@@ -208,19 +207,7 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
       observaciones: caseFile.observations || 'Sin observaciones',
       _clientId: caseFile.client?.id,
       nombreCliente: caseFile.client?.name || 'Cliente',
-      division: '-',
-      
-      promosPendientes: this.trackingService.ExtractFormattedDate(trackingMap, 'Promos pendientes'),
-      admision: this.trackingService.ExtractFormattedDate(trackingMap, 'Admisión'),
-      aclaracionAdmision: this.trackingService.ExtractFormattedDate(trackingMap, 'Aclaración de Admisión'),
-      contestacion: this.trackingService.ExtractFormattedDate(trackingMap, 'Contestación'),
-      ampliacion: this.trackingService.ExtractFormattedDate(trackingMap, 'Ampliación'),
-      admisionContestacion: this.trackingService.ExtractFormattedDate(trackingMap, 'Admisión Contestación'),
-      alegatos: this.trackingService.ExtractFormattedDate(trackingMap, 'Alegatos'),
-      sentencia: this.trackingService.ExtractFormattedDate(trackingMap, 'Sentencia'),
-      aclaracionSentencia: this.trackingService.ExtractFormattedDate(trackingMap, 'Aclaración de Sentencia'),
-      voluntarios: this.trackingService.ExtractFormattedDate(trackingMap, 'Voluntarios'),
-      
+      _headerValues: headerValues,
       _trackingData: trackingMap
     };
   }
@@ -386,7 +373,11 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
     return `${index}-${item.expediente}`;
   }
 
-  AddNewRecord(): void {
+  AddNewRecord(event?: Event): void {
+    if (event) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
     if (!this.isEditMode) {
       this.StartEditMode();
     } else {
@@ -398,18 +389,7 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
     this.isEditMode = true;
     
     this.trackingData.forEach(item => {
-      item._originalValues = {
-        promosPendientes: item.promosPendientes,
-        admision: item.admision,
-        aclaracionAdmision: item.aclaracionAdmision,
-        contestacion: item.contestacion,
-        ampliacion: item.ampliacion,
-        admisionContestacion: item.admisionContestacion,
-        alegatos: item.alegatos,
-        sentencia: item.sentencia,
-        aclaracionSentencia: item.aclaracionSentencia,
-        voluntarios: item.voluntarios
-      };
+      item._originalValues = { ...item._headerValues };
     });
   }
 
@@ -430,30 +410,19 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
 
   private CaptureAllChanges(): void {
     this.editedCases = [];
-    
-    const editableFields: Array<keyof TrackingData> = [
-      'promosPendientes',
-      'admision', 
-      'aclaracionAdmision', 
-      'contestacion', 
-      'ampliacion',
-      'admisionContestacion', 
-      'alegatos', 
-      'sentencia', 
-      'aclaracionSentencia', 
-      'voluntarios'
-    ];
 
     this.trackingData.forEach(item => {
-      editableFields.forEach(field => {
-        const original = item._originalValues?.[field] || '';
-        const current = (item[field] as string) || '';
+      // Comparar todos los headers dinámicamente
+      this.trackingHeaders.forEach(header => {
+        const headerName = header.headerName;
+        const original = item._originalValues?.[headerName] || '';
+        const current = item._headerValues[headerName] || '';
 
         if (original !== current) {
           this.editedCases.push({
             expediente: item.expediente,
             caseFileId: item.caseFileId,
-            campo: field as string,
+            campo: headerName,
             valorAnterior: original,
             valorNuevo: current,
             timestamp: new Date(),
@@ -551,26 +520,14 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
 
  
   private ValidateAllDates(): boolean {
-    const editableFields: Array<keyof TrackingData> = [
-      'promosPendientes',
-      'admision', 
-      'aclaracionAdmision', 
-      'contestacion', 
-      'ampliacion',
-      'admisionContestacion', 
-      'alegatos', 
-      'sentencia', 
-      'aclaracionSentencia', 
-      'voluntarios'
-    ];
-
     const invalidDates: string[] = [];
 
     this.trackingData.forEach(item => {
-      editableFields.forEach(field => {
-        const value = (item[field] as string) || '';
+      this.trackingHeaders.forEach(header => {
+        const headerName = header.headerName;
+        const value = item._headerValues[headerName] || '';
         if (value && value !== '-' && !this.trackingService.IsValidDateFormat(value)) {
-          invalidDates.push(`${item.expediente} - ${this.GetFieldLabel(field)}: "${value}"`);
+          invalidDates.push(`${item.expediente} - ${headerName}: "${value}"`);
         }
       });
     });
@@ -589,25 +546,64 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
     return true;
   }
 
-  private GetFieldLabel(field: string): string {
-    const labels: { [key: string]: string } = {
-      'promosPendientes': 'Promos pendientes',
-      'admision': 'Admisión',
-      'aclaracionAdmision': 'Aclaración de admisión',
-      'contestacion': 'Contestación',
-      'ampliacion': 'Ampliación',
-      'admisionContestacion': 'Admisión Contestación',
-      'alegatos': 'Alegatos',
-      'sentencia': 'Sentencia',
-      'aclaracionSentencia': 'Aclaración de sentencia',
-      'voluntarios': 'Voluntarios'
-    };
-    return labels[field] || field;
-  }
-
-
   IsValidDateFormat(value: string): boolean {
     return this.trackingService.IsValidDateFormat(value);
+  }
+
+  protected NavigateToRoute(headerName: string, item: TrackingData, event: Event): void {
+    event.preventDefault();
+    event.stopPropagation();
+    
+    const route = this.GetLinkableRoute(headerName, item);
+    if (route.length > 0) {
+      const url = this.router.serializeUrl(this.router.createUrlTree(route));
+      
+      if (this.isEditMode) {
+        window.open(url, '_blank');
+      } else {
+        this.router.navigate(route).catch(error => {
+          console.error('Error navigating:', error);
+        });
+      }
+    }
+  }
+
+  protected NavigateToCaseFile(caseFileId: number, event?: Event): void {
+    if (event) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+    this.router.navigate(['/case-file', caseFileId]).catch(error => {
+      console.error('Error navigating to case file:', error);
+    });
+  }
+
+  protected IsLinkableHeader(headerName: string): boolean {
+    const linkableHeaders = ['ID', 'Expediente', 'Nombre del cliente'];
+    return linkableHeaders.includes(headerName);
+  }
+
+  protected GetLinkableValue(item: TrackingData, headerName: string): string {
+    if (headerName === 'ID') {
+      return item.caseFileId.toString();
+    }
+    if (headerName === 'Expediente') {
+      return item.expediente;
+    }
+    if (headerName === 'Nombre del cliente') {
+      return item.nombreCliente;
+    }
+    return '';
+  }
+
+  protected GetLinkableRoute(headerName: string, item: TrackingData): any[] {
+    if (headerName === 'ID' || headerName === 'Expediente') {
+      return ['/case-file', item.caseFileId];
+    }
+    if (headerName === 'Nombre del cliente' && item._clientId) {
+      return ['/case-client', item._clientId];
+    }
+    return [];
   }
 
   private ResetEditMode(): void {

@@ -391,31 +391,75 @@ export class SeedService implements OnModuleInit {
 
 
     private async seedTrackingHeaders(): Promise<void> {
-    const trackingHeadersData = [
-        { headerName: 'Expediente', authorityId: 13, subjectId: 8 },
-        { headerName: 'Nombre del cliente', authorityId: 13, subjectId: 8 },
-        { headerName: 'Ubicación', authorityId: 13, subjectId: 8 },
-        { headerName: 'Observaciones', authorityId: 13, subjectId: 8 },
-        { headerName: 'Promos pendientes', authorityId: 13, subjectId: 8 },
-        { headerName: 'Admisión', authorityId: 13, subjectId: 8 },
-        { headerName: 'Aclaración de Admisión', authorityId: 13, subjectId: 8 },
-        { headerName: 'Contestación', authorityId: 13, subjectId: 8 },
-        { headerName: 'Ampliación', authorityId: 13, subjectId: 8 },
-        { headerName: 'Admisión Contestación', authorityId: 13, subjectId: 8 },
-        { headerName: 'Alegatos', authorityId: 13, subjectId: 8 },
-        { headerName: 'Sentencia', authorityId: 13, subjectId: 8 },
-        { headerName: 'Aclaración de Sentencia', authorityId: 13, subjectId: 8 },
-        { headerName: 'Voluntarios', authorityId: 13, subjectId: 8 },
-    ];
+        const tjajal = await this.authorityService.FindByName('TJAJAL - Tribunal de Justicia Administrativa del Estado de Jalisco');
+        const tfja = await this.authorityService.FindByName('TFJA - Tribunal Federal de Justicia Administrativa');
+        
+        const administrativoSubjectId = 8;
 
-        for (const headerData of trackingHeadersData) {
-        const trackingHeader = this.trackingHeaderRepository.create({
-            headerName: headerData.headerName,
-            authorityId: headerData.authorityId,
-            subjectId: headerData.subjectId,
-        });
-        await this.trackingHeaderRepository.save(trackingHeader);
-        this.logger.log(`   Creado tracking header: ${headerData.headerName} (Authority ID: ${headerData.authorityId}, Subject ID: ${headerData.subjectId})`);
+        const tjajalHeaders = [
+            { headerName: 'ID', authorityId: tjajal?.id || 13, subjectId: administrativoSubjectId, color: null, displayOrder: 1 },
+            { headerName: 'Expediente', authorityId: tjajal?.id || 13, subjectId: administrativoSubjectId, color: null, displayOrder: 2 },
+            { headerName: 'Nombre del cliente', authorityId: tjajal?.id || 13, subjectId: administrativoSubjectId, color: null, displayOrder: 3 },
+            { headerName: 'Ubicación', authorityId: tjajal?.id || 13, subjectId: administrativoSubjectId, color: null, displayOrder: 4 },
+            { headerName: 'Observaciones', authorityId: tjajal?.id || 13, subjectId: administrativoSubjectId, color: null, displayOrder: 5 },
+            { headerName: 'Promos pendientes', authorityId: tjajal?.id || 13, subjectId: administrativoSubjectId, color: '#FF6B6B', displayOrder: 6 },
+            { headerName: 'Admisión', authorityId: tjajal?.id || 13, subjectId: administrativoSubjectId, color: '#4ECDC4', displayOrder: 7 },
+            { headerName: 'Aclaración de Admisión', authorityId: tjajal?.id || 13, subjectId: administrativoSubjectId, color: '#45B7D1', displayOrder: 8 },
+            { headerName: 'Contestación', authorityId: tjajal?.id || 13, subjectId: administrativoSubjectId, color: '#FFA07A', displayOrder: 9 },
+            { headerName: 'Ampliación', authorityId: tjajal?.id || 13, subjectId: administrativoSubjectId, color: '#98D8C8', displayOrder: 10 },
+            { headerName: 'Admisión Contestación', authorityId: tjajal?.id || 13, subjectId: administrativoSubjectId, color: '#F7DC6F', displayOrder: 11 },
+            { headerName: 'Alegatos', authorityId: tjajal?.id || 13, subjectId: administrativoSubjectId, color: '#BB8FCE', displayOrder: 12 },
+            { headerName: 'Sentencia', authorityId: tjajal?.id || 13, subjectId: administrativoSubjectId, color: '#85C1E2', displayOrder: 13 },
+            { headerName: 'Aclaración de Sentencia', authorityId: tjajal?.id || 13, subjectId: administrativoSubjectId, color: '#F8B739', displayOrder: 14 },
+            { headerName: 'Voluntarios', authorityId: tjajal?.id || 13, subjectId: administrativoSubjectId, color: '#52BE80', displayOrder: 15 },
+        ];
+
+        const tfjaHeaders = [
+            { headerName: 'ID', authorityId: tfja?.id || 14, subjectId: administrativoSubjectId, color: null, displayOrder: 1 },
+            { headerName: 'Expediente', authorityId: tfja?.id || 14, subjectId: administrativoSubjectId, color: null, displayOrder: 2 },
+            { headerName: 'Nombre del cliente', authorityId: tfja?.id || 14, subjectId: administrativoSubjectId, color: null, displayOrder: 3 },
+            { headerName: 'Actor', authorityId: tfja?.id || 14, subjectId: administrativoSubjectId, color: null, displayOrder: 4 },
+            { headerName: 'Observaciones', authorityId: tfja?.id || 14, subjectId: administrativoSubjectId, color: null, displayOrder: 5 },
+            { headerName: 'Promos pendientes', authorityId: tfja?.id || 14, subjectId: administrativoSubjectId, color: '#FF6B6B', displayOrder: 6 },
+            { headerName: 'Admisión', authorityId: tfja?.id || 14, subjectId: administrativoSubjectId, color: '#4ECDC4', displayOrder: 7 },
+            { headerName: 'Suspensión', authorityId: tfja?.id || 14, subjectId: administrativoSubjectId, color: '#9B59B6', displayOrder: 8 },
+            { headerName: 'Cierre de instrucción', authorityId: tfja?.id || 14, subjectId: administrativoSubjectId, color: '#E67E22', displayOrder: 9 },
+            { headerName: 'Incidente de suspensión', authorityId: tfja?.id || 14, subjectId: administrativoSubjectId, color: '#3498DB', displayOrder: 10 },
+            { headerName: 'Contestación', authorityId: tfja?.id || 14, subjectId: administrativoSubjectId, color: '#FFA07A', displayOrder: 11 },
+            { headerName: 'Ampliación', authorityId: tfja?.id || 14, subjectId: administrativoSubjectId, color: '#98D8C8', displayOrder: 12 },
+        ];
+
+        const allHeaders = [...tjajalHeaders, ...tfjaHeaders];
+
+        for (const headerData of allHeaders) {
+            const existingHeader = await this.trackingHeaderRepository.findOne({
+                where: {
+                    headerName: headerData.headerName,
+                    authorityId: headerData.authorityId,
+                    subjectId: headerData.subjectId,
+                }
+            });
+
+            if (!existingHeader) {
+                const trackingHeader = this.trackingHeaderRepository.create({
+                    headerName: headerData.headerName,
+                    authorityId: headerData.authorityId,
+                    subjectId: headerData.subjectId,
+                    color: headerData.color,
+                    displayOrder: headerData.displayOrder,
+                });
+                await this.trackingHeaderRepository.save(trackingHeader);
+                this.logger.log(`   Creado tracking header: ${headerData.headerName} (Authority ID: ${headerData.authorityId}, Subject ID: ${headerData.subjectId}, Order: ${headerData.displayOrder})`);
+            } else {
+                // Actualizar el displayOrder si ya existe pero no tiene orden
+                if (existingHeader.displayOrder === 0 || existingHeader.displayOrder === null) {
+                    existingHeader.displayOrder = headerData.displayOrder;
+                    await this.trackingHeaderRepository.save(existingHeader);
+                    this.logger.log(`   Actualizado displayOrder para: ${headerData.headerName} (Order: ${headerData.displayOrder})`);
+                } else {
+                    this.logger.log(`   Tracking header ya existe: ${headerData.headerName} (Authority ID: ${headerData.authorityId})`);
+                }
+            }
         }
     }
 }
