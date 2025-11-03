@@ -6,6 +6,8 @@ export class AuthRefreshTokenDto {
         description: 'Refresh token',
         example: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...'
     })
+
+    // Login 
     @IsString()
     refreshToken: string;
 }

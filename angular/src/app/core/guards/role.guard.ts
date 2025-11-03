@@ -8,8 +8,8 @@ import { ToastService } from '../services/toast.service';
 
 // ✅ Functional Guards - Angular 19 best practice
 
-// ✅ SuperAdmin only access
-export const superAdminGuard: CanActivateFn = () => {
+// ✅ Socio only access
+export const SocioGuard: CanActivateFn = () => {
     const authService = inject(AuthService);
     const roleService = inject(RoleService);
     const router = inject(Router);
@@ -25,15 +25,15 @@ export const superAdminGuard: CanActivateFn = () => {
     }
 
     toastService.ShowError(
-        'You need Super Administrator privileges to access this section',
-        'Access Denied'
+        'Necesitas privilegios de Socio para acceder a esta sección',
+        'Acceso Denegado'
     );
     router.navigate(['/dashboard']);
     return false;
 };
 
-// ✅ Admin or higher access (Admin + SuperAdmin)
-export const adminGuard: CanActivateFn = () => {
+// ✅ Gerente or higher access (Gerente + Socio)
+export const GerenteGuard: CanActivateFn = () => {
     const authService = inject(AuthService);
     const roleService = inject(RoleService);
     const router = inject(Router);
@@ -49,15 +49,15 @@ export const adminGuard: CanActivateFn = () => {
     }
 
     toastService.ShowError(
-        'You need Administrator privileges to access this section',
-        'Access Denied'
+        'Necesitas privilegios de Gerente o superior para acceder a esta sección',
+        'Acceso Denegado'
     );
     router.navigate(['/dashboard']);
     return false;
 };
 
 // ✅ User management access
-export const userManagementGuard: CanActivateFn = () => {
+export const UserManagementGuard: CanActivateFn = () => {
     const authService = inject(AuthService);
     const roleService = inject(RoleService);
     const router = inject(Router);
@@ -73,15 +73,15 @@ export const userManagementGuard: CanActivateFn = () => {
     }
 
     toastService.ShowError(
-        'You do not have permission to manage users',
-        'Access Denied'
+        'No tienes permisos para gestionar usuarios',
+        'Acceso Denegado'
     );
     router.navigate(['/dashboard']);
     return false;
 };
 
 // ✅ Reports access
-export const reportsGuard: CanActivateFn = () => {
+export const ReportsGuard: CanActivateFn = () => {
     const authService = inject(AuthService);
     const roleService = inject(RoleService);
     const router = inject(Router);
@@ -97,15 +97,15 @@ export const reportsGuard: CanActivateFn = () => {
     }
 
     toastService.ShowError(
-        'You do not have permission to view reports',
-        'Access Denied'
+        'No tienes permisos para ver reportes',
+        'Acceso Denegado'
     );
     router.navigate(['/dashboard']);
     return false;
 };
 
 // ✅ System settings access
-export const systemSettingsGuard: CanActivateFn = () => {
+export const SystemSettingsGuard: CanActivateFn = () => {
     const authService = inject(AuthService);
     const roleService = inject(RoleService);
     const router = inject(Router);
@@ -121,15 +121,15 @@ export const systemSettingsGuard: CanActivateFn = () => {
     }
 
     toastService.ShowError(
-        'You do not have permission to access system settings',
-        'Access Denied'
+        'No tienes permisos para acceder a la configuración del sistema',
+        'Acceso Denegado'
     );
     router.navigate(['/dashboard']);
     return false;
 };
 
 // ✅ Generic permission guard factory
-export const createPermissionGuard = (resource: string, action: PermissionAction): CanActivateFn => {
+export const CreatePermissionGuard = (resource: string, action: PermissionAction): CanActivateFn => {
     return () => {
         const authService = inject(AuthService);
         const roleService = inject(RoleService);
@@ -146,8 +146,8 @@ export const createPermissionGuard = (resource: string, action: PermissionAction
         }
 
         toastService.ShowError(
-            `You do not have permission to ${action} ${resource}`,
-            'Access Denied'
+            `No tienes permisos para ${action} ${resource}`,
+            'Acceso Denegado'
         );
         router.navigate(['/dashboard']);
         return false;
@@ -155,7 +155,7 @@ export const createPermissionGuard = (resource: string, action: PermissionAction
 };
 
 // ✅ Role-specific guards
-export const createRoleGuard = (requiredRole: UserRole): CanActivateFn => {
+export const CreateRoleGuard = (requiredRole: UserRole): CanActivateFn => {
     return () => {
         const authService = inject(AuthService);
         const roleService = inject(RoleService);
@@ -177,8 +177,8 @@ export const createRoleGuard = (requiredRole: UserRole): CanActivateFn => {
 
         const requiredRoleDisplay = roleService.GetRoleDisplayName(requiredRole);
         toastService.ShowError(
-            `You need ${requiredRoleDisplay} role or higher to access this section`,
-            'Access Denied'
+            `Necesitas el rol ${requiredRoleDisplay} o superior para acceder a esta sección`,
+            'Acceso Denegado'
         );
         router.navigate(['/dashboard']);
         return false;
@@ -186,14 +186,17 @@ export const createRoleGuard = (requiredRole: UserRole): CanActivateFn => {
 };
 
 // ✅ Pre-configured role guards
-export const requireSuperAdmin = createRoleGuard('SuperAdmin');
-export const requireAdmin = createRoleGuard('Admin');
-export const requireUser = createRoleGuard('User');
+export const requireSocio = CreateRoleGuard('Socio');
+export const requireGerente = CreateRoleGuard('Gerente');
+export const requireAbogado = CreateRoleGuard('Abogado');
+export const requireAuxiliarJuridico = CreateRoleGuard('Auxiliar jurídico');
+export const requireAdministracionTesoreria = CreateRoleGuard('Administración y tesorería');
+export const requireUsuarioInvitado = CreateRoleGuard('Usuario invitado');
 
 // ✅ Pre-configured permission guards
-export const canCreateUsers = createPermissionGuard('users', 'create');
-export const canUpdateUsers = createPermissionGuard('users', 'update');
-export const canDeleteUsers = createPermissionGuard('users', 'delete');
-export const canViewReports = createPermissionGuard('reports', 'read');
-export const canCreateReports = createPermissionGuard('reports', 'create');
-export const canManageSystem = createPermissionGuard('system', 'manage'); 
+export const canCreateUsers = CreatePermissionGuard('users', 'create');
+export const canUpdateUsers = CreatePermissionGuard('users', 'update');
+export const canDeleteUsers = CreatePermissionGuard('users', 'delete');
+export const canViewReports = CreatePermissionGuard('reports', 'read');
+export const canCreateReports = CreatePermissionGuard('reports', 'create');
+export const canManageSystem = CreatePermissionGuard('system', 'manage'); 

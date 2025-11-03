@@ -1,0 +1,101 @@
+services:
+  mysql_db:
+    image: mysql:8.0.43
+    container_name: mysql_db
+    restart: unless-stopped
+    ports:
+      - "${DB_PORT:-3306}:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_ROOT_HOST: ${MYSQL_ROOT_HOST:-%}
+      MYSQL_INITDB_SKIP_TZINFO: 0
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-p${MYSQL_ROOT_PASSWORD}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    volumes:
+      - ${MYSQL_INIT_PATH:-./mysql-init}:/docker-entrypoint-initdb.d
+      - ${MYSQL_DATA_PATH:-mysql-data}:/var/lib/mysql
+    networks:
+      - strategal-network
+
+  phpmyadmin:
+    image: phpmyadmin/phpmyadmin:latest
+    container_name: strategal_phpmyadmin
+    restart: unless-stopped
+    ports:
+      - "${PHPMYADMIN_PORT:-8080}:80"
+    environment:
+      PMA_HOST: mysql_db
+      PMA_PORT: ${DB_PORT:-3306}
+      PMA_USER: root
+      PMA_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+    depends_on:
+      mysql_db:
+        condition: service_healthy
+    networks:
+      - strategal-network
+
+  backend:
+    build:
+      context: ./nest
+      dockerfile: dockerfile
+      target: ${NODE_ENV:-production}
+    container_name: strategal_backend
+    restart: unless-stopped
+    ports:
+      - "${BACKEND_PORT:-3000}:3000"
+    environment:
+      NODE_ENV: ${NODE_ENV:-production}
+      DB_HOST: ${DB_HOST:-mysql_db}
+      DB_PORT: ${DB_PORT:-3306}
+      DB_USERNAME: ${DB_USERNAME:-root}
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_NAME: ${DB_NAME}
+      DB_SYNCHRONIZE: ${DB_SYNCHRONIZE:-false}
+      DB_LOGGING: ${DB_LOGGING:-false}
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-24h}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      SEED_ENABLED: ${SEED_ENABLED:-false}
+      SEED_AUTO_STARTUP: ${SEED_AUTO_STARTUP:-false}
+      SEED_ONLY_IF_EMPTY: ${SEED_ONLY_IF_EMPTY:-true}
+      SEED_DELAY: ${SEED_DELAY:-5000}
+      SEED_LOG_LEVEL: ${SEED_LOG_LEVEL:-info}
+      SENDGRID_API_KEY: "***REMOVED***"
+      SENDGRID_EMAIL_FROM: "esteban.cardenas@jarabesoft.com"
+    depends_on:
+      mysql_db:
+        condition: service_healthy
+    networks:
+      - strategal-network
+    volumes:
+      - ./nest/logs:/usr/src/app/logs
+
+  frontend:
+    build:
+      context: ./angular
+      dockerfile: dockerfile
+      target: ${NODE_ENV:-production}
+    container_name: strategal_frontend
+    restart: unless-stopped
+    ports:
+      - "${FRONTEND_PORT:-4200}:4200"
+    depends_on:
+      - backend
+    networks:
+      - strategal-network
+    volumes:
+      - ./angular/logs:/var/log/nginx
+
+volumes:
+  mysql-data-dev:
+    driver: local
+
+networks:
+  strategal-network:
+    driver: bridge

@@ -7,31 +7,50 @@ import { AuthModule } from './modules/auth/auth.module';
 import { UsersModule } from './modules/users/users.module';
 import { UserAccessTokensModule } from './modules/user-access-tokens/user-access-tokens.module';
 import { PasswordResetPinModule } from './modules/password-reset-pin/password-reset-pin.module';
-import { RolesModule } from './modules/roles/roles.module';
-import { RolesMappingModule } from './modules/roles-mapping/roles-mapping.module';
+import { RoleModule } from './modules/role/role.module';
+import { RoleMappingModule } from './modules/roles-mapping/role-mapping.module';
+import { MailModule } from './modules/mail/mail.module';
+import { FilesModule } from './modules/file/file.module';
+import { ImpiAlertsModule } from './modules/impi-alerts/impi-alerts.module';
+import { CaseFilesModule } from './modules/case-file/case-file.module';
+import { TasksModule } from './modules/task/task.module';
+import { AlertModule } from './modules/alert/alert.module';
+import { StatusTaskModule } from './modules/status-task/status-task.module';
+import { SubjectModule } from './modules/subject/subject.module';
+import { InstructionsModule } from './modules/instructions/instructions.module';
+import { TaskCommentsModule } from './modules/task-comments/task-comments.module';
+import { PriorityModule } from './modules/priority/priority.module';
+import { DocumentTypeModule } from './modules/document-type/document-type.module';
+import { TaskTemplateModule } from './modules/task-template/task-template.module';
+import { DocumentsModule } from './modules/document/document.module';
+import { NonWorkingDayModule } from './modules/non-working-day/non-working-day.module';
+import { TrackingCaseFilesModule } from './modules/TrackingCaseFile/tracking-case-file.module';
 
 @Module({
   imports: [
-    // ✅ Configure environment variables
     ConfigModule.forRoot({
       isGlobal: true,
-      envFilePath: ['.env.local', '.env'],
       ignoreEnvFile: false,
     }),
     
-    // ✅ Configure TypeORM with environment variables
     TypeOrmModule.forRootAsync({
       imports: [ConfigModule],
       useFactory: (configService: ConfigService) => ({
-        type: 'mysql',
-        host: configService.get('DB_HOST') || 'localhost',
-        port: parseInt(configService.get('DB_PORT')) || 3306,
-        username: configService.get('DB_USERNAME') || 'root',
-        password: configService.get('DB_PASSWORD') || '',
-        database: configService.get('DB_DATABASE') || 'template',
+        type: 'mysql' as const,
+        host: configService.get<string>('DB_HOST'),
+        port: parseInt(configService.get<string>('DB_PORT')),
+        username: configService.get<string>('DB_USERNAME'),
+        password: configService.get<string>('DB_PASSWORD'),
+        database: configService.get<string>('DB_NAME'),
         entities: [__dirname + '/**/*.entity{.ts,.js}'],
-        synchronize: configService.get('DB_SYNCHRONIZE') === 'true' || true,
-        logging: configService.get('DB_LOGGING') === 'true' || false,
+        synchronize: configService.get<string>('DB_SYNCHRONIZE') === 'true',
+        logging: configService.get<string>('DB_LOGGING') === 'true',
+        charset: 'utf8mb4_unicode_ci',
+        extra: {
+          connectionLimit: 10,
+          charset: 'utf8mb4_unicode_ci',
+        },
+        driver: require('mysql2')
       }),
       inject: [ConfigService],
     }),
@@ -40,8 +59,25 @@ import { RolesMappingModule } from './modules/roles-mapping/roles-mapping.module
     UsersModule,
     UserAccessTokensModule,
     PasswordResetPinModule,
-    RolesModule,
-    RolesMappingModule,
+    RoleModule,
+    RoleMappingModule,
+    MailModule,
+    ImpiAlertsModule,
+    FilesModule,
+    CaseFilesModule,
+    TasksModule,
+    AlertModule,
+    StatusTaskModule,
+    SubjectModule,
+    InstructionsModule,
+    TaskCommentsModule,
+    PriorityModule,
+    DocumentTypeModule,
+    TaskTemplateModule,
+    DocumentsModule,
+    NonWorkingDayModule,
+    TrackingCaseFilesModule
+  
   ],
   controllers: [AppController],
   providers: [AppService],

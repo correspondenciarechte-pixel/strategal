@@ -1,0 +1,231 @@
+<div class="task-container">
+  <app-page-header 
+  [breadcrumbs]="breadcrumbs">
+
+  @if (isLoading()) {
+    <div class="loading-container">
+      <div class="spinner-border" role="status"></div>
+      <span class="ms-2">Cargando detalles...</span>
+    </div>
+  } @else {
+    @if (task(); as currentTask) {
+      <main class="main-content">
+        <div class="top-section" [class]="GetPriorityClass(currentTask.priority)">
+          <div class="case-card">
+            <div class="case-badge">{{ currentTask.caseFile?.caseNumber || 'XXX01' }}</div>
+            <div class="case-number">{{ currentTask.id || '5832/2023' }}</div>
+          </div>
+          
+          <div class="task-info-section">
+            <div class="task-title">
+              <span class="task-label">TAREA</span>
+              <h2>{{ currentTask.title || 'Completar requisitos' }}</h2>
+              @if (currentTask.description) {
+                <p class="task-description">{{ currentTask.description }}</p>
+              }
+            </div>
+            <div class="task-meta">
+              <span class="module">{{ currentTask.caseFile?.authority?.name || 'GENERAL' }}</span>
+              <span class="due-date">Vence: {{ (currentTask.dueDate | date:'dd-MM-yy') || '01-15' }}</span>
+            </div>
+          </div>
+
+
+          <!-- Temporizador  -->
+          <div class="timer-widget">
+            <h4>Temporizador</h4>
+            <p>Mide tu tiempo de trabajo</p>
+            <div class="timer-display">
+              <span>{{ timerTime() }}</span>
+              <button class="btn-timer" (click)="StartTimer()">
+                <span class="material-symbols-outlined">
+                  {{ isTimerRunning() ? 'pause' : 'play_arrow' }}
+                </span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="content-grid">
+          <div class="column-left">
+            <h3>Completar requisitos</h3>
+            <p class="description">Adjuntar toda la información necesaria para el caso</p>
+            
+          <div class="action-buttons">
+            <button class="btn-consult" (click)="OpenCaseFile()">
+              Consultar expediente
+            </button>
+
+            @if (userRole === 'Gerente' || userRole === 'Abogado') {
+              <button 
+                class="btn-complete" 
+                (click)="OpenReviewModal()"
+                [disabled]="IsButtonDisabled()"> 
+                Revisar Tarea
+              </button>
+            } @else {
+              <button 
+                class="btn-complete" 
+                (click)="OnSendToReview()"
+                [disabled]="isLoading() || !selectedFile() || task()?.statusTask?.name === 'Completada'">
+                  @if (isLoading()) {
+                    <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+                    <span>Enviando...</span>
+                  } @else {
+                    <span>Mandar a revisión</span>
+                  }
+              </button>
+            }
+          </div>
+          <br>
+          <div class="column-comments"> <div class="comments-section">
+            <h3>Comentarios</h3>
+            @if (task()?.taskComments && task()!.taskComments.length > 0) {
+              <div class="comment-list">
+                @for (comment of task()!.taskComments; track comment.id) {
+                  <div class="comment-item">
+                    <div class="comment-header">
+                      <span class="comment-author">{{ comment.user.firstName }} {{ comment.user.lastName }}</span>
+                      <span class="comment-date">{{ comment.createdAt | date:'short' }}</span>
+                    </div>
+                    <p class="comment-body">{{ comment.comment }}</p>
+                  </div>
+                }
+              </div>
+            } @else {
+              <p class="no-comments">No hay comentarios para esta tarea.</p>
+            }
+          </div>
+        </div>
+
+          </div>
+
+          <div class="column-center">
+            <h3>Documentos de apoyo</h3>
+            
+             <div class="document-list">
+            @if (currentTask.documents?.length) {
+                  @if (GetSupportDocuments().length > 0) {
+                    @for (document of GetSupportDocuments(); track document.id) {
+                     <div class="document-item">
+                       @if (document.file) {
+                         <div class="mb-2">
+                           <div class="d-flex align-items-center justify-content-between">
+                             <a [href]="fileBaseUrl + '/' + (document.file.url || '#')" class="file-link" target="_blank" style="display: block;">
+                               {{ DecodeName(document.file.name) }}
+                             </a>
+                             <button class="btn-download" (click)="DownloadFile(document.file)">
+                               <span class="material-symbols-outlined">download</span>
+                             </button>
+                           </div>
+                           @if (document.observations) {
+                             <p class="text-muted small mb-0 mt-1 w-100">{{ document.observations }}</p>
+                           }
+                         </div>
+                       } @else {
+                         <div class="d-flex align-items-center">
+                           <a href="{{ document.folderLink || '#' }}" class="doc-link" target="_blank">
+                             {{ document.observations || document.type || 'documento.pdf' }}
+                           </a>
+                           <button class="btn-download" (click)="DownloadFile(document)">
+                             <span class="material-symbols-outlined">download</span>
+                           </button>
+                         </div>
+                       }
+                     </div>
+                   }
+                 }
+               } @else {
+                 <div class="no-documents">
+                   <p class="text-muted">No hay documentos disponibles</p>
+                 </div>
+               }
+             </div>
+             <h3>Documentación del expediente</h3>
+
+            @if (getTaskDocuments(currentTask.documents).length > 0) {
+              <div class="files-container">
+                
+                @for (document of getTaskDocuments(currentTask.documents); track document.id) {
+                  
+                  @if (document.file) {
+                    <div class="file-display-item">
+                      <a [href]="fileBaseUrl + '/' + document.file.url" class="file-link" target="_blank">{{ document.observations || DecodeName(document.file.name) }}</a>
+                      <div class="file-actions">
+                        <a [href]="fileBaseUrl + '/' + document.file.url" target="_blank" class="action-icon"><span class="material-symbols-outlined">open_in_new</span></a>
+                      </div>
+                    </div>
+                  }
+                }
+              </div>
+            } @else {
+              <div class="no-documents mt-2">
+                <p class="text-muted">Aún no se han adjuntado documentos a esta tarea.</p>
+              </div>
+            }
+
+            <input 
+              type="file" 
+              style="display: none" 
+              (change)="OnFileSelected($event)" 
+              #fileInput
+            >
+
+            <button class="btn-attach" (click)="fileInput.click()">
+              <span class="material-symbols-outlined">attach_file</span>
+              Adjuntar archivo
+            </button>
+
+            <div *ngIf="selectedFile()" class="file-selected-info">
+              <p>Archivo seleccionado: <strong>{{ selectedFile()?.name }}</strong></p>
+            </div>
+          </div> <!-- Close column-center -->
+
+          <div class="column-right">
+            
+            <div class="policies-section">
+              <h3>Políticas y procedimientos</h3>
+              <div class="policies-content">
+                <p>{{ currentTask.policiesAndProcedures || 'No hay políticas y procedimientos cargadas' }}</p>
+              </div>
+            </div>
+
+            <!-- Instrucciones -->
+            <div class="instructions-section">
+              <h3>Instrucciones</h3>
+              @if (currentTask.instructions && currentTask.instructions.length > 0) {
+                <div class="accordion">
+                  @for (instruction of currentTask.instructions; track instruction.id) {
+                    <div class="accordion-item" [class.active]="IsInstructionExpanded(instruction.id.toString())">
+                      <button class="accordion-header" (click)="ToggleInstruction(instruction.id.toString())">
+                        {{ instruction.title }}
+                        <span class="material-symbols-outlined">
+                          {{ IsInstructionExpanded(instruction.id.toString()) ? 'expand_less' : 'expand_more' }}
+                        </span>
+                      </button>
+                      @if (IsInstructionExpanded(instruction.id.toString())) {
+                        <div class="accordion-content">
+                          <p><strong>Descripción:</strong> {{ instruction.description }}</p>
+                        </div>
+                      }
+                    </div>
+                  }
+                </div>
+              } @else {
+                <p class="no-instructions">No hay instrucciones disponibles para esta tarea.</p>
+              }
+            </div>
+          </div>
+
+         
+
+        </div>
+      </main>
+    } @else {
+      <div class="text-center text-muted py-5">
+        <p>No se pudo cargar la información de la tarea.</p>
+      </div>
+    }
+  }
+  </app-page-header>
+</div>

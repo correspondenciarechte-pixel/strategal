@@ -44,9 +44,8 @@ export class NavbarComponent {
     protected readonly canManageSystem = computed(() => this.roleService.CanManageSystem());
     protected readonly canAccessAuditLogs = computed(() => this.roleService.CanAccessAuditLogs());
 
-    // ✅ PascalCase method names
     protected Logout(): void {
-        this.authService.Logout()
+        this.authService.LogoutWithCleanup()
             .pipe(takeUntilDestroyed(this.destroyRef))
             .subscribe({
                 next: () => {
@@ -81,6 +80,20 @@ export class NavbarComponent {
             this.router.navigate(['/dashboard']);
         } else {
             this.router.navigate(['/']);
+        }
+    }
+
+    GetUserInitials(): string {
+        const fullName = this.userFullName();
+        
+        if (!fullName) return 'U';
+        
+        const words = fullName.trim().split(' ');
+        
+        if (words.length === 1) {
+            return words[0].substring(0, 2).toUpperCase();
+        } else {
+            return (words[0].charAt(0) + words[1].charAt(0)).toUpperCase();
         }
     }
 } 

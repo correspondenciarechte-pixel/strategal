@@ -1,5 +1,5 @@
 export interface User {
-  id: string;
+  id: number;
   firstName: string;
   lastName: string;
   email: string;
@@ -7,6 +7,7 @@ export interface User {
   permissions: UserPermission[];
   isEmailVerified: boolean;
   isActive: boolean;
+  isDeleted?: boolean;
   createdAt: string;
   updatedAt: string;
   lastLoginAt?: string;
@@ -16,7 +17,13 @@ export interface User {
   jobTitle?: string;
 }
 
-export type UserRole = 'SuperAdmin' | 'Admin' | 'User';
+export type UserRole =
+  | 'Socio'
+  | 'Gerente'
+  | 'Abogado'
+  | 'Auxiliar jurídico'
+  | 'Administración y tesorería'
+  | 'Usuario invitado';
 
 export interface UserPermission {
   resource: string;
@@ -60,9 +67,11 @@ export interface ForgotPasswordRequest {
 }
 
 export interface ResetPasswordRequest {
-  token: string;
-  newPassword: string;
+  email: string;      
+  pin: string;       
+  newPassword: string; 
 }
+
 
 export interface VerifyEmailRequest {
   email: string;

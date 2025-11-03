@@ -55,7 +55,7 @@ export class RoleBadgeComponent {
     private readonly roleService = inject(RoleService);
 
     // ✅ Input properties with descriptive names
-    @Input() role: UserRole = 'User';
+    @Input() role: UserRole = 'Usuario invitado';
     @Input() size: 'sm' | 'md' | 'lg' = 'md';
     @Input() showIcon: boolean = true;
     @Input() showText: boolean = true;

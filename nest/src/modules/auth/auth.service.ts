@@ -1,101 +1,103 @@
-import { Injectable, BadRequestException, UnauthorizedException } from '@nestjs/common';
+import { Injectable, BadRequestException, UnauthorizedException, ConflictException, InternalServerErrorException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { User } from '../users/users.entity';
-import { RolesMappingService } from '../roles-mapping/roles-mapping.service';
+import { RoleMappingService } from '../roles-mapping/role-mapping.service';
 import { UserAccessTokensService } from '../user-access-tokens/user-access-tokens.service';
 import { PasswordResetPinService } from '../password-reset-pin/password-reset-pin.service';
-import * as bcrypt from 'bcrypt';
+import * as bcrypt from 'bcryptjs';
 import { customAlphabet } from 'nanoid';
-import * as moment from 'moment-timezone';
+import moment from 'moment-timezone';
 
 @Injectable()
 export class AuthService {
     constructor(
         @InjectRepository(User)
         private readonly userRepository: Repository<User>,
-        private readonly rolesMappingService: RolesMappingService,
+        private readonly roleMappingService: RoleMappingService,
         private readonly userAccessTokensService: UserAccessTokensService,
         private readonly passwordResetPinService: PasswordResetPinService,
     ) {
         moment.tz.setDefault('America/Mexico_City');
     }
 
-    // ✅ Jarabesoft Standard: Complete auth implementation
-    async Login(credentials: { email: string; password: string }) {
-        try {
-            const { email, password } = credentials;
-            
-            // Find user with role mapping
-            const user = await this.userRepository.findOne({
-                where: { email },
-                relations: ['rolesMapping', 'rolesMapping.role']
-            });
+  async Login(credentials: { email: string; password: string }) {
+      try {
+          const { email, password } = credentials;
+          
+          const user = await this.userRepository.findOne({
+              where: { email },
+              relations: ['roleMapping', 'roleMapping.role']
+          });
 
-            if (!user) {
-                throw new BadRequestException('Invalid email or password');
-            }
+          if (!user) {
+              throw new BadRequestException('Invalid email or password');
+          }
 
-            if (!user.active) {
-                throw new BadRequestException('Account is deactivated');
-            }
+          if (user.isDeleted || !user.active) {
+              throw new UnauthorizedException('Este usuario ha sido desactivado o eliminado');
+          }
 
-            // Verify password
-            const isPasswordValid = await bcrypt.compare(password, user.password);
-            if (!isPasswordValid) {
-                throw new BadRequestException('Invalid email or password');
-            }
+          const isPasswordValid = await bcrypt.compare(password, user.password);
+          if (!isPasswordValid) {
+              throw new BadRequestException('Invalid email or password');
+          }
 
-            // ✅ Generate real JWT token
-            const token = await this.userAccessTokensService.GenerateToken({ 
-                id: user.id, 
-                username: user.username 
-            });
+          const role = user.roleMapping?.role;
 
-            // ✅ Jarabesoft Standard: Use firstName and lastName directly from entity
+          user.lastLoginAt = new Date();
+          await this.userRepository.save(user);
 
-            return {
-                success: true,
-                message: 'Login successful',
-                data: {
-                    user: {
-                        id: user.id.toString(),
-                        firstName: user.firstName,
-                        lastName: user.lastName,
-                        email: user.email,
-                        role: user.rolesMapping?.role?.name || 'User',
-                        permissions: [], // TODO: Implement permissions system
-                        isEmailVerified: user.emailVerified,
-                        isActive: user.active,
-                        createdAt: new Date().toISOString(),
-                        updatedAt: new Date().toISOString(),
-                        lastLoginAt: new Date().toISOString()
-                    },
-                    token: token,
-                    refreshToken: 'refresh-' + token, // Simple refresh token implementation
-                    expiresIn: 3600 // 1 hour
-                },
-                timestamp: new Date().toISOString()
-            };
-        } catch (error) {
-            throw new BadRequestException(error.message || 'Login failed');
+          const token = await this.userAccessTokensService.GenerateToken({ 
+              id: user.id, 
+              username: user.username,
+              role: role
+          });
+
+          return {
+              success: true,
+              message: 'Login successful',
+              data: {
+                  user: {
+                      id: user.id.toString(),
+                      firstName: user.firstName,
+                      lastName: user.lastName,
+                      email: user.email,
+                      role: user.roleMapping?.role?.name || 'Usuario invitado',
+                      permissions: [],
+                      isEmailVerified: user.emailVerified,
+                      isActive: user.active,
+                      createdAt: user.createdAt?.toISOString() || new Date().toISOString(),
+                      updatedAt: user.updatedAt?.toISOString() || new Date().toISOString(),
+                      lastLoginAt: user.lastLoginAt?.toISOString() || new Date().toISOString()
+                  },
+                  token: token,
+                  refreshToken: 'refresh-' + token, 
+                  expiresIn: 18000 
+              },
+              timestamp: new Date().toISOString()
+          };
+      } catch (error) {
+          throw new BadRequestException(error.message || 'Login failed');
+      }
+  }
+
+    async Register(userData: { username: string; firstName: string; lastName: string; email: string; password: string }, roleName: string = 'Usuario invitado') {
+        const { username, firstName, lastName, email, password } = userData;
+
+        const existingEmail = await this.userRepository.findOne({ where: { email } });
+        if (existingEmail) {
+            throw new ConflictException('El correo electrónico ya está registrado');
         }
-    }
 
-    async Register(userData: { username: string; firstName: string; lastName: string; email: string; password: string }, role: string = 'User') {
+        const existingUsername = await this.userRepository.findOne({ where: { username } });
+        if (existingUsername) {
+            throw new ConflictException('El nombre de usuario ya está en uso');
+        }
+
         try {
-            const { username, firstName, lastName, email, password } = userData;
-
-            // Check if user already exists
-            const existingUser = await this.userRepository.findOne({ where: { email } });
-            if (existingUser) {
-                throw new BadRequestException('Email address is already registered');
-            }
-
-            // Hash password
             const hashedPassword = await bcrypt.hash(password, 13);
 
-            // Create user
             const user = this.userRepository.create({
                 username,
                 firstName,
@@ -108,16 +110,13 @@ export class AuthService {
 
             const savedUser = await this.userRepository.save(user);
 
-            // ✅ Assign role mapping
-            await this.rolesMappingService.NewRoleMapping(savedUser, role);
+            const roleMapping = await this.roleMappingService.NewRoleMapping(savedUser, roleName);
 
-            // ✅ Generate JWT token for automatic login
-            const token = await this.userAccessTokensService.GenerateToken({ 
-                id: savedUser.id, 
-                username: savedUser.username 
+            const token = await this.userAccessTokensService.GenerateToken({
+                id: savedUser.id,
+                username: savedUser.username,
+                role: roleMapping.role
             });
-
-            // ✅ Jarabesoft Standard: Use firstName and lastName directly from entity
 
             return {
                 success: true,
@@ -128,7 +127,7 @@ export class AuthService {
                         firstName: savedUser.firstName,
                         lastName: savedUser.lastName,
                         email: savedUser.email,
-                        role: role,
+                        role: roleName,
                         permissions: [],
                         isEmailVerified: savedUser.emailVerified,
                         isActive: savedUser.active,
@@ -142,14 +141,20 @@ export class AuthService {
                 timestamp: new Date().toISOString()
             };
         } catch (error) {
-            throw new BadRequestException(error.message || 'Registration failed');
+            if (error instanceof ConflictException || error instanceof BadRequestException) {
+                throw error;
+            }
+            throw new InternalServerErrorException('Error interno del servidor al registrar usuario');
         }
     }
 
     async Logout(token: { token: string }) {
         try {
             const tokenString = token.token;
-            await this.userAccessTokensService.InvalidateToken(tokenString);
+            
+            await this.InvalidateSpecificToken(tokenString);
+            
+            const invalidatedCount = await this.InvalidateAllUserTokens(tokenString);
             
             return {
                 success: true,
@@ -161,13 +166,25 @@ export class AuthService {
         }
     }
 
+    private async InvalidateSpecificToken(token: string): Promise<void> {
+        await this.userAccessTokensService.InvalidateToken(token);
+    }
+
+    private async InvalidateAllUserTokens(token: string): Promise<number> {
+        const tokenData = await this.userAccessTokensService.FindTokenInDatabase(token);
+        if (!tokenData) {
+            return 0;
+        }
+        
+        return await this.userAccessTokensService.InvalidateAllUserTokens(tokenData.userId);
+    }
+
     async ForgotPassword(emailData: { email: string }) {
         try {
             const { email } = emailData;
             const user = await this.userRepository.findOne({ where: { email } });
             
             if (!user) {
-                // ✅ Security: Don't reveal if email exists
                 return {
                     success: true,
                     message: 'If this email is registered, you will receive reset instructions.',
@@ -175,7 +192,6 @@ export class AuthService {
                 };
             }
 
-            // ✅ Generate 4-digit PIN
             const generateCode = customAlphabet('0123456789', 4);
             const recoveryCode = generateCode().padStart(4, '0');
             const expDate = moment().add(20, 'minutes').format();
@@ -192,7 +208,7 @@ export class AuthService {
                 success: true,
                 message: 'If this email is registered, you will receive reset instructions.',
                 data: {
-                    pin: recoveryCode // TODO: Remove in production - send via email
+                    pin: recoveryCode
                 },
                 timestamp: new Date().toISOString()
             };
@@ -205,13 +221,11 @@ export class AuthService {
         try {
             const { email, pin, newPassword } = data;
             
-            // ✅ Validate PIN
             const isValidPin = await this.passwordResetPinService.ValidatePin(email, pin);
             if (!isValidPin) {
                 throw new BadRequestException('Invalid or expired recovery PIN');
             }
 
-            // ✅ Find user and update password
             const user = await this.userRepository.findOne({ where: { email } });
             if (!user) {
                 throw new BadRequestException('User not found');
@@ -221,7 +235,6 @@ export class AuthService {
             user.password = hashedPassword;
             await this.userRepository.save(user);
 
-            // ✅ Invalidate the PIN after successful use
             await this.passwordResetPinService.InvalidatePin(email, pin);
 
             return {
@@ -238,27 +251,24 @@ export class AuthService {
         try {
             const { refreshToken } = refreshTokenData;
             
-            // ✅ Simple refresh token validation
             if (!refreshToken || !refreshToken.startsWith('refresh-')) {
                 throw new BadRequestException('Invalid refresh token');
             }
 
             const originalToken = refreshToken.replace('refresh-', '');
             
-            // ✅ Verify original token exists and is valid
             const isValidToken = await this.userAccessTokensService.VerifyToken(originalToken);
             if (!isValidToken) {
                 throw new BadRequestException('Invalid refresh token');
             }
 
-            // ✅ For now, just return the same token - TODO: Implement proper refresh logic
             return {
                 success: true,
                 message: 'Token refreshed successfully',
                 data: {
                     token: originalToken,
                     refreshToken: refreshToken,
-                    expiresIn: 3600
+                    expiresIn: 18000
                 },
                 timestamp: new Date().toISOString()
             };

@@ -1,0 +1,277 @@
+import { CommonModule } from '@angular/common';
+import { Component, inject, OnInit, signal, ChangeDetectorRef } from '@angular/core';
+import { ActivatedRoute, Router, RouterModule } from '@angular/router';
+import { TaskService } from '@app/core/services/task.service';
+import { ToastService } from '@app/core/services/toast.service';
+import { Task, TaskDocument, TaskRequirement } from '@app/core/models/task.model';
+import { PageHeaderComponent, BreadcrumbItem } from '@app/shared/components/page-header/page-header.component';
+import { finalize } from 'rxjs'
+import { environment } from '@environments/environment';
+import { MatDialog } from '@angular/material/dialog';
+import { AuthService } from '@app/core/services/auth.service';
+import { EvaluateTaskComponent } from '../evaluate-task/evaluate-task.component';
+
+@Component({
+  selector: 'app-task-detail',
+  standalone: true,
+  imports: [CommonModule, RouterModule, PageHeaderComponent],
+  templateUrl: './task-detail.component.html',
+  styleUrls: ['./task-detail.component.scss']
+})
+export class TaskDetailComponent implements OnInit {
+  private readonly taskService = inject(TaskService);
+  private readonly toastService = inject(ToastService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly cdr = inject(ChangeDetectorRef);
+  private readonly authService = inject(AuthService);
+  private readonly dialog = inject(MatDialog);
+
+  protected readonly task = signal<Task | null>(null);
+  protected readonly isLoading = signal<boolean>(true);
+  protected readonly isTimerRunning = signal<boolean>(false);
+  protected readonly selectedFile = signal<File | null>(null);
+  protected userRole: string | null = null;
+
+  private static readonly TASK_STATUS = {
+    ASIGNADA: 'Asignada',
+    EN_REVISION: 'En revisión',
+    ENTREGADA: 'Entregada',
+    CON_COMENTARIOS: 'Con Comentarios',
+    COMPLETADA: 'Completada'
+  } as const;
+
+  protected breadcrumbs: BreadcrumbItem[] = [
+    { label: 'Home', route: '/dashboard', isActive: false },
+    { label: 'Tarea', isActive: true }
+  ];
+  protected readonly timerTime = signal<string>('00:00');
+  protected readonly requirements = signal<TaskRequirement[]>([]);
+  protected readonly documents = signal<TaskDocument[]>([]);
+  protected readonly expandedInstructions = signal<Set<string>>(new Set(['requisitos']));
+  protected readonly fileBaseUrl: string = environment.apiUrl.replace(/\/api$/, '');
+
+  private timerInterval: any;
+  private startTime: Date | null = null;
+
+  ngOnInit(): void {
+    this.userRole = this.authService.userRole(); 
+    this.LoadTaskDetails();
+  }
+
+  private LoadTaskDetails(): void {
+    const taskId = this.route.snapshot.paramMap.get('id');
+    if (!taskId) {
+      this.toastService.ShowError('ID de tarea no válido');
+      this.router.navigate(['/dashboard']);
+      return;
+    }
+
+    this.isLoading.set(true);
+    this.taskService.GetTaskById(+taskId).subscribe({
+      next: (task: Task) => {
+        this.task.set(task);
+        this.requirements.set(task.requirements || []);
+        this.documents.set(task.documents || []);
+        this.isLoading.set(false);
+        this.cdr.detectChanges();
+      },
+      error: (error: any) => {
+        this.toastService.ShowError('Error al cargar los detalles de la tarea');
+        this.isLoading.set(false);
+        this.cdr.detectChanges();
+        this.router.navigate(['/dashboard']);
+      }
+    });
+  }
+
+   protected OpenReviewModal(): void {
+    const currentTask = this.task();
+    if (!currentTask) {
+        this.toastService.ShowError('No se ha podido identificar la tarea actual.');
+        return;
+    }
+
+    const dialogRef = this.dialog.open(EvaluateTaskComponent, {
+        width: '450px',
+        data: { taskId: currentTask.id }
+    });
+
+    dialogRef.afterClosed().subscribe(result => {
+        if (result === true) {
+            this.toastService.ShowSuccess('Tarea actualizada. Recargando...');
+            this.LoadTaskDetails();
+        }
+    });
+  }
+
+  protected OnFileSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    if (input.files && input.files.length > 0) {
+      this.selectedFile.set(input.files[0]);
+    }
+  }
+
+  protected OnSendToReview(): void {
+    const currentTask = this.task();
+    const fileToUpload = this.selectedFile();
+
+    if (!currentTask || !fileToUpload) {
+      this.toastService.ShowError(!fileToUpload ? 'Por favor, selecciona un archivo para enviar.' : 'No se ha podido identificar la tarea actual.');
+      return;
+    }
+
+    this.isLoading.set(true); 
+    this.taskService.UploadDocumentAndReview(currentTask.id, fileToUpload)
+      .pipe(
+        finalize(() => {
+          this.isLoading.set(false);
+        })
+      )
+      .subscribe({
+        next: () => {
+          this.toastService.ShowSuccess('Tarea enviada a revisión con éxito.');
+          this.selectedFile.set(null);
+          this.LoadTaskDetails();
+        },
+        error: (err) => {
+          console.error('Error al enviar a revisión:', err);
+          this.toastService.ShowError('No se pudo enviar la tarea a revisión.');
+        }
+      });
+  }
+
+  protected StartTimer(): void {
+    if (this.isTimerRunning()) {
+      this.StopTimer();
+      return;
+    }
+    this.isTimerRunning.set(true);
+    this.startTime = new Date();
+    
+    this.timerInterval = setInterval(() => {
+      if (this.startTime) {
+        const elapsed = new Date().getTime() - this.startTime.getTime();
+        const minutes = Math.floor(elapsed / 60000);
+        const seconds = Math.floor((elapsed % 60000) / 1000);
+        this.timerTime.set(`${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`);
+      }
+    }, 1000);
+  }
+
+  protected StopTimer(): void {
+    this.isTimerRunning.set(false);
+    if (this.timerInterval) {
+      clearInterval(this.timerInterval);
+      this.timerInterval = null;
+    }
+  }
+
+  protected ResetTimer(): void {
+    this.StopTimer();
+    this.timerTime.set('00:00');
+    this.startTime = null;
+  }
+
+  protected MarkAsReviewed(): void {
+    const currentTask = this.task();
+    if (!currentTask) return;
+
+    this.taskService.UpdateTask(currentTask.id, { status: 'completada' }).subscribe({
+      next: (updatedTask: Task) => {
+        this.task.set(updatedTask);
+        this.toastService.ShowSuccess('Tarea marcada como completada');
+      },
+      error: (error: any) => {
+        console.error('Error actualizando la tarea:', error);
+        this.toastService.ShowError('Error al actualizar la tarea');
+      }
+    });
+  }
+
+  protected DownloadFile(file: any): void {
+    const fileUrl = `${this.fileBaseUrl}/${file.url}`;
+    window.open(fileUrl, '_blank');
+    this.toastService.ShowInfo(`Descargando ${file.name}...`);
+  }
+
+  protected DecodeName(name: string | undefined): string {
+    if (!name) return '';
+    try {
+      return decodeURIComponent(escape(name));
+    } catch {
+      return name;
+    }
+  }
+
+  protected OpenCaseFile(): void {
+    const currentTask = this.task();
+    const caseId = currentTask?.caseFile?.id;
+    if (!caseId) {
+      this.toastService.ShowError('No se encontró el expediente asociado.');
+      return;
+    }
+    const url = `/case-file/${caseId}`;
+    window.open(url, '_blank');
+  }
+
+  protected ToggleInstruction(instructionId: string): void {
+    const expanded = new Set(this.expandedInstructions());
+    if (expanded.has(instructionId)) {
+      expanded.delete(instructionId);
+    } else {
+      expanded.add(instructionId);
+    }
+    this.expandedInstructions.set(expanded);
+  }
+
+  protected IsInstructionExpanded(instructionId: string): boolean {
+    return this.expandedInstructions().has(instructionId);
+  }
+
+  protected GoBack(): void {
+    this.router.navigate(['/dashboard']);
+  }
+
+  protected GetSupportDocuments(): TaskDocument[] {
+    const task = this.task();
+    if (!task?.documents) return [];
+    const supportDocs = task.documents.filter(doc => doc.documentType?.name === 'Documentos de Apoyo' && doc.file);
+    return supportDocs;
+  }
+
+  protected GetPriorityClass(priority?: any): string {
+    const priorityName = priority?.name || priority;
+    switch (priorityName?.toLowerCase()) {
+      case 'alta':
+        return 'priority-high';
+      case 'media':
+        return 'priority-medium';
+      case 'baja':
+        return 'priority-low';
+      default:
+        return 'priority-low';
+    }
+  }
+
+  protected getTaskDocuments(documents: TaskDocument[] | undefined): TaskDocument[] {
+  if (!documents) {
+    return [];
+  }
+  return documents.filter(doc => doc.documentType?.name === 'Tareas' && doc.file);
+}
+
+  /**
+   * Determina si el botón debe estar deshabilitado
+   * El botón estará deshabilitado cuando el status sea "Asignada" o "Completada"
+   */
+  protected IsButtonDisabled(): boolean {
+    const currentTask = this.task();
+    if (!currentTask?.statusTask?.name) return false;
+    
+    const statusName = currentTask.statusTask.name;
+    return statusName === TaskDetailComponent.TASK_STATUS.ASIGNADA || 
+           statusName === TaskDetailComponent.TASK_STATUS.COMPLETADA;
+  }
+
+}

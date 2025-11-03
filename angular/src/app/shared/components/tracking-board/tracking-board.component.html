@@ -1,0 +1,170 @@
+<div class="tracking-board-container">
+  <app-page-header [breadcrumbs]="breadcrumbs">
+    <div class="section-header">
+      <div>
+        <h2 class="section-title">Seguimiento de Expedientes</h2>
+        <p class="section-subtitle">
+          {{ isEditMode ? 'Modo edición activado' : 'Lista de casos activos y su progreso' }}
+        </p>
+      </div>
+      <div class="header-actions">
+        <button 
+          type="button"
+          class="btn-primary" 
+          [class.btn-edit-active]="isEditMode"
+          (click)="AddNewRecord($event)"
+          [disabled]="loading">
+          <span *ngIf="!isEditMode"> Comenzar registro</span>
+          <span *ngIf="isEditMode && editedCases.length === 0"> Guardar cambios</span>
+          <span *ngIf="isEditMode && editedCases.length > 0"> Guardar cambios ({{ editedCases.length }})</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="search-bar">
+      <div class="search-input-wrapper">
+        <input 
+          type="text" 
+          class="search-input" 
+          placeholder="Buscar expediente..."
+          [(ngModel)]="searchTerm"
+          (input)="OnSearchInput()"
+          (keypress)="OnSearchKeyPress($event)"
+          [disabled]="loading"
+        />
+        <i class="bi bi-search search-icon"></i>
+      </div>
+
+      <select 
+        class="page-size-selector"
+        [(ngModel)]="itemsPerPage"
+        (change)="OnPageSizeChange($event)"
+        [disabled]="loading">
+        <option *ngFor="let size of pageSizeOptions" [value]="size">
+          {{ size }} por página
+        </option>
+      </select>
+
+      <div class="results-count">
+        Mostrando {{ GetStartIndex() }}-{{ GetEndIndex() }} de {{ totalResults }} resultados {{ authorityName ? '(' + authorityName + ')' : '' }}
+      </div>
+    </div>
+
+    <div *ngIf="loading && !showRegistroModal" class="loading-indicator">
+      <div class="spinner"></div>
+      <span><i class="bi bi-hourglass-split"></i> Cargando datos...</span>
+    </div>
+
+    <div class="table-container" *ngIf="!loading && trackingData.length > 0">
+      <table class="tracking-table">
+        <thead>
+          <tr>
+            <th *ngFor="let header of trackingHeaders">{{ header.headerName }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let item of GetPaginatedData(); trackBy: TrackByExpediente" class="table-row">
+            <td *ngFor="let header of trackingHeaders">
+              @if (IsLinkableHeader(header.headerName) && GetLinkableRoute(header.headerName, item).length > 0) {
+                <a 
+                  class="case-file-link"
+                  (click)="NavigateToRoute(header.headerName, item, $event)">
+                  {{ GetLinkableValue(item, header.headerName) }}
+                </a>
+              }
+              @else if (header.headerName === 'Nombre del cliente' && !item._clientId) {
+                <span>{{ item.nombreCliente }}</span>
+              }
+              @else if (header.headerName === 'Ubicación') {
+                <span>{{ item.ubicacion }}</span>
+              }
+              @else if (header.headerName === 'Observaciones') {
+                <span class="observaciones-cell">
+                  <span class="obs-text" [attr.data-tooltip]="item.observaciones">
+                    {{ item.observaciones }}
+                  </span>
+                </span>
+              }
+              @else {
+                <div [class.editable-cell]="isEditMode">
+                  <input 
+                    type="text" 
+                    class="cell-input"
+                    [class.active]="isEditMode"
+                    [class.invalid-date]="isEditMode && !IsValidDateFormat(item._headerValues[header.headerName])"
+                    [(ngModel)]="item._headerValues[header.headerName]"
+                    [disabled]="!isEditMode"
+                    placeholder="dd/mm/aa"
+                    [title]="isEditMode && !IsValidDateFormat(item._headerValues[header.headerName]) ? 'Formato inválido. Use: dd/mm/aa' : ''"
+                  />
+                </div>
+              }
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div *ngIf="!loading && trackingData.length === 0" class="empty-state">
+      <i class="bi bi-folder2-open empty-icon"></i>
+      <p>No se encontraron expedientes con los criterios de búsqueda.</p>
+    </div>
+
+    <div class="pagination-container" *ngIf="!loading && trackingData.length > 0">
+      <div class="pagination-info">
+        Página {{ currentPage }} de {{ totalPages }}
+      </div>
+
+      <div class="pagination">
+        <button 
+          class="pagination-btn" 
+          [disabled]="currentPage === 1 || loading"
+          (click)="GoToFirstPage()"
+          title="Primera página">
+          <i class="bi bi-chevron-bar-left"></i>
+        </button>
+
+        <button 
+          class="pagination-btn" 
+          [disabled]="currentPage === 1 || loading"
+          (click)="PreviousPage()"
+          title="Página anterior">
+          <i class="bi bi-chevron-left"></i>
+        </button>
+        
+        <button 
+          *ngFor="let page of GetPageNumbers()"
+          class="pagination-btn"
+          [class.active]="page === currentPage"
+          [disabled]="loading"
+          (click)="GoToPage(page)">
+          {{ page }}
+        </button>
+
+        <button 
+          class="pagination-btn" 
+          [disabled]="currentPage === totalPages || loading"
+          (click)="NextPage()"
+          title="Página siguiente">
+          <i class="bi bi-chevron-right"></i>
+        </button>
+
+        <button 
+          class="pagination-btn" 
+          [disabled]="currentPage === totalPages || loading"
+          (click)="GoToLastPage()"
+          title="Última página">
+          <i class="bi bi-chevron-bar-right"></i>
+        </button>
+      </div>
+    </div>
+
+    <app-tracking-modal
+      *ngIf="showRegistroModal"
+      [editedCases]="editedCases"
+      (onFinalizar)="OnFinalizarRegistro()"
+      (onCancelar)="OnCancelarRegistro()">
+    </app-tracking-modal>
+
+  </app-page-header>
+</div>

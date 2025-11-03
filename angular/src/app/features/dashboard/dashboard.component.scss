@@ -9,6 +9,19 @@
     margin: 0;
 }
 
+.notifications-card {
+  background: white;
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-md);
+  border: none !important;
+  transition: var(--transition-base);
+
+  &:hover {
+    box-shadow: var(--shadow-lg);
+    transform: translateY(-2px);
+  }
+}
+
 // ================================
 // CARD COMPONENTS
 // ================================
@@ -220,6 +233,9 @@
     }
 }
 
+
+
+
 // ================================
 // ANIMATION ENHANCEMENTS
 // ================================
@@ -274,9 +290,42 @@
 @media (prefers-color-scheme: dark) {
 
     // Future dark mode styles
-    .dashboard-wrapper {
-        // background: var(--gray-900);
-    }
+    // .dashboard-wrapper {
+    //     // background: var(--gray-900);
+    // }
+}
+
+// ================================
+// MODAL STYLES
+// ================================
+.modal {
+    z-index: 1055;
+}
+
+.modal-backdrop {
+    z-index: 1050;
+}
+
+.modal.show {
+    display: block !important;
+}
+
+.modal-backdrop.show {
+    opacity: 0.5;
+}
+
+.modal-header {
+    background-color: #f8f9fa;
+    border-bottom: 1px solid #dee2e6;
+}
+
+.modal-title {
+    color: #495057;
+    font-weight: 600;
+}
+
+.modal-xl {
+    max-width: 95%;
 }
 
 // ================================

@@ -1,280 +1,103 @@
-import { CommonModule } from '@angular/common';
-import { Component, computed, inject } from '@angular/core';
-import { AuthService } from '@app/core/services/auth.service';
-import { RoleService } from '@app/core/services/role.service';
+﻿import { CommonModule } from '@angular/common';
+import { Component, computed, inject, OnInit, ViewChild } from '@angular/core';
+import { Router, RouterModule } from '@angular/router';
 import { ToastService } from '@app/core/services/toast.service';
-import { RoleBadgeComponent } from '@app/shared/components/role-badge/role-badge.component';
+import { NotificationCardComponent } from '@app/shared/components/notification-card/notification-card.component';
+import { CasesStatsCardComponent } from '@app/shared/components/cases-stats-card/cases-stats-card.component';
+import { CasesCardComponent } from '@app/shared/components/cases-card/cases-card.component';
+import { CaseFormsComponent } from '@app/shared/components/case-forms/case-forms.component';
+import { TaskService } from '@app/core/services/task.service';
+import { Task } from '@app/core/models/task.model';
+import { TaskListComponent } from '../task/task-list/task-list.component';
+import { TaskcardComponent } from '@app/shared/components/taskcard/taskcard.component';
+import { TaskTemplatePageComponent } from '../task/task-template-page/task-template-page.component';
 
 @Component({
     selector: 'app-dashboard',
-    standalone: true,
-    imports: [CommonModule, RoleBadgeComponent],
+    imports: [CommonModule, TaskListComponent, RouterModule, NotificationCardComponent, CasesStatsCardComponent, CasesCardComponent, CaseFormsComponent, TaskcardComponent],
     templateUrl: './dashboard.component.html',
     styleUrls: ['./dashboard.component.scss']
 })
-export class DashboardComponent {
-    // ✅ Dependency Injection using inject() - Angular 19 best practice
-    private readonly authService = inject(AuthService);
-    private readonly roleService = inject(RoleService);
+export class DashboardComponent implements OnInit {
+
     private readonly toastService = inject(ToastService);
+    private readonly taskService = inject(TaskService);
+    private readonly router = inject(Router);
 
-    // ✅ Signals for reactive state
-    protected readonly currentUser = this.authService.currentUser;
-    protected readonly userFullName = this.authService.userFullName;
-    protected readonly isEmailVerified = this.authService.isEmailVerified;
-    protected readonly userRole = this.authService.userRole;
-    protected readonly userRoleDisplay = this.authService.userRoleDisplay;
+    @ViewChild(CasesCardComponent) private casesCard!: CasesCardComponent;
+    @ViewChild(CasesStatsCardComponent) private casesStatsCard!: CasesStatsCardComponent;
+    @ViewChild(NotificationCardComponent) private notificationCard!: NotificationCardComponent;
+    @ViewChild(TaskListComponent) private taskList!: TaskListComponent;
 
-    // ✅ Role-based computed properties
-    protected readonly isSuperAdmin = this.authService.isSuperAdmin;
-    protected readonly isAdmin = this.authService.isAdmin;
-    protected readonly isAdminOrHigher = this.authService.isAdminOrHigher;
-    protected readonly canManageUsers = computed(() => this.roleService.CanManageUsers());
-    protected readonly canViewReports = computed(() => this.roleService.CanViewReports());
-    protected readonly canManageSystem = computed(() => this.roleService.CanManageSystem());
-    protected readonly canAccessAuditLogs = computed(() => this.roleService.CanAccessAuditLogs());
+    protected showCreateCaseModal: boolean = false;
+    protected showCreateTaskModal: boolean = false;
 
-    // ✅ Computed signals for derived values
-    protected readonly lastLoginDate = computed(() => {
-        // In a real project, this would come from the backend
-        return new Date().toLocaleDateString('en-US', {
-            year: 'numeric',
-            month: 'short',
-            day: 'numeric',
-            hour: '2-digit',
-            minute: '2-digit'
-        });
-    });
-
-    protected readonly memberSince = computed(() => {
-        const user = this.currentUser();
-        if (!user) return '';
-
-        return new Date(user.createdAt).toLocaleDateString('en-US', {
-            year: 'numeric',
-            month: 'long',
-            day: 'numeric'
-        });
-    });
-
-    protected readonly accountStatus = computed(() => {
-        const user = this.currentUser();
-        if (!user) return { status: 'Inactive', color: 'danger' };
-
-        return user.isActive
-            ? { status: 'Active', color: 'success' }
-            : { status: 'Inactive', color: 'danger' };
-    });
-
-    protected readonly securityLevel = computed(() => {
-        const user = this.currentUser();
-        if (!user) return { level: 'Low', color: 'danger' };
-
-        if (user.isEmailVerified && user.isActive) {
-            return { level: 'High', color: 'success' };
-        } else if (user.isEmailVerified || user.isActive) {
-            return { level: 'Medium', color: 'warning' };
-        }
-
-        return { level: 'Low', color: 'danger' };
-    });
-
-    protected readonly availableActions = computed(() => {
-        const actions = [];
-
-        // ✅ Role-based action availability
-        if (this.canManageUsers()) {
-            actions.push({
-                title: 'Manage Users',
-                description: 'Create, update, and manage user accounts',
-                icon: 'bi-people',
-                color: 'primary',
-                route: '/admin/users'
-            });
-        }
-
-        if (this.canViewReports()) {
-            actions.push({
-                title: 'View Reports',
-                description: 'Access system and user reports',
-                icon: 'bi-graph-up',
-                color: 'info',
-                route: '/reports'
-            });
-        }
-
-        if (this.canManageSystem()) {
-            actions.push({
-                title: 'System Settings',
-                description: 'Configure system parameters',
-                icon: 'bi-gear',
-                color: 'warning',
-                route: '/admin/settings'
-            });
-        }
-
-        if (this.canAccessAuditLogs()) {
-            actions.push({
-                title: 'Audit Logs',
-                description: 'Review system audit trails',
-                icon: 'bi-file-earmark-text',
-                color: 'secondary',
-                route: '/admin/audit'
-            });
-        }
-
-        // ✅ Always available actions
-        actions.push({
-            title: 'My Profile',
-            description: 'Update your personal information',
-            icon: 'bi-person-gear',
-            color: 'success',
-            route: '/profile'
-        });
-
-        return actions;
-    });
-
-    protected readonly userPermissions = computed(() => {
-        const user = this.currentUser();
-        return user?.permissions || [];
-    });
-
-    protected readonly roleLevel = computed(() => {
-        return this.roleService.roleLevel();
-    });
-
-    // ✅ Jarabesoft Standard: PascalCase methods with descriptive names
-    protected TestToastNotifications(): void {
-        this.toastService.ShowInfo(
-            'This is an informational message',
-            'Info Notification'
-        );
-
-        setTimeout(() => {
-            this.toastService.ShowSuccess(
-                'Operation completed successfully!',
-                'Success'
-            );
-        }, 1000);
-
-        setTimeout(() => {
-            this.toastService.ShowWarning(
-                'Please review your account settings',
-                'Warning'
-            );
-        }, 2000);
-
-        setTimeout(() => {
-            this.toastService.ShowError(
-                'This is just a test error message',
-                'Error Example'
-            );
-        }, 3000);
+    ngOnInit(): void {
     }
 
-    protected UpdateProfile(): void {
-        this.toastService.ShowInfo(
-            'Updating your profile...',
-            'Profile Update'
-        );
-
-        setTimeout(() => {
-            this.toastService.ShowSuccess(
-                'Your profile has been updated successfully',
-                'Profile Updated'
-            );
-        }, 2000);
+    protected OnCreateCase(): void {
+        this.showCreateCaseModal = true;
     }
 
-    protected ChangePassword(): void {
-        this.toastService.ShowInfo(
-            'Processing password change...',
-            'Security Update'
-        );
-
-        setTimeout(() => {
-            this.toastService.ShowSuccess(
-                'Your password has been changed successfully',
-                'Password Updated'
-            );
-        }, 1500);
+    protected OnCreateTask(): void {
+        this.showCreateTaskModal = true;
     }
 
-    protected ExportData(): void {
-        this.toastService.ShowInfo(
-            'Preparing your data for export...',
-            'Data Export'
-        );
-
-        setTimeout(() => {
-            this.toastService.ShowSuccess(
-                'Your data has been exported successfully',
-                'Export Complete'
-            );
-        }, 3000);
+    protected OnTaskCreated(taskData: any): void {
+        this.toastService.ShowSuccess('Tarea creada exitosamente');
+        this.showCreateTaskModal = false;
+        this.RefreshAllDashboardComponents();
     }
 
-    protected ContactSupport(): void {
-        this.toastService.ShowInfo(
-            'Redirecting to support portal...',
-            'Support'
-        );
+    protected OnCaseCreated(caseData: any): void {
+        this.toastService.ShowSuccess('Caso creado exitosamente');
+        this.RefreshAllDashboardComponents();
+
+        if (this.casesCard) {
+          this.casesCard.LoadSubjectsAndAuthorities();
+        }
+        if (this.casesStatsCard) {
+          this.casesStatsCard.LoadStats();
+        }
+        if (this.notificationCard) {
+          this.notificationCard.LoadNotifications();
+        }
+        if (this.taskList) {
+           this.taskList.LoadTasks();
+        }
     }
 
-    protected NavigateToAction(route: string): void {
-        // Check if user still has permission (in case of real-time permission changes)
-        if (route.includes('/admin/') && !this.isAdminOrHigher()) {
-            this.toastService.ShowError(
-                'You do not have permission to access this section',
-                'Access Denied'
-            );
-            return;
+    private RefreshAllDashboardComponents(): void {
+        if (this.casesCard) {
+          this.casesCard.LoadSubjectsAndAuthorities();
+        }
+        
+        if (this.casesStatsCard) {
+          this.casesStatsCard.LoadStats();
         }
 
-        // In a real application, you would use Router.navigate()
-        this.toastService.ShowInfo(
-            `Navigating to ${route}...`,
-            'Navigation'
-        );
+        if (this.taskList) {
+          this.taskList.LoadTasks();
+        }
     }
 
-    protected ViewUserPermissions(): void {
-        const permissions = this.userPermissions();
-        if (permissions.length === 0) {
-            this.toastService.ShowInfo(
-                'No specific permissions assigned',
-                'User Permissions'
-            );
-            return;
+    protected GetStatusIcon(status: string): string {
+        switch (status.toLowerCase()) {
+            case 'completada':
+                return 'bi-check-circle';
+            case 'en_progreso':
+                return 'bi-arrow-clockwise';
+            case 'pendiente':
+                return 'bi-clock';
+            case 'cancelada':
+                return 'bi-x-circle';
+            default:
+                return 'bi-question-circle';
         }
-
-        const permissionText = this.roleService.FormatPermissionsForDisplay(permissions);
-        this.toastService.ShowInfo(
-            permissionText,
-            'Your Permissions'
-        );
     }
 
-    protected TestRoleBasedFeature(): void {
-        const role = this.userRole();
-        const level = this.roleLevel();
-
-        if (level >= 100) {
-            this.toastService.ShowSuccess(
-                'Super Administrator feature activated',
-                'Feature Access'
-            );
-        } else if (level >= 50) {
-            this.toastService.ShowInfo(
-                'Administrator feature activated',
-                'Feature Access'
-            );
-        } else {
-            this.toastService.ShowWarning(
-                'User level feature activated',
-                'Feature Access'
-            );
-        }
+   
+    protected NavigateToTask(taskId: number): void {
+        this.router.navigate(['/tarea', taskId]);
     }
 } 

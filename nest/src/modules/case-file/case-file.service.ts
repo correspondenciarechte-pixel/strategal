@@ -1,0 +1,812 @@
+﻿import { BadRequestException, ForbiddenException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { In, Repository } from 'typeorm';
+import { CaseFile } from './case-file.entity';
+import { CreateCaseFileDto } from './dto/case-file.dto';
+import { User } from '../users/users.entity';
+import { PayloadDto } from '../user-access-tokens/dto/payload.dto';
+import { FilesService } from '../file/file.service';
+import { DocumentsService } from '../document/document.service';
+import { CaseFileRequirement } from './case-file-requirement.entity';
+import { Task } from '../task/task.entity';
+import { StatusTask } from '../status-task/status-task.entity';
+import { Alert } from '../alert/alert.entity';
+import { Subject } from '../subject/subject.entity';
+import { Authority } from '../authority/authority.entity';
+import { CreateCaseFileRequestDto } from './dto/create-case-file-request.dto';
+import { Client } from '../client/client.entity';
+
+export interface CaseFileFilters {
+  page?: number;
+  limit?: number;
+  search?: string;
+  sortBy?: string;
+  sortOrder?: 'ASC' | 'DESC';
+  authorityId?: number;
+  subjectId?: number;
+}
+
+export interface PaginatedCaseFileResponse {
+  cases: CaseFile[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}
+
+@Injectable()
+export class CaseFilesService {
+  constructor(
+    @InjectRepository(CaseFile)
+    private caseFilesRepository: Repository<CaseFile>,
+    @InjectRepository(User)
+    private userRepository: Repository<User>,
+    private filesService: FilesService,
+    private documentsService: DocumentsService,
+    @InjectRepository(CaseFileRequirement)
+    private caseFileRequirementRepo: Repository<CaseFileRequirement>,
+    @InjectRepository(Task)
+    private taskRepository: Repository<Task>,
+    @InjectRepository(StatusTask)
+    private statusTaskRepository: Repository<StatusTask>,
+    @InjectRepository(Alert)
+    private alertRepository: Repository<Alert>,
+    @InjectRepository(Subject)
+    private subjectRepository: Repository<Subject>,
+    @InjectRepository(Authority)
+    private authorityRepository: Repository<Authority>,
+    @InjectRepository(Client)
+    private clientRepository: Repository<Client>,
+
+  ) {}
+
+  
+
+  private async GetUserOrFail(id: number): Promise<User> {
+    const user = await this.userRepository.findOne({
+      where: { id },
+      relations: ['role', 'roleMapping', 'roleMapping.role'],
+    });
+    if (!user) {
+      throw new NotFoundException(`Usuario con ID ${id} no encontrado`);
+    }
+    return user;
+  }
+
+  private CheckUserRoles(user: User) {
+    const rolesAutorizados = ['Gerente', 'Socio', 'SuperAdmin', 'Admin', 'Abogado'];
+    const userRoleName = user.role?.name || user.roleMapping?.principalType;
+    if (!rolesAutorizados.includes(userRoleName)) {
+      throw new ForbiddenException('No tienes autorización para crear expedientes.');
+    }
+  }
+
+  async FindOrCreateCasefile(
+    caseFileData: CreateCaseFileDto,
+    userPayload: PayloadDto,
+  ): Promise<{ caseFile: CaseFile; created: boolean }> {
+
+    const loggedUser = await this.GetUserOrFail(userPayload.id);
+    this.CheckUserRoles(loggedUser);
+
+  const existingCaseFile = await this.caseFilesRepository.findOne({
+    where: { caseNumber: caseFileData.caseNumber },
+  });
+
+    if (existingCaseFile) {
+      return { caseFile: existingCaseFile, created: false };
+    }
+
+    const { clientId, newClient } = caseFileData;
+    let clientToAssign: Client;
+
+    if (newClient) {
+      try {
+        clientToAssign =  this.clientRepository.create(newClient);
+        await this.clientRepository.save(clientToAssign);
+      } catch (error) {
+        throw new BadRequestException(`No se pudo crear el nuevo cliente: ${error.message}`);
+      }
+    } else if (clientId) {
+      clientToAssign = await this.clientRepository.findOne({ where: { id: clientId } });
+    } else {
+      throw new BadRequestException('Se debe proporcionar un "clientId" existente o los datos de un "newClient".');
+    }
+
+    let subject: Subject | undefined;
+    if (caseFileData.subjectId) {
+      subject = await this.subjectRepository.findOne({ where: { id: caseFileData.subjectId }, relations: ['authorities'] });
+      if (!subject) throw new NotFoundException(`Subject con ID ${caseFileData.subjectId} no encontrado`);
+    }
+
+    let authority: Authority | undefined;
+    if (caseFileData.authorityId) {
+      authority = await this.authorityRepository.findOne({ where: { id: caseFileData.authorityId } });
+      if (!authority) throw new NotFoundException(`Authority con ID ${caseFileData.authorityId} no encontrada`);
+    }
+
+    const newCaseFile = this.caseFilesRepository.create({
+      ...caseFileData,
+      subject: subject,
+      authority: authority,
+      client: clientToAssign,
+    });
+
+    let usersToAssign: User[] = [];
+    if (caseFileData.userId?.length) {
+      usersToAssign = await this.userRepository.find({
+        where: { id: In(caseFileData.userId) },
+        relations: ['role', 'roleMapping', 'roleMapping.role']
+      });
+    } else {
+      usersToAssign.push(loggedUser);
+    }
+
+    newCaseFile.users = usersToAssign;
+    if (!newCaseFile.caseStatus) newCaseFile.caseStatus = 'activo';
+    if (!newCaseFile.statusColor) newCaseFile.statusColor = 'green';
+
+    const savedCaseFile = await this.caseFilesRepository.save(newCaseFile);
+
+
+    for (const user of usersToAssign) {
+      const alert = this.alertRepository.create({
+        userId: user.id,
+        caseFileId: savedCaseFile.id,
+        reason: `Se te ha asignado el expediente ${savedCaseFile.caseNumber}`,
+        generationDate: new Date(),
+        isHandled: false,
+      });
+      await this.alertRepository.save(alert);
+    }
+
+    return { caseFile: savedCaseFile, created: true };
+  }
+
+  async AssignCaseFile(id: number, assigneeIds: number[]): Promise<CaseFile> {
+    const caseFile = await this.caseFilesRepository.findOne({ where: { id } });
+    if (!caseFile) throw new NotFoundException(`Expediente con ID ${id} no encontrado.`);
+    
+    if (!assigneeIds || assigneeIds.length === 0) {
+      throw new BadRequestException('Debe proporcionar al menos un ID de usuario para asignar.');
+    }
+
+    const assigneeUsers = await this.userRepository.find({
+      where: { id: In(assigneeIds) },
+      relations: ['role', 'roleMapping', 'roleMapping.role']
+    });
+
+    if (assigneeUsers.length !== assigneeIds.length) {
+      throw new NotFoundException(`Uno o más IDs de usuario no fueron encontrados.`);
+    }
+
+    caseFile.users = assigneeUsers;
+    caseFile.lastUpdateDate = new Date();
+    return this.caseFilesRepository.save(caseFile);
+  }
+
+
+  async GetCasesCountByUser(userId: number): Promise<number> {
+    return this.caseFilesRepository
+      .createQueryBuilder('caseFile')
+      .innerJoin('caseFile.users', 'user')
+      .where('user.id = :userId', { userId })
+      .getCount();
+  }
+
+  async GetPendingTasksCountByUser(userId: number): Promise<number> {
+    return this.taskRepository
+      .createQueryBuilder('task')
+      .innerJoin('task.statusTask', 'statusTask')
+      .where('task.assignedTo = :userId', { userId })
+      .andWhere('statusTask.name IN (:...statuses)', { statuses: ['Asignada', 'En revisión'] })
+      .getCount();
+  }
+ 
+  async GetDashboardCounts(userId: number): Promise<{ totalCases: number; pendingTasks: number }> {
+    const [totalCases, pendingTasks] = await Promise.all([
+      this.GetCasesCountByUser(userId),
+      this.GetPendingTasksCountByUser(userId)
+    ]);
+
+    return { totalCases, pendingTasks };
+  }
+
+  async GetCaseBySearch(searchTerm: string): Promise<CaseFile[]> {
+    try {
+      const cases = await this.caseFilesRepository
+      .createQueryBuilder('caseFile')
+      .select([
+        'caseFile.id',
+        'caseFile.caseNumber',
+        'caseFile.currentStage',
+        'caseFile.location',
+        'caseFile.caseStatus',
+        'caseFile.filingDate',
+        'caseFile.lastUpdateDate',
+        'caseFile.statusColor',
+        'caseFile.observations'
+      ])
+      .where('LOWER(caseFile.caseNumber) LIKE LOWER(:searchTerm)', { searchTerm: `%${searchTerm}%` })
+      .orderBy('caseFile.caseNumber', 'ASC')
+      .limit(10) 
+      .getMany();
+      
+      return cases;
+    } catch (error) {
+      throw new Error(`Error al buscar casos: ${error.message}`);
+    }
+  }
+
+   ValidateUser(user: any): void {
+    if (!user?.id) {
+      throw new UnauthorizedException('Usuario no autenticado');
+    }
+  }
+
+   MapToCreateCaseFileDto(request: CreateCaseFileRequestDto): CreateCaseFileDto {
+    return {
+      caseNumber: request.caseNumber,
+      location: request.location || '',
+      filingDate: request.filingDate ? new Date(request.filingDate) : undefined,
+      observations: request.observations || '',
+      subjectId: request.subjectId,
+      authorityId: request.authorityId,
+      userId: request.userId,
+      clientId: request.clientId,
+      newClient: request.newClient
+    };
+  }
+
+   ProcessFiles(files: Express.Multer.File[] = []): any {
+    const requirementFiles = files.filter(f => f.originalname.includes('requisito'));
+    const supportFiles = files.filter(f => !f.originalname.includes('requisito'));
+
+    return {
+      requirementFiles,
+      supportFiles
+    };
+  }
+
+   BuildSuccessResponse(result: any): any {
+    return {
+      success: true,
+      statusCode: 201,
+      message: result.created 
+        ? 'Expediente creado exitosamente' 
+        : 'Expediente existente actualizado',
+      created: result.created,
+      data: {
+        id: result.caseFile.id,
+        caseNumber: result.caseFile.caseNumber,
+      },
+      timestamp: new Date().toISOString()
+    };
+  }
+
+   HandleControllerError(error: any): never {
+    if (error instanceof BadRequestException || 
+        error instanceof UnauthorizedException ||
+        error instanceof ForbiddenException ||
+        error instanceof NotFoundException) {
+      throw error;
+    }
+    
+    throw new BadRequestException(`Error interno del servidor: ${error.message}`);
+  }
+
+  async FindOne(id: number): Promise<CaseFile> {
+  const caseFile = await this.caseFilesRepository.findOne({ 
+    where: { id }
+  });
+  
+  if (!caseFile) {
+    throw new NotFoundException(`Caso con ID ${id} no encontrado`);
+  }
+  
+  return caseFile;
+}
+
+  /**
+   * Obtiene el resumen de materias y autoridades con conteo de casos y tareas pendientes por usuario
+   * @param userId ID del usuario para filtrar los datos
+   * @returns Array de materias con sus autoridades y estadísticas filtradas por usuario
+   */
+  async GetSubjectsAndAuthoritiesSummary(userId: number): Promise<any[]> {
+    try {
+      const subjects = await this.subjectRepository.find({
+        relations: ['authorities'],
+        order: { name: 'ASC' }
+      });
+
+      const result = [];
+
+      for (const subject of subjects) {
+        const userCasesCount = await this.caseFilesRepository
+          .createQueryBuilder('caseFile')
+          .innerJoin('caseFile.users', 'user')
+          .where('caseFile.subjectId = :subjectId', { subjectId: subject.id })
+          .andWhere('user.id = :userId', { userId })
+          .getCount();
+
+        const pendingTasksCount = await this.taskRepository
+          .createQueryBuilder('task')
+          .innerJoin('task.caseFile', 'caseFile')
+          .innerJoin('caseFile.users', 'user')
+          .innerJoin('task.statusTask', 'statusTask')
+          .where('caseFile.subjectId = :subjectId', { subjectId: subject.id })
+          .andWhere('user.id = :userId', { userId })
+          .andWhere('task.assignedToId = :userId', { userId })
+          .andWhere('statusTask.id IN (:...statusIds)', { statusIds: [1, 4] })
+          .getCount();
+
+        const authoritiesWithStats = [];
+        
+        if (subject.authorities && subject.authorities.length > 0) {
+          for (const authority of subject.authorities) {
+            const authorityCasesCount = await this.caseFilesRepository
+              .createQueryBuilder('caseFile')
+              .innerJoin('caseFile.users', 'user')
+              .where('caseFile.authorityId = :authorityId', { authorityId: authority.id })
+              .andWhere('user.id = :userId', { userId })
+              .getCount();
+
+            const authorityPendingTasks = await this.taskRepository
+              .createQueryBuilder('task')
+              .innerJoin('task.caseFile', 'caseFile')
+              .innerJoin('caseFile.users', 'user')
+              .innerJoin('task.statusTask', 'statusTask')
+              .where('caseFile.authorityId = :authorityId', { authorityId: authority.id })
+              .andWhere('user.id = :userId', { userId })
+              .andWhere('task.assignedToId = :userId', { userId })
+              .andWhere('statusTask.id IN (:...statusIds)', { statusIds: [1, 4] })
+              .getCount();
+
+            authoritiesWithStats.push({
+              id: authority.id,
+              name: authority.name,
+              type: authority.type,
+              casesCount: authorityCasesCount,
+              pendingTasksCount: authorityPendingTasks
+            });
+          }
+        }
+
+        result.push({
+          id: subject.id,
+          name: subject.name,
+          totalCases: userCasesCount,
+          pendingTasksCount,
+          authorities: authoritiesWithStats
+        });
+      }
+
+      return result;
+    } catch (error) {
+      throw new Error(`Error al obtener resumen de materias y autoridades: ${error.message}`);
+    }
+  }
+
+  /**
+   * Obtiene el resumen completo de materias y autoridades con conteo de TODOS los casos y tareas pendientes
+   * @returns Array de materias con sus autoridades y estadísticas completas (sin filtrar por usuario)
+   */
+  async GetSubjectsAndAuthoritiesSummaryAll(): Promise<any[]> {
+    try {
+      const subjects = await this.subjectRepository.find({
+        relations: ['authorities'],
+        order: { name: 'ASC' }
+      });
+
+      const result = [];
+
+      for (const subject of subjects) {
+        const totalCasesCount = await this.caseFilesRepository
+          .createQueryBuilder('caseFile')
+          .where('caseFile.subjectId = :subjectId', { subjectId: subject.id })
+          .getCount();
+
+        const pendingTasksCount = await this.taskRepository
+          .createQueryBuilder('task')
+          .innerJoin('task.caseFile', 'caseFile')
+          .innerJoin('task.statusTask', 'statusTask')
+          .where('caseFile.subjectId = :subjectId', { subjectId: subject.id })
+          .andWhere('statusTask.id IN (:...statusIds)', { statusIds: [1, 4] })
+          .getCount();
+
+        const authoritiesWithStats = [];
+        
+        if (subject.authorities && subject.authorities.length > 0) {
+          for (const authority of subject.authorities) {
+            const authorityCasesCount = await this.caseFilesRepository
+              .createQueryBuilder('caseFile')
+              .where('caseFile.authorityId = :authorityId', { authorityId: authority.id })
+              .getCount();
+
+            const authorityPendingTasks = await this.taskRepository
+              .createQueryBuilder('task')
+              .innerJoin('task.caseFile', 'caseFile')
+              .innerJoin('task.statusTask', 'statusTask')
+              .where('caseFile.authorityId = :authorityId', { authorityId: authority.id })
+              .andWhere('statusTask.id IN (:...statusIds)', { statusIds: [1, 4] })
+              .getCount();
+
+            authoritiesWithStats.push({
+              id: authority.id,
+              name: authority.name,
+              type: authority.type,
+              casesCount: authorityCasesCount,
+              pendingTasksCount: authorityPendingTasks
+            });
+          }
+        }
+        
+        result.push({
+          id: subject.id,
+          name: subject.name,
+          totalCases: totalCasesCount,
+          pendingTasksCount,
+          authorities: authoritiesWithStats
+        });
+      }
+
+      return result;
+    } catch (error) {
+      throw new Error(`Error al obtener resumen completo de materias y autoridades: ${error.message}`);
+    }
+  }
+
+
+  async GetAllCases(limit: number = 100): Promise<CaseFile[]> {
+  try {
+    const cases = await this.caseFilesRepository
+      .createQueryBuilder('caseFile')
+      .select([
+        'caseFile.id',
+        'caseFile.caseNumber',
+        'caseFile.location',
+        'caseFile.observations',
+        'caseFile.currentStage',
+        'caseFile.caseStatus',
+        'caseFile.filingDate',
+        'caseFile.lastUpdateDate',
+        'caseFile.statusColor'
+      ])
+      .orderBy('caseFile.caseNumber', 'DESC')  
+      .limit(limit)
+      .getMany();
+    
+    return cases;
+  } catch (error) {
+    throw new Error(`Error al obtener todos los casos: ${error.message}`);
+  }
+}
+
+
+  async GetAllCasesPaginated(filters: CaseFileFilters): Promise<PaginatedCaseFileResponse> {
+    try {
+      const page = filters.page || 1;
+      const limit = filters.limit || 10;
+      const skip = (page - 1) * limit;
+      const sortBy = filters.sortBy || 'caseNumber';
+      const sortOrder = filters.sortOrder || 'DESC';
+
+      const queryBuilder = this.caseFilesRepository
+        .createQueryBuilder('caseFile')
+        .leftJoinAndSelect('caseFile.client', 'client')
+        .leftJoinAndSelect('caseFile.subject', 'subject')
+        .leftJoinAndSelect('caseFile.users', 'user')
+        .leftJoinAndSelect('user.role', 'role')
+        .select([
+          'caseFile.id',
+          'caseFile.caseNumber',
+          'caseFile.location',
+          'caseFile.observations',
+          'caseFile.currentStage',
+          'caseFile.caseStatus',
+          'caseFile.filingDate',
+          'caseFile.lastUpdateDate',
+          'caseFile.statusColor',
+          'subject.id',
+          'subject.name',
+          'client.id',
+          'client.name',
+          'client.phoneNumber',
+          'client.email',
+          'client.address',
+          'user.id',
+          'user.firstName',
+          'user.lastName',
+          'role.name',
+          'role.accessLevel'
+        ]);
+
+      if (filters.search && filters.search.trim()) {
+        queryBuilder.where(
+          '(LOWER(caseFile.caseNumber) LIKE LOWER(:search) OR LOWER(client.name) LIKE LOWER(:search))',
+          { search: `%${filters.search.trim()}%` }
+        );
+      }
+
+      if (filters.subjectId) {
+        queryBuilder.andWhere('caseFile.subjectId = :subjectId', { subjectId: filters.subjectId });
+      }
+
+      if (filters.authorityId) {
+        queryBuilder.andWhere('caseFile.authorityId = :authorityId', { authorityId: filters.authorityId });
+      }
+
+      const total = await queryBuilder.getCount();
+
+      const cases = await queryBuilder
+        .orderBy(`caseFile.${sortBy}`, sortOrder)
+        .skip(skip)
+        .take(limit)
+        .getMany();
+
+      return {
+        cases,
+        total,
+        page,
+        limit,
+        totalPages: Math.ceil(total / limit)
+      };
+    } catch (error) {
+      throw new Error(`Error al obtener casos paginados: ${error.message}`);
+    }
+  }
+
+
+  async SearchCasesPaginated(
+    searchTerm: string, 
+    filters: CaseFileFilters
+  ): Promise<PaginatedCaseFileResponse> {
+    try {
+      const page = filters.page || 1;
+      const limit = filters.limit || 10;
+      const skip = (page - 1) * limit;
+      const sortBy = filters.sortBy || 'caseNumber';
+      const sortOrder = filters.sortOrder || 'ASC';
+
+      const queryBuilder = this.caseFilesRepository
+        .createQueryBuilder('caseFile')
+        .leftJoinAndSelect('caseFile.subject', 'subject') 
+        .leftJoin('caseFile.client', 'client')
+        .select([
+          'caseFile.id',
+          'caseFile.caseNumber',
+          'caseFile.location',
+          'caseFile.observations',
+          'caseFile.currentStage',
+          'caseFile.caseStatus',
+          'caseFile.filingDate',
+          'caseFile.lastUpdateDate',
+          'caseFile.statusColor',
+          'subject.id',        
+          'subject.name',
+          'client.id',
+          'client.name'
+        ])
+        .where('LOWER(caseFile.caseNumber) LIKE LOWER(:searchTerm)', { 
+          searchTerm: `%${searchTerm}%` 
+        });
+
+      if (filters.subjectId) {
+        queryBuilder.andWhere('caseFile.subjectId = :subjectId', { 
+          subjectId: filters.subjectId 
+        });
+      }
+
+      if (filters.authorityId) {
+        queryBuilder.andWhere('caseFile.authorityId = :authorityId', { 
+          authorityId: filters.authorityId 
+        });
+      }
+
+      const total = await queryBuilder.getCount();
+
+      const cases = await queryBuilder
+        .orderBy(`caseFile.${sortBy}`, sortOrder)
+        .skip(skip)
+        .take(limit)
+        .getMany();
+
+      return {
+        cases,
+        total,
+        page,
+        limit,
+        totalPages: Math.ceil(total / limit)
+      };
+    } catch (error) {
+      throw new Error(`Error al buscar casos paginados: ${error.message}`);
+    }
+  }
+
+  async GetCaseFileHistory(caseFileId: number, opts?: { q?: string; order?: 'chronological' | 'alphabetical'; page?: number; limit?: number }) {
+    const caseFile = await this.caseFilesRepository.findOne({
+      where: { id: caseFileId },
+      relations: [
+        'documents',
+        'documents.task',
+        'documents.file',
+        'documents.uploadedBy',
+        'documents.documentType',
+        'documents.task.assignedBy',
+        'documents.task.assignedTo',
+        'documents.task.priority',
+        'trackingCaseFiles',
+        'trackingCaseFiles.document',
+        'trackingCaseFiles.document.file',
+        'trackingCaseFiles.document.documentType',
+        'trackingCaseFiles.updateByUser',
+        'trackingCaseFiles.trackingHeader'
+      ]
+    });
+
+    if (!caseFile) throw new NotFoundException(`Caso con ID ${caseFileId} no encontrado`);
+
+    const historyByTask = new Map<string | number, any>();
+
+    const buildTaskInfoFromTask = (task: any, fallbackTitle: string, fallbackAssignedBy: string) => {
+      if (task) {
+        return {
+          id: task.id,
+          title: task.title || fallbackTitle,
+          assignedBy: task.assignedBy ? `${task.assignedBy.firstName} ${task.assignedBy.lastName}` : fallbackAssignedBy,
+          assignedTo: task.assignedTo ? `${task.assignedTo.firstName} ${task.assignedTo.lastName}` : null
+        };
+      }
+      return { id: null, title: fallbackTitle, assignedBy: fallbackAssignedBy, assignedTo: null };
+    };
+
+    const pushDoc = (key: string | number, doc: any, taskInfo: any, createdAt: Date, displayDate?: Date, extra?: Partial<{ kind: string; trackingDate: Date; dueDate: Date }>) => {
+      if (!historyByTask.has(key)) {
+        historyByTask.set(key, { task: taskInfo, documents: [], createdAt, displayDate: displayDate || createdAt, kind: extra?.kind });
+      }
+      const entry = historyByTask.get(key);
+      entry.documents.push({
+        id: doc.id,
+        createdAt: doc.createdAt,
+        file: { ...doc.file, documentType: doc.documentType?.name }
+      });
+      if (new Date(doc.createdAt) > new Date(entry.createdAt)) entry.createdAt = doc.createdAt;
+      if (displayDate) entry.displayDate = displayDate;
+      if (extra?.trackingDate) entry.trackingDate = extra.trackingDate;
+      if (extra?.dueDate) entry.dueDate = extra.dueDate;
+      if (extra?.kind) entry.kind = extra.kind;
+    };
+
+    // Documentos (apoyo o con tarea)
+    for (const document of caseFile.documents || []) {
+      if (!document?.file) continue;
+      if ((document.documentType?.name || '').toLowerCase() === 'seguimiento') continue; 
+      const key = document.task?.id ?? `doc-${document.id}`;
+      const uploader = document.uploadedBy ? `${document.uploadedBy.firstName} ${document.uploadedBy.lastName}` : 'Sistema';
+      const title = document.task ? (document.task.title || 'Tarea') : (document.documentType?.name || 'Documento');
+      const taskInfo = buildTaskInfoFromTask(document.task, title, uploader);
+      pushDoc(key, document, taskInfo, document.createdAt, undefined, { kind: document.task ? 'task' : 'support', dueDate: document.task?.dueDate || undefined });
+    }
+
+    // Seguimientos
+    for (const tracking of caseFile.trackingCaseFiles || []) {
+      if (!tracking?.document?.file) continue;
+      const key = `tracking-${tracking.id}`;
+      const assignedByName = tracking.updateByUser ? `${tracking.updateByUser.firstName} ${tracking.updateByUser.lastName}` : 'Sistema';
+      const title = tracking.trackingHeader?.headerName || 'Seguimiento';
+      const taskInfo = buildTaskInfoFromTask(null, title, assignedByName);
+      pushDoc(key, tracking.document, taskInfo, tracking.trackingDate || tracking.createdAt, tracking.trackingDate || tracking.createdAt, { kind: 'tracking', trackingDate: tracking.trackingDate || tracking.createdAt });
+    }
+
+    let historyItems = Array.from(historyByTask.values());
+    const q = (opts?.q || '').trim().toLowerCase();
+    if (q) {
+      historyItems = historyItems.filter(item => {
+        const taskTitle = item.task?.title?.toLowerCase() || '';
+        const assignedBy = item.task?.assignedBy?.toLowerCase() || '';
+        const anyFileMatch = (item.documents || []).some(d => d.file && (d.file.originalFileName || d.file.name || '').toLowerCase().includes(q));
+        return taskTitle.includes(q) || assignedBy.includes(q) || anyFileMatch;
+      });
+    }
+
+    const order = opts?.order || 'chronological';
+    if (order === 'alphabetical') {
+      historyItems.sort((a, b) => (a.task?.title || '').localeCompare(b.task?.title || '', 'es', { sensitivity: 'base' }));
+    } else {
+      historyItems.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+    }
+
+    // paginación
+    const page = opts?.page && opts.page > 0 ? opts.page : 1;
+    const limit = opts?.limit && opts.limit > 0 ? opts.limit : 10;
+    const total = historyItems.length;
+    const totalPages = Math.max(1, Math.ceil(total / limit));
+    const start = (page - 1) * limit;
+    const paginated = historyItems.slice(start, start + limit);
+
+    return {
+      caseFile: {
+        id: caseFile.id,
+        caseNumber: caseFile.caseNumber,
+        location: caseFile.location,
+        observations: caseFile.observations,
+        currentStage: caseFile.currentStage,
+        caseStatus: caseFile.caseStatus
+      },
+      history: paginated,
+      meta: { total, page, limit, totalPages }
+    };
+  }
+
+  async GetAllSubjects(): Promise<Subject[]> {
+    try {
+      return await this.subjectRepository.find({
+        order: { name: 'ASC' }
+      });
+    } catch (error) {
+      throw new Error(`Error al obtener materias: ${error.message}`);
+    }
+  }
+
+
+  async GetCaseFilesByClient(clientId: number): Promise<Array<{
+    id: number;
+    caseNumber: string;
+    observations?: string;
+    caseStatus: string;
+    lastUpdateDate: Date | null;
+    authority?: { id: number; name: string };
+    lawyers?: Array<{ id: number; name: string; role: string; accessLevel: number }>;
+  }>> {
+    const cases = await this.caseFilesRepository
+      .createQueryBuilder('caseFile')
+      .leftJoin('caseFile.authority', 'authority')
+      .leftJoin('caseFile.users', 'user')
+      .leftJoin('user.role', 'role')
+      .select([
+        'caseFile.id',
+        'caseFile.caseNumber',
+        'caseFile.observations',
+        'caseFile.caseStatus',
+        'caseFile.lastUpdateDate',
+        'authority.id',
+        'authority.name',
+        'user.id',
+        'user.firstName',
+        'user.lastName',
+        'role.name',
+        'role.accessLevel'
+      ])
+      .where('caseFile.clientId = :clientId', { clientId })
+      .orderBy('caseFile.lastUpdateDate', 'DESC')
+      .addOrderBy('role.accessLevel', 'DESC')
+      .getMany();
+
+    // Mapear usuarios por expediente y ordenarlos por accessLevel desc
+    const result = cases.map((cf: any) => {
+      const users = (cf.users || []) as Array<any>;
+      const lawyers = users
+        .map(u => ({
+          id: u.id,
+          name: `${u.firstName} ${u.lastName}`.trim(),
+          role: u.role?.name || 'Usuario',
+          accessLevel: typeof u.role?.accessLevel === 'number' ? u.role.accessLevel : 0,
+        }))
+        .sort((a, b) => b.accessLevel - a.accessLevel);
+
+      return {
+        id: cf.id,
+        caseNumber: cf.caseNumber,
+        observations: cf.observations,
+        caseStatus: cf.caseStatus,
+        lastUpdateDate: cf.lastUpdateDate ?? null,
+        authority: cf.authority ? { id: cf.authority.id, name: cf.authority.name } : undefined,
+        lawyers,
+      };
+    });
+
+    return result as any;
+  }
+
+
+}

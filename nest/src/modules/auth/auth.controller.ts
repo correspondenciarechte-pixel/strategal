@@ -1,4 +1,4 @@
-import { Body, Controller, Post, HttpCode, HttpStatus, BadRequestException, InternalServerErrorException } from '@nestjs/common';
+import { Body, Controller, Post, HttpCode, HttpStatus, BadRequestException, InternalServerErrorException,ConflictException } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBody } from '@nestjs/swagger';
 import { AuthService } from './auth.service';
 import { Public } from '../user-access-tokens/jwt-public';
@@ -16,7 +16,7 @@ export class AuthController {
     constructor(private readonly authService: AuthService) {}
 
     @Public()
-    @Post('login')
+    @Post('Login')
     @HttpCode(HttpStatus.OK)
     @ApiOperation({ summary: 'User login' })
     @ApiBody({ type: AuthLoginDto })
@@ -27,15 +27,18 @@ export class AuthController {
         try {
             return await this.authService.Login(credentials);
         } catch (error) {
-            if (error.message.includes('credentials') || error.message.includes('password')) {
+            console.error('Error durante el login:', error);
+            
+            if (error instanceof BadRequestException) {
                 throw new BadRequestException('Invalid email or password');
             }
+            
             throw new InternalServerErrorException('Login failed. Please try again.');
         }
     }
 
     @Public()
-    @Post('register')
+    @Post('Register')
     @HttpCode(HttpStatus.CREATED)
     @ApiOperation({ summary: 'User registration' })
     @ApiBody({ type: AuthRegisterDto })
@@ -47,17 +50,14 @@ export class AuthController {
             const { role = 'User', ...userInfo } = userData;
             return await this.authService.Register(userInfo, role);
         } catch (error) {
-            if (error.message.includes('correo ya ha sido utilizado') || error.message.includes('email')) {
-                throw new BadRequestException('Email address is already registered');
-            }
-            if (error.message.includes('username')) {
-                throw new BadRequestException('Username is already taken');
+            if (error instanceof ConflictException || error instanceof BadRequestException) {
+                throw error;
             }
             throw new InternalServerErrorException('Registration failed. Please try again.');
         }
     }
 
-    @Post('logout')
+    @Post('Logout')
     @HttpCode(HttpStatus.OK)
     @ApiOperation({ summary: 'User logout' })
     @ApiResponse({ status: 200, description: 'Logout successful' })
@@ -66,7 +66,7 @@ export class AuthController {
     }
 
     @Public()
-    @Post('forgot-password')
+    @Post('ForgotPassword')
     @HttpCode(HttpStatus.OK)
     @ApiOperation({ summary: 'Request password reset' })
     @ApiBody({ type: AuthForgotPasswordDto })
@@ -84,7 +84,7 @@ export class AuthController {
     }
 
     @Public()
-    @Post('reset-password')
+    @Post('ResetPassword')
     @HttpCode(HttpStatus.OK)
     @ApiOperation({ summary: 'Reset password with PIN' })
     @ApiBody({ type: AuthResetPasswordDto })
@@ -102,7 +102,7 @@ export class AuthController {
     }
 
     @Public()
-    @Post('refresh')
+    @Post('RefreshToken')
     @HttpCode(HttpStatus.OK)
     @ApiOperation({ summary: 'Refresh access token' })
     @ApiBody({ type: AuthRefreshTokenDto })
@@ -117,7 +117,7 @@ export class AuthController {
     }
 
     @Public()
-    @Post('verify-email')
+    @Post('VerifyEmail')
     @HttpCode(HttpStatus.OK)
     @ApiOperation({ summary: 'Verify email address' })
     @ApiResponse({ status: 200, description: 'Email verified successfully' })
@@ -127,7 +127,7 @@ export class AuthController {
     }
 
     @Public()
-    @Post('resend-verification')
+    @Post('ResendVerificationCode')
     @HttpCode(HttpStatus.OK)
     @ApiOperation({ summary: 'Resend email verification code' })
     @ApiResponse({ status: 200, description: 'Verification code sent' })

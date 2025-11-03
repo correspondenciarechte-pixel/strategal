@@ -1,0 +1,35 @@
+# Staging Override Configuration
+# Usage: docker-compose -f docker-compose.yml -f docker-compose.stg.yml --env-file .env.stg up
+
+services:
+  mysql_db:
+    environment:
+      MYSQL_DATABASE: strategal
+      MYSQL_ROOT_PASSWORD: ***REMOVED***
+    volumes:
+      - mysql-data-stg:/var/lib/mysql
+      - ./mysql-init:/docker-entrypoint-initdb.d
+
+  backend:
+    build:
+      target: production
+    environment:
+      NODE_ENV: staging
+      DB_NAME: strategal
+      DB_SYNCHRONIZE: "false"
+      DB_LOGGING: "false"
+      LOG_LEVEL: info
+      SENDGRID_API_KEY: "***REMOVED***"
+      SENDGRID_EMAIL_FROM: "esteban.cardenas@jarabesoft.com"
+    restart: unless-stopped
+
+  frontend:
+    build:
+      target: production
+    environment:
+      NODE_ENV: staging
+    restart: unless-stopped
+
+volumes:
+  mysql-data-stg:
+    driver: local

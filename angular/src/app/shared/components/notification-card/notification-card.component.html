@@ -1,0 +1,35 @@
+<div class="card notifications-card">
+    <div class="card-header">
+        <div class="header-content">
+            <h3>Avisos</h3>
+            <button *ngIf="!showAllNotifications"
+                    class="btn btn-outline-primary btn-view-all-notifications"
+                    (click)="ViewAllNotifications()">
+                Ver todas las notificaciones
+            </button>
+        </div>
+    </div>
+    <div class="card-content">
+        <div class="scrollable-content" 
+             #notificationsContainer 
+             (scroll)="OnNotificationsScroll($event)">
+            <div class="notifications-list">
+                <div *ngFor="let notification of notificationsToShow; trackBy: TrackByNotification" 
+                     class="notification-item" 
+                     [class]="GetPriorityClass(notification.priority)">
+                    <div class="notification-content">
+                        <span class="notification-module">{{ notification.type }}</span>
+                        <h4 class="notification-title">{{ notification.description }}</h4>
+                        <span class="notification-date">{{ notification.date }}</span>
+                    </div>
+                    <button class="notification-close" (click)="OnDismissNotification(notification.id)">
+                        ×
+                    </button>
+                </div>
+            </div>
+            <div *ngIf="isNotificationsLoading" class="loading-indicator">
+                Cargando más notificaciones...
+            </div>
+        </div>
+    </div>
+</div>

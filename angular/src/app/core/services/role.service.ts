@@ -1,19 +1,27 @@
-// ✅ Jarabesoft Standard: PascalCase file naming, English comments
-import { computed, Injectable, signal } from '@angular/core';
+import { computed, Injectable, signal, inject } from '@angular/core';
+import { Observable, map } from 'rxjs';
 import { PermissionAction, RoleConfiguration, User, UserPermission, UserRole } from '../models/user.model';
+import { ApiService } from './api.service';
+import { ApiResponse } from '../models/api-response.model';
+
+export interface Role {
+    id: number;
+    name: string;
+    description?: string;
+    accessLevel: number;
+    isActive: boolean;
+}
 
 @Injectable({
     providedIn: 'root'
 })
 export class RoleService {
-    // ✅ Jarabesoft Standard: camelCase variables, descriptive names
+    private readonly apiService = inject(ApiService);
     private readonly currentUser = signal<User | null>(null);
-
-    // ✅ Role configurations with detailed permissions
     private readonly roleConfigurations: RoleConfiguration[] = [
         {
-            name: 'SuperAdmin',
-            displayName: 'Super Administrator',
+            name: 'Socio',
+            displayName: 'Socio',
             level: 100,
             color: 'danger',
             icon: 'bi-shield-fill-exclamation',
@@ -27,44 +35,91 @@ export class RoleService {
             ]
         },
         {
-            name: 'Admin',
-            displayName: 'Administrator',
-            level: 50,
+            name: 'Gerente',
+            displayName: 'Gerente',
+            level: 90,
             color: 'warning',
-            icon: 'bi-shield-fill-check',
+            icon: 'bi-briefcase-fill',
             permissions: [
-                { resource: 'users', actions: ['create', 'read', 'update', 'delete'] },
+                { resource: 'users', actions: ['read', 'update'] },
                 { resource: 'reports', actions: ['create', 'read', 'update'] },
-                { resource: 'settings', actions: ['read', 'update'] },
-                { resource: 'audit', actions: ['read'] }
+                { resource: 'settings', actions: ['read', 'update'] }
             ]
         },
         {
-            name: 'User',
-            displayName: 'Standard User',
-            level: 10,
+            name: 'Abogado',
+            displayName: 'Abogado',
+            level: 70,
+            color: 'success',
+            icon: 'bi-balance-scale',
+            permissions: [
+                { resource: 'reports', actions: ['create', 'read', 'update'] },
+                { resource: 'cases', actions: ['create', 'read', 'update'] },
+                { resource: 'documents', actions: ['create', 'read', 'update'] }
+            ]
+        },
+        {
+            name: 'Auxiliar jurídico',
+            displayName: 'Auxiliar jurídico',
+            level: 40,
             color: 'primary',
-            icon: 'bi-person-fill',
+            icon: 'bi-people-fill',
             permissions: [
                 { resource: 'profile', actions: ['read', 'update'] },
+                { resource: 'reports', actions: ['read'] },
+                { resource: 'documents', actions: ['read', 'update'] },
+                { resource: 'tasks', actions: ['read', 'update'] }
+            ]
+        },
+        {
+            name: 'Administración y tesorería',
+            displayName: 'Administración y tesorería',
+            level: 80,
+            color: 'info',
+            icon: 'bi-cash-coin',
+            permissions: [
+                { resource: 'payments', actions: ['create', 'read', 'update', 'delete'] },
+                { resource: 'billing', actions: ['create', 'read', 'update', 'delete'] },
+                { resource: 'reports', actions: ['read', 'update'] },
+                { resource: 'projects', actions: ['read', 'update'] }
+            ]
+        },
+        {
+            name: 'Usuario invitado',
+            displayName: 'Usuario invitado',
+            level: 10,
+            color: 'secondary',
+            icon: 'bi-person',
+            permissions: [
+                { resource: 'profile', actions: ['read'] },
                 { resource: 'reports', actions: ['read'] }
             ]
         }
     ];
 
-    // ✅ Public readonly signals - Angular 19 best practice
-    public readonly userRole = computed(() => this.currentUser()?.role || 'User');
+    public readonly userRole = computed(() => this.currentUser()?.role || 'Usuario invitado');
     public readonly userPermissions = computed(() => this.currentUser()?.permissions || []);
     public readonly roleLevel = computed(() => this.GetRoleLevel(this.userRole()));
-
-    // ✅ Jarabesoft Standard: Boolean predicates with descriptive names
-    public readonly isSuperAdmin = computed(() => this.userRole() === 'SuperAdmin');
-    public readonly isAdmin = computed(() => this.userRole() === 'Admin');
-    public readonly isUser = computed(() => this.userRole() === 'User');
-    public readonly isAdminOrHigher = computed(() => this.roleLevel() >= 50);
+    public readonly isSuperAdmin = computed(() => this.userRole() === 'Socio');
+    public readonly isAdmin = computed(() => this.userRole() === 'Gerente');
+    public readonly isUser = computed(() => ['Abogado', 'Auxiliar jurídico', 'Administración y tesorería', 'Usuario invitado'].includes(this.userRole()));
+    public readonly isAdminOrHigher = computed(() => this.roleLevel() >= 90);
     public readonly isSuperAdminOnly = computed(() => this.roleLevel() >= 100);
 
-    // ✅ Jarabesoft Standard: PascalCase public methods with action names
+
+    /**
+     * Get all roles from backend
+     * @returns Observable<Role[]> - Array of active roles from database
+     */
+    public GetAllRoles(): Observable<Role[]> {
+        return this.apiService.Get<Role[]>('roles').pipe(
+            map((response: ApiResponse<Role[]>) => {
+                const roles = response.data || [];
+                return roles.filter((role: Role) => role.isActive);
+            })
+        );
+    }
+
     public SetCurrentUser(user: User | null): void {
         this.currentUser.set(user);
     }
@@ -144,21 +199,15 @@ export class RoleService {
     }
 
     public CanManageRole(targetRole: UserRole): boolean {
-        // SuperAdmin can manage anyone
         if (this.isSuperAdmin()) {
             return true;
         }
-
-        // Admin can manage Users but not other Admins or SuperAdmins
         if (this.isAdmin()) {
-            return targetRole === 'User';
+            return ['Abogado', 'Auxiliar jurídico', 'Administración y tesorería', 'Usuario invitado'].includes(targetRole);
         }
-
-        // Users cannot manage anyone
         return false;
     }
 
-    // ✅ Jarabesoft Standard: Encapsulated predicates for reusable logic
     private readonly HasResourcePermissionPredicate = (resource: string) => {
         const userPermissions = this.userPermissions();
         return userPermissions.some(permission => permission.resource === resource);
@@ -175,7 +224,6 @@ export class RoleService {
         return userPermissions.map(permission => permission.resource);
     }
 
-    // ✅ Utility methods for UI components
     public GetRolesBelowCurrent(): UserRole[] {
         const currentLevel = this.roleLevel();
         return this.roleConfigurations

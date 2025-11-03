@@ -1,0 +1,45 @@
+import { IsOptional, IsString, IsArray, IsNumber, ValidateNested } from 'class-validator';
+import { Transform, Type } from 'class-transformer';
+import { CreateClientDto } from '../../client/dto/create-client.dto';
+
+export class CreateCaseFileRequestDto {
+  @IsString()
+  caseNumber: string;
+
+  @IsOptional()
+  @IsString()
+  location?: string;
+
+  @IsOptional()
+  @IsString()
+  filingDate?: string;
+
+  @IsOptional()
+  @IsString()
+  observations?: string;
+
+  @IsOptional()
+  @Transform(({ value }) => parseInt(value))
+  @IsNumber()
+  subjectId?: number;
+
+  @IsOptional()
+  @Transform(({ value }) => parseInt(value))
+  @IsNumber()
+  authorityId?: number;
+
+  @IsOptional()
+  @IsArray()
+  @Transform(({ value }) => typeof value === 'string' ? JSON.parse(value) : value)
+  userId?: number[];
+
+  @IsOptional()
+  @Transform(({ value }) => parseInt(value)) 
+  clientId?: number;
+
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => CreateClientDto) 
+  newClient?: CreateClientDto;
+
+}

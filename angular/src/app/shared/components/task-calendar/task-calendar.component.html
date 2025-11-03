@@ -1,0 +1,95 @@
+<!-- Task Calendar Component -->
+<div class="task-calendar">
+  <!-- Calendar Header -->
+  <div class="calendar-header">
+    <div class="calendar-nav">
+      <button class="btn btn-sm btn-outline-secondary" (click)="goToPreviousMonth()">
+        <i class="bi bi-chevron-left"></i>
+      </button>
+      
+      <div class="calendar-title">
+        <h5 class="mb-0">{{ currentMonth() | titlecase }}</h5>
+        @if (overdueTasksCount() > 0) {
+          <span class="overdue-count badge bg-danger">
+            {{ overdueTasksCount() }} vencidas
+          </span>
+        }
+      </div>
+      
+      <button class="btn btn-sm btn-outline-secondary" (click)="goToNextMonth()">
+        <i class="bi bi-chevron-right"></i>
+      </button>
+    </div>
+    
+    <button class="btn btn-sm btn-primary" (click)="goToToday()">
+      Hoy
+    </button>
+  </div>
+
+  <!-- Calendar Grid -->
+  <div class="calendar-grid">
+    <!-- Day Headers -->
+    <div class="day-headers">
+      <div class="day-header" *ngFor="let day of ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb']">
+        {{ day }}
+      </div>
+    </div>
+
+    <!-- Calendar Days -->
+    <div class="calendar-days">
+      @if (isLoading()) {
+        <div class="loading-placeholder">
+          <div class="spinner-border spinner-border-sm" role="status"></div>
+          <span>Cargando calendario...</span>
+        </div>
+      } @else {
+        @for (day of calendarDays(); track day.date.getTime()) {
+          <div class="calendar-day" [class]="getDayClasses(day).join(' ')">
+            <!-- Day Number -->
+            <div class="day-number">{{ day.date.getDate() }}</div>
+            
+            <!-- Tasks Indicators -->
+            @if (getTasksForDay(day).length > 0) {
+              <div class="task-indicators">
+                @for (task of getTasksForDay(day); track task.id) {
+                  <div class="task-indicator" 
+                       [class]="'priority-' + task.priority"
+                       [title]="task.title + ' - ' + task.priority">
+                    <span class="task-dot"></span>
+                  </div>
+                }
+              </div>
+            }
+            
+            <!-- Overdue Indicator -->
+            @if (day.overdueTasks.length > 0) {
+              <div class="overdue-indicator" title="Tareas vencidas">
+                <i class="bi bi-exclamation-triangle-fill"></i>
+              </div>
+            }
+          </div>
+        }
+      }
+    </div>
+  </div>
+
+  <!-- Legend -->
+  <div class="calendar-legend">
+    <div class="legend-item">
+      <span class="legend-dot priority-alta"></span>
+      <span>Prioridad Alta</span>
+    </div>
+    <div class="legend-item">
+      <span class="legend-dot priority-media"></span>
+      <span>Prioridad Media</span>
+    </div>
+    <div class="legend-item">
+      <span class="legend-dot priority-baja"></span>
+      <span>Prioridad Baja</span>
+    </div>
+    <div class="legend-item">
+      <span class="legend-dot overdue"></span>
+      <span>Tareas Vencidas</span>
+    </div>
+  </div>
+</div>

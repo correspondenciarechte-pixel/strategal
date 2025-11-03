@@ -2,30 +2,28 @@ import { CommonModule } from '@angular/common';
 import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { RouterLink } from '@angular/router';
-import { ForgotPasswordRequest } from '@app/core/models/user.model';
+import { Router } from '@angular/router';
 import { AuthService } from '@app/core/services/auth.service';
 
 @Component({
   selector: 'app-forgot-password',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterLink],
+  imports: [CommonModule, ReactiveFormsModule],
   templateUrl: './forgot-password.component.html',
   styleUrls: ['./forgot-password.component.scss']
 })
 export class ForgotPasswordComponent {
-  // Dependency Injection using inject() - Angular 19 best practice
   private readonly formBuilder = inject(FormBuilder);
   private readonly authService = inject(AuthService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly router = inject(Router);
 
-  // Signals for reactive state - Jarabesoft Standard: descriptive names
   protected readonly errorMessage = signal<string>('');
   protected readonly successMessage = signal<string>('');
   protected readonly isLoading = this.authService.isLoading;
   protected readonly isEmailSent = signal<boolean>(false);
+  protected sentEmail = signal<string>('');
 
-  // Reactive form
   protected readonly forgotPasswordForm: FormGroup = this.formBuilder.group({
     email: ['', [Validators.required, Validators.email]]
   });
@@ -39,27 +37,25 @@ export class ForgotPasswordComponent {
     if (this.forgotPasswordForm.valid) {
       this.ClearMessages();
 
-      const forgotPasswordData: ForgotPasswordRequest = {
-        email: this.forgotPasswordForm.value.email
-      };
+      const email = this.forgotPasswordForm.value.email;
 
-      this.authService.ForgotPassword(forgotPasswordData)
+      this.authService.ForgotPassword({ email })
         .pipe(takeUntilDestroyed(this.destroyRef))
         .subscribe({
           next: (response) => {
             if (response.success) {
               this.isEmailSent.set(true);
+              this.sentEmail.set(email);
               this.successMessage.set(
-                'A recovery link has been sent to your email. ' +
-                'Please check your inbox and spam folder.'
+                'Se ha enviado un PIN de recuperación a tu correo. Revisa tu bandeja de entrada y spam.'
               );
               this.ResetFormAfterSuccess();
             } else {
-              this.errorMessage.set(response.message || 'Error sending recovery email');
+              this.errorMessage.set(response.message || 'Error enviando el correo de recuperación');
             }
           },
           error: (error) => {
-            this.errorMessage.set(error.error?.message || 'Server connection error');
+            this.errorMessage.set(error.error?.message || 'Error de conexión con el servidor');
           }
         });
     } else {
@@ -67,20 +63,43 @@ export class ForgotPasswordComponent {
     }
   }
 
-  protected SendAnotherEmail(): void {
-    this.isEmailSent.set(false);
-    this.ClearMessages();
-    this.forgotPasswordForm.reset();
+  protected ContinueToReset(): void {
+    const email = this.sentEmail();
+    if (email) {
+      this.router.navigate(['/auth/reset-password'], { queryParams: { email } });
+    }
   }
 
-  // Jarabesoft Standard: Functions with specific responsibility
+  protected SendAnotherEmail(): void {
+    const email = this.sentEmail();
+    if (email) {
+      this.ClearMessages();
+      
+      this.authService.ForgotPassword({ email })
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({
+          next: (response) => {
+            if (response.success) {
+              this.successMessage.set(
+                'Se ha reenviado el PIN de recuperación a tu correo. Revisa tu bandeja de entrada y spam.'
+              );
+            } else {
+              this.errorMessage.set(response.message || 'Error reenviando el correo de recuperación');
+            }
+          },
+          error: (error) => {
+            this.errorMessage.set(error.error?.message || 'Error de conexión con el servidor');
+          }
+        });
+    }
+  }
+
   private ClearMessages(): void {
     this.errorMessage.set('');
     this.successMessage.set('');
   }
 
   private ResetFormAfterSuccess(): void {
-    // Keep the email but disable the form
     this.forgotPasswordForm.get('email')?.disable();
   }
 
@@ -89,4 +108,4 @@ export class ForgotPasswordComponent {
       this.forgotPasswordForm.get(key)?.markAsTouched();
     });
   }
-} 
+}
