@@ -1,5 +1,5 @@
-import { CommonModule } from '@angular/common';
-import { Component, computed, inject, OnInit } from '@angular/core';
+﻿import { CommonModule } from '@angular/common';
+import { Component, computed, inject, OnInit, ViewChild } from '@angular/core';
 import { Router, RouterModule } from '@angular/router';
 import { ToastService } from '@app/core/services/toast.service';
 import { NotificationCardComponent } from '@app/shared/components/notification-card/notification-card.component';
@@ -24,31 +24,16 @@ export class DashboardComponent implements OnInit {
     private readonly taskService = inject(TaskService);
     private readonly router = inject(Router);
 
-    protected recentTasks: Task[] = [];
-    protected isLoadingTasks: boolean = true;
+    @ViewChild(CasesCardComponent) private casesCard!: CasesCardComponent;
+    @ViewChild(CasesStatsCardComponent) private casesStatsCard!: CasesStatsCardComponent;
+    @ViewChild(NotificationCardComponent) private notificationCard!: NotificationCardComponent;
+    @ViewChild(TaskListComponent) private taskList!: TaskListComponent;
+
     protected showCreateCaseModal: boolean = false;
     protected showCreateTaskModal: boolean = false;
 
     ngOnInit(): void {
-        this.GetRecentTasks();
     }
-
-    protected GetRecentTasks(): void {
-        this.isLoadingTasks = true;
-        this.taskService.GetMyTasks().subscribe({
-            next: (tasks: Task[]) => {
-                this.recentTasks = tasks;
-                this.isLoadingTasks = false;
-            },
-            error: (err: any) => {
-                console.error('Error fetching tasks', err);
-                this.isLoadingTasks = false;
-                this.toastService.ShowError('No se pudieron cargar las tareas recientes.');
-            }
-        });
-    }  
-
-
 
     protected OnCreateCase(): void {
         this.showCreateCaseModal = true;
@@ -61,12 +46,39 @@ export class DashboardComponent implements OnInit {
     protected OnTaskCreated(taskData: any): void {
         this.toastService.ShowSuccess('Tarea creada exitosamente');
         this.showCreateTaskModal = false;
-        this.GetRecentTasks(); // Recargar las tareas
+        this.RefreshAllDashboardComponents();
     }
 
     protected OnCaseCreated(caseData: any): void {
         this.toastService.ShowSuccess('Caso creado exitosamente');
-        // Aquí puedes agregar lógica adicional como recargar datos
+        this.RefreshAllDashboardComponents();
+
+        if (this.casesCard) {
+          this.casesCard.LoadSubjectsAndAuthorities();
+        }
+        if (this.casesStatsCard) {
+          this.casesStatsCard.LoadStats();
+        }
+        if (this.notificationCard) {
+          this.notificationCard.LoadNotifications();
+        }
+        if (this.taskList) {
+           this.taskList.LoadTasks();
+        }
+    }
+
+    private RefreshAllDashboardComponents(): void {
+        if (this.casesCard) {
+          this.casesCard.LoadSubjectsAndAuthorities();
+        }
+        
+        if (this.casesStatsCard) {
+          this.casesStatsCard.LoadStats();
+        }
+
+        if (this.taskList) {
+          this.taskList.LoadTasks();
+        }
     }
 
     protected GetStatusIcon(status: string): string {

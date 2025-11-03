@@ -12,7 +12,7 @@ import { FilesModule } from '../file/file.module';
       Document,
       DocumentType
     ]),
-    FilesModule,
+     FilesModule,
   ],
   controllers: [DocumentsController],
   providers: [DocumentsService],

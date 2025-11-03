@@ -1,0 +1,93 @@
+<div *ngIf="isLoading()" class="loading-state">
+  <p>Cargando calendario...</p>
+</div>
+
+<div *ngIf="!isLoading()" class="calendar-widget">
+  
+  <div class="authority-select-container">
+    <select 
+      class="authority-select-discrete" 
+      [(ngModel)]="selectedAuthorityId"
+      (ngModelChange)="LoadInitialData()">
+      @for (auth of authorities(); track auth.id) {
+        <option [value]="auth.id">{{ auth.name }}</option>
+      }
+    </select>
+  </div>
+<br>
+<br>
+  <div class="calendar-header">
+    <div class="nav-arrows">
+      <button (click)="PreviousMonth()">&lt;</button>
+    </div>
+    <div class="month-year-display">{{ monthAndYearDisplay }}</div>
+    <div class="nav-arrows">
+      <button (click)="NextMonth()">&gt;</button>
+    </div>
+  </div>
+
+  <div class="weekdays">
+    <div class="weekday">D</div>
+    <div class="weekday">L</div>
+    <div class="weekday">M</div>
+    <div class="weekday">M</div>
+    <div class="weekday">J</div>
+    <div class="weekday">V</div>
+    <div class="weekday">S</div>
+  </div>
+
+  <div class="days-grid">
+    <div *ngFor="let day of calendarDays" 
+         [ngClass]="{
+            'day-cell': true,
+            'other-month': day.isOtherMonth,
+            'today': day.isToday,
+            'non-working-day': day.isNonWorkingDay
+         }"
+         [title]="GetDayTooltip(day)">
+      <span *ngIf="!day.isOtherMonth">{{ day.dayNumber }}</span>
+      <!-- Tooltip para días no laborales -->
+      <div *ngIf="day.isNonWorkingDay && !day.isOtherMonth" 
+           class="day-tooltip"
+           [innerHTML]="GetDayTooltip(day)">
+      </div>
+    </div>
+  </div>
+<br>
+  <button 
+    *ngIf="CanEditCalendar()" 
+    class="edit-button" 
+    (click)="ShowModal()">
+    Agregar Día No Laboral
+  </button>
+
+  <div class="flex-spacer"></div>
+
+</div>
+
+
+<ng-template #dialogTemplate>
+  <h2 mat-dialog-title>Agregar Día No Laboral</h2>
+
+  <div mat-dialog-content>
+    <mat-form-field appearance="outline" class="w-100 mt-3">
+      <mat-label>Fecha</mat-label>
+      <input matInput [matDatepicker]="picker" [(ngModel)]="newDate.date" required #dateInput="ngModel">
+      <mat-datepicker-toggle matSuffix [for]="picker"></mat-datepicker-toggle>
+      <mat-datepicker #picker></mat-datepicker>
+      <mat-error *ngIf="dateInput.hasError('required')">
+        La fecha es obligatoria.
+      </mat-error>
+    </mat-form-field>
+  
+    <mat-form-field appearance="outline" class="w-100">
+      <mat-label>Descripción (opcional)</mat-label>
+      <input matInput [(ngModel)]="newDate.description">
+    </mat-form-field>
+  </div>
+  
+  <div mat-dialog-actions align="end">
+    <button mat-button mat-dialog-close>Cancelar</button>
+    <button mat-raised-button color="primary" [mat-dialog-close]="'save'" [disabled]="!newDate.date">Guardar Fecha</button>
+  </div>
+</ng-template>

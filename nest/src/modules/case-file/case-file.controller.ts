@@ -1,4 +1,4 @@
-import { 
+﻿import { 
   Controller, 
   Get, 
   Post, 
@@ -21,7 +21,8 @@ import {
   UsePipes,
   ValidationPipe
 } from '@nestjs/common';
-import { CaseFilesService } from './case-file.service';
+import { CaseFilesService, CaseFileFilters } from './case-file.service';
+import { Public } from '../user-access-tokens/jwt-public';
 import { CaseFile } from './case-file.entity';
 import { CreateCaseFileDto } from './dto/case-file.dto';
 import { CreateCaseFileRequestDto } from './dto/create-case-file-request.dto';
@@ -33,9 +34,9 @@ import { CustomRequest } from '../../common/interfaces/custom-request.interface'
 import { AuthGuard } from '../user-access-tokens/jwt.guard';
 import { FilesInterceptor } from '@nestjs/platform-express';
 import { PayloadDto } from '../user-access-tokens/dto/payload.dto';
+import { GetCasesPaginatedDto } from './dto/get-cases-paginated.dto';
 
 @Controller('case-files')
-@UseGuards(AuthGuard)
 export class CaseFilesController{
   constructor(
     private readonly caseFilesService: CaseFilesService,
@@ -45,6 +46,7 @@ export class CaseFilesController{
 
   @Post('')
   @Post('CreateCaseFile')
+  @UseGuards(AuthGuard)
   @UseInterceptors(FilesInterceptor('files'))
   @UsePipes(new ValidationPipe({ transform: true, whitelist: true }))
   @ApiConsumes('multipart/form-data')
@@ -79,6 +81,7 @@ export class CaseFilesController{
 
 
   @Patch(':id/AssignCaseFile')
+  @UseGuards(AuthGuard)
   @ApiBearerAuth()
   @ApiOperation({ 
     summary: 'Asignar expediente a usuarios',
@@ -136,29 +139,31 @@ export class CaseFilesController{
     }
   }
 
+    /// seguimiento de expedientes con paginación, búsqueda, subjects y filtros ///
+
   @Get('GetAllCasesPaginated')
+  @UseGuards(AuthGuard)
   @ApiBearerAuth()
   @ApiOperation({ 
     summary: 'Obtener todos los casos con paginación',
     description: 'Obtiene casos con paginación, ordenamiento y búsqueda opcional'
   })
+  @UsePipes(new ValidationPipe({ transform: true, whitelist: true }))
   async GetAllCasesPaginated(
-    @Query('page') page?: number,
-    @Query('limit') limit?: number,
-    @Query('search') search?: string,
-    @Query('sortBy') sortBy?: string,
-    @Query('sortOrder') sortOrder?: 'ASC' | 'DESC',
+    @Query() query: GetCasesPaginatedDto,
     @Req() req?: CustomRequest
   ) {
     try {
       this.caseFilesService.ValidateUser(req.user);
 
-      const filters = {
-        page: page ? Number(page) : 1,
-        limit: limit ? Number(limit) : 10,
-        search: search?.trim() || '',
-        sortBy: sortBy || 'caseNumber',
-        sortOrder: sortOrder || 'DESC'
+      const filters: CaseFileFilters = {
+        page: query.page ? Number(query.page) : 1,
+        limit: query.limit ? Number(query.limit) : 10,
+        search: query.search?.trim() || '',
+        sortBy: query.sortBy || 'caseNumber',
+        sortOrder: (query.sortOrder as any) || 'DESC',
+        subjectId: (query as any).subjectId ? Number((query as any).subjectId) : undefined,
+        authorityId: query.authorityId ? Number(query.authorityId) : undefined
       };
 
       const result = await this.caseFilesService.GetAllCasesPaginated(filters);
@@ -176,36 +181,36 @@ export class CaseFilesController{
     }
   }
 
-    @Get('SearchCasesPaginated')
-    @ApiBearerAuth()
-    @ApiOperation({ 
-      summary: 'Buscar casos con paginación',
-      description: 'Busca casos por número de expediente con paginación'
-    })
-    async SearchCasesPaginated(
-      @Query('search') search: string,
-      @Query('page') page?: number,
-      @Query('limit') limit?: number,
-      @Query('sortBy') sortBy?: string,
-      @Query('sortOrder') sortOrder?: 'ASC' | 'DESC',
-      @Req() req?: CustomRequest
-    ) {
-      try {
-        this.caseFilesService.ValidateUser(req.user);
+  @Get('SearchCasesPaginated')
+  @UseGuards(AuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ 
+    summary: 'Buscar casos con paginación',
+    description: 'Busca casos por número de expediente con paginación'
+  })
+  @UsePipes(new ValidationPipe({ transform: true, whitelist: true })) 
+  async SearchCasesPaginated(
+    @Query() query: GetCasesPaginatedDto,
+    @Req() req?: CustomRequest
+  ) {
+    try {
+      this.caseFilesService.ValidateUser(req.user);
 
-        if (!search || search.trim().length === 0) {
+        if (!query.search || query.search.trim().length === 0) {
           throw new BadRequestException('El parámetro de búsqueda es requerido');
         }
 
-        const filters = {
-          page: page ? Number(page) : 1,
-          limit: limit ? Number(limit) : 10,
-          sortBy: sortBy || 'caseNumber',
-          sortOrder: sortOrder || 'ASC'
+        const filters: CaseFileFilters = {
+          page: query.page ? Number(query.page) : 1,
+          limit: query.limit ? Number(query.limit) : 10,
+          sortBy: query.sortBy || 'caseNumber',
+          sortOrder: (query.sortOrder as any) || 'ASC',
+          subjectId: (query as any).subjectId ? Number((query as any).subjectId) : undefined,
+          authorityId: query.authorityId ? Number(query.authorityId) : undefined
         };
 
         const result = await this.caseFilesService.SearchCasesPaginated(
-          search.trim(), 
+          query.search.trim(), 
           filters
         );
 
@@ -222,10 +227,61 @@ export class CaseFilesController{
       }
     }
 
+    /// Obtener todas las materias (subjects) ///
+
+    @Get('GetAllSubjects')
+    @ApiBearerAuth()
+    @ApiOperation({ 
+      summary: 'Obtener todas las materias',
+      description: 'Obtiene la lista de todas las materias (subjects) disponibles'
+    })
+    @ApiResponse({
+      status: 200,
+      description: 'Materias obtenidas exitosamente',
+      schema: {
+        type: 'object',
+        properties: {
+          success: { type: 'boolean', example: true },
+          statusCode: { type: 'number', example: 200 },
+          message: { type: 'string', example: 'Materias obtenidas exitosamente' },
+          data: {
+            type: 'array',
+            items: {
+              type: 'object',
+              properties: {
+                id: { type: 'number', example: 8 },
+                name: { type: 'string', example: 'ADMINISTRATIVO' }
+              }
+            }
+          },
+          timestamp: { type: 'string', format: 'date-time' }
+        }
+      }
+    })
+    async GetAllSubjects(@Req() req: CustomRequest) {
+      try {
+        this.caseFilesService.ValidateUser(req.user);
+
+        const subjects = await this.caseFilesService.GetAllSubjects();
+
+        return {
+          success: true,
+          statusCode: 200,
+          message: 'Materias obtenidas exitosamente',
+          data: subjects,
+          timestamp: new Date().toISOString()
+        };
+
+      } catch (error) {
+        this.caseFilesService.HandleControllerError(error);
+      }
+    }
+
 
 
 
   @Get('GetCaseBySearch')
+  @UseGuards(AuthGuard)
   @ApiBearerAuth()
   @ApiOperation({ 
     summary: 'Buscar casos por número de expediente',
@@ -288,6 +344,7 @@ export class CaseFilesController{
 
 
     @Get('GetAllCases')
+    @UseGuards(AuthGuard)
     @ApiBearerAuth()
     @ApiOperation({ 
       summary: 'Obtener todos los casos',
@@ -342,7 +399,71 @@ export class CaseFilesController{
       }
     }
 
+    @Public()
+    @Get('SubjectsAndAuthoritiesSummaryAll')
+    @ApiBearerAuth()
+    @ApiOperation({ 
+      summary: 'Obtener resumen completo de materias y autoridades',
+      description: 'Obtiene todas las materias con sus autoridades y estadísticas de todos los casos y tareas pendientes'
+    })
+    @ApiResponse({
+      status: 200,
+      description: 'Resumen completo obtenido exitosamente'
+    })
+    async GetSubjectsAndAuthoritiesSummaryAll() {
+      try {
+        const summary = await this.caseFilesService.GetSubjectsAndAuthoritiesSummaryAll();
+
+        return {
+          success: true,
+          statusCode: 200,
+          message: 'Resumen completo de materias y autoridades obtenido exitosamente',
+          data: summary,
+          timestamp: new Date().toISOString()
+        };
+      } catch (error) {
+        throw error;
+      }
+    }
+
+    @Get('history/:id')
+    @UseGuards(AuthGuard)
+    @ApiBearerAuth()
+    @ApiOperation({ 
+      summary: 'Obtener historial del expediente',
+      description: 'Obtiene el historial completo de documentos y tareas del expediente'
+    })
+    @ApiParam({
+      name: 'id',
+      type: 'number',
+      description: 'ID del caso',
+      example: 1
+    })
+    async GetCaseFileHistory(@Param('id', ParseIntPipe) id: number, @Req() req: CustomRequest) {
+      try {
+        this.caseFilesService.ValidateUser(req.user);
+        
+        const q = (req.query?.q as string) || '';
+        const orderParam = (req.query?.order as string) || 'chronological';
+        const order = orderParam === 'alphabetical' ? 'alphabetical' : 'chronological';
+        const page = req.query?.page ? Number(req.query.page) : 1;
+        const limit = req.query?.limit ? Number(req.query.limit) : 10;
+        const history = await this.caseFilesService.GetCaseFileHistory(id, { q, order, page, limit });
+        
+        return {
+          success: true,
+          statusCode: 200,
+          message: 'Historial obtenido exitosamente',
+          data: history,
+          timestamp: new Date().toISOString()
+        };
+      } catch (error) {
+        this.caseFilesService.HandleControllerError(error);
+      }
+    }
+
     @Get(':id')
+    @UseGuards(AuthGuard)
     @ApiBearerAuth()
     @ApiOperation({ 
       summary: 'Obtener caso por ID',
@@ -381,6 +502,7 @@ export class CaseFilesController{
     }
 
   @Get('TasksAndCasesCounts/:userId')
+  @UseGuards(AuthGuard)
   @ApiBearerAuth()
   @ApiOperation({ 
     summary: 'Obtener conteos para tareas y casos',
@@ -432,6 +554,7 @@ export class CaseFilesController{
   }
 
   @Get('SubjectsAndAuthoritiesSummary/:userId')
+  @UseGuards(AuthGuard)
   @ApiBearerAuth()
   @ApiOperation({ 
     summary: 'Obtener resumen de materias y autoridades por usuario',
@@ -503,9 +626,27 @@ export class CaseFilesController{
     }
   }
 
-
-
-
-
-  
+  @Get('ByCllient/:clientId')
+  @UseGuards(AuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'Obtener expedientes por cliente',
+    description: 'Devuelve la lista de expedientes pertenecientes al cliente indicado'
+  })
+  @ApiParam({ name: 'clientId', type: 'number', description: 'ID del cliente', example: 1 })
+  async GetCaseFilesByClient(@Param('clientId', ParseIntPipe) clientId: number, @Req() req: CustomRequest) {
+    try {
+      this.caseFilesService.ValidateUser(req.user);
+      const result = await this.caseFilesService.GetCaseFilesByClient(clientId);
+      return {
+        success: true,
+        statusCode: 200,
+        message: 'Expedientes del cliente obtenidos exitosamente',
+        data: result,
+        timestamp: new Date().toISOString()
+      };
+    } catch (error) {
+      this.caseFilesService.HandleControllerError(error);
+    }
+  }  
 }

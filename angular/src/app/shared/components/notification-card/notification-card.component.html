@@ -22,7 +22,7 @@
                         <h4 class="notification-title">{{ notification.description }}</h4>
                         <span class="notification-date">{{ notification.date }}</span>
                     </div>
-                    <button class="notification-close" (click)="RemoveNotification(notification.id)">
+                    <button class="notification-close" (click)="OnDismissNotification(notification.id)">
                         ×
                     </button>
                 </div>

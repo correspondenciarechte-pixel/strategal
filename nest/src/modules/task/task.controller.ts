@@ -148,7 +148,13 @@ export class TasksController {
     @Req() request: CustomRequest,
     @UploadedFiles() files?: Express.Multer.File[],
   ) {
-    return this.tasksService.CreateTaskForCaseFile(caseFileId, createTaskDto, request.user.id, files);
+    return this.tasksService.CreateTaskForCaseFile(
+      caseFileId,
+      createTaskDto,
+      request.user.id,
+      files,
+      (createTaskDto as any).documentosApoyoObservations
+    );
   }
 
   @Post('case-file/:caseFileId/multiple')

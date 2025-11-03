@@ -23,6 +23,7 @@ import { PriorityModule } from './modules/priority/priority.module';
 import { DocumentTypeModule } from './modules/document-type/document-type.module';
 import { TaskTemplateModule } from './modules/task-template/task-template.module';
 import { DocumentsModule } from './modules/document/document.module';
+import { NonWorkingDayModule } from './modules/non-working-day/non-working-day.module';
 
 @Module({
   imports: [
@@ -43,8 +44,10 @@ import { DocumentsModule } from './modules/document/document.module';
         entities: [__dirname + '/**/*.entity{.ts,.js}'],
         synchronize: configService.get<string>('DB_SYNCHRONIZE') === 'true',
         logging: configService.get<string>('DB_LOGGING') === 'true',
+        charset: 'utf8mb4_unicode_ci',
         extra: {
           connectionLimit: 10,
+          charset: 'utf8mb4_unicode_ci',
         },
         driver: require('mysql2')
       }),
@@ -71,7 +74,7 @@ import { DocumentsModule } from './modules/document/document.module';
     DocumentTypeModule,
     TaskTemplateModule,
     DocumentsModule,
-
+    NonWorkingDayModule
   
   ],
   controllers: [AppController],

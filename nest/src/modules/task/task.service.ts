@@ -26,6 +26,9 @@ import { TaskComments } from '../task-comments/task-comments.entity';
 export class TasksService {
   private readonly logger = new Logger(TasksService.name);
   
+  private readonly STATUS_COMPLETADA = 'Completada';
+  private readonly STATUS_CON_COMENTARIOS = 'Con Comentarios';
+
   constructor(
     @InjectRepository(Task)
     private tasksRepository: Repository<Task>,
@@ -127,7 +130,8 @@ export class TasksService {
         'statusTask',
         'priority',
         'documents',      
-        'documents.files', 
+        'documents.file',
+        'documents.documentType',
         'instructions',
         'requirements', 
         'taskComments',       
@@ -143,7 +147,7 @@ export class TasksService {
 
   
 
-async CreateTaskForCaseFile(caseFileId: number, taskData: CreateTaskDto, creatorId: number, files?: Express.Multer.File[]): Promise<Task> {
+async CreateTaskForCaseFile(caseFileId: number, taskData: CreateTaskDto, creatorId: number, files?: Express.Multer.File[], observations?: string[]): Promise<Task> {
     const caseFile = await this.caseFileRepository.findOne({ where: { id: caseFileId } });
     if (!caseFile) {
         throw new NotFoundException(`CaseFile with ID ${caseFileId} not found`);
@@ -186,14 +190,15 @@ async CreateTaskForCaseFile(caseFileId: number, taskData: CreateTaskDto, creator
 
 
     if (files && files.length > 0) {
-        for (const file of files) {
+        for (let i = 0; i < files.length; i++) {
+            const file = files[i];
+            const observation = observations && observations[i] ? observations[i] : null;
             await this.documentsService.CreateWithType({
                 caseFile: caseFile,
                 task: savedTask,
-                type: 'Documento de Apoyo',
-                category: 'Tarea',
-                documentTypeName: 'Documento de Apoyo',
-            }, file, caseFile.caseNumber);
+                documentTypeName: 'Documentos de Apoyo',
+                observations: observation,
+            }, file, caseFile.caseNumber, creatorId);
         }
     }
 
@@ -467,13 +472,11 @@ async CreateMultipleTasksForCaseFile(caseFileId: number, tasksData: CreateTaskDt
       {
         caseFile: task.caseFile,
         task: task,
-        type: 'Documento de Tarea',
-        category: 'Tarea',
-        observations: file.originalname,
-        documentTypeName: 'Documento de Tarea',
+        documentTypeName: 'Tareas',
       },
       file,
       task.caseFile.caseNumber,
+      userPayload.id
     );
 
     if (task.documents) task.documents.push(createdDocument);
@@ -499,13 +502,31 @@ async CreateMultipleTasksForCaseFile(caseFileId: number, tasksData: CreateTaskDt
     return this.tasksRepository.save(task);
   }
 
-    async EvaluateTask(id: number, evaluateTaskDto: EvaluateTaskDto, user: any): Promise<Task> {
+async EvaluateTask(id: number, evaluateTaskDto: EvaluateTaskDto, user: any): Promise<Task> {
+    
+    const task = await this.tasksRepository.findOne({
+      where: { id },
+      relations: [
+        'statusTask',
+        'caseFile',
+        'caseFile.users',
+        'caseFile.users.roleMapping',
+        'caseFile.users.roleMapping.role',
+      ],
+    });
+
+    if (!task) {
+      throw new NotFoundException(`Task with ID ${id} not found`);
+    }
+
+    const oldStatusName = task.statusTask?.name;
     const newStatus = await this.statusTaskRepository.findOne({
       where: { id: evaluateTaskDto.statusTaskId }
     });
     if (!newStatus) {
       throw new BadRequestException(`StatusTask with ID ${evaluateTaskDto.statusTaskId} not found`);
     }
+    const newStatusName = newStatus.name;
 
     if (evaluateTaskDto.comments && evaluateTaskDto.comments.trim() !== '') {
       const newComment = this.taskCommentRepository.create({
@@ -516,9 +537,49 @@ async CreateMultipleTasksForCaseFile(caseFileId: number, tasksData: CreateTaskDt
       await this.taskCommentRepository.save(newComment);
     }
 
-    await this.tasksRepository.update(id, { statusTask: newStatus });
+    task.statusTask = newStatus;
+    await this.tasksRepository.save(task);
+
+    let notificationReason: string | null = null;
+    
+    if (newStatusName && newStatusName !== oldStatusName) {
+      if (newStatusName === this.STATUS_COMPLETADA) {
+        notificationReason = `La tarea "${task.title}" ha sido marcada como: ${newStatusName}.`;
+      } else if (newStatusName === this.STATUS_CON_COMENTARIOS) {
+        notificationReason = `La tarea "${task.title}" tiene nuevos comentarios.`;
+      }
+    }
+
+    if (notificationReason) {
+      const recipientIds = new Set<number>();
+
+      if (task.caseFile && task.caseFile.users) {
+        for (const caseUser of task.caseFile.users) {
+          const roleName = caseUser.roleMapping?.role?.name;
+          
+          if (roleName === 'Abogado' || roleName === 'Auxiliar jurídico') {
+            recipientIds.add(caseUser.id);
+          }
+        }
+      }
+      
+      recipientIds.delete(user.id);
+
+      for (const userId of recipientIds) {
+        try {
+          await this.alertsService.CreateNotification({
+            userId: userId,
+            taskId: task.id,
+            caseFileId: task.caseFile?.id,
+            reason: notificationReason,
+          });
+        } catch (error) {
+          this.logger.error(`Error al crear notificación para el usuario ${userId}: ${error.message}`, error.stack);
+        }
+      }
+    }
 
     return this.FindTaskById(id); 
-}
+  }
 }
 

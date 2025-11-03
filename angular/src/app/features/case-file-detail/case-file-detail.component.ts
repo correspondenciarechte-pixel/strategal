@@ -1,0 +1,301 @@
+import { Component, inject, OnInit, signal, ViewChild } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { ActivatedRoute, Router } from '@angular/router';
+import { PageHeaderComponent, BreadcrumbItem } from '@app/shared/components/page-header/page-header.component';
+import { CaseFileService, CaseFileHistory } from '@app/core/services/case-file.service';
+import { ToastService } from '@app/core/services/toast.service';
+import { firstValueFrom } from 'rxjs';
+import { environment } from '@environments/environment';
+import { FileVersionsComponent } from '@app/shared/components/file-versions/file-versions.component';
+import { ClientCasesTabComponent } from '@app/shared/components/client-cases-tab/client-cases-tab.component';
+import { HistoryDetailComponent, HistoryDetailData } from '@app/shared/components/history-detail/history-detail.component';
+
+@Component({
+  selector: 'app-case-file-detail',
+  standalone: true,
+  imports: [
+    CommonModule, 
+    PageHeaderComponent, 
+    FileVersionsComponent,
+    HistoryDetailComponent,
+    ClientCasesTabComponent
+  ],
+  templateUrl: './case-file-detail.component.html',
+  styleUrls: ['./case-file-detail.component.scss']
+})
+export class CaseFileDetailComponent implements OnInit {
+  private readonly caseFileService = inject(CaseFileService);
+  private readonly toastService = inject(ToastService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+
+  @ViewChild('versionsModal') versionsModal!: FileVersionsComponent;
+
+  protected readonly historyData = signal<CaseFileHistory | null>(null);
+  protected readonly isLoading = signal<boolean>(true);
+  protected readonly searchQuery = signal<string>('');
+  protected readonly currentPage = signal<number>(1);
+  protected readonly pageSize = signal<number>(10);
+  protected readonly pageSizeOptions = [5, 10, 20, 50];
+  protected readonly totalPages = signal<number>(1);
+  protected readonly totalResults = signal<number>(0);
+  protected readonly fileBaseUrl: string = environment.apiUrl.replace(/\/api$/, '');
+  protected authorityName = signal<string>('');
+  protected clientName = signal<string>('');
+  protected clientId = signal<number | null>(null);
+  protected activeTab = signal<'history' | 'client'>('history');
+  
+  protected selectedHistoryItem: HistoryDetailData | null = null;
+  protected readonly showVersionsModal = signal<boolean>(false);
+  protected readonly showHistoryDetailModal = signal<boolean>(false);
+  protected selectedFileName: string = '';
+  protected selectedCaseFileId: number = 0;
+
+  private searchDebounceTimer: any = null;
+
+
+  get breadcrumbs(): BreadcrumbItem[] {
+    const caseNumber = this.historyData()?.caseFile?.caseNumber;
+    return [
+      { label: 'Home', route: '/', isActive: false },
+      { label: this.authorityName() || 'Autoridad', route: undefined, isActive: false },
+      { label: 'Seguimiento', route: undefined, isActive: false },
+      { label: this.clientName() || 'Cliente', route: undefined, isActive: false },
+      { label: caseNumber ? `Expediente ${caseNumber}` : 'Expediente', isActive: true }
+    ];
+  }
+
+   ngOnInit() {
+    const qp = this.route.snapshot.queryParamMap;
+    const authName = qp.get('authorityName');
+    const clientName = qp.get('clientName');
+    const clientIdParam = qp.get('clientId');
+    const tab = qp.get('tab');
+    if (authName) this.authorityName.set(authName);
+    if (clientName) this.clientName.set(clientName);
+    if (tab === 'client') this.activeTab.set('client');
+    if (clientIdParam) this.clientId.set(+clientIdParam);
+    this.LoadCaseFileHistory();
+  }
+
+  private async LoadCaseFileHistory(): Promise<void> {
+    const caseFileId = this.route.snapshot.paramMap.get('id');
+    if (!caseFileId) {
+      this.toastService.ShowError('ID de expediente no válido');
+      this.router.navigate(['/dashboard']);
+      return;
+    }
+
+    this.isLoading.set(true);
+    try {
+      const response = await firstValueFrom(this.caseFileService.GetCaseFileHistory(
+        +caseFileId,
+        this.searchQuery(),
+        this.currentOrder(),
+        this.currentPage(),
+        this.pageSize()
+      ));
+      this.historyData.set(response.data || null);
+      const meta: any = (response.data as any)?.meta;
+      if (meta) {
+        this.totalPages.set(meta.totalPages || 1);
+        this.totalResults.set(meta.total || (response.data?.history?.length || 0));
+      } else {
+        this.totalPages.set(1);
+        this.totalResults.set(response.data?.history?.length || 0);
+      }
+      const basic = await firstValueFrom(this.caseFileService.GetCaseFileById(+caseFileId));
+      const cf = basic.data as any;
+      if (!this.clientName() && cf?.client?.name) this.clientName.set(cf.client.name);
+      if (!this.authorityName() && cf?.authority?.name) this.authorityName.set(cf.authority.name);
+      if (!this.clientId() && cf?.client?.id) this.clientId.set(cf.client.id);
+    } catch (error) {
+      this.toastService.ShowError('Error al cargar el historial del expediente');
+      this.router.navigate(['/dashboard']);
+    } finally {
+      this.isLoading.set(false);
+    }
+  }
+
+  protected OnSearchChange(event: Event): void {
+    const target = event.target as HTMLInputElement;
+    const value = target.value;
+    this.searchQuery.set(value);
+
+    if (this.searchDebounceTimer) {
+      clearTimeout(this.searchDebounceTimer);
+    }
+
+    this.searchDebounceTimer = setTimeout(() => {
+      this.currentPage.set(1);
+      this.LoadCaseFileHistory();
+    }, 800);
+  }
+
+  protected currentOrder = signal<'chronological' | 'alphabetical'>('chronological');
+  protected OnOrderChange(event: Event): void {
+    const target = event.target as HTMLSelectElement;
+    const value = target.value === 'alphabetical' ? 'alphabetical' : 'chronological';
+    this.currentOrder.set(value);
+    this.currentPage.set(1);
+    this.LoadCaseFileHistory();
+  }
+
+  protected GoToPage(page: number): void {
+    const p = Math.max(1, Math.min(page, this.totalPages()));
+    if (p === this.currentPage()) return;
+    this.currentPage.set(p);
+    this.LoadCaseFileHistory();
+  }
+
+  protected PreviousPage(): void {
+    this.GoToPage(this.currentPage() - 1);
+  }
+
+  protected NextPage(): void {
+    this.GoToPage(this.currentPage() + 1);
+  }
+
+  protected GetStartIndex(): number {
+    const total = this.totalResults();
+    if (!total) return 0;
+    return (this.currentPage() - 1) * this.pageSize() + 1;
+  }
+
+  protected GetEndIndex(): number {
+    return Math.min(this.currentPage() * this.pageSize(), this.totalResults());
+  }
+
+  protected OnPageSizeChange(event: Event): void {
+    const target = event.target as HTMLSelectElement;
+    const size = parseInt(target.value, 10);
+    if (!isNaN(size) && size > 0) {
+      this.pageSize.set(size);
+      this.currentPage.set(1);
+      this.LoadCaseFileHistory();
+    }
+  }
+
+  protected FilterHistoryItems() { 
+    const data = this.historyData();
+    console.log(data);
+    return data?.history || [];
+  }
+  
+  protected GetItemId(item: any): string {
+    return item.task?.id ? `task-${item.task.id}` : `no-task-${item.createdAt}`;
+  }
+  
+  protected GetAllFilesFromItem(item: any): any[] {
+    const allFiles: any[] = [];
+    if (item.documents) {
+      item.documents.forEach((doc: any) => {
+        if (doc.file) {
+          allFiles.push(doc.file);
+        }
+      });
+    }
+    
+    const seen = new Map<string, any>();
+    allFiles.forEach(file => {
+      const key = this.GetFileGroupKey(file);
+      const existing = seen.get(key);
+      if (!existing) {
+        seen.set(key, file);
+      } else {
+        const a = new Date(existing.createdAt || 0).getTime();
+        const b = new Date(file.createdAt || 0).getTime();
+        if (b > a) seen.set(key, file);
+      }
+    });
+
+    return Array.from(seen.values());
+  }
+  
+  protected GetAllFilesRaw(item: any): any[] {
+    const allFiles: any[] = [];
+    if (item.documents) {
+      item.documents.forEach((doc: any) => {
+        if (doc.file) {
+          allFiles.push(doc.file);
+        }
+      });
+    }
+    return allFiles;
+  }
+  
+  protected GetFileKey(file: any): string {
+    return (file?.originalFileName || file?.name || '').toString();
+  }
+
+  protected GetFileGroupKey(file: any): string {
+    const type = (file?.documentType || '').toString().toLowerCase();
+    return `${type}|${this.GetFileKey(file)}`;
+  }
+
+  protected GetDisplayFileName(file: any): string {
+    const base = this.GetFileKey(file);
+    return this.DecodeName(base);
+  }
+  
+  protected HasMultipleVersionsInItem(item: any, groupKey: string): boolean {
+    const allFiles = this.GetAllFilesRaw(item);
+    const versions = allFiles.filter(f => this.GetFileGroupKey(f) === groupKey);
+    return versions.length > 1;
+  }
+
+  protected IsTrackingItem(item: any): boolean {
+    const files = this.GetAllFilesRaw(item);
+    return files.some(f => (f.documentType || '').toLowerCase() === 'seguimiento');
+  }
+  
+
+  protected async OpenVersionModal(fileName: string, caseFileId: number, documentId?: number): Promise<void> {
+    this.selectedFileName = fileName;
+    this.selectedCaseFileId = caseFileId;
+    
+    if (this.versionsModal) {
+      this.versionsModal.caseFileId = caseFileId;
+      this.versionsModal.fileName = fileName;
+      this.versionsModal.documentId = documentId;
+      await this.versionsModal.LoadVersions();
+    }
+    
+    this.showVersionsModal.set(true);
+  }
+
+  protected CloseVersionsModal(): void {
+    this.showVersionsModal.set(false);
+  }
+
+  protected OnFileClick(item: any, file: any, caseFileId: number, event: MouseEvent): void {
+    const groupKey = this.GetFileGroupKey(file);
+    if (this.HasMultipleVersionsInItem(item, groupKey)) {
+      event.preventDefault();
+      this.OpenVersionModal(this.GetFileKey(file), caseFileId, file.id);
+    }
+  }
+
+  protected OpenHistoryDetailModal(item: any): void {
+    this.selectedHistoryItem = item;
+    this.showHistoryDetailModal.set(true);
+  }
+
+  protected CloseHistoryDetailModal(): void {
+    this.showHistoryDetailModal.set(false);
+  }
+
+  protected GetFileUrl(fileUrl: string): string {
+    return encodeURI(`${this.fileBaseUrl}/${fileUrl}`);
+  }
+
+  protected DecodeName(name: string | undefined): string {
+    if (!name) return '';
+    try {
+      return decodeURIComponent(escape(name));
+    } catch {
+      return name;
+    }
+  }
+
+}

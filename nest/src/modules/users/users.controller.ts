@@ -1,12 +1,46 @@
 import { Body, Controller, Get, Post, Put, Delete, Param, Query } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiBody } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiBody, ApiQuery } from '@nestjs/swagger';
 import { UsersCrudService } from './users-crud.service';
 import { UpdateUserDto } from './dto/update-user.dto';
+import { PaginateUsersDto } from './dto/paginate-users.dto';
 
 @ApiTags('Users Management')
 @Controller('users')
 export class UsersController {
     constructor(private readonly usersCrudService: UsersCrudService) {}
+    
+    @Get('paginated')
+    @ApiOperation({ summary: 'Get users with pagination and filters' })
+    @ApiResponse({ 
+        status: 200, 
+        description: 'Paginated users retrieved successfully',
+        schema: {
+            type: 'object',
+            properties: {
+                success: { type: 'boolean' },
+                message: { type: 'string' },
+                data: { type: 'array', items: { type: 'object' } },
+                meta: {
+                    type: 'object',
+                    properties: {
+                        totalItems: { type: 'number' },
+                        totalPages: { type: 'number' },
+                        currentPage: { type: 'number' },
+                        itemsPerPage: { type: 'number' }
+                    }
+                },
+                timestamp: { type: 'string' }
+            }
+        }
+    })
+    @ApiQuery({ name: 'search', required: false, type: String, description: 'Search in firstName, lastName or email' })
+    @ApiQuery({ name: 'page', required: false, type: Number, description: 'Page number (default: 1)' })
+    @ApiQuery({ name: 'limit', required: false, type: Number, description: 'Items per page (default: 10, max: 100)' })
+    @ApiQuery({ name: 'sortBy', required: false, type: String, description: 'Sort by field (default: createdAt)', enum: ['createdAt', 'updatedAt', 'firstName', 'lastName', 'email'] })
+    @ApiQuery({ name: 'sortOrder', required: false, enum: ['ASC', 'DESC'], description: 'Sort order (default: DESC)' })
+    GetUsersPaginated(@Query() filters: PaginateUsersDto) {
+        return this.usersCrudService.GetUsersPaginated(filters);
+    }
     
     @Get('GetAllUsersBySearch')
     @ApiOperation({ summary: 'Get all users or search users' })

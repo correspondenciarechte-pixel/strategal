@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { forwardRef, Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { UsersService } from './users.service';
 import { UsersController } from './users.controller';
@@ -16,10 +16,11 @@ import { SubjectModule } from '../subject/subject.module';
 import { AuthoritiesModule } from '../authority/authority.module';
 import { PriorityModule } from '../priority/priority.module';
 import { DocumentTypeModule } from '../document-type/document-type.module';
+import { TrackingHeader } from '../TrackingCaseFile/entities/tracking-header.entity';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([User, Role, RoleMapping]),
+    TypeOrmModule.forFeature([User, Role, RoleMapping, TrackingHeader]),
     UserAccessTokensModule,
     PasswordResetPinModule,
     RoleMappingModule,
@@ -32,7 +33,7 @@ import { DocumentTypeModule } from '../document-type/document-type.module';
   ],
   providers: [UsersService, UsersCrudService, SeedService,],
   controllers: [UsersController],
-  exports: [TypeOrmModule, UsersService] // ✅ Exportar UsersService para que otros módulos lo usen
+  exports: [TypeOrmModule, UsersService] 
 })
 export class UsersModule {}
 

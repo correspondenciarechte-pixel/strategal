@@ -37,6 +37,28 @@ export class AlertsService {
     return lowPriority;
   }
 
+   async GetRecentNotificationsForUser(userId: number, limit = 5): Promise<Alert[]> {
+    return this.alertRepository.find({
+      where: { 
+        userId,
+        isHandled: false 
+      },
+      relations: ['caseFile', 'caseFile.authority'],
+      order: { createdAt: 'DESC' },
+      take: limit,
+    });
+  }
+
+  async MarkAsHandled(id: number): Promise<void> {
+    const result = await this.alertRepository.update(id, {
+      isHandled: true,
+    });
+
+    if (result.affected === 0) {
+      throw new NotFoundException(`Alerta con ID "${id}" no encontrada.`);
+    }
+  }
+
   async CreateNotification(dto: CreateNotificationDto): Promise<NotificationResponseDto> {
     const user: User | null = await this.usersService.findOne(dto.userId);
     if (!user) throw new NotFoundException(`User with ID ${dto.userId} not found`);
@@ -63,7 +85,7 @@ export class AlertsService {
       caseFileId: dto.caseFileId,
       taskId: dto.taskId,
       caseFile: caseFile || undefined,
-      priority: priority,
+      // priority: priority,
       reason: dto.reason || (dto.caseFileId
         ? NotificationMessages.CASE_FILE_ASSIGNED(task?.title || dto.caseFileId.toString())
         : `Se le ha asignado la tarea ${task?.title || dto.taskId}`),
@@ -118,7 +140,7 @@ export class AlertsService {
       userId: userId,
       caseFileId: caseFileId,
       caseFile: caseFile || undefined,
-      priority: priority,
+      // priority: priority,
       reason: `Se le ha asignado el expediente ${caseFile?.caseNumber || caseFileId}`,
       generationDate: new Date(),
       channel: 'email',
@@ -143,14 +165,6 @@ export class AlertsService {
     return savedAlert;
   }
 
-  async GetRecentNotificationsForUser(userId: number, limit = 5): Promise<Alert[]> {
-    return this.alertRepository.find({
-      where: { userId },
-      relations: ['caseFile', 'priority', 'caseFile.authority'],
-      order: { createdAt: 'DESC' },
-      take: limit,
-    });
-  }
 
   async GetUnreadCount(userId: number): Promise<number> {
     return await this.alertRepository.count({

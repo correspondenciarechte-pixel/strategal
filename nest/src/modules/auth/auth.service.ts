@@ -1,4 +1,4 @@
-import { Injectable, BadRequestException, UnauthorizedException } from '@nestjs/common';
+import { Injectable, BadRequestException, UnauthorizedException, ConflictException, InternalServerErrorException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { User } from '../users/users.entity';
@@ -83,14 +83,19 @@ export class AuthService {
   }
 
     async Register(userData: { username: string; firstName: string; lastName: string; email: string; password: string }, roleName: string = 'Usuario invitado') {
+        const { username, firstName, lastName, email, password } = userData;
+
+        const existingEmail = await this.userRepository.findOne({ where: { email } });
+        if (existingEmail) {
+            throw new ConflictException('El correo electrónico ya está registrado');
+        }
+
+        const existingUsername = await this.userRepository.findOne({ where: { username } });
+        if (existingUsername) {
+            throw new ConflictException('El nombre de usuario ya está en uso');
+        }
+
         try {
-            const { username, firstName, lastName, email, password } = userData;
-
-            const existingUser = await this.userRepository.findOne({ where: { email } });
-            if (existingUser) {
-                throw new BadRequestException('Email address is already registered');
-            }
-
             const hashedPassword = await bcrypt.hash(password, 13);
 
             const user = this.userRepository.create({
@@ -136,7 +141,10 @@ export class AuthService {
                 timestamp: new Date().toISOString()
             };
         } catch (error) {
-            throw new BadRequestException(error.message || 'Registration failed');
+            if (error instanceof ConflictException || error instanceof BadRequestException) {
+                throw error;
+            }
+            throw new InternalServerErrorException('Error interno del servidor al registrar usuario');
         }
     }
 

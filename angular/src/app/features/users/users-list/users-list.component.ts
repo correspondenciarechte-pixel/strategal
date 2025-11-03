@@ -34,6 +34,62 @@ import { User } from '@app/core/models/user.model';
                     </div>
                 </div>
 
+                <!-- Search and Filters -->
+                <div class="row mb-3">
+                    <div class="col-12">
+                        <div class="card">
+                            <div class="card-body">
+                                <div class="row g-3">
+                                    <div class="col-md-4">
+                                        <label for="search" class="form-label">Buscar</label>
+                                        <input 
+                                            type="text" 
+                                            id="search"
+                                            class="form-control" 
+                                            placeholder="Buscar por nombre o email..."
+                                            [value]="searchTerm()"
+                                            (input)="OnSearchChange($event)">
+                                    </div>
+                                    <div class="col-md-3">
+                                        <label for="roleFilter" class="form-label">Rol</label>
+                                        <select 
+                                            id="roleFilter"
+                                            class="form-select"
+                                            [value]="roleFilter()"
+                                            (change)="OnRoleFilterChange($event)">
+                                            <option value="">Todos los roles</option>
+                                            @for (role of availableRoles; track role) {
+                                                <option [value]="role">{{ role }}</option>
+                                            }
+                                        </select>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <label for="activeFilter" class="form-label">Estado</label>
+                                        <select 
+                                            id="activeFilter"
+                                            class="form-select"
+                                            [value]="activeFilter()"
+                                            (change)="OnActiveFilterChange($event)">
+                                            <option value="">Todos</option>
+                                            <option value="active">Activos</option>
+                                            <option value="inactive">Inactivos</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-2 d-flex align-items-end">
+                                        <button 
+                                            type="button" 
+                                            class="btn btn-outline-secondary w-100"
+                                            (click)="ClearFilters()">
+                                            <i class="bi bi-x-circle me-1"></i>
+                                            Limpiar
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
                 <!-- Users Table -->
                 <div class="row">
                     <div class="col-12">
@@ -83,7 +139,7 @@ import { User } from '@app/core/models/user.model';
                                                 </tr>
                                             </thead>
                                             <tbody>
-                                                @for (user of users(); track user.id) {
+                                                @for (user of users(); track user.id || $index) {
                                                     <tr>
                                                         <td>
                                                             <div class="d-flex align-items-center">
@@ -110,10 +166,10 @@ import { User } from '@app/core/models/user.model';
                                                                     role="switch" 
                                                                     [id]="'switch-' + user.id"
                                                                     [checked]="user.isActive"
-                                                                    [disabled]="isTogglingUser() === user.id"
+                                                                    [disabled]="isTogglingUser() === user.id.toString()"
                                                                     (change)="ToggleUserStatus(user)">
                                                                 <label class="form-check-label" [for]="'switch-' + user.id">
-                                                                    @if (isTogglingUser() === user.id) {
+                                                                    @if (isTogglingUser() === user.id.toString()) {
                                                                         <span class="spinner-border spinner-border-sm me-1"></span>
                                                                     }
                                                                     <span [class]="user.isActive ? 'text-success fw-semibold' : 'text-secondary'">
@@ -142,10 +198,10 @@ import { User } from '@app/core/models/user.model';
                                                                 <button 
                                                                     type="button" 
                                                                     class="btn btn-outline-danger"
-                                                                    [disabled]="isDeletingUser() === user.id"
+                                                                    [disabled]="isDeletingUser() === user.id.toString()"
                                                                     (click)="DeleteUser(user)"
                                                                     title="Eliminar">
-                                                                    @if (isDeletingUser() === user.id) {
+                                                                    @if (isDeletingUser() === user.id.toString()) {
                                                                         <span class="spinner-border spinner-border-sm"></span>
                                                                     } @else {
                                                                         <i class="bi bi-trash"></i>
@@ -158,6 +214,32 @@ import { User } from '@app/core/models/user.model';
                                             </tbody>
                                         </table>
                                     </div>
+
+                                    @if (!isLoading() && users().length > 0) {
+                                        <div class="d-flex justify-content-between align-items-center mt-3 px-3 pb-3">
+                                            <div class="text-muted">
+                                                Página {{ currentPage() }} de {{ totalPages() }} ({{ totalItems() }} usuarios en total)
+                                            </div>
+                                            <div class="btn-group">
+                                                <button 
+                                                    type="button" 
+                                                    class="btn btn-outline-secondary"
+                                                    [disabled]="currentPage() === 1 || isLoading()"
+                                                    (click)="GoToPage(currentPage() - 1)">
+                                                    <i class="bi bi-chevron-left"></i>
+                                                    Anterior
+                                                </button>
+                                                <button 
+                                                    type="button" 
+                                                    class="btn btn-outline-secondary"
+                                                    [disabled]="currentPage() === totalPages() || isLoading()"
+                                                    (click)="GoToPage(currentPage() + 1)">
+                                                    Siguiente
+                                                    <i class="bi bi-chevron-right"></i>
+                                                </button>
+                                            </div>
+                                        </div>
+                                    }
                                 }
                             </div>
                         </div>
@@ -219,36 +301,114 @@ export class UsersListComponent implements OnInit {
     protected readonly successMessage = signal<string>('');
     protected readonly isTogglingUser = signal<string | null>(null);
     protected readonly isDeletingUser = signal<string | null>(null);
+    protected readonly currentPage = signal<number>(1);
+    protected readonly totalPages = signal<number>(1);
+    protected readonly totalItems = signal<number>(0);
+    protected readonly limit = signal<number>(5);
+    protected readonly searchTerm = signal<string>('');
+    protected readonly roleFilter = signal<string>('');
+    protected readonly activeFilter = signal<string>('');
+    
+    protected readonly availableRoles = ['Socio', 'Gerente', 'Abogado', 'Auxiliar jurídico', 'Administración y tesorería', 'Usuario invitado'];
 
     ngOnInit(): void {
         this.LoadUsers();
     }
 
-    protected LoadUsers(): void {
+    protected LoadUsers(page: number = 1): void {
         this.isLoading.set(true);
         this.errorMessage.set('');
 
-        this.usersService.GetAllUsers()
+        const params: any = { 
+            page, 
+            limit: this.limit(),
+            sortBy: 'createdAt',
+            sortOrder: 'ASC'
+        };
+
+        if (this.searchTerm()) {
+            params.search = this.searchTerm();
+        }
+
+        if (this.roleFilter()) {
+            params.role = this.roleFilter();
+        }
+
+        if (this.activeFilter()) {
+            params.active = this.activeFilter() === 'active';
+        }
+
+        this.usersService.GetUsersPaginated(params)
             .pipe(takeUntilDestroyed(this.destroyRef))
             .subscribe({
-                next: (users: User[]) => {
-                    this.users.set(users);
+                next: (response: any) => {
+                    if (response.success && response.data) {
+                        const mappedUsers = response.data.map((user: any) => ({
+                            id: user.id?.toString() || '',
+                            firstName: user.firstName || '',
+                            lastName: user.lastName || '',
+                            email: user.email || '',
+                            role: user.role || 'Usuario invitado',
+                            permissions: [],
+                            isEmailVerified: user.emailVerified || false,
+                            isActive: user.active !== undefined ? user.active : true,
+                            createdAt: user.createdAt || new Date().toISOString(),
+                            updatedAt: user.updatedAt || new Date().toISOString(),
+                            lastLoginAt: user.lastLoginAt || undefined
+                        }));
+                        
+                        this.users.set(mappedUsers);
+                        this.currentPage.set(response.meta?.currentPage || 1);
+                        this.totalPages.set(response.meta?.totalPages || 1);
+                        this.totalItems.set(response.meta?.totalItems || 0);
+                    }
                     this.isLoading.set(false);
                 },
                 error: (error: any) => {
-                    console.error('Error cargando usuarios:', error);
                     this.errorMessage.set('Error al cargar usuarios. Por favor, intenta de nuevo.');
                     this.isLoading.set(false);
                 }
             });
     }
 
+    protected OnSearchChange(event: Event): void {
+        const input = event.target as HTMLInputElement;
+        this.searchTerm.set(input.value);
+        this.LoadUsers(1);
+    }
+
+    protected OnRoleFilterChange(event: Event): void {
+        const select = event.target as HTMLSelectElement;
+        this.roleFilter.set(select.value);
+        this.LoadUsers(1);
+    }
+
+    protected OnActiveFilterChange(event: Event): void {
+        const select = event.target as HTMLSelectElement;
+        this.activeFilter.set(select.value);
+        this.LoadUsers(1);
+    }
+
+    protected ClearFilters(): void {
+        this.searchTerm.set('');
+        this.roleFilter.set('');
+        this.activeFilter.set('');
+        this.LoadUsers(1);
+    }
+
+    protected GoToPage(page: number): void {
+        if (page < 1 || page > this.totalPages()) {
+            return;
+        }
+        this.LoadUsers(page);
+    }
+
     protected ToggleUserStatus(user: User): void {
-        this.isTogglingUser.set(user.id);
+        this.isTogglingUser.set(user.id.toString());
         this.errorMessage.set('');
         const newStatus = !user.isActive;
 
-        this.usersService.UpdateUser(parseInt(user.id), { active: newStatus })
+        this.usersService.UpdateUser(Number(user.id), { active: newStatus })
             .pipe(takeUntilDestroyed(this.destroyRef))
             .subscribe({
                 next: (response: any) => {
@@ -292,11 +452,11 @@ export class UsersListComponent implements OnInit {
             return;
         }
 
-        this.isDeletingUser.set(user.id);
+        this.isDeletingUser.set(user.id.toString());
         this.errorMessage.set('');
         this.successMessage.set('');
 
-        this.usersService.DeleteUser(parseInt(user.id))
+        this.usersService.DeleteUser(Number(user.id))
             .pipe(takeUntilDestroyed(this.destroyRef))
             .subscribe({
                 next: () => {

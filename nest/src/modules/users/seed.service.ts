@@ -1,4 +1,4 @@
-import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
+﻿import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Role } from '../role/role.entity';
@@ -12,6 +12,7 @@ import { SubjectService } from '../subject/subject.service';
 import { AuthoritiesService } from '../authority/authority.service';
 import { PriorityService } from '../priority/priority.service';
 import { DocumentTypeService } from '../document-type/document-type.service';
+import { TrackingHeader } from '../TrackingCaseFile/entities/tracking-header.entity';
 
 @Injectable()
 export class SeedService implements OnModuleInit {
@@ -30,7 +31,11 @@ export class SeedService implements OnModuleInit {
         private readonly subjectService: SubjectService,
         private readonly authorityService: AuthoritiesService,
         private readonly priorityService: PriorityService,
-        private readonly documentTypeService: DocumentTypeService
+        private readonly documentTypeService: DocumentTypeService,
+        @InjectRepository(TrackingHeader)
+        private readonly trackingHeaderRepository: Repository<TrackingHeader>,
+
+
     ) {}
 
     async onModuleInit() {
@@ -190,9 +195,9 @@ export class SeedService implements OnModuleInit {
                         });
                         await this.roleMappingRepository.save(roleMapping);
                     }
-                    this.logger.log(`   Creado usuario: ${userData.username} (${userData.email}) con rol: ${roleName}`);
+                    this.logger.log(`   Creado usuario: ${userData.username} (${userData.email}) con rol: ${roleName}`);
                 } else {
-                    this.logger.log(`   Usuario ya existe: ${userData.email}`);
+                    this.logger.log(`   Usuario ya existe: ${userData.email}`);
                     if (role) {
                         let roleMapping = await this.roleMappingRepository.findOne({
                             where: { user: { id: existingUser.id } },
@@ -206,14 +211,14 @@ export class SeedService implements OnModuleInit {
                                 role: role
                             });
                             await this.roleMappingRepository.save(roleMapping);
-                            this.logger.log(`   Creado mapeo de rol faltante: ${userData.email} -> ${roleName}`);
+                            this.logger.log(`   Creado mapeo de rol faltante: ${userData.email} -> ${roleName}`);
                         } else if (roleMapping.principalType !== role.name || roleMapping.role.id !== role.id) {
                             roleMapping.principalType = role.name;
                             roleMapping.role = role;
                             await this.roleMappingRepository.save(roleMapping);
                             this.logger.log(`    Actualizado mapeo de rol: ${userData.email} -> ${roleName}`);
                         } else {
-                            this.logger.log(`   Mapeo de rol correcto: ${userData.email} -> ${roleName}`);
+                            this.logger.log(`   Mapeo de rol correcto: ${userData.email} -> ${roleName}`);
                         }
                     }
                 }
@@ -241,15 +246,18 @@ export class SeedService implements OnModuleInit {
             this.logger.log('Creando tipos de documentos...');
             await this.seedDocumentTypes();
 
+            this.logger.log('Creando tracking headers...');
+            await this.seedTrackingHeaders();
+
             this.logger.log('Seeding automatico completado exitosamente!');
             this.logger.log('');
             this.logger.log('Cuentas creadas:');
-            this.logger.log('   Socio: socio@strategal.com / Password123!');
-            this.logger.log('   Gerente: gerente@strategal.com / Password123!');
-            this.logger.log('   Abogado: abogado@strategal.com / Password123!');
-            this.logger.log('   Auxiliar jurídico: auxiliar@strategal.com / Password123!');
-            this.logger.log('   Administración y tesorería: tesoreria@strategal.com / Password123!');
-            this.logger.log('   Usuario invitado: invitado@strategal.com / Password123!');
+            this.logger.log('   Socio: socio@strategal.com / Password123!');
+            this.logger.log('   Gerente: gerente@strategal.com / Password123!');
+            this.logger.log('   Abogado: abogado@strategal.com / Password123!');
+            this.logger.log('   Auxiliar jurídico: auxiliar@strategal.com / Password123!');
+            this.logger.log('   Administración y tesorería: tesoreria@strategal.com / Password123!');
+            this.logger.log('   Usuario invitado: invitado@strategal.com / Password123!');
 
         } catch (error) {
             this.logger.error('Error durante el seeding automatico:', error);
@@ -380,4 +388,83 @@ export class SeedService implements OnModuleInit {
             }
         }
     }
+
+
+    private async seedTrackingHeaders(): Promise<void> {
+        const tjajal = await this.authorityService.FindByName('TJAJAL - Tribunal de Justicia Administrativa del Estado de Jalisco');
+        const tfja = await this.authorityService.FindByName('TFJA - Tribunal Federal de Justicia Administrativa');
+        
+        const administrativoSubjectId = 8;
+
+        const tjajalHeaders = [
+            { headerName: 'ID', authorityId: tjajal?.id || 13, subjectId: administrativoSubjectId, color: null, displayOrder: 1 },
+            { headerName: 'Expediente', authorityId: tjajal?.id || 13, subjectId: administrativoSubjectId, color: null, displayOrder: 2 },
+            { headerName: 'Nombre del cliente', authorityId: tjajal?.id || 13, subjectId: administrativoSubjectId, color: null, displayOrder: 3 },
+            { headerName: 'Ubicación', authorityId: tjajal?.id || 13, subjectId: administrativoSubjectId, color: null, displayOrder: 4 },
+            { headerName: 'Observaciones', authorityId: tjajal?.id || 13, subjectId: administrativoSubjectId, color: null, displayOrder: 5 },
+            { headerName: 'Promos pendientes', authorityId: tjajal?.id || 13, subjectId: administrativoSubjectId, color: '#FF6B6B', displayOrder: 6 },
+            { headerName: 'Admisión', authorityId: tjajal?.id || 13, subjectId: administrativoSubjectId, color: '#4ECDC4', displayOrder: 7 },
+            { headerName: 'Aclaración de Admisión', authorityId: tjajal?.id || 13, subjectId: administrativoSubjectId, color: '#45B7D1', displayOrder: 8 },
+            { headerName: 'Contestación', authorityId: tjajal?.id || 13, subjectId: administrativoSubjectId, color: '#FFA07A', displayOrder: 9 },
+            { headerName: 'Ampliación', authorityId: tjajal?.id || 13, subjectId: administrativoSubjectId, color: '#98D8C8', displayOrder: 10 },
+            { headerName: 'Admisión Contestación', authorityId: tjajal?.id || 13, subjectId: administrativoSubjectId, color: '#F7DC6F', displayOrder: 11 },
+            { headerName: 'Alegatos', authorityId: tjajal?.id || 13, subjectId: administrativoSubjectId, color: '#BB8FCE', displayOrder: 12 },
+            { headerName: 'Sentencia', authorityId: tjajal?.id || 13, subjectId: administrativoSubjectId, color: '#85C1E2', displayOrder: 13 },
+            { headerName: 'Aclaración de Sentencia', authorityId: tjajal?.id || 13, subjectId: administrativoSubjectId, color: '#F8B739', displayOrder: 14 },
+            { headerName: 'Voluntarios', authorityId: tjajal?.id || 13, subjectId: administrativoSubjectId, color: '#52BE80', displayOrder: 15 },
+        ];
+
+        const tfjaHeaders = [
+            { headerName: 'ID', authorityId: tfja?.id || 14, subjectId: administrativoSubjectId, color: null, displayOrder: 1 },
+            { headerName: 'Expediente', authorityId: tfja?.id || 14, subjectId: administrativoSubjectId, color: null, displayOrder: 2 },
+            { headerName: 'Nombre del cliente', authorityId: tfja?.id || 14, subjectId: administrativoSubjectId, color: null, displayOrder: 3 },
+            { headerName: 'Actor', authorityId: tfja?.id || 14, subjectId: administrativoSubjectId, color: null, displayOrder: 4 },
+            { headerName: 'Observaciones', authorityId: tfja?.id || 14, subjectId: administrativoSubjectId, color: null, displayOrder: 5 },
+            { headerName: 'Promos pendientes', authorityId: tfja?.id || 14, subjectId: administrativoSubjectId, color: '#FF6B6B', displayOrder: 6 },
+            { headerName: 'Admisión', authorityId: tfja?.id || 14, subjectId: administrativoSubjectId, color: '#4ECDC4', displayOrder: 7 },
+            { headerName: 'Suspensión', authorityId: tfja?.id || 14, subjectId: administrativoSubjectId, color: '#9B59B6', displayOrder: 8 },
+            { headerName: 'Cierre de instrucción', authorityId: tfja?.id || 14, subjectId: administrativoSubjectId, color: '#E67E22', displayOrder: 9 },
+            { headerName: 'Incidente de suspensión', authorityId: tfja?.id || 14, subjectId: administrativoSubjectId, color: '#3498DB', displayOrder: 10 },
+            { headerName: 'Contestación', authorityId: tfja?.id || 14, subjectId: administrativoSubjectId, color: '#FFA07A', displayOrder: 11 },
+            { headerName: 'Ampliación', authorityId: tfja?.id || 14, subjectId: administrativoSubjectId, color: '#98D8C8', displayOrder: 12 },
+        ];
+
+        const allHeaders = [...tjajalHeaders, ...tfjaHeaders];
+
+        for (const headerData of allHeaders) {
+            const existingHeader = await this.trackingHeaderRepository.findOne({
+                where: {
+                    headerName: headerData.headerName,
+                    authorityId: headerData.authorityId,
+                    subjectId: headerData.subjectId,
+                }
+            });
+
+            if (!existingHeader) {
+                const trackingHeader = this.trackingHeaderRepository.create({
+                    headerName: headerData.headerName,
+                    authorityId: headerData.authorityId,
+                    subjectId: headerData.subjectId,
+                    color: headerData.color,
+                    displayOrder: headerData.displayOrder,
+                });
+                await this.trackingHeaderRepository.save(trackingHeader);
+                this.logger.log(`   Creado tracking header: ${headerData.headerName} (Authority ID: ${headerData.authorityId}, Subject ID: ${headerData.subjectId}, Order: ${headerData.displayOrder})`);
+            } else {
+                // Actualizar el displayOrder si ya existe pero no tiene orden
+                if (existingHeader.displayOrder === 0 || existingHeader.displayOrder === null) {
+                    existingHeader.displayOrder = headerData.displayOrder;
+                    await this.trackingHeaderRepository.save(existingHeader);
+                    this.logger.log(`   Actualizado displayOrder para: ${headerData.headerName} (Order: ${headerData.displayOrder})`);
+                } else {
+                    this.logger.log(`   Tracking header ya existe: ${headerData.headerName} (Authority ID: ${headerData.authorityId})`);
+                }
+            }
+        }
+    }
 }
+
+
+
+
+

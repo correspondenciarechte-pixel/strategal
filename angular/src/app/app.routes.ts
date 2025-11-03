@@ -9,6 +9,11 @@ export const routes: Routes = [
         pathMatch: 'full'
     },
     {
+        path: 'case-client/:clientId',
+        canActivate: [authGuard],
+        loadComponent: () => import('./features/client-cases-page/client-cases-page.component').then(m => m.ClientCasesPageComponent)
+    },
+    {
         path: 'auth',
         canActivate: [guestGuard],
         loadChildren: () => import('./features/auth/auth.routes').then(m => m.AUTH_ROUTES)
@@ -56,7 +61,33 @@ export const routes: Routes = [
         loadComponent: () => import('./features/notifications/notifications-page.component').then(m => m.NotificationsPageComponent)
     },
     {
+        path: 'subject/:subjectId',
+        canActivate: [authGuard],
+        loadComponent: () => import('./features/subject-page/subject-page.component').then(m => m.SubjectPageComponent)
+    },
+    {
+        path: 'subject/:subjectId/authority/:authorityId/cases',
+        canActivate: [authGuard],
+        loadComponent: () => import('./shared/components/case-file-information-table/case-file-information-table').then(m => m.CaseFileInformationTableComponent)
+    },
+    {
+        path: 'subject/:subjectId/authority/:authorityId/tracking',
+        canActivate: [authGuard],
+        loadComponent: () => import('./shared/components/tracking-board/tracking-board.component').then(m => m.TrackingBoardComponent)
+    },
+    {
+        path: 'case-file/:id',
+        canActivate: [authGuard],
+        loadComponent: () => import('./features/case-file-detail/case-file-detail.component').then(m => m.CaseFileDetailComponent)
+    },
+
+     {
+        path: 'tracking-board-page',
+        loadComponent: () => import('./features/tracking-board-page/tracking-board-page.component').then(m => m.TrackingBoardPageComponent)
+    },
+    {
         path: '**',
         loadComponent: () => import('./features/not-found/not-found.component').then(m => m.NotFoundComponent)
-    }
+    },
+   
 ]; 
