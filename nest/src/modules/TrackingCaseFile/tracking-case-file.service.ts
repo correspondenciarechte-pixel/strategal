@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, BadRequestException, UnauthorizedException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { TrackingCaseFile } from './entities/tracking-case-file.entity';
@@ -153,17 +153,20 @@ export class TrackingCaseFilesService {
 
   ValidateUser(user: any): void {
     if (!user || !user.id) {
-      throw new Error('Usuario no autenticado');
+      throw new UnauthorizedException('Usuario no autenticado');
     }
   }
 
   HandleControllerError(error: any): never {
     this.logger.error(`Error en controlador: ${error.message}`, error.stack);
     
-    if (error.status) {
+    if (error instanceof BadRequestException || 
+        error instanceof UnauthorizedException ||
+        error instanceof ForbiddenException ||
+        error instanceof NotFoundException) {
       throw error;
     }
     
-    throw new Error(`Error interno del servidor: ${error.message}`);
+    throw new BadRequestException(`Error interno del servidor: ${error.message}`);
   }
 }
