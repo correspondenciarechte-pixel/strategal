@@ -22,8 +22,8 @@ export class TaskTemplateDto {
 
   @ApiProperty({ description: 'Descripción detallada de la plantilla' })
   @IsString()
-  @IsNotEmpty()
-  description: string;
+  @IsOptional() 
+  description?: string;
 
   @ApiProperty({ description: 'Datos de tarea en formato JSON', required: false, maxLength: 255 })
   @IsString()

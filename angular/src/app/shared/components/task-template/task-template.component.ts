@@ -68,6 +68,10 @@ export class TaskTemplateComponent implements OnInit {
     description: ''
   };
 
+  protected subjects: Array<{ id: number; name: string }> = [];
+  protected authorities: Array<{ id: number; name: string }> = [];
+  protected selectedSubjectId: number | null = null;
+
   private pendingTemplateId: number | null = null;
 
   constructor(private apiService: ApiService, 
@@ -76,6 +80,7 @@ export class TaskTemplateComponent implements OnInit {
 
   ngOnInit(): void {
     this.LoadTemplates();
+    this.LoadSubjects();
   }
 
   LoadTemplates(lastDays?: number): void {
@@ -97,6 +102,49 @@ export class TaskTemplateComponent implements OnInit {
         this.cdr.detectChanges();
       }
     });
+  }
+
+  private LoadSubjects(): void {
+    this.apiService.Get<Array<{ id: number; name: string }>>('subjects/GetAllSubjects').subscribe({
+      next: (response: any) => {
+        const data = response?.data?.data ?? response?.data ?? [];
+        this.subjects = Array.isArray(data) ? data : [];
+        this.cdr.detectChanges();
+      },
+      error: () => {
+        this.subjects = [];
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  protected OnSubjectChange(): void {
+    if (!this.selectedSubjectId) {
+      this.formData.subject = '';
+      this.authorities = [];
+      return;
+    }
+
+    const subject = this.subjects.find(s => s.id === this.selectedSubjectId);
+    this.formData.subject = subject?.name ?? '';
+
+    this.apiService.Get<Array<{ id: number; name: string }>>(`Authorities/GetAllAuthoritiesBySubjectId/${this.selectedSubjectId}`).subscribe({
+      next: (response: any) => {
+        const data = response?.data?.data ?? response?.data ?? [];
+        this.authorities = Array.isArray(data) ? data : [];
+        this.cdr.detectChanges();
+      },
+      error: () => {
+        this.authorities = [];
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  protected OnAuthorityChange(authorityId: string | number): void {
+    const id = Number(authorityId);
+    const authority = this.authorities.find(a => a.id === id);
+    this.formData.authority = authority?.name ?? '';
   }
 
   OnSearchChange(): void {

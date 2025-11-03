@@ -39,14 +39,20 @@
                      required maxlength="100">
             </div>
             <div class="form-group">
-              <label for="authority">Autoridad *</label>
-              <input type="text" id="authority" [(ngModel)]="formData.authority" name="authority"
-                     class="form-control" placeholder="Ej: TJAL, TFJA, SCJN..." required maxlength="50">
+              <label for="subject">Materia *</label>
+              <select id="subject" name="subject" class="form-control"
+                      [(ngModel)]="selectedSubjectId" (change)="OnSubjectChange()" required>
+                <option [ngValue]="null" disabled>Selecciona una materia</option>
+                <option *ngFor="let s of subjects" [ngValue]="s.id">{{ s.name }}</option>
+              </select>
             </div>
             <div class="form-group">
-              <label for="subject">Materia *</label>
-              <input type="text" id="subject" [(ngModel)]="formData.subject" name="subject"
-                     class="form-control" placeholder="Ej: Civil, Penal, Laboral..." required maxlength="50">
+              <label for="authority">Autoridad *</label>
+              <select #authoritySel id="authority" name="authority" class="form-control"
+                      [disabled]="!selectedSubjectId" (change)="OnAuthorityChange(authoritySel.value)" required>
+                <option [ngValue]="null" disabled [selected]="!formData.authority">Selecciona una autoridad</option>
+                <option *ngFor="let a of authorities" [value]="a.id">{{ a.name }}</option>
+              </select>
             </div>
           </div>
 
