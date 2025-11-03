@@ -16,11 +16,11 @@ import { SubjectModule } from '../subject/subject.module';
 import { AuthoritiesModule } from '../authority/authority.module';
 import { PriorityModule } from '../priority/priority.module';
 import { DocumentTypeModule } from '../document-type/document-type.module';
-import { TrackingCaseFilesModule } from '../TrackingCaseFile/tracking-case-file.module';
+import { TrackingHeader } from '../TrackingCaseFile/entities/tracking-header.entity';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([User, Role, RoleMapping]),
+    TypeOrmModule.forFeature([User, Role, RoleMapping, TrackingHeader]),
     UserAccessTokensModule,
     PasswordResetPinModule,
     RoleMappingModule,
@@ -30,11 +30,10 @@ import { TrackingCaseFilesModule } from '../TrackingCaseFile/tracking-case-file.
     AuthoritiesModule,
     PriorityModule,
     DocumentTypeModule,
-    forwardRef(() => TrackingCaseFilesModule),
   ],
   providers: [UsersService, UsersCrudService, SeedService,],
   controllers: [UsersController],
-  exports: [TypeOrmModule, UsersService] // ✅ Exportar UsersService para que otros módulos lo usen
+  exports: [TypeOrmModule, UsersService] 
 })
 export class UsersModule {}
 

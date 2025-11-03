@@ -1,4 +1,4 @@
-import { forwardRef, Module } from '@nestjs/common';
+import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { CaseFilesService } from './case-file.service';
 import { CaseFilesController } from './case-file.controller';
@@ -19,6 +19,7 @@ import { AlertModule } from '../alert/alert.module';
 import { TasksModule } from '../task/task.module';
 import { UsersModule } from '../users/users.module';
 import { ClientsModule } from '../client/client.module';
+import { Client } from '../client/client.entity';
 
 @Module({
   imports: [
@@ -31,7 +32,8 @@ import { ClientsModule } from '../client/client.module';
       ImpiCaseFile,
       CorporateControl,
       Subject,
-      Authority
+      Authority,
+      Client
     ]),
     
     UserAccessTokensModule,

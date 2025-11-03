@@ -1,4 +1,4 @@
-import { forwardRef, Module } from '@nestjs/common';
+import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { TrackingCaseFilesController } from './tracking-case-file.controller';
 import { TrackingCaseFilesService } from './tracking-case-file.service';
@@ -11,8 +11,8 @@ import { UserAccessTokensModule } from '../user-access-tokens/user-access-tokens
 @Module({
   imports: [
     TypeOrmModule.forFeature([TrackingCaseFile, TrackingHeader, CaseFile]),
-    forwardRef(() => DocumentsModule),
-    forwardRef(() => UserAccessTokensModule), 
+    DocumentsModule,
+    UserAccessTokensModule,
   ],
   controllers: [TrackingCaseFilesController],
   providers: [TrackingCaseFilesService],

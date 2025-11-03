@@ -1,5 +1,4 @@
-﻿import { Inject, forwardRef } from '@nestjs/common';
-import { BadRequestException, ForbiddenException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
+﻿import { BadRequestException, ForbiddenException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository } from 'typeorm';
 import { CaseFile } from './case-file.entity';
@@ -15,7 +14,6 @@ import { Alert } from '../alert/alert.entity';
 import { Subject } from '../subject/subject.entity';
 import { Authority } from '../authority/authority.entity';
 import { CreateCaseFileRequestDto } from './dto/create-case-file-request.dto';
-import { ClientsService } from '../client/client.service';
 import { Client } from '../client/client.entity';
 
 export interface CaseFileFilters {
@@ -57,9 +55,8 @@ export class CaseFilesService {
     private subjectRepository: Repository<Subject>,
     @InjectRepository(Authority)
     private authorityRepository: Repository<Authority>,
-
-    @Inject(forwardRef(() => ClientsService))
-    private clientsService: ClientsService,
+    @InjectRepository(Client)
+    private clientRepository: Repository<Client>,
 
   ) {}
 
@@ -105,12 +102,13 @@ export class CaseFilesService {
 
     if (newClient) {
       try {
-        clientToAssign = await this.clientsService.Create(newClient);
+        clientToAssign =  this.clientRepository.create(newClient);
+        await this.clientRepository.save(clientToAssign);
       } catch (error) {
         throw new BadRequestException(`No se pudo crear el nuevo cliente: ${error.message}`);
       }
     } else if (clientId) {
-      clientToAssign = await this.clientsService.FindOne(clientId);
+      clientToAssign = await this.clientRepository.findOne({ where: { id: clientId } });
     } else {
       throw new BadRequestException('Se debe proporcionar un "clientId" existente o los datos de un "newClient".');
     }

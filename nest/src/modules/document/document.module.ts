@@ -1,4 +1,4 @@
-import { forwardRef, Module } from '@nestjs/common';
+import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { DocumentsService } from './document.service';
 import { DocumentsController } from './document.controller';
@@ -12,7 +12,7 @@ import { FilesModule } from '../file/file.module';
       Document,
       DocumentType
     ]),
-     forwardRef(() => FilesModule),
+     FilesModule,
   ],
   controllers: [DocumentsController],
   providers: [DocumentsService],
