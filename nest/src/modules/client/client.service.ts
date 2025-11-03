@@ -12,6 +12,18 @@ export class ClientsService {
   ) {}
 
 
+  async Create(data: CreateClientDto): Promise<Client> {
+    const newClient = this.clientRepository.create(data);
+    return this.clientRepository.save(newClient);
+  }
+  async FindOne(id: number): Promise<Client> {
+    const client = await this.clientRepository.findOneBy({ id });
+    if (!client) {
+      throw new NotFoundException(`Cliente con ID ${id} no encontrado.`);
+    }
+    return client;
+  }
+
   async FindByName(name: string): Promise<Client[]> {
     if (!name || name.trim().length < 2) {
       return [];
