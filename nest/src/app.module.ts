@@ -24,6 +24,7 @@ import { DocumentTypeModule } from './modules/document-type/document-type.module
 import { TaskTemplateModule } from './modules/task-template/task-template.module';
 import { DocumentsModule } from './modules/document/document.module';
 import { NonWorkingDayModule } from './modules/non-working-day/non-working-day.module';
+import { TrackingCaseFilesModule } from './modules/TrackingCaseFile/tracking-case-file.module';
 
 @Module({
   imports: [
@@ -74,7 +75,8 @@ import { NonWorkingDayModule } from './modules/non-working-day/non-working-day.m
     DocumentTypeModule,
     TaskTemplateModule,
     DocumentsModule,
-    NonWorkingDayModule
+    NonWorkingDayModule,
+    TrackingCaseFilesModule
   
   ],
   controllers: [AppController],

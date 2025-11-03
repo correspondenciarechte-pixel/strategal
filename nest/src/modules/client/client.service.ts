@@ -11,13 +11,13 @@ export class ClientsService {
     private clientRepository: Repository<Client>,
   ) {}
 
-  async Create(createClientDto: CreateClientDto): Promise<Client> {
-    const newClient = this.clientRepository.create(createClientDto);
+
+  async Create(data: CreateClientDto): Promise<Client> {
+    const newClient = this.clientRepository.create(data);
     return this.clientRepository.save(newClient);
   }
-  
   async FindOne(id: number): Promise<Client> {
-    const client = await this.clientRepository.findOne({ where: { id } });
+    const client = await this.clientRepository.findOneBy({ id });
     if (!client) {
       throw new NotFoundException(`Cliente con ID ${id} no encontrado.`);
     }
