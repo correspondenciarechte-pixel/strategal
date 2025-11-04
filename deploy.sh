@@ -68,11 +68,11 @@ free_port() {
         done
     fi
     
-    # Check for any strategal frontend containers (Docker Compose may name them differently)
+    # Check for any frontend containers (Docker Compose may name them differently)
     # This is critical because containers in "Created" state can reserve ports
-    local frontend_containers=$(docker ps -a --filter "name=strategal.*frontend" --format "{{.ID}}")
+    local frontend_containers=$(docker ps -a --format "{{.ID}}\t{{.Names}}" | grep -i frontend | awk '{print $1}')
     if [ ! -z "$frontend_containers" ]; then
-        print_warning "Found strategal frontend container(s), force removing..."
+        print_warning "Found frontend container(s), force removing..."
         for cid in $frontend_containers; do
             if [ ! -z "$cid" ]; then
                 docker stop "$cid" 2>/dev/null || true
@@ -237,11 +237,14 @@ start_environment() {
     docker compose -f docker-compose.yml -f "$compose_file" down --remove-orphans 2>/dev/null || true
     sleep 2
     
-    # Remove any frontend containers that might exist (Docker Compose generates names like strategal-frontend-1)
-    local frontend_containers=$(docker ps -a --filter "name=strategal.*frontend" --format "{{.ID}}")
+    # Remove any frontend containers that might exist
+    # Docker Compose generates names based on project name, so we search for any container with "frontend" in name
+    local frontend_containers=$(docker ps -a --format "{{.ID}}\t{{.Names}}" | grep -i frontend | awk '{print $1}')
     if [ ! -z "$frontend_containers" ]; then
         print_warning "Removing existing frontend containers..."
-        echo "$frontend_containers" | xargs -r docker rm -f 2>/dev/null || true
+        for cid in $frontend_containers; do
+            docker rm -f "$cid" 2>/dev/null || true
+        done
         sleep 1
     fi
     
@@ -275,8 +278,33 @@ start_environment() {
     
     sleep 2
     
+    # CRITICAL: Find and remove any containers in "Created" state that have this port mapped
+    # This happens when Docker creates the container but fails to start it due to port binding
+    print_warning "Checking for containers in 'Created' state blocking port $frontend_port..."
+    local created_containers=$(docker ps -a --filter "status=created" --format "{{.ID}}")
+    if [ ! -z "$created_containers" ]; then
+        for cid in $created_containers; do
+            # Check if this container has the port mapped
+            local port_inspect=$(docker inspect "$cid" 2>/dev/null | grep -o "\"HostPort\":\"$frontend_port\"" || true)
+            if [ ! -z "$port_inspect" ]; then
+                local container_name=$(docker ps -a --filter "id=$cid" --format "{{.Names}}")
+                print_warning "Found container $container_name ($cid) in 'Created' state with port $frontend_port, removing it..."
+                docker rm -f "$cid" 2>/dev/null || true
+                sleep 1
+            fi
+        done
+    fi
+    
+    # Double check: remove any frontend container that might exist
+    local remaining_frontend=$(docker ps -a --format "{{.ID}}\t{{.Names}}" | grep -i frontend | awk '{print $1}')
+    if [ ! -z "$remaining_frontend" ]; then
+        for cid in $remaining_frontend; do
+            docker rm -f "$cid" 2>/dev/null || true
+        done
+    fi
+    sleep 1
+    
     # Start services with --force-recreate to ensure clean start
-    # Using up command but ensuring frontend is handled last if possible
     print_warning "Starting all services..."
     docker compose -f docker-compose.yml -f "$compose_file" up -d --build --force-recreate --remove-orphans
     
