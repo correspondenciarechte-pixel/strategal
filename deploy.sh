@@ -69,11 +69,30 @@ free_port() {
     fi
     
     # Check specifically for strategal_frontend container (most common culprit)
+    # This is critical because containers in "Created" state can reserve ports
     local frontend_container=$(docker ps -a --filter "name=strategal_frontend" --format "{{.ID}}")
     if [ ! -z "$frontend_container" ]; then
         print_warning "Found strategal_frontend container, force removing it..."
         docker stop "$frontend_container" 2>/dev/null || true
         docker rm -f "$frontend_container" 2>/dev/null || true
+        # Extra wait to ensure Docker releases the port
+        sleep 2
+    fi
+    
+    # Also check for containers by checking their port bindings using docker inspect
+    # This catches containers in "Created" state that might not show ports in docker ps
+    local all_containers_by_id=$(docker ps -aq)
+    if [ ! -z "$all_containers_by_id" ]; then
+        for cid in $all_containers_by_id; do
+            # Check HostPort bindings for this specific port
+            local host_port=$(docker inspect "$cid" 2>/dev/null | grep -o "\"HostPort\":\"$port\"" || true)
+            if [ ! -z "$host_port" ]; then
+                local container_name=$(docker ps -a --filter "id=$cid" --format "{{.Names}}")
+                print_warning "Found container $container_name ($cid) binding to host port $port, removing it..."
+                docker stop "$cid" 2>/dev/null || true
+                docker rm -f "$cid" 2>/dev/null || true
+            fi
+        done
     fi
     
     # Also check for any other strategal containers regardless of port status
@@ -207,6 +226,23 @@ start_environment() {
         esac
     fi
     free_port "$frontend_port"
+    
+    # Critical: Remove any existing strategal_frontend container that might be in "Created" state
+    # Docker Compose can create containers in "Created" state that block ports if they fail to start
+    print_warning "Final check: Removing any existing strategal_frontend container..."
+    docker rm -f strategal_frontend 2>/dev/null || true
+    sleep 1
+    
+    # Verify port is still free
+    if command -v ss > /dev/null 2>&1; then
+        local port_check=$(sudo ss -tlnp 2>/dev/null | grep ":$frontend_port ")
+        if [ ! -z "$port_check" ]; then
+            print_error "Port $frontend_port is still in use! Details:"
+            echo "$port_check"
+            print_error "Please check manually: sudo ss -tlnp | grep $frontend_port"
+            exit 1
+        fi
+    fi
     
     # Start services (no need for --env-file since .env is now present)
     docker compose -f docker-compose.yml -f "$compose_file" up -d --build
