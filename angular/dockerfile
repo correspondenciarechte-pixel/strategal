@@ -42,7 +42,7 @@ RUN npm install
 COPY . .
 
 # Build application
-RUN npm run build -- --output-path=./dist/browser
+RUN NODE_OPTIONS="--max-old-space-size=2048" npm run build -- --output-path=./dist/browser
 
 # ===========================================
 # Production Stage
