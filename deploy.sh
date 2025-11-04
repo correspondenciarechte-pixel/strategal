@@ -173,6 +173,10 @@ start_environment() {
     if [ $? -eq 0 ]; then
         print_status "${env_type} environment started successfully!"
         
+        # Read URLs from environment
+        local server_name=$(grep "^SERVER_NAME=" .env 2>/dev/null | cut -d'=' -f2 | tr -d '"' | tr -d "'" | xargs)
+        local api_url=$(grep "^API_URL=" .env 2>/dev/null | cut -d'=' -f2 | tr -d '"' | tr -d "'" | xargs)
+        
         # Show service URLs based on environment
         case $env_type in
             "dev")
@@ -182,8 +186,16 @@ start_environment() {
                 echo -e "${GREEN}phpMyAdmin:${NC} http://localhost:8080"
                 ;;
             "stg"|"prod")
-                echo -e "${GREEN}Frontend:${NC} http://localhost:4000"
-                echo -e "${GREEN}Backend:${NC}  http://localhost:3000/api"
+                if [ ! -z "$server_name" ]; then
+                    echo -e "${GREEN}Frontend:${NC} https://${server_name} (o http://localhost:${frontend_port})"
+                else
+                    echo -e "${GREEN}Frontend:${NC} http://localhost:${frontend_port}"
+                fi
+                if [ ! -z "$api_url" ]; then
+                    echo -e "${GREEN}Backend API:${NC} ${api_url}"
+                else
+                    echo -e "${GREEN}Backend:${NC} http://localhost:3000/api"
+                fi
                 echo -e "${GREEN}Database:${NC} localhost:3306"
                 echo -e "${GREEN}phpMyAdmin:${NC} http://localhost:8080"
                 ;;

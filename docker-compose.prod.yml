@@ -26,6 +26,7 @@ services:
       DB_SYNCHRONIZE: "false"
       DB_LOGGING: "false"
       LOG_LEVEL: warn
+      CORS_ORIGINS: "${CORS_ORIGINS:-https://strategal.com,https://www.strategal.com}"
       SENDGRID_API_KEY: "***REMOVED***"
       SENDGRID_EMAIL_FROM: "esteban.cardenas@jarabesoft.com"
     restart: always
@@ -47,6 +48,8 @@ services:
       target: production
     environment:
       NODE_ENV: production
+      SERVER_NAME: "${SERVER_NAME:-strategal.com}"
+      API_URL: "${API_URL:-https://strategal.com/api}"
     restart: always
     ports:
       - "${FRONTEND_PORT:-4205}:80"
