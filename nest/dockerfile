@@ -78,8 +78,8 @@ COPY --from=build --chown=nestjs:nodejs /usr/src/app/dist ./dist
 COPY --from=build --chown=nestjs:nodejs /usr/src/app/src ./src
 COPY --from=build --chown=nestjs:nodejs /usr/src/app/tsconfig*.json ./
 
-# Create logs directory
-RUN mkdir -p logs && chown -R nestjs:nodejs logs
+# Create logs and uploads directories
+RUN mkdir -p logs uploads && chown -R nestjs:nodejs logs uploads
 
 # Switch to non-root user
 USER nestjs
