@@ -231,6 +231,14 @@ start_environment() {
     # Docker Compose can create containers in "Created" state that block ports if they fail to start
     print_warning "Final check: Removing any existing strategal_frontend container..."
     docker rm -f strategal_frontend 2>/dev/null || true
+    
+    # Also do a down with the specific compose files to clean up any "Created" containers
+    print_warning "Cleaning up compose project before start..."
+    docker compose -f docker-compose.yml -f "$compose_file" down --remove-orphans 2>/dev/null || true
+    sleep 2
+    
+    # Double-check the container is gone
+    docker rm -f strategal_frontend 2>/dev/null || true
     sleep 1
     
     # Verify port is still free
@@ -244,8 +252,9 @@ start_environment() {
         fi
     fi
     
-    # Start services (no need for --env-file since .env is now present)
-    docker compose -f docker-compose.yml -f "$compose_file" up -d --build
+    # Start services with --force-recreate to ensure clean start
+    # (no need for --env-file since .env is now present)
+    docker compose -f docker-compose.yml -f "$compose_file" up -d --build --force-recreate --remove-orphans
     
     if [ $? -eq 0 ]; then
         print_status "${env_type} environment started successfully!"
