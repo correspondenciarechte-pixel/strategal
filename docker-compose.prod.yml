@@ -46,7 +46,8 @@ services:
   frontend:
     build:
       target: production
-    container_name: strategal_frontend
+    # Removed container_name to avoid port binding conflicts (same as dev)
+    # Docker will auto-generate a unique name, avoiding conflicts with failed containers
     environment:
       NODE_ENV: production
       SERVER_NAME: "${SERVER_NAME:-strategal.com}"

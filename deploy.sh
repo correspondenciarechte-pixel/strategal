@@ -68,13 +68,17 @@ free_port() {
         done
     fi
     
-    # Check specifically for strategal_frontend container (most common culprit)
+    # Check for any strategal frontend containers (Docker Compose may name them differently)
     # This is critical because containers in "Created" state can reserve ports
-    local frontend_container=$(docker ps -a --filter "name=strategal_frontend" --format "{{.ID}}")
-    if [ ! -z "$frontend_container" ]; then
-        print_warning "Found strategal_frontend container, force removing it..."
-        docker stop "$frontend_container" 2>/dev/null || true
-        docker rm -f "$frontend_container" 2>/dev/null || true
+    local frontend_containers=$(docker ps -a --filter "name=strategal.*frontend" --format "{{.ID}}")
+    if [ ! -z "$frontend_containers" ]; then
+        print_warning "Found strategal frontend container(s), force removing..."
+        for cid in $frontend_containers; do
+            if [ ! -z "$cid" ]; then
+                docker stop "$cid" 2>/dev/null || true
+                docker rm -f "$cid" 2>/dev/null || true
+            fi
+        done
         # Extra wait to ensure Docker releases the port
         sleep 2
     fi
@@ -227,19 +231,19 @@ start_environment() {
     fi
     free_port "$frontend_port"
     
-    # Critical: Remove any existing strategal_frontend container that might be in "Created" state
-    # Docker Compose can create containers in "Created" state that block ports if they fail to start
-    print_warning "Final check: Removing any existing strategal_frontend container..."
-    docker rm -f strategal_frontend 2>/dev/null || true
-    
-    # Also do a down with the specific compose files to clean up any "Created" containers
+    # Do a down with the specific compose files to clean up any "Created" containers
+    # This ensures all containers (including frontend) are properly removed before starting
     print_warning "Cleaning up compose project before start..."
     docker compose -f docker-compose.yml -f "$compose_file" down --remove-orphans 2>/dev/null || true
     sleep 2
     
-    # Double-check the container is gone
-    docker rm -f strategal_frontend 2>/dev/null || true
-    sleep 1
+    # Remove any frontend containers that might exist (Docker Compose generates names like strategal-frontend-1)
+    local frontend_containers=$(docker ps -a --filter "name=strategal.*frontend" --format "{{.ID}}")
+    if [ ! -z "$frontend_containers" ]; then
+        print_warning "Removing existing frontend containers..."
+        echo "$frontend_containers" | xargs -r docker rm -f 2>/dev/null || true
+        sleep 1
+    fi
     
     # Verify port is still free
     if command -v ss > /dev/null 2>&1; then
@@ -248,12 +252,32 @@ start_environment() {
             print_error "Port $frontend_port is still in use! Details:"
             echo "$port_check"
             print_error "Please check manually: sudo ss -tlnp | grep $frontend_port"
-            exit 1
+            
+            # Try to clean iptables rules that might be blocking the port
+            print_warning "Attempting to clean iptables rules for port $frontend_port..."
+            sudo iptables -t nat -L -n | grep ":$frontend_port" | awk '{print $7}' | cut -d: -f1 | xargs -r -I {} sudo iptables -t nat -D DOCKER {} 2>/dev/null || true
+            sleep 2
         fi
     fi
     
+    # Clean up any Docker iptables rules that might be blocking the port
+    # This is a known issue where Docker leaves stale iptables rules after container failures
+    print_warning "Cleaning Docker iptables rules for port $frontend_port..."
+    if command -v iptables > /dev/null 2>&1; then
+        # Get line numbers in reverse order to delete from bottom to top
+        local lines=$(sudo iptables -t nat -L DOCKER -n --line-numbers 2>/dev/null | grep ":$frontend_port " | awk '{print $1}' | sort -rn)
+        if [ ! -z "$lines" ]; then
+            for line in $lines; do
+                sudo iptables -t nat -D DOCKER "$line" 2>/dev/null || true
+            done
+        fi
+    fi
+    
+    sleep 2
+    
     # Start services with --force-recreate to ensure clean start
-    # (no need for --env-file since .env is now present)
+    # Using up command but ensuring frontend is handled last if possible
+    print_warning "Starting all services..."
     docker compose -f docker-compose.yml -f "$compose_file" up -d --build --force-recreate --remove-orphans
     
     if [ $? -eq 0 ]; then
@@ -411,3 +435,4 @@ main() {
 
 # Run main function with all arguments
 main "$@"
+
