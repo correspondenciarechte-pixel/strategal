@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, inject, ChangeDetectorRef } from '@angular/core';
+import { Component, OnInit, OnDestroy, inject, ChangeDetectorRef, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -61,12 +61,21 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
 
   protected subjectId: number | null = null;
   protected authorityId: number | null = null;
-  protected authorityName: string = 'Autoridad';
+  protected authorityName = signal<string>('Autoridad');
 
-  protected breadcrumbs: BreadcrumbItem[] = [
-    { label: 'Home', route: '/dashboard', isActive: false },
-    { label: 'Seguimiento de Expedientes', isActive: true }
-  ];
+  get breadcrumbs(): BreadcrumbItem[] {
+    if (this.subjectId) {
+      return [
+        { label: 'Home', route: '/dashboard', isActive: false },
+        { label: this.authorityName() || 'Autoridad', route: `/subject/${this.subjectId}`, isActive: false },
+        { label: 'Seguimiento de Expedientes', isActive: true }
+      ];
+    }
+    return [
+      { label: 'Home', route: '/dashboard', isActive: false },
+      { label: 'Seguimiento de Expedientes', isActive: true }
+    ];
+  }
 
   protected trackingData: TrackingData[] = [];
   protected trackingHeaders: TrackingHeader[] = [];
@@ -92,16 +101,9 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
       
       const nameFromQuery = this.route.snapshot.queryParamMap.get('authorityName');
       if (nameFromQuery) {
-        this.authorityName = nameFromQuery;
+        this.authorityName.set(nameFromQuery);
       }
 
-      if (this.subjectId) {
-        this.breadcrumbs = [
-          { label: 'Home', route: '/dashboard', isActive: false },
-          { label: this.authorityName, route: `/subject/${this.subjectId}`, isActive: false },
-          { label: 'Seguimiento de Expedientes', isActive: true }
-        ];
-      }
 
       this.SetupSearchDebounce();
       this.LoadInitialData();

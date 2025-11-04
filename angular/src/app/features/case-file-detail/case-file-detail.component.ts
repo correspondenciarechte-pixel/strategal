@@ -41,8 +41,11 @@ export class CaseFileDetailComponent implements OnInit {
   protected readonly totalResults = signal<number>(0);
   protected readonly fileBaseUrl: string = environment.apiUrl.replace(/\/api$/, '');
   protected authorityName = signal<string>('');
+  protected authorityId = signal<number | null>(null);
+  protected subjectId = signal<number | null>(null);
   protected clientName = signal<string>('');
   protected clientId = signal<number | null>(null);
+  protected caseNumber = signal<string>('');
   protected activeTab = signal<'history' | 'client'>('history');
   
   protected selectedHistoryItem: HistoryDetailData | null = null;
@@ -55,13 +58,12 @@ export class CaseFileDetailComponent implements OnInit {
 
 
   get breadcrumbs(): BreadcrumbItem[] {
-    const caseNumber = this.historyData()?.caseFile?.caseNumber;
     return [
-      { label: 'Home', route: '/', isActive: false },
-      { label: this.authorityName() || 'Autoridad', route: undefined, isActive: false },
-      { label: 'Seguimiento', route: undefined, isActive: false },
-      { label: this.clientName() || 'Cliente', route: undefined, isActive: false },
-      { label: caseNumber ? `Expediente ${caseNumber}` : 'Expediente', isActive: true }
+      { label: 'Home', route: '/dashboard', isActive: false },
+      { label: this.authorityName() || 'Autoridad', route: this.subjectId() ? `/subject/${this.subjectId()}` : undefined, isActive: false },
+      { label: 'Seguimiento', route: (this.subjectId() && this.authorityId()) ? `/subject/${this.subjectId()}/authority/${this.authorityId()}/tracking` : undefined, isActive: false },
+      { label: this.clientName() || 'Cliente', route: this.clientId() ? `/case-client/${this.clientId()}` : undefined, isActive: false },
+      { label: this.caseNumber() ? `Expediente ${this.caseNumber()}` : 'Expediente', isActive: true }
     ];
   }
 
@@ -104,11 +106,20 @@ export class CaseFileDetailComponent implements OnInit {
         this.totalPages.set(1);
         this.totalResults.set(response.data?.history?.length || 0);
       }
+      
+      if (response.data?.caseFile?.caseNumber) {
+        this.caseNumber.set(response.data.caseFile.caseNumber);
+      }
+      
       const basic = await firstValueFrom(this.caseFileService.GetCaseFileById(+caseFileId));
       const cf = basic.data as any;
-      if (!this.clientName() && cf?.client?.name) this.clientName.set(cf.client.name);
-      if (!this.authorityName() && cf?.authority?.name) this.authorityName.set(cf.authority.name);
-      if (!this.clientId() && cf?.client?.id) this.clientId.set(cf.client.id);
+      
+      if (cf?.client?.name) this.clientName.set(cf.client.name);
+      if (cf?.client?.id) this.clientId.set(cf.client.id);
+      if (cf?.authority?.name) this.authorityName.set(cf.authority.name);
+      if (cf?.authority?.id) this.authorityId.set(cf.authority.id);
+      if (cf?.subject?.id) this.subjectId.set(cf.subject.id);
+      if (cf?.caseNumber) this.caseNumber.set(cf.caseNumber);
     } catch (error) {
       this.toastService.ShowError('Error al cargar el historial del expediente');
       this.router.navigate(['/dashboard']);
