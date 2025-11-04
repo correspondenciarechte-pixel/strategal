@@ -39,7 +39,7 @@ check_docker() {
 
 # Check if Docker Compose is available
 check_docker_compose() {
-    if ! command -v docker-compose &> /dev/null; then
+    if !  docker compose version &> /dev/null; then
         print_error "Docker Compose is not installed or not in PATH."
         exit 1
     fi
