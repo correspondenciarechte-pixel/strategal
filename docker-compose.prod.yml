@@ -46,6 +46,7 @@ services:
   frontend:
     build:
       target: production
+    container_name: strategal_frontend
     environment:
       NODE_ENV: production
       SERVER_NAME: "${SERVER_NAME:-strategal.com}"
@@ -53,6 +54,10 @@ services:
     restart: always
     ports:
       - "${FRONTEND_PORT:-4205}:80"
+    depends_on:
+      - backend
+    networks:
+      - strategal-network
     deploy:
       resources:
         limits:

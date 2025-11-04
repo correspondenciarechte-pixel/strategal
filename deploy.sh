@@ -54,38 +54,79 @@ free_port() {
     
     print_warning "Checking port $port..."
     
-    # Check if port is in use by Docker containers
-    local container_id=$(docker ps --format "{{.ID}}\t{{.Ports}}" | grep ":$port" | awk '{print $1}' | head -1)
-    if [ ! -z "$container_id" ]; then
-        print_warning "Port $port is in use by container $container_id, stopping it..."
-        docker stop "$container_id" 2>/dev/null
-        docker rm -f "$container_id" 2>/dev/null
+    # First, find ALL containers that might be using this port (including Created/Exited)
+    local all_containers=$(docker ps -a --format "{{.ID}}\t{{.Names}}\t{{.Ports}}" | grep -E ":$port->|:$port/" | awk '{print $1}')
+    
+    if [ ! -z "$all_containers" ]; then
+        for container_id in $all_containers; do
+            if [ ! -z "$container_id" ]; then
+                local container_name=$(docker ps -a --filter "id=$container_id" --format "{{.Names}}")
+                print_warning "Found container $container_name ($container_id) using port $port, removing it..."
+                docker stop "$container_id" 2>/dev/null || true
+                docker rm -f "$container_id" 2>/dev/null || true
+            fi
+        done
     fi
     
-    # Check for containers in Created/Exited state using this port
-    local all_containers=$(docker ps -a --format "{{.ID}}\t{{.Names}}" | grep -E "strategal|mysql_db" | awk '{print $1}')
-    for cid in $all_containers; do
-        if [ ! -z "$cid" ]; then
-            docker rm -f "$cid" 2>/dev/null
-        fi
-    done
+    # Check specifically for strategal_frontend container (most common culprit)
+    local frontend_container=$(docker ps -a --filter "name=strategal_frontend" --format "{{.ID}}")
+    if [ ! -z "$frontend_container" ]; then
+        print_warning "Found strategal_frontend container, force removing it..."
+        docker stop "$frontend_container" 2>/dev/null || true
+        docker rm -f "$frontend_container" 2>/dev/null || true
+    fi
     
-    # Check if port is in use by a system process
+    # Also check for any other strategal containers regardless of port status
+    local strategal_containers=$(docker ps -a --filter "name=strategal" --format "{{.ID}}")
+    if [ ! -z "$strategal_containers" ]; then
+        for cid in $strategal_containers; do
+            if [ ! -z "$cid" ]; then
+                docker stop "$cid" 2>/dev/null || true
+                docker rm -f "$cid" 2>/dev/null || true
+            fi
+        done
+    fi
+    
+    # Check if port is in use by a system process (not Docker)
     if command -v lsof > /dev/null 2>&1; then
-        local pid=$(sudo lsof -ti:$port 2>/dev/null)
+        local pid=$(sudo lsof -ti:$port 2>/dev/null | head -1)
         if [ ! -z "$pid" ]; then
-            print_warning "Port $port is in use by process $pid, killing it..."
-            sudo kill -9 "$pid" 2>/dev/null
+            # Check if it's a Docker process (don't kill Docker itself)
+            local is_docker=$(ps -p $pid -o comm= 2>/dev/null | grep -i docker)
+            if [ -z "$is_docker" ]; then
+                print_warning "Port $port is in use by process $pid, killing it..."
+                sudo kill -9 "$pid" 2>/dev/null || true
+            fi
         fi
     elif command -v ss > /dev/null 2>&1; then
-        local pid=$(sudo ss -tlnp | grep ":$port " | grep -oP 'pid=\K[0-9]+' | head -1)
-        if [ ! -z "$pid" ]; then
-            print_warning "Port $port is in use by process $pid, killing it..."
-            sudo kill -9 "$pid" 2>/dev/null
+        local pid=$(sudo ss -tlnp 2>/dev/null | grep ":$port " | awk '{print $6}' | cut -d= -f2 | cut -d, -f1 | head -1)
+        if [ ! -z "$pid" ] && [ "$pid" != "-" ]; then
+            local is_docker=$(ps -p $pid -o comm= 2>/dev/null | grep -i docker)
+            if [ -z "$is_docker" ]; then
+                print_warning "Port $port is in use by process $pid, killing it..."
+                sudo kill -9 "$pid" 2>/dev/null || true
+            fi
         fi
     fi
     
-    print_status "Port $port should be free now"
+    # Clean up Docker networks that might be holding the port
+    docker network prune -f > /dev/null 2>&1
+    
+    # Small delay to ensure everything is released
+    sleep 3
+    
+    # Verify port is free
+    if command -v ss > /dev/null 2>&1; then
+        local still_in_use=$(sudo ss -tlnp 2>/dev/null | grep ":$port ")
+        if [ ! -z "$still_in_use" ]; then
+            print_warning "Port $port might still be in use. Details:"
+            echo "$still_in_use"
+        else
+            print_status "Port $port is now free"
+        fi
+    else
+        print_status "Port $port cleanup completed"
+    fi
 }
 
 # Function to clean up containers and prevent port conflicts
@@ -95,13 +136,13 @@ cleanup_containers() {
     
     print_warning "Cleaning up existing containers..."
     
-    # Stop and remove containers using the compose files
-    docker compose -f docker-compose.yml -f "$compose_file" down 2>/dev/null
+    # Stop and remove containers using the compose files (including created containers)
+    docker compose -f docker-compose.yml -f "$compose_file" down --remove-orphans 2>/dev/null || true
     
-    # Stop ALL compose configurations to be safe
-    docker compose -f docker-compose.yml down 2>/dev/null
-    docker compose -f docker-compose.yml -f docker-compose.dev.yml down 2>/dev/null
-    docker compose -f docker-compose.yml -f docker-compose.stg.yml down 2>/dev/null
+    # Stop ALL compose configurations to be safe (remove orphans and created containers)
+    docker compose -f docker-compose.yml down --remove-orphans 2>/dev/null || true
+    docker compose -f docker-compose.yml -f docker-compose.dev.yml down --remove-orphans 2>/dev/null || true
+    docker compose -f docker-compose.yml -f docker-compose.stg.yml down --remove-orphans 2>/dev/null || true
     
     # Remove any stray containers with strategal names
     docker ps -aq --filter "name=strategal" | xargs -r docker stop 2>/dev/null
@@ -219,11 +260,11 @@ start_environment() {
 stop_services() {
     print_header "Stopping all services..."
     
-    # Stop using all possible compose files
-    docker compose -f docker-compose.yml down 2>/dev/null
-    docker compose -f docker-compose.yml -f docker-compose.dev.yml down 2>/dev/null
-    docker compose -f docker-compose.yml -f docker-compose.stg.yml down 2>/dev/null
-    docker compose -f docker-compose.yml -f docker-compose.prod.yml down 2>/dev/null
+    # Stop using all possible compose files (remove orphans)
+    docker compose -f docker-compose.yml down --remove-orphans 2>/dev/null || true
+    docker compose -f docker-compose.yml -f docker-compose.dev.yml down --remove-orphans 2>/dev/null || true
+    docker compose -f docker-compose.yml -f docker-compose.stg.yml down --remove-orphans 2>/dev/null || true
+    docker compose -f docker-compose.yml -f docker-compose.prod.yml down --remove-orphans 2>/dev/null || true
     
     # Remove any remaining strategal containers
     docker ps -aq --filter "name=strategal" | xargs -r docker rm -f 2>/dev/null
@@ -235,30 +276,43 @@ stop_services() {
 clean_all() {
     print_header "Cleaning all containers and resources..."
     
-    # Stop all compose configurations
-    docker compose -f docker-compose.yml down 2>/dev/null
-    docker compose -f docker-compose.yml -f docker-compose.dev.yml down 2>/dev/null
-    docker compose -f docker-compose.yml -f docker-compose.stg.yml down 2>/dev/null
-    docker compose -f docker-compose.yml -f docker-compose.prod.yml down 2>/dev/null
+    print_warning "Stopping all compose configurations..."
+    # Stop all compose configurations (remove orphans, volumes, and created containers)
+    docker compose -f docker-compose.yml down -v --remove-orphans 2>/dev/null || true
+    docker compose -f docker-compose.yml -f docker-compose.dev.yml down -v --remove-orphans 2>/dev/null || true
+    docker compose -f docker-compose.yml -f docker-compose.stg.yml down -v --remove-orphans 2>/dev/null || true
+    docker compose -f docker-compose.yml -f docker-compose.prod.yml down -v --remove-orphans 2>/dev/null || true
     
+    print_warning "Removing all strategal containers..."
     # Force remove all strategal containers (both running and stopped)
-    docker ps -aq --filter "name=strategal" | xargs -r docker stop 2>/dev/null
-    docker ps -aq --filter "name=strategal" | xargs -r docker rm -f 2>/dev/null
-    docker ps -aq --filter "name=mysql_db" | xargs -r docker stop 2>/dev/null
-    docker ps -aq --filter "name=mysql_db" | xargs -r docker rm -f 2>/dev/null
+    local strategal_ids=$(docker ps -aq --filter "name=strategal")
+    if [ ! -z "$strategal_ids" ]; then
+        echo "$strategal_ids" | xargs -r docker stop 2>/dev/null || true
+        echo "$strategal_ids" | xargs -r docker rm -f 2>/dev/null || true
+    fi
     
+    local mysql_ids=$(docker ps -aq --filter "name=mysql_db")
+    if [ ! -z "$mysql_ids" ]; then
+        echo "$mysql_ids" | xargs -r docker stop 2>/dev/null || true
+        echo "$mysql_ids" | xargs -r docker rm -f 2>/dev/null || true
+    fi
+    
+    print_warning "Freeing common ports..."
     # Free common ports
     free_port 4205  # prod frontend
     free_port 4201  # dev frontend
     free_port 4000  # stg frontend
+    free_port 3000  # backend
+    free_port 8080  # phpmyadmin
     
+    print_warning "Cleaning up Docker resources..."
     # Clean up stopped containers
-    docker container prune -f
+    docker container prune -f > /dev/null 2>&1 || true
     
-    # Clean up networks (optional, be careful with this)
-    # docker network prune -f
+    # Clean up networks
+    docker network prune -f > /dev/null 2>&1 || true
     
-    print_status "All strategal containers cleaned up"
+    print_status "All strategal containers and resources cleaned up"
 }
 
 # Function to show help
