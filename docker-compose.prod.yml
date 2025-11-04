@@ -36,6 +36,9 @@ services:
       SENDGRID_API_KEY: "***REMOVED***"
       SENDGRID_EMAIL_FROM: "esteban.cardenas@jarabesoft.com"
     restart: always
+    volumes:
+      - ./nest/logs:/usr/src/app/logs
+      - ./nest/uploadtemplates:/usr/src/app/uploadtemplates
     deploy:
       resources:
         limits:

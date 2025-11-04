@@ -57,8 +57,8 @@ RUN npm run build
 # ===========================================
 FROM node:20-alpine AS production
 
-# Install dumb-init for proper signal handling
-RUN apk add --no-cache dumb-init
+# Install dumb-init and su-exec for proper signal handling and user switching
+RUN apk add --no-cache dumb-init su-exec
 
 # Create app user
 RUN addgroup -g 1001 -S nodejs
@@ -78,11 +78,12 @@ COPY --from=build --chown=nestjs:nodejs /usr/src/app/dist ./dist
 COPY --from=build --chown=nestjs:nodejs /usr/src/app/src ./src
 COPY --from=build --chown=nestjs:nodejs /usr/src/app/tsconfig*.json ./
 
-# Create logs and uploads directories
-RUN mkdir -p logs uploads && chown -R nestjs:nodejs logs uploads
+# Create logs, uploads, and uploadtemplates directories
+RUN mkdir -p logs uploads uploadtemplates && chown -R nestjs:nodejs logs uploads uploadtemplates
 
-# Switch to non-root user
-USER nestjs
+# Copy entrypoint script
+COPY entrypoint.sh /entrypoint.sh
+RUN chmod +x /entrypoint.sh
 
 # Expose port
 EXPOSE 3000
@@ -91,8 +92,6 @@ EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
   CMD node -e "require('http').get('http://localhost:3000/health', (res) => { process.exit(res.statusCode === 200 ? 0 : 1) })" || exit 1
 
-# Use dumb-init to handle signals properly
+# Use dumb-init to handle signals properly, then entrypoint script
 ENTRYPOINT ["dumb-init", "--"]
-
-# Start application
-CMD ["node", "dist/main"]
+CMD ["/entrypoint.sh"]
