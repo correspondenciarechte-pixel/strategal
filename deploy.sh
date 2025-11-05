@@ -304,11 +304,32 @@ start_environment() {
     fi
     sleep 1
     
+    # Rebuild frontend with --no-cache to ensure entrypoint.sh changes are applied
+    print_status "Rebuilding frontend container..."
+    docker compose -f docker-compose.yml -f "$compose_file" --env-file "$env_file" build frontend --no-cache
+    
+    if [ $? -ne 0 ]; then
+        print_error "Failed to build frontend container!"
+        exit 1
+    fi
+    
     # Start services with --force-recreate to ensure clean start
     print_warning "Starting all services..."
-    docker compose -f docker-compose.yml -f "$compose_file" up -d --build --force-recreate --remove-orphans
+    docker compose -f docker-compose.yml -f "$compose_file" --env-file "$env_file" up -d --force-recreate --remove-orphans
     
     if [ $? -eq 0 ]; then
+        # Wait a moment for containers to start
+        sleep 3
+        
+        # Restart frontend to ensure entrypoint.sh runs with new API_URL
+        print_status "Restarting frontend to apply configuration changes..."
+        docker compose -f docker-compose.yml -f "$compose_file" --env-file "$env_file" restart frontend
+        
+        # Also restart backend to ensure CORS_ORIGINS is updated
+        print_status "Restarting backend to apply CORS configuration..."
+        docker compose -f docker-compose.yml -f "$compose_file" --env-file "$env_file" restart backend
+        
+        sleep 2
         print_status "${env_type} environment started successfully!"
         
         # Read URLs from environment
@@ -412,24 +433,302 @@ clean_all() {
     print_status "All strategal containers and resources cleaned up"
 }
 
+# Function to show logs
+show_logs() {
+    local env_type=$1
+    local service=${2:-""}
+    local env_file=".env.${env_type}"
+    local compose_file="docker-compose.${env_type}.yml"
+    
+    if [ ! -f "$env_file" ]; then
+        print_error "Environment file $env_file not found!"
+        exit 1
+    fi
+    
+    if [ -z "$service" ]; then
+        print_header "Showing logs for all services (${env_type})..."
+        docker compose -f docker-compose.yml -f "$compose_file" --env-file "$env_file" logs -f
+    else
+        print_header "Showing logs for ${service} (${env_type})..."
+        docker compose -f docker-compose.yml -f "$compose_file" --env-file "$env_file" logs -f "$service"
+    fi
+}
+
+# Function to show status
+show_status() {
+    local env_type=$1
+    local env_file=".env.${env_type}"
+    local compose_file="docker-compose.${env_type}.yml"
+    
+    if [ ! -f "$env_file" ]; then
+        print_error "Environment file $env_file not found!"
+        exit 1
+    fi
+    
+    print_header "Container Status (${env_type})"
+    docker compose -f docker-compose.yml -f "$compose_file" --env-file "$env_file" ps
+    echo
+    print_status "Container Health:"
+    docker compose -f docker-compose.yml -f "$compose_file" --env-file "$env_file" ps --format "table {{.Name}}\t{{.Status}}\t{{.Ports}}"
+}
+
+# Function to restart a service
+restart_service() {
+    local env_type=$1
+    local service=$2
+    local env_file=".env.${env_type}"
+    local compose_file="docker-compose.${env_type}.yml"
+    
+    if [ -z "$service" ]; then
+        print_error "Service name required! Usage: ./deploy.sh restart [dev|stg|prod] [service]"
+        exit 1
+    fi
+    
+    if [ ! -f "$env_file" ]; then
+        print_error "Environment file $env_file not found!"
+        exit 1
+    fi
+    
+    print_header "Restarting ${service} (${env_type})..."
+    docker compose -f docker-compose.yml -f "$compose_file" --env-file "$env_file" restart "$service"
+    
+    if [ $? -eq 0 ]; then
+        print_status "${service} restarted successfully!"
+        print_status "Showing logs (Ctrl+C to exit)..."
+        sleep 2
+        docker compose -f docker-compose.yml -f "$compose_file" --env-file "$env_file" logs -f "$service"
+    else
+        print_error "Failed to restart ${service}!"
+        exit 1
+    fi
+}
+
+# Function to rebuild a service
+rebuild_service() {
+    local env_type=$1
+    local service=$2
+    local env_file=".env.${env_type}"
+    local compose_file="docker-compose.${env_type}.yml"
+    
+    if [ -z "$service" ]; then
+        print_error "Service name required! Usage: ./deploy.sh rebuild [dev|stg|prod] [service]"
+        exit 1
+    fi
+    
+    if [ ! -f "$env_file" ]; then
+        print_error "Environment file $env_file not found!"
+        exit 1
+    fi
+    
+    print_header "Rebuilding ${service} (${env_type})..."
+    docker compose -f docker-compose.yml -f "$compose_file" --env-file "$env_file" build --no-cache "$service"
+    
+    if [ $? -eq 0 ]; then
+        print_status "${service} rebuilt successfully!"
+        print_status "Restarting ${service}..."
+        docker compose -f docker-compose.yml -f "$compose_file" --env-file "$env_file" up -d --force-recreate "$service"
+        print_status "${service} restarted with new image!"
+    else
+        print_error "Failed to rebuild ${service}!"
+        exit 1
+    fi
+}
+
+# Function to execute a command in a container
+exec_service() {
+    local env_type=$1
+    local service=$2
+    local command=${3:-"sh"}
+    local env_file=".env.${env_type}"
+    local compose_file="docker-compose.${env_type}.yml"
+    
+    if [ -z "$service" ]; then
+        print_error "Service name required! Usage: ./deploy.sh exec [dev|stg|prod] [service] [command]"
+        exit 1
+    fi
+    
+    if [ ! -f "$env_file" ]; then
+        print_error "Environment file $env_file not found!"
+        exit 1
+    fi
+    
+    print_status "Executing command in ${service} (${env_type}): $command"
+    docker compose -f docker-compose.yml -f "$compose_file" --env-file "$env_file" exec "$service" $command
+}
+
+# Function to backup database
+backup_database() {
+    local env_type=$1
+    local env_file=".env.${env_type}"
+    
+    if [ ! -f "$env_file" ]; then
+        print_error "Environment file $env_file not found!"
+        exit 1
+    fi
+    
+    # Load environment variables
+    source "$env_file"
+    
+    local backup_dir="./backups"
+    local timestamp=$(date +%Y%m%d_%H%M%S)
+    local backup_file="${backup_dir}/strategal_${env_type}_${timestamp}.sql"
+    
+    mkdir -p "$backup_dir"
+    
+    print_header "Backing up database (${env_type})..."
+    
+    local db_host=${DB_HOST:-mysql_db}
+    local db_port=${DB_PORT:-3306}
+    local db_user=${DB_USERNAME:-root}
+    local db_pass=${DB_PASSWORD}
+    local db_name=${DB_NAME:-strategal}
+    
+    if [ -z "$db_pass" ]; then
+        print_error "DB_PASSWORD not found in $env_file!"
+        exit 1
+    fi
+    
+    # Try to get container name
+    local mysql_container=$(docker ps --filter "name=mysql_db" --format "{{.Names}}" | head -1)
+    
+    if [ -z "$mysql_container" ]; then
+        print_error "MySQL container not found! Is the database running?"
+        exit 1
+    fi
+    
+    print_status "Creating backup from container: $mysql_container"
+    docker exec "$mysql_container" mysqldump -u"$db_user" -p"$db_pass" "$db_name" > "$backup_file"
+    
+    if [ $? -eq 0 ]; then
+        local file_size=$(du -h "$backup_file" | cut -f1)
+        print_status "Backup created successfully: $backup_file (${file_size})"
+    else
+        print_error "Backup failed!"
+        rm -f "$backup_file"
+        exit 1
+    fi
+}
+
+# Function to show health check
+show_health() {
+    local env_type=$1
+    local env_file=".env.${env_type}"
+    local compose_file="docker-compose.${env_type}.yml"
+    
+    if [ ! -f "$env_file" ]; then
+        print_error "Environment file $env_file not found!"
+        exit 1
+    fi
+    
+    print_header "Health Check (${env_type})"
+    
+    # Check containers
+    local containers=$(docker compose -f docker-compose.yml -f "$compose_file" --env-file "$env_file" ps --services)
+    
+    for service in $containers; do
+        local status=$(docker compose -f docker-compose.yml -f "$compose_file" --env-file "$env_file" ps --format json "$service" 2>/dev/null | grep -o '"State":"[^"]*"' | cut -d'"' -f4)
+        local health=$(docker compose -f docker-compose.yml -f "$compose_file" --env-file "$env_file" ps --format json "$service" 2>/dev/null | grep -o '"Health":"[^"]*"' | cut -d'"' -f4 || echo "N/A")
+        
+        if [ "$status" = "running" ]; then
+            if [ "$health" = "healthy" ]; then
+                echo -e "${GREEN}✓${NC} $service: ${GREEN}Healthy${NC}"
+            elif [ "$health" = "N/A" ]; then
+                echo -e "${GREEN}✓${NC} $service: ${GREEN}Running${NC} (no healthcheck)"
+            else
+                echo -e "${YELLOW}⚠${NC} $service: ${YELLOW}$health${NC}"
+            fi
+        else
+            echo -e "${RED}✗${NC} $service: ${RED}$status${NC}"
+        fi
+    done
+    
+    echo
+    print_status "Testing endpoints..."
+    
+    # Test frontend
+    local frontend_port=$(grep "^FRONTEND_PORT=" "$env_file" 2>/dev/null | cut -d'=' -f2 | tr -d '"' | tr -d "'" | xargs)
+    if [ ! -z "$frontend_port" ]; then
+        if curl -s -o /dev/null -w "%{http_code}" "http://localhost:${frontend_port}" | grep -q "200\|301\|302"; then
+            echo -e "${GREEN}✓${NC} Frontend (http://localhost:${frontend_port}): ${GREEN}Accessible${NC}"
+        else
+            echo -e "${RED}✗${NC} Frontend (http://localhost:${frontend_port}): ${RED}Not accessible${NC}"
+        fi
+    fi
+    
+    # Test backend
+    local backend_port=$(grep "^BACKEND_PORT=" "$env_file" 2>/dev/null | cut -d'=' -f2 | tr -d '"' | tr -d "'" | xargs)
+    backend_port=${backend_port:-3000}
+    if curl -s -o /dev/null -w "%{http_code}" "http://localhost:${backend_port}/api/health" 2>/dev/null | grep -q "200"; then
+        echo -e "${GREEN}✓${NC} Backend (http://localhost:${backend_port}/api/health): ${GREEN}Healthy${NC}"
+    else
+        echo -e "${YELLOW}⚠${NC} Backend (http://localhost:${backend_port}/api/health): ${YELLOW}Check failed${NC}"
+    fi
+}
+
+# Function to show resource stats
+show_stats() {
+    local env_type=$1
+    local env_file=".env.${env_type}"
+    local compose_file="docker-compose.${env_type}.yml"
+    
+    if [ ! -f "$env_file" ]; then
+        print_error "Environment file $env_file not found!"
+        exit 1
+    fi
+    
+    print_header "Resource Statistics (${env_type})"
+    
+    # Get container names
+    local containers=$(docker compose -f docker-compose.yml -f "$compose_file" --env-file "$env_file" ps --services)
+    local container_names=""
+    
+    for service in $containers; do
+        local container_id=$(docker compose -f docker-compose.yml -f "$compose_file" --env-file "$env_file" ps -q "$service" 2>/dev/null)
+        if [ ! -z "$container_id" ]; then
+            container_names="$container_names $container_id"
+        fi
+    done
+    
+    if [ -z "$container_names" ]; then
+        print_warning "No running containers found for ${env_type} environment"
+        return
+    fi
+    
+    docker stats --no-stream $container_names --format "table {{.Name}}\t{{.CPUPerc}}\t{{.MemUsage}}\t{{.NetIO}}\t{{.BlockIO}}"
+}
+
 # Function to show help
 show_help() {
     print_header "Strategal Deployment Script"
-    echo "Usage: ./deploy.sh [dev|stg|prod|stop|clean|help]"
+    echo "Usage: ./deploy.sh [command] [options]"
     echo
-    echo "Commands:"
-    echo "  dev     - Start development environment"
-    echo "  stg     - Start staging environment"
-    echo "  prod    - Start production environment"
-    echo "  stop    - Stop all services"
-    echo "  clean   - Aggressively clean all containers"
-    echo "  help    - Show this help message"
+    echo "Environment Commands:"
+    echo "  dev                          - Start development environment"
+    echo "  stg                          - Start staging environment"
+    echo "  prod                         - Start production environment"
+    echo "  stop                         - Stop all services"
+    echo "  clean                        - Aggressively clean all containers"
+    echo
+    echo "Management Commands:"
+    echo "  logs [env] [service]         - Show logs (service optional)"
+    echo "  status [env]                 - Show container status"
+    echo "  restart [env] [service]      - Restart a service"
+    echo "  rebuild [env] [service]      - Rebuild a service (with --no-cache)"
+    echo "  exec [env] [service] [cmd]   - Execute command in container"
+    echo "  backup [env]                 - Backup database"
+    echo "  health [env]                 - Check service health"
+    echo "  stats [env]                  - Show resource statistics"
+    echo "  help                         - Show this help message"
     echo
     echo "Examples:"
-    echo "  ./deploy.sh dev      # Start development"
-    echo "  ./deploy.sh prod     # Start production"
-    echo "  ./deploy.sh stop     # Stop all services"
-    echo "  ./deploy.sh clean    # Clean all containers (fix port conflicts)"
+    echo "  ./deploy.sh prod                     # Start production"
+    echo "  ./deploy.sh logs prod frontend       # Show frontend logs"
+    echo "  ./deploy.sh restart prod backend     # Restart backend"
+    echo "  ./deploy.sh rebuild prod frontend    # Rebuild frontend"
+    echo "  ./deploy.sh exec prod backend sh     # Open shell in backend"
+    echo "  ./deploy.sh backup prod              # Backup production DB"
+    echo "  ./deploy.sh health prod              # Check service health"
+    echo "  ./deploy.sh status prod              # Show container status"
 }
 
 # Main script logic
@@ -454,6 +753,62 @@ main() {
             ;;
         "clean")
             clean_all
+            ;;
+        "logs")
+            if [ -z "$2" ]; then
+                print_error "Environment required! Usage: ./deploy.sh logs [dev|stg|prod] [service]"
+                exit 1
+            fi
+            show_logs "$2" "$3"
+            ;;
+        "status")
+            if [ -z "$2" ]; then
+                print_error "Environment required! Usage: ./deploy.sh status [dev|stg|prod]"
+                exit 1
+            fi
+            show_status "$2"
+            ;;
+        "restart")
+            if [ -z "$2" ] || [ -z "$3" ]; then
+                print_error "Environment and service required! Usage: ./deploy.sh restart [dev|stg|prod] [service]"
+                exit 1
+            fi
+            restart_service "$2" "$3"
+            ;;
+        "rebuild")
+            if [ -z "$2" ] || [ -z "$3" ]; then
+                print_error "Environment and service required! Usage: ./deploy.sh rebuild [dev|stg|prod] [service]"
+                exit 1
+            fi
+            rebuild_service "$2" "$3"
+            ;;
+        "exec")
+            if [ -z "$2" ] || [ -z "$3" ]; then
+                print_error "Environment and service required! Usage: ./deploy.sh exec [dev|stg|prod] [service] [command]"
+                exit 1
+            fi
+            exec_service "$2" "$3" "$4"
+            ;;
+        "backup")
+            if [ -z "$2" ]; then
+                print_error "Environment required! Usage: ./deploy.sh backup [dev|stg|prod]"
+                exit 1
+            fi
+            backup_database "$2"
+            ;;
+        "health")
+            if [ -z "$2" ]; then
+                print_error "Environment required! Usage: ./deploy.sh health [dev|stg|prod]"
+                exit 1
+            fi
+            show_health "$2"
+            ;;
+        "stats")
+            if [ -z "$2" ]; then
+                print_error "Environment required! Usage: ./deploy.sh stats [dev|stg|prod]"
+                exit 1
+            fi
+            show_stats "$2"
             ;;
         "help"|*)
             show_help

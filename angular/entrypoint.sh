@@ -16,16 +16,37 @@ fi
 
 # Replace API URL in compiled Angular files
 echo "Replacing API_URL in Angular files with: $FINAL_API_URL"
-# Replace placeholder in JavaScript files
-find /usr/share/nginx/html -type f -name "*.js" -exec sed -i "s|\\\${API_URL:-https://strategal.com/api}|$FINAL_API_URL|g" {} + 2>/dev/null || true
-# Replace placeholder in HTML files
-find /usr/share/nginx/html -type f -name "*.html" -exec sed -i "s|\\\${API_URL:-https://strategal.com/api}|$FINAL_API_URL|g" {} + 2>/dev/null || true
 
-# Also replace common hardcoded localhost URLs (for development leftovers)
-find /usr/share/nginx/html -type f -name "*.js" -exec sed -i "s|http://127.0.0.1:3000/api|$FINAL_API_URL|g" {} + 2>/dev/null || true
-find /usr/share/nginx/html -type f -name "*.js" -exec sed -i "s|http://localhost:3000/api|$FINAL_API_URL|g" {} + 2>/dev/null || true
-find /usr/share/nginx/html -type f -name "*.html" -exec sed -i "s|http://127.0.0.1:3000/api|$FINAL_API_URL|g" {} + 2>/dev/null || true
-find /usr/share/nginx/html -type f -name "*.html" -exec sed -i "s|http://localhost:3000/api|$FINAL_API_URL|g" {} + 2>/dev/null || true
+# Extract base URL and API path for flexible replacements
+BASE_URL=$(echo "$FINAL_API_URL" | sed 's|/api$||')
+FULL_API_URL="$FINAL_API_URL"
+# Remove protocol for some replacements
+API_URL_NO_PROTO=$(echo "$FULL_API_URL" | sed 's|^https\?://||')
+
+# Replace in all JavaScript files (including minified)
+echo "Replacing in JavaScript files..."
+for file in $(find /usr/share/nginx/html -type f \( -name "*.js" -o -name "*.mjs" \)); do
+    # Replace placeholder
+    sed -i "s|\\\${API_URL:-https://strategal.com/api}|$FULL_API_URL|g" "$file" 2>/dev/null || true
+    # Replace various localhost patterns (with escaping)
+    sed -i "s|http://127\.0\.0\.1:3000/api|$FULL_API_URL|g" "$file" 2>/dev/null || true
+    sed -i "s|http://localhost:3000/api|$FULL_API_URL|g" "$file" 2>/dev/null || true
+    sed -i "s|http://127\.0\.0\.1:3000|$BASE_URL|g" "$file" 2>/dev/null || true
+    sed -i "s|http://localhost:3000|$BASE_URL|g" "$file" 2>/dev/null || true
+    # Replace without protocol (for minified code that might have it differently)
+    sed -i "s|127\.0\.0\.1:3000/api|$API_URL_NO_PROTO|g" "$file" 2>/dev/null || true
+    sed -i "s|localhost:3000/api|$API_URL_NO_PROTO|g" "$file" 2>/dev/null || true
+done
+
+# Replace in HTML files
+echo "Replacing in HTML files..."
+for file in $(find /usr/share/nginx/html -type f -name "*.html"); do
+    sed -i "s|\\\${API_URL:-https://strategal.com/api}|$FULL_API_URL|g" "$file" 2>/dev/null || true
+    sed -i "s|http://127\.0\.0\.1:3000/api|$FULL_API_URL|g" "$file" 2>/dev/null || true
+    sed -i "s|http://localhost:3000/api|$FULL_API_URL|g" "$file" 2>/dev/null || true
+done
+
+echo "API URL replacement completed. Final API URL: $FULL_API_URL"
 
 # Switch to nginx user for security
 chown -R nginx-user:nginx-user /usr/share/nginx/html
