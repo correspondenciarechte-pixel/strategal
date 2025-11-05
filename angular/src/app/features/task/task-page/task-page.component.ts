@@ -39,7 +39,7 @@ export class TaskPageComponent implements OnInit, OnDestroy {
   protected pageTitle = 'Tareas';
   protected pageSubtitle = 'Tareas asignadas por el abogado titular';
   protected breadcrumbs: BreadcrumbItem[] = [
-    { label: 'Home', route: '/dashboard', isActive: false },
+    { label: 'Inicio', route: '/dashboard', isActive: false },
     { label: 'Tareas', isActive: true }
   ];
 

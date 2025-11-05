@@ -34,6 +34,7 @@ export class TaskDetailComponent implements OnInit {
   protected readonly selectedFile = signal<File | null>(null);
   protected readonly selectedSupportFile = signal<File | null>(null);
   protected supportFileObservation: string = '';
+  protected readonly isSupportUploadMode = signal<boolean>(false);
   protected userRole: string | null = null;
   
   @ViewChild('supportFileInput') supportFileInputRef!: ElementRef<HTMLInputElement>;
@@ -47,7 +48,7 @@ export class TaskDetailComponent implements OnInit {
   } as const;
 
   protected breadcrumbs: BreadcrumbItem[] = [
-    { label: 'Home', route: '/dashboard', isActive: false },
+    { label: 'Inicio', route: '/dashboard', isActive: false },
     { label: 'Tarea', isActive: true }
   ];
   protected readonly timerTime = signal<string>('00:00');
@@ -55,6 +56,7 @@ export class TaskDetailComponent implements OnInit {
   protected readonly documents = signal<TaskDocument[]>([]);
   protected readonly expandedInstructions = signal<Set<string>>(new Set(['requisitos']));
   protected readonly fileBaseUrl: string = environment.apiUrl.replace(/\/api$/, '');
+  protected readonly currentInstructionIndex = signal<number>(0);
 
   private timerInterval: any;
   private startTime: Date | null = null;
@@ -78,6 +80,7 @@ export class TaskDetailComponent implements OnInit {
         this.task.set(task);
         this.requirements.set(task.requirements || []);
         this.documents.set(task.documents || []);
+        this.currentInstructionIndex.set(0); // Resetear el índice del carrusel
         this.isLoading.set(false);
         this.cdr.detectChanges();
       },
@@ -124,6 +127,24 @@ export class TaskDetailComponent implements OnInit {
     }
   }
 
+  protected StartSupportUpload(): void {
+    this.isSupportUploadMode.set(true);
+    setTimeout(() => {
+      if (this.supportFileInputRef?.nativeElement) {
+        this.supportFileInputRef.nativeElement.click();
+      }
+    }, 0);
+  }
+
+  protected CancelSupportUpload(): void {
+    this.isSupportUploadMode.set(false);
+    this.selectedSupportFile.set(null);
+    this.supportFileObservation = '';
+    if (this.supportFileInputRef?.nativeElement) {
+      this.supportFileInputRef.nativeElement.value = '';
+    }
+  }
+
   protected OnRemoveSupportFile(): void {
     this.selectedSupportFile.set(null);
     this.supportFileObservation = '';
@@ -159,6 +180,7 @@ export class TaskDetailComponent implements OnInit {
           this.toastService.ShowSuccess('Documento de apoyo subido con éxito.');
           this.selectedSupportFile.set(null);
           this.supportFileObservation = '';
+          this.isSupportUploadMode.set(false);
           this.LoadTaskDetails();
         },
         error: (err) => {
@@ -283,6 +305,29 @@ export class TaskDetailComponent implements OnInit {
 
   protected IsInstructionExpanded(instructionId: string): boolean {
     return this.expandedInstructions().has(instructionId);
+  }
+
+  protected NextInstruction(): void {
+    const currentTask = this.task();
+    if (!currentTask?.instructions) return;
+    const maxIndex = currentTask.instructions.length - 1;
+    const currentIndex = this.currentInstructionIndex();
+    if (currentIndex < maxIndex) {
+      this.currentInstructionIndex.set(currentIndex + 1);
+    }
+  }
+
+  protected PreviousInstruction(): void {
+    const currentIndex = this.currentInstructionIndex();
+    if (currentIndex > 0) {
+      this.currentInstructionIndex.set(currentIndex - 1);
+    }
+  }
+
+  protected GetCurrentInstruction(): any {
+    const currentTask = this.task();
+    if (!currentTask?.instructions) return null;
+    return currentTask.instructions[this.currentInstructionIndex()] || null;
   }
 
   protected GoBack(): void {

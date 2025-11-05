@@ -26,7 +26,7 @@ export class NotificationsPageComponent implements OnInit {
   protected pageTitle = 'Notificaciones';
   protected pageSubtitle = 'Gestiona todas tus notificaciones';
   protected breadcrumbs: BreadcrumbItem[] = [
-    { label: 'Home', route: '/dashboard' },
+    { label: 'Inicio', route: '/dashboard' },
     { label: 'Avisos', isActive: true }
   ];
 
