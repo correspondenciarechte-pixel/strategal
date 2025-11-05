@@ -909,7 +909,7 @@ async UpdateCaseFileBasicInfo(
 }> {
   const loggedUser = await this.GetUserOrFail(userPayload.id);
   const userRoleName = loggedUser.role?.name || loggedUser.roleMapping?.principalType;
-  const rolesAutorizados = ['Gerente', 'Abogado', 'SuperAdmin', 'Admin'];
+  const rolesAutorizados = ['Gerente', 'Socio', 'SuperAdmin', 'Admin'];
   
   if (!rolesAutorizados.includes(userRoleName)) {
     throw new ForbiddenException('No tienes autorización para editar expedientes.');

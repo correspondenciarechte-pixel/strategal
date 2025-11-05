@@ -67,7 +67,7 @@ export class ClientCasesTabComponent implements OnInit {
     const currentUser = this.authService.GetCurrentUser();
     if (!currentUser) return false;
 
-    const allowedRoles: UserRole[] = ['Gerente', 'Abogado'];
+    const allowedRoles: UserRole[] = ['Gerente', 'Socio'];
     
     return allowedRoles.includes(currentUser.role);
   }

@@ -52,6 +52,20 @@ export class UsersController {
         return this.usersCrudService.GetAllUsers();
     }
 
+    @Get('GetUsersByCaseFile/:caseFileId')
+    @ApiOperation({ summary: 'Get users assigned to a specific case file' })
+    @ApiParam({ name: 'caseFileId', description: 'Case File ID' })
+    @ApiQuery({ name: 'search', required: false, type: String, description: 'Search term to filter users' })
+    @ApiQuery({ name: 'limit', required: false, type: Number, description: 'Maximum number of results' })
+    @ApiResponse({ status: 200, description: 'Users assigned to case file retrieved successfully' })
+    GetUsersByCaseFile(
+        @Param('caseFileId') caseFileId: number,
+        @Query('search') search?: string,
+        @Query('limit') limit?: number
+    ) {
+        return this.usersCrudService.SearchUsersByCaseFile(caseFileId, search, limit);
+    }
+
     @Get(':id')
     @ApiOperation({ summary: 'Get user by ID' })
     @ApiParam({ name: 'id', description: 'User ID' })

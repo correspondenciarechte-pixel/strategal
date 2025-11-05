@@ -17,10 +17,11 @@ import { AuthoritiesModule } from '../authority/authority.module';
 import { PriorityModule } from '../priority/priority.module';
 import { DocumentTypeModule } from '../document-type/document-type.module';
 import { TrackingHeader } from '../TrackingCaseFile/entities/tracking-header.entity';
+import { CaseFile } from '../case-file/case-file.entity';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([User, Role, RoleMapping, TrackingHeader]),
+    TypeOrmModule.forFeature([User, Role, RoleMapping, TrackingHeader, CaseFile]),
     UserAccessTokensModule,
     PasswordResetPinModule,
     RoleMappingModule,
