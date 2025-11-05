@@ -501,6 +501,162 @@ export class CaseFilesController{
       }
     }
 
+  @Get('ForEdit/:id')
+  @UseGuards(AuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ 
+    summary: 'Obtener expediente para edición',
+    description: 'Obtiene todos los datos necesarios de un expediente para poder editarlo'
+  })
+  @ApiParam({
+    name: 'id',
+    type: 'number',
+    description: 'ID del expediente',
+    example: 1
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Expediente obtenido exitosamente',
+    schema: {
+      type: 'object',
+      properties: {
+        success: { type: 'boolean', example: true },
+        statusCode: { type: 'number', example: 200 },
+        message: { type: 'string', example: 'Expediente obtenido exitosamente' },
+        data: {
+          type: 'object',
+          properties: {
+            id: { type: 'number', example: 1 },
+            caseNumber: { type: 'string', example: 'EXP-2024-001' },
+            location: { type: 'string', example: 'Ciudad de México' },
+            filingDate: { type: 'string', format: 'date', example: '2024-01-15' },
+            observations: { type: 'string', example: 'Observaciones del caso' },
+            caseStatus: { type: 'string', example: 'activo' },
+            subject: {
+              type: 'object',
+              properties: {
+                id: { type: 'number', example: 1 },
+                name: { type: 'string', example: 'PROPIEDAD INTELECTUAL' }
+              }
+            },
+            authority: {
+              type: 'object',
+              properties: {
+                id: { type: 'number', example: 1 },
+                name: { type: 'string', example: 'IMPI' }
+              }
+            },
+            client: {
+              type: 'object',
+              properties: {
+                id: { type: 'number', example: 1 },
+                name: { type: 'string', example: 'Juan Pérez' },
+                email: { type: 'string', example: 'juan@example.com' },
+                phoneNumber: { type: 'string', example: '5551234567' }
+              }
+            },
+            assignedUsers: {
+              type: 'array',
+              items: {
+                type: 'object',
+                properties: {
+                  id: { type: 'number', example: 1 },
+                  firstName: { type: 'string', example: 'María' },
+                  lastName: { type: 'string', example: 'García' },
+                  email: { type: 'string', example: 'maria@example.com' }
+                }
+              }
+            }
+          }
+        },
+        timestamp: { type: 'string', format: 'date-time' }
+      }
+    }
+  })
+  async GetCaseFileForEdit(
+    @Param('id', ParseIntPipe) id: number,
+    @Req() req: CustomRequest
+  ) {
+    try {
+      this.caseFilesService.ValidateUser(req.user);
+
+      const caseFile = await this.caseFilesService.GetCaseFileForEdit(id);
+
+      return {
+        success: true,
+        statusCode: 200,
+        message: 'Expediente obtenido exitosamente',
+        data: caseFile,
+        timestamp: new Date().toISOString()
+      };
+
+    } catch (error) {
+      this.caseFilesService.HandleControllerError(error);
+    }
+  }
+
+  @Patch('UpdateBasicInfo/:id')
+  @UseGuards(AuthGuard)
+  @UseInterceptors(FilesInterceptor('files'))
+  @UsePipes(new ValidationPipe({ transform: true, whitelist: true }))
+  @ApiConsumes('multipart/form-data')
+  @ApiBearerAuth()
+  @ApiOperation({ 
+    summary: 'Actualizar información básica del expediente',
+    description: 'Actualiza campos básicos del expediente (número, ubicación, fechas, materia, autoridad, usuarios). NO permite cambiar el cliente.'
+  })
+  @ApiParam({
+    name: 'id',
+    type: 'number',
+    description: 'ID del expediente a actualizar',
+    example: 1
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Expediente actualizado exitosamente'
+  })
+  @ApiResponse({
+    status: 403,
+    description: 'No tienes autorización para editar expedientes'
+  })
+  async UpdateCaseFileBasicInfo(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() requestDto: CreateCaseFileRequestDto,
+    @Req() req: CustomRequest
+  ) {
+    try {
+      this.caseFilesService.ValidateUser(req.user);
+
+      const updateData = {
+        caseNumber: requestDto.caseNumber,
+        location: requestDto.location,
+        filingDate: requestDto.filingDate ? new Date(requestDto.filingDate) : undefined,
+        observations: requestDto.observations,
+        subjectId: requestDto.subjectId,
+        authorityId: requestDto.authorityId,
+        userId: requestDto.userId
+      };
+
+      const updatedCaseFile = await this.caseFilesService.UpdateCaseFileBasicInfo(
+        id,
+        updateData,
+        req.user as unknown as PayloadDto
+      );
+
+      return {
+        success: true,
+        statusCode: 200,
+        message: 'Expediente actualizado exitosamente',
+        data: updatedCaseFile,
+        timestamp: new Date().toISOString()
+      };
+
+    } catch (error) {
+      this.caseFilesService.HandleControllerError(error);
+    }
+  }
+
+
   @Get('TasksAndCasesCounts/:userId')
   @UseGuards(AuthGuard)
   @ApiBearerAuth()

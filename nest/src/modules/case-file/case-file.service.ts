@@ -808,5 +808,210 @@ export class CaseFilesService {
     return result as any;
   }
 
+  async GetCaseFileForEdit(caseFileId: number): Promise<{
+  id: number;
+  caseNumber: string;
+  location: string;
+  filingDate: Date | null;
+  observations: string;
+  caseStatus: string;
+  subject?: { id: number; name: string };
+  authority?: { id: number; name: string };
+  client: { id: number; name: string; email: string; phoneNumber: string };
+  assignedUsers: Array<{ id: number; firstName: string; lastName: string; email: string }>;
+}> {
+  const caseFile = await this.caseFilesRepository
+    .createQueryBuilder('caseFile')
+    .leftJoin('caseFile.subject', 'subject')
+    .leftJoin('caseFile.authority', 'authority')
+    .leftJoin('caseFile.client', 'client')
+    .leftJoin('caseFile.users', 'user')
+    .select([
+      'caseFile.id',
+      'caseFile.caseNumber',
+      'caseFile.location',
+      'caseFile.filingDate',
+      'caseFile.observations',
+      'caseFile.caseStatus',
+      'subject.id',
+      'subject.name',
+      'authority.id',
+      'authority.name',
+      'client.id',
+      'client.name',
+      'client.email',
+      'client.phoneNumber',
+      'user.id',
+      'user.firstName',
+      'user.lastName',
+      'user.email'
+    ])
+    .where('caseFile.id = :caseFileId', { caseFileId })
+    .getOne();
+
+  if (!caseFile) {
+    throw new NotFoundException(`Expediente con ID ${caseFileId} no encontrado`);
+  }
+
+  return {
+    id: caseFile.id,
+    caseNumber: caseFile.caseNumber,
+    location: caseFile.location || '',
+    filingDate: caseFile.filingDate || null,
+    observations: caseFile.observations || '',
+    caseStatus: caseFile.caseStatus,
+    subject: (caseFile as any).subject ? {
+      id: (caseFile as any).subject.id,
+      name: (caseFile as any).subject.name
+    } : undefined,
+    authority: (caseFile as any).authority ? {
+      id: (caseFile as any).authority.id,
+      name: (caseFile as any).authority.name
+    } : undefined,
+    client: {
+      id: (caseFile as any).client.id,
+      name: (caseFile as any).client.name,
+      email: (caseFile as any).client.email || '',
+      phoneNumber: (caseFile as any).client.phoneNumber || ''
+    },
+    assignedUsers: ((caseFile as any).users || []).map((u: any) => ({
+      id: u.id,
+      firstName: u.firstName,
+      lastName: u.lastName,
+      email: u.email
+    }))
+  };
+}
+
+
+async UpdateCaseFileBasicInfo(
+  caseFileId: number,
+  updateData: {
+    caseNumber?: string;
+    location?: string;
+    filingDate?: Date;
+    observations?: string;
+    subjectId?: number;
+    authorityId?: number;
+    userId?: number[];
+  },
+  userPayload: PayloadDto
+): Promise<{
+  id: number;
+  caseNumber: string;
+  location: string;
+  observations: string;
+  lastUpdateDate: Date;
+  subject?: { id: number; name: string };
+  authority?: { id: number; name: string };
+  client: { id: number; name: string };
+  assignedUsers: Array<{ id: number; name: string }>;
+}> {
+  const loggedUser = await this.GetUserOrFail(userPayload.id);
+  const userRoleName = loggedUser.role?.name || loggedUser.roleMapping?.principalType;
+  const rolesAutorizados = ['Gerente', 'Socio', 'SuperAdmin', 'Admin'];
+  
+  if (!rolesAutorizados.includes(userRoleName)) {
+    throw new ForbiddenException('No tienes autorización para editar expedientes.');
+  }
+
+  const caseFile = await this.caseFilesRepository.findOne({
+    where: { id: caseFileId },
+    relations: ['subject', 'authority', 'client', 'users']
+  });
+
+  if (!caseFile) {
+    throw new NotFoundException(`Expediente con ID ${caseFileId} no encontrado`);
+  }
+
+  if (updateData.caseNumber !== undefined && updateData.caseNumber !== caseFile.caseNumber) {
+    const existingCase = await this.caseFilesRepository.findOne({
+      where: { caseNumber: updateData.caseNumber }
+    });
+    
+    if (existingCase && existingCase.id !== caseFileId) {
+      throw new BadRequestException(`Ya existe un expediente con el número ${updateData.caseNumber}`);
+    }
+    
+    caseFile.caseNumber = updateData.caseNumber;
+  }
+
+  if (updateData.location !== undefined) {
+    caseFile.location = updateData.location;
+  }
+  
+  if (updateData.filingDate !== undefined) {
+    caseFile.filingDate = updateData.filingDate;
+  }
+  
+  if (updateData.observations !== undefined) {
+    caseFile.observations = updateData.observations;
+  }
+
+  if (updateData.subjectId) {
+    const subject = await this.subjectRepository.findOne({
+      where: { id: updateData.subjectId }
+    });
+    
+    if (!subject) {
+      throw new NotFoundException(`Materia con ID ${updateData.subjectId} no encontrada`);
+    }
+    
+    caseFile.subject = subject;
+  }
+
+  if (updateData.authorityId) {
+    const authority = await this.authorityRepository.findOne({
+      where: { id: updateData.authorityId }
+    });
+    
+    if (!authority) {
+      throw new NotFoundException(`Autoridad con ID ${updateData.authorityId} no encontrada`);
+    }
+    
+    caseFile.authority = authority;
+  }
+
+  if (updateData.userId && updateData.userId.length > 0) {
+    const users = await this.userRepository.find({
+      where: { id: In(updateData.userId) },
+      relations: ['role', 'roleMapping', 'roleMapping.role']
+    });
+
+    if (users.length !== updateData.userId.length) {
+      throw new BadRequestException('Uno o más usuarios no fueron encontrados');
+    }
+
+    caseFile.users = users;
+  }
+
+  caseFile.lastUpdateDate = new Date();
+
+  const savedCaseFile = await this.caseFilesRepository.save(caseFile);
+
+  return {
+    id: savedCaseFile.id,
+    caseNumber: savedCaseFile.caseNumber,
+    location: savedCaseFile.location || '',
+    observations: savedCaseFile.observations || '',
+    lastUpdateDate: savedCaseFile.lastUpdateDate,
+    subject: savedCaseFile.subject ? {
+      id: savedCaseFile.subject.id,
+      name: savedCaseFile.subject.name
+    } : undefined,
+    authority: savedCaseFile.authority ? {
+      id: savedCaseFile.authority.id,
+      name: savedCaseFile.authority.name
+    } : undefined,
+    client: {
+      id: savedCaseFile.client.id,
+      name: savedCaseFile.client.name
+    },
+    assignedUsers: (savedCaseFile.users || []).map(u => ({
+      id: u.id,
+      name: `${u.firstName} ${u.lastName}`.trim()
+      }))
+    };
+  }
 
 }

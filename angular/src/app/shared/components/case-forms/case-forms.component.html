@@ -1,7 +1,7 @@
 <div class="modal-overlay" *ngIf="isVisible" (click)="CloseModal()">
   <div class="modal-content" (click)="$event.stopPropagation()">
     <div class="modal-header">
-      <h4 class="modal-title">Crear caso nuevo</h4>
+      <h4 class="modal-title">{{ isEditMode ? 'Editar expediente' : 'Crear caso nuevo' }}</h4>
       <button type="button" class="btn-close" (click)="CloseModal()">
         <span class="material-symbols-outlined">close</span>
       </button>
@@ -58,21 +58,29 @@
 
           <div class="row mb-3">
             <div class="col-md-12">
-              <label for="clientSearch" class="form-label">Nombre del cliente *</label>
+              <label for="clientSearch" class="form-label">
+                Nombre del cliente *
+                @if (isEditMode) {
+                  <span class="badge bg-warning text-dark ms-2">
+                    <i class="bi bi-lock-fill me-1"></i>No editable
+                  </span>
+                }
+              </label>
               <div class="position-relative">
                 <input 
                   type="text" 
                   class="form-control" 
                   id="clientSearch"
-                  placeholder="Buscar cliente o escribir nuevo nombre"
+                  [placeholder]="isEditMode ? 'Cliente asignado (no se puede cambiar)' : 'Buscar cliente o escribir nuevo nombre'"
                   [value]="clientSearchQuery"
                   (input)="OnClientSearch($event)"
                   (focus)="OnClientInputFocus()"
                   (blur)="OnClientInputBlur()"
-                  [class.is-invalid]="GetFieldError('clientId') && !isClientSelected"
+                  [class.is-invalid]="GetFieldError('clientId') && !isClientSelected && !isEditMode"
+                  [readonly]="isEditMode"
                   autocomplete="off">
                 
-                <div *ngIf="showClientDropdown && filteredClients.length > 0" 
+                <div *ngIf="showClientDropdown && filteredClients.length > 0 && !isEditMode" 
                      class="dropdown-menu show w-100" 
                      style="position: absolute; top: 100%; z-index: 1000;"
                      (mousedown)="PreventInputBlur($event)">
@@ -85,11 +93,12 @@
                         <div class="fw-medium">{{ client.name }}</div>
                         <div class="text-muted small">{{ client.email }}</div>
                       </div>
-                      <i class="bi bi-plus-circle text-primary"></i> </div>
+                      <i class="bi bi-plus-circle text-primary"></i>
+                    </div>
                   </div>
                 </div>
 
-                <div *ngIf="showClientDropdown && filteredClients.length === 0 && clientSearchQuery.length > 0" 
+                <div *ngIf="showClientDropdown && filteredClients.length === 0 && clientSearchQuery.length > 0 && !isEditMode" 
                      class="dropdown-menu show w-100" 
                      style="position: absolute; top: 100%; z-index: 1000;"
                      (mousedown)="PreventInputBlur($event)">
@@ -98,7 +107,7 @@
                   </div>
                 </div>
               </div>
-              @if (GetFieldError('clientId') && !isClientSelected) {
+              @if (GetFieldError('clientId') && !isClientSelected && !isEditMode) {
                 <div class="invalid-feedback d-block">Debe seleccionar o ingresar un cliente.</div>
               }
             </div>
@@ -113,7 +122,8 @@
                 id="newClientEmail" 
                 formControlName="newClientEmail"
                 [class.is-invalid]="GetFieldError('newClientEmail')"
-                placeholder="ejemplo@cliente.com">
+                placeholder="ejemplo@cliente.com"
+                [readonly]="isEditMode">
               @if (GetFieldError('newClientEmail')) {
                 <div class="invalid-feedback">{{ GetFieldError('newClientEmail') }}</div>
               }
@@ -126,7 +136,8 @@
                 id="newClientPhone" 
                 formControlName="newClientPhone"
                 [class.is-invalid]="GetFieldError('newClientPhone')"
-                placeholder="Ej. 55 1234 5678">
+                placeholder="Ej. 55 1234 5678"
+                [readonly]="isEditMode">
               @if (GetFieldError('newClientPhone')) {
                 <div class="invalid-feedback">{{ GetFieldError('newClientPhone') }}</div>
               }
@@ -262,9 +273,9 @@
         [disabled]="isSubmitting || isLoading">
         @if (isSubmitting) {
           <span class="spinner-border spinner-border-sm me-2" role="status"></span>
-          Guardando...
+          {{ isEditMode ? 'Actualizando...' : 'Guardando...' }}
         } @else {
-          Guardar
+          {{ isEditMode ? 'Actualizar' : 'Guardar' }}
         }
       </button>
     </div>
