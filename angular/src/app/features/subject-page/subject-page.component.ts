@@ -50,7 +50,7 @@ export class SubjectPageComponent implements OnInit {
 
   get breadcrumbItems(): BreadcrumbItem[] {
     return [
-    { label: 'Home', route: '/' },
+    { label: 'Inicio', route: '/' },
     { label: this.subjectData().name, isActive: true }
   ];
 }

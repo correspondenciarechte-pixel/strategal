@@ -26,6 +26,19 @@ interface User {
   username: string;
 }
 
+interface CaseFileForEdit {
+  id: number;
+  caseNumber: string;
+  location: string;
+  filingDate: string | null;
+  observations: string;
+  caseStatus: string;
+  subject?: { id: number; name: string };
+  authority?: { id: number; name: string };
+  client: { id: number; name: string; email: string; phoneNumber: string };
+  assignedUsers: Array<{ id: number; firstName: string; lastName: string; email: string }>;
+}
+
 @Component({
   selector: 'app-case-forms',
   standalone: true,
@@ -42,10 +55,11 @@ export class CaseFormsComponent implements OnInit, OnChanges {
   private readonly authService = inject(AuthService);
   private readonly clientService = inject(ClientService);
 
-
   @Input() isVisible: boolean = false;
+  @Input() caseFileId?: number;
   @Output() isVisibleChange = new EventEmitter<boolean>();
   @Output() caseCreated = new EventEmitter<any>();
+  @Output() caseUpdated = new EventEmitter<any>();
 
   protected caseForm: FormGroup;
   protected subjects: Subject[] = [];
@@ -62,6 +76,7 @@ export class CaseFormsComponent implements OnInit, OnChanges {
   protected clientSearchQuery: string = '';
   protected showClientDropdown: boolean = false;
   protected isClientSelected: boolean = false;
+  protected isEditMode: boolean = false;
 
   constructor() {
     this.caseForm = this.fb.group({
@@ -81,13 +96,26 @@ export class CaseFormsComponent implements OnInit, OnChanges {
 
   ngOnInit(): void {
     if (this.isVisible) {
-      this.LoadInitialData();
+      this.InitializeComponent();
     }
   }
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['isVisible'] && changes['isVisible'].currentValue === true) {
-      this.LoadInitialData();
+      this.InitializeComponent();
+    }
+    
+    if (changes['caseFileId']) {
+      this.isEditMode = !!this.caseFileId;
+    }
+  }
+
+  private async InitializeComponent(): Promise<void> {
+    this.isEditMode = !!this.caseFileId;
+    await this.LoadInitialData();
+    
+    if (this.isEditMode && this.caseFileId) {
+      await this.LoadCaseFileForEdit(this.caseFileId);
     }
   }
 
@@ -102,6 +130,67 @@ export class CaseFormsComponent implements OnInit, OnChanges {
     } catch (error) {
       console.error('Error al cargar los datos iniciales:', error);
       this.toastService.ShowError('Error al cargar los datos iniciales');
+    } finally {
+      this.isLoading = false;
+      this.cdr.detectChanges();
+    }
+  }
+
+  private async LoadCaseFileForEdit(caseFileId: number): Promise<void> {
+    try {
+      this.isLoading = true;
+      const response = await firstValueFrom(
+        this.apiService.Get<CaseFileForEdit>(`case-files/ForEdit/${caseFileId}`)
+      );
+      
+      const caseData = response.data;
+      
+      if (!caseData) {
+        this.toastService.ShowError('No se encontraron datos del expediente');
+        return;
+      }
+      
+      this.caseForm.patchValue({
+        caseNumber: caseData.caseNumber,
+        location: caseData.location || '',
+        filingDate: caseData.filingDate ? caseData.filingDate.split('T')[0] : '',
+        observations: caseData.observations || '',
+        subjectId: caseData.subject?.id || '',
+        authorityId: caseData.authority?.id || '',
+      });
+
+      if (caseData.subject?.id) {
+        await this.LoadAuthorities();
+      }
+
+      if (caseData.client) {
+        this.clientSearchQuery = caseData.client.name;
+        this.isClientSelected = true;
+        this.caseForm.patchValue({
+          clientId: caseData.client.id,
+          newClientEmail: caseData.client.email,
+          newClientPhone: caseData.client.phoneNumber
+        });
+        this.caseForm.get('clientSearch')?.disable();
+        this.EnableNewClientFields(false, caseData.client as any);
+      }
+
+      if (caseData.assignedUsers && caseData.assignedUsers.length > 0) {
+        this.selectedUsers = caseData.assignedUsers.map(u => ({
+          id: u.id,
+          firstName: u.firstName,
+          lastName: u.lastName,
+          email: u.email,
+          username: ''
+        }));
+        this.caseForm.patchValue({
+          userId: this.selectedUsers.map(u => u.id)
+        });
+      }
+
+    } catch (error) {
+      console.error('Error al cargar datos del expediente:', error);
+      this.toastService.ShowError('Error al cargar datos del expediente');
     } finally {
       this.isLoading = false;
       this.cdr.detectChanges();
@@ -207,6 +296,10 @@ export class CaseFormsComponent implements OnInit, OnChanges {
   }
 
   protected OnClientSearch(event: any): void {
+    if (this.isEditMode) {
+      return;
+    }
+
     this.clientSearchQuery = event.target.value;
     this.isClientSelected = false;
 
@@ -247,9 +340,9 @@ export class CaseFormsComponent implements OnInit, OnChanges {
     const clientIdControl = this.caseForm.get('clientId');
     if (clientIdControl) {
       clientIdControl.setValue(client.id);
-      
+    }
+    
     this.isClientSelected = true;
-
     this.clientSearchQuery = client.name; 
     this.EnableNewClientFields(false, client); 
 
@@ -257,15 +350,12 @@ export class CaseFormsComponent implements OnInit, OnChanges {
     this.filteredClients = [];
     this.cdr.detectChanges();
   }
-}
 
- 
-private EnableNewClientFields(enable: boolean, client: Client | null = null): void {
+  private EnableNewClientFields(enable: boolean, client: Client | null = null): void {
     const emailControl = this.caseForm.get('newClientEmail');
     const phoneControl = this.caseForm.get('newClientPhone');
 
     if (emailControl && phoneControl) {
-      
       if (enable) {
         emailControl.enable();
         phoneControl.enable();
@@ -284,7 +374,7 @@ private EnableNewClientFields(enable: boolean, client: Client | null = null): vo
   }
 
   OnClientInputFocus(): void {
-    if (this.clientSearchQuery.length > 0) {
+    if (!this.isEditMode && this.clientSearchQuery.length > 0) {
       this.showClientDropdown = true;
     }
   }
@@ -307,9 +397,13 @@ private EnableNewClientFields(enable: boolean, client: Client | null = null): vo
 
     if (this.caseForm.valid) {
       this.isSubmitting = true;
-
       const formData = this.BuildFormData();
-      this.CreateCaseFile(formData);
+      
+      if (this.isEditMode && this.caseFileId) {
+        this.UpdateCaseFile(this.caseFileId, formData);
+      } else {
+        this.CreateCaseFile(formData);
+      }
     } else {
       this.MarkFormGroupTouched();
       console.warn('Formulario inválido - faltan campos requeridos');
@@ -318,10 +412,13 @@ private EnableNewClientFields(enable: boolean, client: Client | null = null): vo
   }
 
   private BuildFormData(): FormData {
-    const formValues = this.caseForm.value;
+    const formValues = this.caseForm.getRawValue();
     const formData = new FormData();
 
-    const userIds = this.AddCurrentUserToUserIdList();
+    const userIds = this.isEditMode 
+      ? this.selectedUsers.map(u => u.id)
+      : this.AddCurrentUserToUserIdList();
+    
     if (userIds.length > 0) formData.append('userId', JSON.stringify(userIds));
     
     formData.append('caseNumber', formValues.caseNumber);
@@ -333,20 +430,23 @@ private EnableNewClientFields(enable: boolean, client: Client | null = null): vo
     if (formValues.authorityId) {
       formData.append('authorityId', formValues.authorityId.toString());
     }
-    if (this.isClientSelected && formValues.clientId) {
-      formData.append('clientId', formValues.clientId.toString());
-
-    } else if (!this.isClientSelected && this.clientSearchQuery.length > 0) {
-      formData.append('newClient[name]', this.clientSearchQuery); 
-      formData.append('newClient[email]', formValues.newClientEmail);
-      formData.append('newClient[phoneNumber]', formValues.newClientPhone);
     
-      if (formValues.location) {
-        formData.append('newClient[address]', formValues.location);
+    if (this.isEditMode && formValues.clientId) {
+      formData.append('clientId', formValues.clientId.toString());
+    }
+    else if (!this.isEditMode) {
+      if (this.isClientSelected && formValues.clientId) {
+        formData.append('clientId', formValues.clientId.toString());
+      } else if (!this.isClientSelected && this.clientSearchQuery.length > 0) {
+        formData.append('newClient[name]', this.clientSearchQuery); 
+        formData.append('newClient[email]', formValues.newClientEmail);
+        formData.append('newClient[phoneNumber]', formValues.newClientPhone);
+      
+        if (formValues.location) {
+          formData.append('newClient[address]', formValues.location);
+        }
       }
     }
-
-    
 
     return formData;
   }
@@ -356,19 +456,24 @@ private EnableNewClientFields(enable: boolean, client: Client | null = null): vo
     const phoneControl = this.caseForm.get('newClientPhone');
     const clientIdControl = this.caseForm.get('clientId');
 
-if (emailControl && phoneControl && clientIdControl) {
-      
-      if (this.isClientSelected) {
-
-        emailControl.removeValidators([Validators.required]);
-        phoneControl.removeValidators([Validators.required]);
-        clientIdControl.setValidators([Validators.required]); 
-      } else {
-
-        emailControl.setValidators([Validators.required, Validators.email]);
-        phoneControl.setValidators([Validators.required]);
-        clientIdControl.clearValidators(); 
+    if (emailControl && phoneControl && clientIdControl) {
+      if (this.isEditMode) {
+        emailControl.clearValidators();
+        phoneControl.clearValidators();
+        clientIdControl.clearValidators();
       }
+      else {
+        if (this.isClientSelected) {
+          emailControl.removeValidators([Validators.required]);
+          phoneControl.removeValidators([Validators.required]);
+          clientIdControl.setValidators([Validators.required]);
+        } else {
+          emailControl.setValidators([Validators.required, Validators.email]);
+          phoneControl.setValidators([Validators.required]);
+          clientIdControl.clearValidators();
+        }
+      }
+      
       emailControl.updateValueAndValidity({ emitEvent: false });
       phoneControl.updateValueAndValidity({ emitEvent: false });
       clientIdControl.updateValueAndValidity({ emitEvent: false });
@@ -380,7 +485,7 @@ if (emailControl && phoneControl && clientIdControl) {
     const selectedUserIds = this.caseForm.get('userId')?.value || [];
     
     const userIds = selectedUserIds.map((id: any) => parseInt(id, 10)).filter((id: number) => !isNaN(id));    
-    if (currentUser && !userIds.includes(currentUser.id))  userIds.push(currentUser.id);
+    if (currentUser && !userIds.includes(currentUser.id)) userIds.push(currentUser.id);
     
     return userIds;
   }
@@ -388,7 +493,10 @@ if (emailControl && phoneControl && clientIdControl) {
   private async CreateCaseFile(formData: FormData): Promise<void> {
     try {
       const response = await firstValueFrom(this.apiService.Post('case-files', formData));
-      this.HandleSuccess(response);
+      this.toastService.ShowSuccess('Expediente creado exitosamente');
+      this.caseCreated.emit(response.data);
+      this.CloseModal();
+      this.ResetForm();
     } catch (error) {
       this.toastService.ShowError('Error al crear el caso');
       console.error('Error al crear el caso:', error);
@@ -398,10 +506,23 @@ if (emailControl && phoneControl && clientIdControl) {
     }
   }
 
-  private HandleSuccess(response: any): void {
-    this.caseCreated.emit(response.data);
-    this.CloseModal();
-    this.ResetForm();
+  private async UpdateCaseFile(caseFileId: number, formData: FormData): Promise<void> {
+    try {
+      const response = await firstValueFrom(
+        this.apiService.Patch(`case-files/UpdateBasicInfo/${caseFileId}`, formData)
+      );
+      this.toastService.ShowSuccess('Expediente actualizado exitosamente');
+      this.caseUpdated.emit(response.data);
+      this.CloseModal();
+      this.ResetForm();
+    } catch (error: any) {
+      const errorMessage = error?.error?.message || 'Error al actualizar el expediente';
+      this.toastService.ShowError(errorMessage);
+      console.error('Error al actualizar el expediente:', error);
+    } finally {
+      this.isSubmitting = false;
+      this.cdr.detectChanges();
+    }
   }
 
   protected CloseModal(): void {
@@ -412,6 +533,7 @@ if (emailControl && phoneControl && clientIdControl) {
 
   private ResetForm(): void {
     this.caseForm.reset();
+    this.caseForm.get('clientSearch')?.enable();
     this.filteredAuthorities = [...this.authorities];
     this.selectedUsers = [];
     this.userSearchQuery = '';
@@ -421,6 +543,7 @@ if (emailControl && phoneControl && clientIdControl) {
     this.clientSearchQuery = '';
     this.showClientDropdown = false;
     this.isClientSelected = false;
+    this.isEditMode = false;
     this.EnableNewClientFields(false); 
     
     if (this.subjects.length === 0) {
@@ -450,5 +573,4 @@ if (emailControl && phoneControl && clientIdControl) {
   PreventInputBlur(event: MouseEvent): void {
     event.preventDefault();
   }
-
 }

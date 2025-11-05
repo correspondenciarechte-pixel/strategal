@@ -39,7 +39,7 @@ export interface ApiResponse<T> {
 })
 export class TaskTemplateComponent implements OnInit {
   protected breadcrumbs: BreadcrumbItem[] = [
-    { label: 'Home', route: '/dashboard', isActive: false },
+    { label: 'Inicio', route: '/dashboard', isActive: false },
     { label: 'Crear Plantillas', isActive: true }
   ];
 

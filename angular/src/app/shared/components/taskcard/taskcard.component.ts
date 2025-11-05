@@ -138,6 +138,16 @@ export class TaskcardComponent implements OnInit, AfterViewInit, OnDestroy {
       distinctUntilChanged(),
       switchMap(query => {
         if (query.length >= 2) {
+          // Si hay un caseFileId, buscar solo usuarios asignados al caso
+          if (this.caseFileId) {
+            return this.apiService.Get<any[]>(`users/GetUsersByCaseFile/${this.caseFileId}`, { search: query, limit: 20 });
+          }
+          // Si hay un caso seleccionado, buscar solo usuarios asignados al caso
+          const caseId = this.selectedCase?.id || this.taskForm.get('caseId')?.value;
+          if (caseId) {
+            return this.apiService.Get<any[]>(`users/GetUsersByCaseFile/${caseId}`, { search: query, limit: 20 });
+          }
+          // Si no hay caso, buscar en todos los usuarios
           return this.apiService.Get<any[]>('users/GetAllUsersBySearch', { search: query, limit: 20 });
         }
         return of({ data: [] });
@@ -422,9 +432,28 @@ async RemoveRequisito(index: number, section: string = 'requisitos'): Promise<vo
   async SearchUsersDirect(query: string): Promise<void> {
     try {
       const searchParams = { search: query, limit: 20 };
-      const response = await firstValueFrom(
-        this.apiService.Get<any[]>('users/GetAllUsersBySearch', searchParams)
-      );
+      let response;
+      
+      // Si hay un caseFileId, buscar solo usuarios asignados al caso
+      if (this.caseFileId) {
+        response = await firstValueFrom(
+          this.apiService.Get<any[]>(`users/GetUsersByCaseFile/${this.caseFileId}`, searchParams)
+        );
+      } 
+      // Si hay un caso seleccionado, buscar solo usuarios asignados al caso
+      else if (this.selectedCase?.id || this.taskForm.get('caseId')?.value) {
+        const caseId = this.selectedCase?.id || this.taskForm.get('caseId')?.value;
+        response = await firstValueFrom(
+          this.apiService.Get<any[]>(`users/GetUsersByCaseFile/${caseId}`, searchParams)
+        );
+      } 
+      // Si no hay caso, buscar en todos los usuarios
+      else {
+        response = await firstValueFrom(
+          this.apiService.Get<any[]>('users/GetAllUsersBySearch', searchParams)
+        );
+      }
+      
       this.filteredUsers = response.data || [];
       
       if (this.filteredUsers.length > 0) {
@@ -534,6 +563,14 @@ async RemoveRequisito(index: number, section: string = 'requisitos'): Promise<vo
     this.caseSearchQuery = caseItem.caseNumber;
     this.showCaseDropdown = false;
     this.filteredCases = [];
+    
+    // Limpiar usuarios seleccionados y filtrados cuando se cambia el caso
+    // para que solo se muestren usuarios del nuevo caso
+    this.selectedUsers = [];
+    this.filteredUsers = [];
+    this.searchQuery = '';
+    this.showUserDropdown = false;
+    
     this.cdr.detectChanges();
   }
 

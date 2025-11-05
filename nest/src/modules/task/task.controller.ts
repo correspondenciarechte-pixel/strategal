@@ -41,6 +41,25 @@ export class TasksController {
     return this.tasksService.UploadDocumentAndReview(id, file, request.user);
   }
 
+  @Post(':id/UploadSupportDocument')
+  @ApiOperation({ summary: 'Upload a support document for a task with observation (only for reviewing lawyers)' })
+  @ApiConsumes('multipart/form-data')
+  @ApiParam({ name: 'id', description: 'ID of the task' })
+  @ApiResponse({ status: 200, description: 'Support document uploaded successfully' })
+  @ApiResponse({ status: 403, description: 'Forbidden resource - Only reviewing lawyers can upload support documents' })
+  @ApiResponse({ status: 404, description: 'Task not found' })
+  @UseGuards(JwtAuthGuard, RoleGuard)
+  @Role('Gerente', 'Abogado')
+  @UseInterceptors(FileInterceptor('file'))
+  async UploadSupportDocument(
+    @Param('id', ParseIntPipe) id: number,
+    @UploadedFile() file: Express.Multer.File,
+    @Req() request: CustomRequest,
+  ) {
+    const observation = (request.body as any)?.observation || '';
+    return this.tasksService.UploadSupportDocument(id, file, observation, request.user);
+  }
+
     @Patch(':id/evaluate')
     @UseGuards(JwtAuthGuard)
     EvaluateTask(

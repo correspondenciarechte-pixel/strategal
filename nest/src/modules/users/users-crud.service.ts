@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, Like } from 'typeorm';
 import { User } from './users.entity';
+import { CaseFile } from '../case-file/case-file.entity';
 import { PaginateUsersDto } from './dto/paginate-users.dto';
 
 @Injectable()
@@ -9,6 +10,8 @@ export class UsersCrudService {
     constructor(
         @InjectRepository(User)
         private readonly userRepository: Repository<User>,
+        @InjectRepository(CaseFile)
+        private readonly caseFileRepository: Repository<CaseFile>,
     ) {}
 
     async GetAllUsers(): Promise<any> {
@@ -219,6 +222,65 @@ export class UsersCrudService {
             };
         } catch (error) {
             throw new Error(`Error retrieving paginated users: ${error.message}`);
+        }
+    }
+
+    async SearchUsersByCaseFile(caseFileId: number, searchTerm?: string, limit: number = 20): Promise<any> {
+        try {
+            const caseFile = await this.caseFileRepository.findOne({
+                where: { id: caseFileId },
+                relations: ['users', 'users.roleMapping', 'users.roleMapping.role']
+            });
+
+            if (!caseFile) {
+                throw new Error(`CaseFile with ID ${caseFileId} not found`);
+            }
+
+            let users = caseFile.users || [];
+
+            // Filtrar usuarios eliminados
+            users = users.filter(user => !user.isDeleted);
+
+            // Filtrar por término de búsqueda si se proporciona
+            if (searchTerm && searchTerm.trim()) {
+                const searchPattern = searchTerm.toLowerCase();
+                users = users.filter(user => 
+                    user.firstName?.toLowerCase().includes(searchPattern) ||
+                    user.lastName?.toLowerCase().includes(searchPattern) ||
+                    user.email?.toLowerCase().includes(searchPattern)
+                );
+            }
+
+            // Limitar resultados
+            users = users.slice(0, limit);
+
+            // Ordenar por nombre
+            users.sort((a, b) => {
+                const nameA = `${a.firstName} ${a.lastName}`.toLowerCase();
+                const nameB = `${b.firstName} ${b.lastName}`.toLowerCase();
+                return nameA.localeCompare(nameB);
+            });
+
+            return {
+                success: true,
+                message: 'Users assigned to case file retrieved successfully',
+                data: users.map(user => ({
+                    id: user.id,
+                    username: user.username,
+                    firstName: user.firstName,
+                    lastName: user.lastName,
+                    email: user.email,
+                    emailVerified: user.emailVerified,
+                    active: user.active,
+                    lastLoginAt: user.lastLoginAt,
+                    createdAt: user.createdAt,
+                    updatedAt: user.updatedAt,
+                    role: user.roleMapping?.role?.name || 'User'
+                })),
+                timestamp: new Date().toISOString()
+            };
+        } catch (error) {
+            throw new Error(`Error searching users by case file: ${error.message}`);
         }
     }
 }
