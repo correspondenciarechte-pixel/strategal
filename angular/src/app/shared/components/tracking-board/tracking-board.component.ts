@@ -64,7 +64,7 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
   protected authorityName: string = 'Autoridad';
 
   protected breadcrumbs: BreadcrumbItem[] = [
-    { label: 'Home', route: '/dashboard', isActive: false },
+    { label: 'Inicio', route: '/dashboard', isActive: false },
     { label: 'Seguimiento de Expedientes', isActive: true }
   ];
 
@@ -97,7 +97,7 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
 
       if (this.subjectId) {
         this.breadcrumbs = [
-          { label: 'Home', route: '/dashboard', isActive: false },
+          { label: 'Inicio', route: '/dashboard', isActive: false },
           { label: this.authorityName, route: `/subject/${this.subjectId}`, isActive: false },
           { label: 'Seguimiento de Expedientes', isActive: true }
         ];

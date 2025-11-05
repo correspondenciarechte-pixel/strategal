@@ -49,7 +49,6 @@
         <div class="content-grid">
           <div class="column-left">
             <h3>Completar requisitos</h3>
-            <p class="description">Adjuntar toda la información necesaria para el caso</p>
             
           <div class="action-buttons">
             <button class="btn-consult" (click)="OpenCaseFile()">
@@ -103,13 +102,13 @@
           <div class="column-center">
             <h3>Documentos de apoyo</h3>
             
-             <div class="document-list">
+             <div class="document-list" [class.compact-list]="isSupportUploadMode()">
             @if (currentTask.documents?.length) {
                   @if (GetSupportDocuments().length > 0) {
                     @for (document of GetSupportDocuments(); track document.id) {
                      <div class="document-item">
                        @if (document.file) {
-                         <div class="mb-2">
+                    <div class="mb-1">
                            <div class="d-flex align-items-center justify-content-between">
                              <a [href]="fileBaseUrl + '/' + (document.file.url || '#')" class="file-link" target="_blank" style="display: block;">
                                {{ DecodeName(document.file.name) }}
@@ -141,7 +140,47 @@
                  </div>
                }
              </div>
-             <h3>Documentación del expediente</h3>
+            @if (CanUploadSupportDocuments()) {
+              <div class="support-documents-upload" [class.upload-mode]="isSupportUploadMode()">
+                @if (!isSupportUploadMode()) {
+                  <button class="btn-attach" (click)="StartSupportUpload()">
+                    <span class="material-symbols-outlined">attach_file</span>
+                    Adjuntar documento de apoyo
+                  </button>
+                } @else {
+                  <input 
+                    type="file" 
+                    style="display: none" 
+                    (change)="OnSupportFileSelected($event)" 
+                    #supportFileInput
+                  >
+                  <label class="form-label">Observación (opcional)</label>
+                  <div class="d-flex align-items-start gap-2">
+                    <div class="d-flex flex-column gap-2">
+                      <button class="btn btn-danger btn-sm" title="Cancelar" (click)="CancelSupportUpload()">
+                        <span class="material-symbols-outlined">close</span>
+                      </button>
+                      <button class="btn btn-success btn-sm" title="Guardar" (click)="OnUploadSupportDocument()" [disabled]="isLoading() || !selectedSupportFile()">
+                        <span class="material-symbols-outlined">save</span>
+                      </button>
+                    </div>
+                    <textarea 
+                      class="form-control" 
+                      rows="3" 
+                      [(ngModel)]="supportFileObservation"
+                      placeholder="Ingresa una observación para el documento de apoyo... (Opcional)"
+                      [ngModelOptions]="{standalone: true}"
+                      style="min-height: 90px;"
+                    ></textarea>
+                  </div>
+                  <div *ngIf="selectedSupportFile()" class="mt-1 mb-0">
+                    <p>Archivo seleccionado: <strong>{{ selectedSupportFile()?.name }}</strong></p>
+                  </div>
+                }
+              </div>
+            }
+
+            <h3>Documentación del expediente</h3>
 
             @if (getTaskDocuments(currentTask.documents).length > 0) {
               <div class="files-container">
@@ -164,21 +203,23 @@
               </div>
             }
 
-            <input 
-              type="file" 
-              style="display: none" 
-              (change)="OnFileSelected($event)" 
-              #fileInput
-            >
+            @if (CanAttachFile()) {
+              <input 
+                type="file" 
+                style="display: none" 
+                (change)="OnFileSelected($event)" 
+                #fileInput
+              >
 
-            <button class="btn-attach" (click)="fileInput.click()">
-              <span class="material-symbols-outlined">attach_file</span>
-              Adjuntar archivo
-            </button>
+              <button class="btn-attach" (click)="fileInput.click()">
+                <span class="material-symbols-outlined">attach_file</span>
+                Adjuntar archivo
+              </button>
 
-            <div *ngIf="selectedFile()" class="file-selected-info">
-              <p>Archivo seleccionado: <strong>{{ selectedFile()?.name }}</strong></p>
-            </div>
+              <div *ngIf="selectedFile()" class="file-selected-info">
+                <p>Archivo seleccionado: <strong>{{ selectedFile()?.name }}</strong></p>
+              </div>
+            } 
           </div> <!-- Close column-center -->
 
           <div class="column-right">
@@ -194,22 +235,34 @@
             <div class="instructions-section">
               <h3>Instrucciones</h3>
               @if (currentTask.instructions && currentTask.instructions.length > 0) {
-                <div class="accordion">
-                  @for (instruction of currentTask.instructions; track instruction.id) {
-                    <div class="accordion-item" [class.active]="IsInstructionExpanded(instruction.id.toString())">
-                      <button class="accordion-header" (click)="ToggleInstruction(instruction.id.toString())">
-                        {{ instruction.title }}
-                        <span class="material-symbols-outlined">
-                          {{ IsInstructionExpanded(instruction.id.toString()) ? 'expand_less' : 'expand_more' }}
-                        </span>
-                      </button>
-                      @if (IsInstructionExpanded(instruction.id.toString())) {
-                        <div class="accordion-content">
-                          <p><strong>Descripción:</strong> {{ instruction.description }}</p>
+                <div class="instructions-carousel">
+                  <div class="carousel-content">
+                    @if (GetCurrentInstruction(); as currentInstruction) {
+                      <div class="instruction-card">
+                        <h4 class="instruction-title">{{ currentInstruction.title }}</h4>
+                        <div class="instruction-description">
+                          <p><strong>Descripción:</strong> {{ currentInstruction.description }}</p>
                         </div>
-                      }
-                    </div>
-                  }
+                      </div>
+                    }
+                  </div>
+                  <div class="carousel-controls">
+                    <button 
+                      class="carousel-btn prev" 
+                      (click)="PreviousInstruction()"
+                      [disabled]="currentInstructionIndex() === 0">
+                      <span class="material-symbols-outlined">chevron_left</span>
+                    </button>
+                    <span class="carousel-indicator">
+                      {{ currentInstructionIndex() + 1 }} / {{ currentTask.instructions.length }}
+                    </span>
+                    <button 
+                      class="carousel-btn next" 
+                      (click)="NextInstruction()"
+                      [disabled]="currentInstructionIndex() === currentTask.instructions.length - 1">
+                      <span class="material-symbols-outlined">chevron_right</span>
+                    </button>
+                  </div>
                 </div>
               } @else {
                 <p class="no-instructions">No hay instrucciones disponibles para esta tarea.</p>

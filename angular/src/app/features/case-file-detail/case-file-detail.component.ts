@@ -57,7 +57,7 @@ export class CaseFileDetailComponent implements OnInit {
   get breadcrumbs(): BreadcrumbItem[] {
     const caseNumber = this.historyData()?.caseFile?.caseNumber;
     return [
-      { label: 'Home', route: '/', isActive: false },
+      { label: 'Inicio', route: '/', isActive: false },
       { label: this.authorityName() || 'Autoridad', route: undefined, isActive: false },
       { label: 'Seguimiento', route: undefined, isActive: false },
       { label: this.clientName() || 'Cliente', route: undefined, isActive: false },

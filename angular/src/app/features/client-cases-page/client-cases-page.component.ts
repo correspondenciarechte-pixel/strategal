@@ -23,7 +23,7 @@ export class ClientCasesPageComponent implements OnInit {
 
   get breadcrumbs(): BreadcrumbItem[] {
     return [
-      { label: 'Home', route: '/dashboard', isActive: false },
+      { label: 'Inicio', route: '/dashboard', isActive: false },
       { label: this.subjectName(), route: '/', isActive: false }, //no esta mandando el subject correctamente
       { label: 'Seguimiento', route: '/tracking-board-page', isActive: false },
       { label: this.clientName(), isActive: true }

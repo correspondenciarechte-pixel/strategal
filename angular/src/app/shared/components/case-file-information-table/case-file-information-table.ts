@@ -41,7 +41,7 @@ export class CaseFileInformationTableComponent implements OnInit {
         this.authorityName = nameFromQuery;
       }
       this.headerBreadcrumbs = [
-        { label: 'Home', route: '/' },
+        { label: 'Inicio', route: '/' },
         { label: this.authorityName, route: this.subjectId ? `/subject/${this.subjectId}` : undefined },
         { label: 'Información de expedientes', isActive: true }
       ];
