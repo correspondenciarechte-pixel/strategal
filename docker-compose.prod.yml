@@ -20,6 +20,8 @@ services:
   backend:
     build:
       target: production
+    ports:
+      - "${BACKEND_PORT:-3000}:3000"
     environment:
       NODE_ENV: production
       DB_HOST: ${DB_HOST:-mysql_db}
@@ -32,7 +34,7 @@ services:
       JWT_SECRET: ${JWT_SECRET}
       JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-24h}
       LOG_LEVEL: ${LOG_LEVEL:-warn}
-      CORS_ORIGINS: "${CORS_ORIGINS:-https://strategal.com,https://www.strategal.com}"
+      CORS_ORIGINS: "${CORS_ORIGINS:-https://strategal.com,https://www.strategal.com,http://96.44.146.190:4205,https://96.44.146.190}"
       SENDGRID_API_KEY: "***REMOVED***"
       SENDGRID_EMAIL_FROM: "esteban.cardenas@jarabesoft.com"
     restart: always
@@ -60,7 +62,7 @@ services:
     environment:
       NODE_ENV: production
       SERVER_NAME: "${SERVER_NAME:-strategal.com}"
-      API_URL: "${API_URL:-https://strategal.com/api}"
+      API_URL: "${API_URL:-http://96.44.146.190:3000/api}"
     restart: always
     ports:
       - "${FRONTEND_PORT:-4205}:80"

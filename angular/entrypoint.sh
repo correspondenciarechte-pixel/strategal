@@ -5,20 +5,27 @@ set -e
 echo "Configuring nginx with SERVER_NAME=${SERVER_NAME:-localhost}"
 envsubst '${SERVER_NAME}' < /etc/nginx/templates/default.conf.template > /etc/nginx/conf.d/default.conf
 
-# Replace API URL in compiled Angular files if provided
+# Determine API URL to use
 if [ -n "$API_URL" ]; then
-    echo "Replacing API_URL in Angular files with: $API_URL"
-    # Replace in JavaScript files
-    find /usr/share/nginx/html -type f -name "*.js" -exec sed -i "s|\\\${API_URL:-https://strategal.com/api}|$API_URL|g" {} + 2>/dev/null || true
-    # Replace in HTML files  
-    find /usr/share/nginx/html -type f -name "*.html" -exec sed -i "s|\\\${API_URL:-https://strategal.com/api}|$API_URL|g" {} + 2>/dev/null || true
+    FINAL_API_URL="$API_URL"
+    echo "Using provided API_URL: $FINAL_API_URL"
 else
-    # Use default if not provided
-    DEFAULT_API_URL="https://strategal.com/api"
-    echo "Using default API_URL: $DEFAULT_API_URL"
-    find /usr/share/nginx/html -type f -name "*.js" -exec sed -i "s|\\\${API_URL:-https://strategal.com/api}|$DEFAULT_API_URL|g" {} + 2>/dev/null || true
-    find /usr/share/nginx/html -type f -name "*.html" -exec sed -i "s|\\\${API_URL:-https://strategal.com/api}|$DEFAULT_API_URL|g" {} + 2>/dev/null || true
+    FINAL_API_URL="https://strategal.com/api"
+    echo "Using default API_URL: $FINAL_API_URL"
 fi
+
+# Replace API URL in compiled Angular files
+echo "Replacing API_URL in Angular files with: $FINAL_API_URL"
+# Replace placeholder in JavaScript files
+find /usr/share/nginx/html -type f -name "*.js" -exec sed -i "s|\\\${API_URL:-https://strategal.com/api}|$FINAL_API_URL|g" {} + 2>/dev/null || true
+# Replace placeholder in HTML files
+find /usr/share/nginx/html -type f -name "*.html" -exec sed -i "s|\\\${API_URL:-https://strategal.com/api}|$FINAL_API_URL|g" {} + 2>/dev/null || true
+
+# Also replace common hardcoded localhost URLs (for development leftovers)
+find /usr/share/nginx/html -type f -name "*.js" -exec sed -i "s|http://127.0.0.1:3000/api|$FINAL_API_URL|g" {} + 2>/dev/null || true
+find /usr/share/nginx/html -type f -name "*.js" -exec sed -i "s|http://localhost:3000/api|$FINAL_API_URL|g" {} + 2>/dev/null || true
+find /usr/share/nginx/html -type f -name "*.html" -exec sed -i "s|http://127.0.0.1:3000/api|$FINAL_API_URL|g" {} + 2>/dev/null || true
+find /usr/share/nginx/html -type f -name "*.html" -exec sed -i "s|http://localhost:3000/api|$FINAL_API_URL|g" {} + 2>/dev/null || true
 
 # Switch to nginx user for security
 chown -R nginx-user:nginx-user /usr/share/nginx/html
