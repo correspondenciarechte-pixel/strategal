@@ -1,6 +1,7 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject, OnInit, signal, ChangeDetectorRef } from '@angular/core';
+import { Component, inject, OnInit, signal, ChangeDetectorRef, ViewChild, ElementRef } from '@angular/core';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
+import { FormsModule } from '@angular/forms';
 import { TaskService } from '@app/core/services/task.service';
 import { ToastService } from '@app/core/services/toast.service';
 import { Task, TaskDocument, TaskRequirement } from '@app/core/models/task.model';
@@ -14,7 +15,7 @@ import { EvaluateTaskComponent } from '../evaluate-task/evaluate-task.component'
 @Component({
   selector: 'app-task-detail',
   standalone: true,
-  imports: [CommonModule, RouterModule, PageHeaderComponent],
+  imports: [CommonModule, RouterModule, PageHeaderComponent, FormsModule],
   templateUrl: './task-detail.component.html',
   styleUrls: ['./task-detail.component.scss']
 })
@@ -31,7 +32,11 @@ export class TaskDetailComponent implements OnInit {
   protected readonly isLoading = signal<boolean>(true);
   protected readonly isTimerRunning = signal<boolean>(false);
   protected readonly selectedFile = signal<File | null>(null);
+  protected readonly selectedSupportFile = signal<File | null>(null);
+  protected supportFileObservation: string = '';
   protected userRole: string | null = null;
+  
+  @ViewChild('supportFileInput') supportFileInputRef!: ElementRef<HTMLInputElement>;
 
   private static readonly TASK_STATUS = {
     ASIGNADA: 'Asignada',
@@ -92,12 +97,12 @@ export class TaskDetailComponent implements OnInit {
         return;
     }
 
-    const dialogRef = this.dialog.open(EvaluateTaskComponent, {
+    const dialogRef = this.dialog.open(EvaluateTaskComponent as any, {
         width: '450px',
         data: { taskId: currentTask.id }
     });
 
-    dialogRef.afterClosed().subscribe(result => {
+    dialogRef.afterClosed().subscribe((result: any) => {
         if (result === true) {
             this.toastService.ShowSuccess('Tarea actualizada. Recargando...');
             this.LoadTaskDetails();
@@ -110,6 +115,57 @@ export class TaskDetailComponent implements OnInit {
     if (input.files && input.files.length > 0) {
       this.selectedFile.set(input.files[0]);
     }
+  }
+
+  protected OnSupportFileSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    if (input.files && input.files.length > 0) {
+      this.selectedSupportFile.set(input.files[0]);
+    }
+  }
+
+  protected OnRemoveSupportFile(): void {
+    this.selectedSupportFile.set(null);
+    this.supportFileObservation = '';
+    if (this.supportFileInputRef?.nativeElement) {
+      this.supportFileInputRef.nativeElement.value = '';
+    }
+  }
+
+  protected OnUploadSupportDocument(): void {
+    const currentTask = this.task();
+    const fileToUpload = this.selectedSupportFile();
+    const observation = this.supportFileObservation?.trim() || '';
+
+    if (!currentTask) {
+      this.toastService.ShowError('No se ha podido identificar la tarea actual.');
+      return;
+    }
+
+    if (!fileToUpload) {
+      this.toastService.ShowError('Por favor, selecciona un archivo para subir.');
+      return;
+    }
+
+    this.isLoading.set(true);
+    this.taskService.UploadSupportDocument(currentTask.id, fileToUpload, observation)
+      .pipe(
+        finalize(() => {
+          this.isLoading.set(false);
+        })
+      )
+      .subscribe({
+        next: () => {
+          this.toastService.ShowSuccess('Documento de apoyo subido con éxito.');
+          this.selectedSupportFile.set(null);
+          this.supportFileObservation = '';
+          this.LoadTaskDetails();
+        },
+        error: (err) => {
+          console.error('Error al subir documento de apoyo:', err);
+          this.toastService.ShowError('No se pudo subir el documento de apoyo.');
+        }
+      });
   }
 
   protected OnSendToReview(): void {
@@ -272,6 +328,39 @@ export class TaskDetailComponent implements OnInit {
     const statusName = currentTask.statusTask.name;
     return statusName === TaskDetailComponent.TASK_STATUS.ASIGNADA || 
            statusName === TaskDetailComponent.TASK_STATUS.COMPLETADA;
+  }
+
+
+  protected CanAttachFile(): boolean {
+    const currentTask = this.task();
+    if (!currentTask?.statusTask?.name) return false;
+    
+    const statusName = currentTask.statusTask.name;
+    const isAssignedOrWithComments = statusName === TaskDetailComponent.TASK_STATUS.ASIGNADA || 
+                                      statusName === TaskDetailComponent.TASK_STATUS.CON_COMENTARIOS;
+    
+    if (this.userRole === 'Gerente' || this.userRole === 'Abogado') {
+      return false;
+    }
+    
+    return isAssignedOrWithComments;
+  }
+
+
+  protected CanUploadSupportDocuments(): boolean {
+    if (this.userRole !== 'Gerente' && this.userRole !== 'Abogado') {
+      return false;
+    }
+    
+    const currentTask = this.task();
+    if (!currentTask) return false;
+    
+    const currentUserId = this.authService.currentUser()?.id;
+    if (currentUserId && currentTask.assignedTo?.id === currentUserId) {
+      return false;
+    }
+    
+    return true;
   }
 
 }

@@ -130,6 +130,23 @@ export class TaskService {
     );
   }
 
+  UploadSupportDocument(taskId: number, file: File, observation: string): Observable<Task> {
+    const formData = new FormData();
+    formData.append('file', file, file.name);
+    if (observation) {
+      formData.append('observation', observation);
+    }
+
+    return this.ApiService.Post<Task>(`${this.tasksEndpoint}/${taskId}/UploadSupportDocument`, formData).pipe(
+      map((response: ApiResponse<Task>) => {
+        if (!response.data) {
+          throw new Error('La respuesta de la API para la subida del documento de apoyo no contiene datos.');
+        }
+        return response.data;
+      })
+    );
+  }
+
   ProcessInstructions(instrucciones: any[]): any[] {
     return instrucciones
       .filter(inst => inst.titulo && inst.descripcion)

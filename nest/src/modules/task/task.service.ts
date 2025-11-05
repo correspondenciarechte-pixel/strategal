@@ -142,6 +142,23 @@ export class TasksService {
     if (!task) {
       throw new NotFoundException(`Task with ID ${id} not found`);
     }
+
+    if (task.documents && task.documents.length > 0) {
+      task.documents.sort((a, b) => {
+        const dateA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+        const dateB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+        return dateB - dateA; 
+      });
+    }
+
+    if (task.taskComments && task.taskComments.length > 0) {
+      task.taskComments.sort((a, b) => {
+        const dateA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+        const dateB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+        return dateB - dateA; 
+      });
+    }
+
     return task;
   }
 
@@ -498,6 +515,40 @@ async CreateMultipleTasksForCaseFile(caseFileId: number, tasksData: CreateTaskDt
       }
     }
    
+    
+    return this.tasksRepository.save(task);
+  }
+
+  async UploadSupportDocument(
+    taskId: number,
+    file: Express.Multer.File,
+    observation: string,
+    userPayload: CustomRequest['user']
+  ): Promise<Task> {
+    const task = await this.FindTaskById(taskId);
+    if (!task.caseFile) {
+      throw new BadRequestException(`La tarea ${taskId} no está asociada a ningún caso.`);
+    }
+
+    // Validar que el usuario sea un abogado revisor (no el asignado)
+    if (task.assignedTo && task.assignedTo.id === userPayload.id) {
+      throw new ForbiddenException('El abogado asignado no puede subir documentos de apoyo. Solo los abogados revisores pueden hacerlo.');
+    }
+
+    const createdDocument = await this.documentsService.CreateWithType(
+      {
+        caseFile: task.caseFile,
+        task: task,
+        documentTypeName: 'Documentos de Apoyo',
+        observations: observation || null,
+      },
+      file,
+      task.caseFile.caseNumber,
+      userPayload.id
+    );
+
+    if (task.documents) task.documents.push(createdDocument);
+    else task.documents = [createdDocument];
     
     return this.tasksRepository.save(task);
   }
