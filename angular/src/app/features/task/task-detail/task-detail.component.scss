@@ -824,7 +824,7 @@
   min-height: 0;
   
   .policies-section {
-    flex: 1 1 auto; /* Permite que crezca si hay mucho contenido */
+    flex: 1 1 auto; 
     min-height: 200px;
     display: flex;
     flex-direction: column;
@@ -948,7 +948,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 0.5rem; /* Reducido de 1rem para que ocupen menos espacio */
+      gap: 0.5rem; 
       flex-shrink: 0;
       padding-top: 0.5rem;
     }
@@ -957,8 +957,8 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      width: 32px; /* Reducido de 40px */
-      height: 32px; /* Reducido de 40px */
+      width: 32px; 
+      height: 32px; 
       border: 1px solid var(--border-color);
       border-radius: 50%;
       background-color: var(--card-background);
@@ -978,7 +978,7 @@
       }
       
       .material-symbols-outlined {
-        font-size: 18px; /* Reducido de 24px */
+        font-size: 18px;
       }
     }
     
