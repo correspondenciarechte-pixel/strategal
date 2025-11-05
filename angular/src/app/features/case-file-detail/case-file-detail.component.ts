@@ -58,14 +58,15 @@ export class CaseFileDetailComponent implements OnInit {
 
 
   get breadcrumbs(): BreadcrumbItem[] {
-    return [
-      { label: 'Home', route: '/dashboard', isActive: false },
-      { label: this.authorityName() || 'Autoridad', route: this.subjectId() ? `/subject/${this.subjectId()}` : undefined, isActive: false },
-      { label: 'Seguimiento', route: (this.subjectId() && this.authorityId()) ? `/subject/${this.subjectId()}/authority/${this.authorityId()}/tracking` : undefined, isActive: false },
-      { label: this.clientName() || 'Cliente', route: this.clientId() ? `/case-client/${this.clientId()}` : undefined, isActive: false },
-      { label: this.caseNumber() ? `Expediente ${this.caseNumber()}` : 'Expediente', isActive: true }
-    ];
-  }
+  return [
+    { label: 'Home', route: '/dashboard', isActive: false },
+    { label: this.authorityName() || 'Autoridad', route: this.subjectId() ? `/subject/${this.subjectId()}` : undefined, isActive: false },
+    { label: 'Seguimiento', route: (this.subjectId() && this.authorityId()) ? `/subject/${this.subjectId()}/authority/${this.authorityId()}/tracking` : undefined, isActive: false },
+    { label: this.clientName() || 'Cliente', route: this.clientId() ? `/case-client/${this.clientId()}` : undefined, isActive: false },
+    { label: this.caseNumber() ? `Expediente ${this.caseNumber()}` : 'Expediente', isActive: true }
+  ];
+}
+
 
    ngOnInit() {
     const qp = this.route.snapshot.queryParamMap;

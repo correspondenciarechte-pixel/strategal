@@ -67,7 +67,7 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
     if (this.subjectId) {
       return [
         { label: 'Home', route: '/dashboard', isActive: false },
-        { label: this.authorityName() || 'Autoridad', route: `/subject/${this.subjectId}`, isActive: false },
+        { label: this.authorityName(), route: `/subject/${this.subjectId}`, isActive: false },
         { label: 'Seguimiento de Expedientes', isActive: true }
       ];
     }
@@ -76,6 +76,7 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
       { label: 'Seguimiento de Expedientes', isActive: true }
     ];
   }
+
 
   protected trackingData: TrackingData[] = [];
   protected trackingHeaders: TrackingHeader[] = [];

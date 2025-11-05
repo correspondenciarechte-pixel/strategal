@@ -25,33 +25,34 @@ export class ClientCasesPageComponent implements OnInit {
   protected authorityName = signal<string>('');
 
   get breadcrumbs(): BreadcrumbItem[] {
-    const breadcrumbs: BreadcrumbItem[] = [
-      { label: 'Home', route: '/dashboard', isActive: false }
-    ];
+  const breadcrumbs: BreadcrumbItem[] = [
+    { label: 'Home', route: '/dashboard', isActive: false }
+  ];
 
-    if (this.subjectId() && this.authorityName()) {
-      breadcrumbs.push({ 
-        label: this.authorityName(), 
-        route: `/subject/${this.subjectId()}`, 
-        isActive: false 
-      });
-      
-      if (this.authorityId()) {
-        breadcrumbs.push({ 
-          label: 'Seguimiento', 
-          route: `/subject/${this.subjectId()}/authority/${this.authorityId()}/tracking`, 
-          isActive: false 
-        });
-      }
-    }
-
-    breadcrumbs.push({ 
-      label: this.clientName() || 'Cliente', 
-      isActive: true 
+  if (this.subjectId() && this.authorityName()) {
+    breadcrumbs.push({
+      label: this.authorityName(),
+      route: `/subject/${this.subjectId()}`,
+      isActive: false
     });
 
-    return breadcrumbs;
+    if (this.authorityId()) {
+      breadcrumbs.push({
+        label: 'Seguimiento',
+        route: `/subject/${this.subjectId()}/authority/${this.authorityId()}/tracking`,
+        isActive: false
+      });
+    }
   }
+
+  breadcrumbs.push({
+    label: this.clientName() || 'Cliente',
+    isActive: true
+  });
+
+  return breadcrumbs;
+}
+
 
   ngOnInit(): void {
     const id = Number(this.route.snapshot.paramMap.get('clientId'));
