@@ -64,16 +64,9 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
   protected authorityName = signal<string>('Autoridad');
 
   get breadcrumbs(): BreadcrumbItem[] {
-    if (this.subjectId) {
-      return [
-        { label: 'Home', route: '/dashboard', isActive: false },
-        { label: this.authorityName(), route: `/subject/${this.subjectId}`, isActive: false },
-        { label: 'Seguimiento de Expedientes', isActive: true }
-      ];
-    }
     return [
-      { label: 'Home', route: '/dashboard', isActive: false },
-      { label: 'Seguimiento de Expedientes', isActive: true }
+      { label: 'Inicio', route: '/dashboard', isActive: false },
+      { label: this.authorityName() || 'Autoridad', isActive: true }
     ];
   }
 
@@ -100,11 +93,12 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
       this.authorityId = params.get('authorityId') ? Number(params.get('authorityId')) : null;
       this.subjectId = params.get('subjectId') ? Number(params.get('subjectId')) : null;
       
-      const nameFromQuery = this.route.snapshot.queryParamMap.get('authorityName');
-      if (nameFromQuery) {
-        this.authorityName.set(nameFromQuery);
-      }
-
+      const qp = this.route.snapshot.queryParamMap;
+      const authorityIdQP = qp.get('authorityId');
+      const authorityNameQP = qp.get('authorityName');
+      
+      if (authorityIdQP) this.authorityId = Number(authorityIdQP);
+      if (authorityNameQP) this.authorityName.set(authorityNameQP);
 
       this.SetupSearchDebounce();
       this.LoadInitialData();
@@ -559,14 +553,23 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
     
     const route = this.GetLinkableRoute(headerName, item);
     if (route.length > 0) {
-      const url = this.router.serializeUrl(this.router.createUrlTree(route));
+      const queryParams: any = {};
+      
+      if (headerName === 'Nombre del cliente' && this.authorityId && this.authorityName()) {
+        queryParams.authorityId = this.authorityId;
+        queryParams.authorityName = this.authorityName();
+        queryParams.subjectId = this.subjectId;
+      }
+      
+      const urlTree = Object.keys(queryParams).length > 0 
+        ? this.router.createUrlTree(route, { queryParams })
+        : this.router.createUrlTree(route);
+      const url = this.router.serializeUrl(urlTree);
       
       if (this.isEditMode) {
         window.open(url, '_blank');
       } else {
-        this.router.navigate(route).catch(error => {
-          console.error('Error navigating:', error);
-        });
+        this.router.navigate(route, Object.keys(queryParams).length > 0 ? { queryParams } : {});
       }
     }
   }

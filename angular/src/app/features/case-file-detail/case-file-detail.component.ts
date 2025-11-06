@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, signal, ViewChild } from '@angular/core';
+import { Component, inject, OnInit, signal, ViewChild, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { PageHeaderComponent, BreadcrumbItem } from '@app/shared/components/page-header/page-header.component';
@@ -28,6 +28,7 @@ export class CaseFileDetailComponent implements OnInit {
   private readonly toastService = inject(ToastService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly cdr = inject(ChangeDetectorRef);
 
   @ViewChild('versionsModal') versionsModal!: FileVersionsComponent;
 
@@ -58,23 +59,24 @@ export class CaseFileDetailComponent implements OnInit {
 
 
   get breadcrumbs(): BreadcrumbItem[] {
-  return [
-    { label: 'Home', route: '/dashboard', isActive: false },
-    { label: this.authorityName() || 'Autoridad', route: this.subjectId() ? `/subject/${this.subjectId()}` : undefined, isActive: false },
-    { label: 'Seguimiento', route: (this.subjectId() && this.authorityId()) ? `/subject/${this.subjectId()}/authority/${this.authorityId()}/tracking` : undefined, isActive: false },
-    { label: this.clientName() || 'Cliente', route: this.clientId() ? `/case-client/${this.clientId()}` : undefined, isActive: false },
-    { label: this.caseNumber() ? `Expediente ${this.caseNumber()}` : 'Expediente', isActive: true }
-  ];
-}
+    return [
+      { label: 'Inicio', route: '/dashboard', isActive: false },
+      { label: this.authorityName() || 'Autoridad', isActive: false },
+      { label: 'Información de expedientes', isActive: true }
+    ];
+  }
 
 
    ngOnInit() {
     const qp = this.route.snapshot.queryParamMap;
-    const authName = qp.get('authorityName');
+    const authorityIdQP = qp.get('authorityId');
+    const authorityNameQP = qp.get('authorityName');
     const clientName = qp.get('clientName');
     const clientIdParam = qp.get('clientId');
     const tab = qp.get('tab');
-    if (authName) this.authorityName.set(authName);
+    
+    if (authorityIdQP) this.authorityId.set(Number(authorityIdQP));
+    if (authorityNameQP) this.authorityName.set(authorityNameQP);
     if (clientName) this.clientName.set(clientName);
     if (tab === 'client') this.activeTab.set('client');
     if (clientIdParam) this.clientId.set(+clientIdParam);
@@ -121,6 +123,7 @@ export class CaseFileDetailComponent implements OnInit {
       if (cf?.authority?.id) this.authorityId.set(cf.authority.id);
       if (cf?.subject?.id) this.subjectId.set(cf.subject.id);
       if (cf?.caseNumber) this.caseNumber.set(cf.caseNumber);
+      this.cdr.detectChanges();
     } catch (error) {
       this.toastService.ShowError('Error al cargar el historial del expediente');
       this.router.navigate(['/dashboard']);

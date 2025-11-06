@@ -25,16 +25,9 @@ export class ClientCasesPageComponent implements OnInit {
   protected authorityName = signal<string>('');
 
   get breadcrumbs(): BreadcrumbItem[] {
-  const breadcrumbs: BreadcrumbItem[] = [
-    { label: 'Home', route: '/dashboard', isActive: false }
-  ];
-
-  if (this.subjectId() && this.authorityName()) {
-    breadcrumbs.push({
-      label: this.authorityName(),
-      route: `/subject/${this.subjectId()}`,
-      isActive: false
-    });
+    const breadcrumbs: BreadcrumbItem[] = [
+      { label: this.authorityName() || 'Autoridad', route: `/subject/${this.subjectId()}`, isActive: false }
+    ];
 
     if (this.authorityId()) {
       breadcrumbs.push({
@@ -43,18 +36,21 @@ export class ClientCasesPageComponent implements OnInit {
         isActive: false
       });
     }
+
+    breadcrumbs.push({
+      label: this.clientName() || 'Cliente',
+      isActive: true
+    });
+
+    return breadcrumbs;
   }
-
-  breadcrumbs.push({
-    label: this.clientName() || 'Cliente',
-    isActive: true
-  });
-
-  return breadcrumbs;
-}
 
 
   ngOnInit(): void {
+    this.initPage();
+  }
+
+  private initPage() {
     const id = Number(this.route.snapshot.paramMap.get('clientId'));
     const name = this.route.snapshot.queryParamMap.get('clientName');
     const subject = this.route.snapshot.queryParamMap.get('subject');
@@ -86,5 +82,3 @@ export class ClientCasesPageComponent implements OnInit {
     }
   }
 }
-
-
