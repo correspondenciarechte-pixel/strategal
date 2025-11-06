@@ -1,4 +1,4 @@
-﻿import { Component, EventEmitter, Input, Output, OnInit, OnChanges, SimpleChanges, ChangeDetectionStrategy, ChangeDetectorRef, inject } from '@angular/core';
+import { Component, EventEmitter, Input, Output, OnInit, OnChanges, SimpleChanges, ChangeDetectionStrategy, ChangeDetectorRef, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
@@ -37,6 +37,7 @@ interface CaseFileForEdit {
   authority?: { id: number; name: string };
   client: { id: number; name: string; email: string; phoneNumber: string };
   assignedUsers: Array<{ id: number; firstName: string; lastName: string; email: string }>;
+  isDirectAppeal?: boolean | null;
 }
 
 @Component({
@@ -91,6 +92,7 @@ export class CaseFormsComponent implements OnInit, OnChanges {
       clientId: [null], 
       newClientEmail: [{ value: '', disabled: true }, [Validators.email]],
       newClientPhone: [{ value: '', disabled: true }],
+      isDirectAppeal: [null],
     });
   }
 
@@ -157,6 +159,7 @@ export class CaseFormsComponent implements OnInit, OnChanges {
         observations: caseData.observations || '',
         subjectId: caseData.subject?.id || '',
         authorityId: caseData.authority?.id || '',
+        isDirectAppeal: caseData.isDirectAppeal ?? null,
       });
 
       if (caseData.subject?.id) {
@@ -448,7 +451,19 @@ export class CaseFormsComponent implements OnInit, OnChanges {
       }
     }
 
+    if (this.IsAmparoSelected() && formValues.isDirectAppeal !== null) {
+      formData.append('isDirectAppeal', formValues.isDirectAppeal.toString());
+    }
+
     return formData;
+  }
+
+  protected IsAmparoSelected(): boolean {
+    const subjectId = this.caseForm.get('subjectId')?.value;
+    if (!subjectId) return false;
+    
+    const selectedSubject = this.subjects.find(s => s.id === Number(subjectId));
+    return selectedSubject?.name?.toLowerCase() === 'amparo';
   }
 
   private UpdateClientValidators(): void {

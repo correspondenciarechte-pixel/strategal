@@ -56,6 +56,27 @@
             </div>
           </div>
 
+          @if (IsAmparoSelected()) {
+            <div class="row mb-3">
+              <div class="col-md-12">
+                <div class="form-check">
+                  <input 
+                    class="form-check-input" 
+                    type="checkbox" 
+                    id="isDirectAppeal" 
+                    formControlName="isDirectAppeal"
+                    [disabled]="isLoading">
+                  <label class="form-check-label" for="isDirectAppeal">
+                    <strong>Amparo Directo</strong>
+                    <small class="text-muted d-block">
+                      Marca esta casilla si el amparo es directo. Déjala sin marcar si es indirecto.
+                    </small>
+                  </label>
+                </div>
+              </div>
+            </div>
+          }
+
           <div class="row mb-3">
             <div class="col-md-12">
               <label for="clientSearch" class="form-label">

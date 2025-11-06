@@ -69,6 +69,9 @@ export class CaseFile {
   @Column({ type: 'text', nullable: true })
   observations: string;
 
+  @Column({ type: 'boolean', nullable: true })
+  isDirectAppeal: boolean | null;
+
   @CreateDateColumn()
   createdAt: Date;
 
