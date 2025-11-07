@@ -5,56 +5,55 @@
   </div>
 } @else {
   <div class="subject-page-wrapper">
-    <app-page-header
-      [breadcrumbs]="breadcrumbItems">
-    <section class="subject-section">
+    <app-page-header [breadcrumbs]="breadcrumbItems">
+      <section class="subject-section">
 
-      <app-subject-header
-        [subjectName]="subjectData().name"
-        [totalCases]="subjectData().totalCases"
-        [delayedCases]="subjectData().pendingTasksCount">
-      </app-subject-header>
+        <app-subject-header
+          [subjectName]="subjectData().name"
+          [totalCases]="subjectData().totalCases"
+          [delayedCases]="subjectData().pendingTasksCount">
+        </app-subject-header>
 
-      <div class="authorities-grid">
-        @for (authority of subjectData().authorities; track authority.id) {
-          @if (subjectData().name === 'ADMINISTRATIVO') {
-            <app-authority-stats-card
-              [authorityName]="authority.name"
-              [authorityType]="authority.type"
-              [casesCount]="authority.casesCount"
-              [delayedCount]="authority.pendingTasksCount"
-              (cardClicked)="OnSelectAuthority(authority.id, authority.name)">
-            </app-authority-stats-card>
-          } @else {
-            <div class="authority-placeholder">
-              <p>{{ authority.name }}</p>
-            </div>
-          }
-        }
-      </div>
+        <app-room-stats [subjectId]="subjectId"></app-room-stats>
 
-      <div class="cards-calendar">
-        <div class="cards-grid">
-          @for (card of combinedCards; track card.title) {
-            <div class="dashboard-card">
-              <div class="card-content">
-                <h3 class="card-title">{{ card.title }}</h3>
-                <p class="card-description">{{ card.description }}</p>
+        <div class="authorities-grid">
+          @for (authority of subjectData().authorities; track authority.id) {
+            @if (subjectData().name === 'ADMINISTRATIVO') {
+              <app-authority-stats-card
+                [authorityName]="authority.name"
+                [authorityType]="authority.type"
+                [casesCount]="authority.casesCount"
+                [delayedCount]="authority.pendingTasksCount"
+                (cardClicked)="OnSelectAuthority(authority.id, authority.name)">
+              </app-authority-stats-card>
+            } @else {
+              <div class="authority-placeholder">
+                <p>{{ authority.name }}</p>
               </div>
-              <a [routerLink]="card.route" class="card-button">
-                Acceder
-              </a>
-            </div>
+            }
           }
         </div>
-        <div class="calendar-sidebar">
-          <app-non-working-calendar [subjectId]="subjectId">
-          </app-non-working-calendar>
-        </div>
-      </div>
-    </section>
-    </app-page-header>
-    
 
+        <div class="cards-calendar">
+          <div class="cards-grid">
+            @for (card of combinedCards; track card.title) {
+              <div class="dashboard-card">
+                <div class="card-content">
+                  <h3 class="card-title">{{ card.title }}</h3>
+                  <p class="card-description">{{ card.description }}</p>
+                </div>
+                <a [routerLink]="card.route" class="card-button">
+                  Acceder
+                </a>
+              </div>
+            }
+          </div>
+          <div class="calendar-sidebar">
+            <app-non-working-calendar [subjectId]="subjectId">
+            </app-non-working-calendar>
+          </div>
+        </div>
+      </section>
+    </app-page-header>
   </div>
 }

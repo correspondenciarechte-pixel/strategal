@@ -1,0 +1,40 @@
+<div class="room-stats-container">
+  @if (isLoading()) {
+    <div class="loading-state">
+      <div class="spinner-border text-primary" role="status">
+        <span class="visually-hidden">Cargando salas...</span>
+      </div>
+      <p class="mt-2 text-muted">Cargando información de salas...</p>
+    </div>
+  } @else if (error()) {
+    <div class="alert alert-warning" role="alert">
+      <i class="bi bi-exclamation-triangle"></i>
+      {{ error() }}
+    </div>
+  } @else if (rooms().length === 0) {
+    <div class="empty-state">
+      <i class="bi bi-inbox"></i>
+      <p>No hay salas registradas para esta materia</p>
+    </div>
+  } @else {
+    <div class="rooms-grid">
+      @for (room of rooms(); track room.id) {
+        <div class="room-card">
+          <div class="room-header">
+            <span class="room-number-badge">Sala {{ room.roomNumber }}</span>
+          </div>
+          <div class="room-body">
+            <div class="room-stat-main">
+              <span class="stat-value">{{ room.totalCases }}</span>
+              <span class="stat-label">EXPEDIENTES</span>
+            </div>
+            <div class="room-name">{{ room.roomName }}</div>
+            <div class="room-delayed" [class.has-delayed]="room.delayedCases > 0">
+              {{ room.delayedCases }} rezagados
+            </div>
+          </div>
+        </div>
+      }
+    </div>
+  }
+</div>

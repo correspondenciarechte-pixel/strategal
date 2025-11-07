@@ -29,6 +29,11 @@ export class CreateCaseFileRequestDto {
   authorityId?: number;
 
   @IsOptional()
+  @Transform(({ value }) => parseInt(value))
+  @IsNumber()
+  roomId?: number;
+
+  @IsOptional()
   @IsArray()
   @Transform(({ value }) => typeof value === 'string' ? JSON.parse(value) : value)
   userId?: number[];

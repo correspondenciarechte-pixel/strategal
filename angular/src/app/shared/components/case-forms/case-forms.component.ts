@@ -35,8 +35,15 @@ interface CaseFileForEdit {
   caseStatus: string;
   subject?: { id: number; name: string };
   authority?: { id: number; name: string };
+  room?: Room;
   client: { id: number; name: string; email: string; phoneNumber: string };
   assignedUsers: Array<{ id: number; firstName: string; lastName: string; email: string }>;
+}
+
+interface Room {
+  id: number;
+  roomName: string;
+  roomNumber: number;
 }
 
 @Component({
@@ -77,6 +84,9 @@ export class CaseFormsComponent implements OnInit, OnChanges {
   protected showClientDropdown: boolean = false;
   protected isClientSelected: boolean = false;
   protected isEditMode: boolean = false;
+  protected rooms: Room[] = [];
+  protected filteredRooms: Room[] = [];
+  protected isLoadingRooms: boolean = false;
 
   constructor() {
     this.caseForm = this.fb.group({
@@ -87,6 +97,7 @@ export class CaseFormsComponent implements OnInit, OnChanges {
       subjectId: ['', [Validators.required]],
       authorityId: ['', [Validators.required]],
       userId: ['', [Validators.required]],
+      roomId: [''],
       clientSearch: [''], 
       clientId: [null], 
       newClientEmail: [{ value: '', disabled: true }, [Validators.email]],
@@ -119,22 +130,27 @@ export class CaseFormsComponent implements OnInit, OnChanges {
     }
   }
 
-  protected async LoadInitialData(): Promise<void> {
-    this.isLoading = true;
+  private async LoadInitialData(): Promise<void> {
+  this.isLoading = true;
 
-    try {
-      await Promise.all([
-        this.LoadSubjects(),
-        this.LoadAuthorities()
-      ]);
-    } catch (error) {
-      console.error('Error al cargar los datos iniciales:', error);
-      this.toastService.ShowError('Error al cargar los datos iniciales');
-    } finally {
-      this.isLoading = false;
-      this.cdr.detectChanges();
+  try {
+    await Promise.all([
+      this.LoadSubjects(),
+      this.LoadAuthorities()
+    ]);
+    
+    const subjectId = this.caseForm.get('subjectId')?.value;
+    if (subjectId) {
+      await this.LoadRooms();
     }
+  } catch (error) {
+    console.error('Error al cargar los datos iniciales:', error);
+    this.toastService.ShowError('Error al cargar los datos iniciales');
+  } finally {
+    this.isLoading = false;
+    this.cdr.detectChanges();
   }
+}
 
   private async LoadCaseFileForEdit(caseFileId: number): Promise<void> {
     try {
@@ -157,11 +173,15 @@ export class CaseFormsComponent implements OnInit, OnChanges {
         observations: caseData.observations || '',
         subjectId: caseData.subject?.id || '',
         authorityId: caseData.authority?.id || '',
+        roomId: caseData.room?.id || '',
       });
 
       if (caseData.subject?.id) {
-        await this.LoadAuthorities();
-      }
+      await Promise.all([
+        this.LoadAuthorities(),
+        this.LoadRooms() 
+      ]);
+    }
 
       if (caseData.client) {
         this.clientSearchQuery = caseData.client.name;
@@ -387,10 +407,16 @@ export class CaseFormsComponent implements OnInit, OnChanges {
   }
 
   protected async OnSubjectChange(): Promise<void> {
-    this.caseForm.get('authorityId')?.setValue('');
-    await this.LoadAuthorities();
-    this.cdr.detectChanges();
-  }
+  this.caseForm.get('authorityId')?.setValue('');
+  this.caseForm.get('roomId')?.setValue('');
+  
+  await Promise.all([
+    this.LoadAuthorities(),
+    this.LoadRooms()
+  ]);
+  
+  this.cdr.detectChanges();
+}
 
   protected OnSubmit(): void {
     this.UpdateClientValidators();
@@ -426,6 +452,10 @@ export class CaseFormsComponent implements OnInit, OnChanges {
     if (formValues.filingDate) formData.append('filingDate', formValues.filingDate);
     if (formValues.observations) formData.append('observations', formValues.observations);
     if (formValues.subjectId) formData.append('subjectId', formValues.subjectId.toString());
+
+    if (formValues.roomId) {
+    formData.append('roomId', formValues.roomId.toString());
+  }
   
     if (formValues.authorityId) {
       formData.append('authorityId', formValues.authorityId.toString());
@@ -535,6 +565,8 @@ export class CaseFormsComponent implements OnInit, OnChanges {
     this.caseForm.reset();
     this.caseForm.get('clientSearch')?.enable();
     this.filteredAuthorities = [...this.authorities];
+    this.filteredRooms = []; 
+    this.rooms = []; 
     this.selectedUsers = [];
     this.userSearchQuery = '';
     this.showUserDropdown = false;
@@ -573,4 +605,31 @@ export class CaseFormsComponent implements OnInit, OnChanges {
   PreventInputBlur(event: MouseEvent): void {
     event.preventDefault();
   }
+
+  private async LoadRooms(): Promise<void> {
+  try {
+    const subjectId = this.caseForm.get('subjectId')?.value;
+    
+    if (subjectId) {
+      this.isLoadingRooms = true;
+      const endpoint = `rooms/subject/${subjectId}`;
+      const response = await firstValueFrom(this.apiService.Get<Room[]>(endpoint));
+      this.rooms = response.data || [];
+      this.filteredRooms = [...this.rooms];
+      
+      console.log(`Cargadas ${this.rooms.length} salas para subject ${subjectId}`);
+    } else {
+      this.rooms = [];
+      this.filteredRooms = [];
+    }
+  } catch (error) {
+    console.error('Error loading rooms:', error);
+    this.toastService.ShowWarning('No se pudieron cargar las salas');
+    this.rooms = [];
+    this.filteredRooms = [];
+  } finally {
+    this.isLoadingRooms = false;
+    this.cdr.detectChanges();
+  }
+}
 }
