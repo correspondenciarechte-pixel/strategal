@@ -151,4 +151,24 @@ export class DocumentsService {
     });
     return allVersions;
   }
+
+  async CopyDocument(sourceDocumentId: number, targetCaseFileId: number): Promise<Document | null> {
+    const sourceDocument = await this.documentsRepository.findOne({
+      where: { id: sourceDocumentId },
+      relations: ['file', 'documentType', 'uploadedBy']
+    });
+
+    if (!sourceDocument) return null;
+
+    const copiedDocument = this.documentsRepository.create({
+      observations: sourceDocument.observations,
+      documentType: sourceDocument.documentType,
+      file: sourceDocument.file,
+      uploadedBy: sourceDocument.uploadedBy,
+      caseFile: { id: targetCaseFileId } as any,
+      version: 1
+    });
+
+    return this.documentsRepository.save(copiedDocument);
+  }
 }

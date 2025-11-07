@@ -58,7 +58,7 @@
 
           @if (IsAmparoSelected()) {
             <div class="row mb-3">
-              <div class="col-md-12">
+              <div class="col-md-6">
                 <div class="form-check">
                   <input 
                     class="form-check-input" 
@@ -67,13 +67,26 @@
                     formControlName="isDirectAppeal"
                     [disabled]="isLoading">
                   <label class="form-check-label" for="isDirectAppeal">
-                    <strong>Amparo Directo</strong>
+                    <strong>Directo</strong>
                     <small class="text-muted d-block">
                       Marca esta casilla si el amparo es directo. Déjala sin marcar si es indirecto.
                     </small>
                   </label>
                 </div>
               </div>
+              @if (caseForm.get('isDirectAppeal')?.value) {
+                <div class="col-md-6">
+                  <label for="sourceCaseNumber" class="form-label">N° de Expediente a copiar (opcional)</label>
+                  <input 
+                    type="text" 
+                    class="form-control" 
+                    id="sourceCaseNumber" 
+                    formControlName="sourceCaseNumber"
+                    placeholder="Ingrese número de expediente"
+                    [disabled]="isLoading">
+                  <small class="text-muted">Si es directo, puedes copiar datos de un expediente existente.</small>
+                </div>
+              }
             </div>
           }
 

@@ -1,4 +1,4 @@
-﻿import { BadRequestException, ForbiddenException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository } from 'typeorm';
 import { CaseFile } from './case-file.entity';
@@ -125,11 +125,14 @@ export class CaseFilesService {
       if (!authority) throw new NotFoundException(`Authority con ID ${caseFileData.authorityId} no encontrada`);
     }
 
+    const isAmparo = subject?.name?.toLowerCase() === 'amparo';
+    
     const newCaseFile = this.caseFilesRepository.create({
       ...caseFileData,
       subject: subject,
       authority: authority,
       client: clientToAssign,
+      isDirectAppeal: isAmparo ? (caseFileData.isDirectAppeal ?? null) : null,
     });
 
     let usersToAssign: User[] = [];
@@ -147,6 +150,10 @@ export class CaseFilesService {
     if (!newCaseFile.statusColor) newCaseFile.statusColor = 'green';
 
     const savedCaseFile = await this.caseFilesRepository.save(newCaseFile);
+
+    if (isAmparo && caseFileData.isDirectAppeal && caseFileData.sourceCaseNumber) {
+      await this.CopyDocumentsFromSourceCase(caseFileData.sourceCaseNumber, savedCaseFile.id);
+    }
 
 
     for (const user of usersToAssign) {
@@ -1012,6 +1019,19 @@ async UpdateCaseFileBasicInfo(
       name: `${u.firstName} ${u.lastName}`.trim()
       }))
     };
+  }
+
+  private async CopyDocumentsFromSourceCase(sourceCaseNumber: string, targetCaseFileId: number): Promise<void> {
+    const sourceCase = await this.caseFilesRepository.findOne({
+      where: { caseNumber: sourceCaseNumber },
+      relations: ['documents']
+    });
+
+    if (!sourceCase) return;
+
+    for (const document of sourceCase.documents || []) {
+      await this.documentsService.CopyDocument(document.id, targetCaseFileId);
+    }
   }
 
 }

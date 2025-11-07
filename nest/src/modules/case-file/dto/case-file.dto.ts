@@ -64,5 +64,9 @@ export class CreateCaseFileDto {
   @IsBoolean()
   @Transform(({ value }) => value === 'true' || value === true || value === '1')
   isDirectAppeal?: boolean | null;
+
+  @IsOptional()
+  @IsString()
+  sourceCaseNumber?: string;
 }
 

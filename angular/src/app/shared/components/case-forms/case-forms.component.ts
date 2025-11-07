@@ -93,6 +93,7 @@ export class CaseFormsComponent implements OnInit, OnChanges {
       newClientEmail: [{ value: '', disabled: true }, [Validators.email]],
       newClientPhone: [{ value: '', disabled: true }],
       isDirectAppeal: [null],
+      sourceCaseNumber: [''],
     });
   }
 
@@ -453,6 +454,10 @@ export class CaseFormsComponent implements OnInit, OnChanges {
 
     if (this.IsAmparoSelected() && formValues.isDirectAppeal !== null) {
       formData.append('isDirectAppeal', formValues.isDirectAppeal.toString());
+      
+      if (formValues.isDirectAppeal && formValues.sourceCaseNumber) {
+        formData.append('sourceCaseNumber', formValues.sourceCaseNumber.trim());
+      }
     }
 
     return formData;
