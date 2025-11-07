@@ -248,7 +248,6 @@ export class CaseFilesService {
     return {
       caseNumber: request.caseNumber,
       location: request.location || '',
-      filingDate: request.filingDate ? new Date(request.filingDate) : undefined,
       observations: request.observations || '',
       subjectId: request.subjectId,
       authorityId: request.authorityId,
@@ -889,7 +888,6 @@ async UpdateCaseFileBasicInfo(
   updateData: {
     caseNumber?: string;
     location?: string;
-    filingDate?: Date;
     observations?: string;
     subjectId?: number;
     authorityId?: number;
@@ -938,10 +936,6 @@ async UpdateCaseFileBasicInfo(
 
   if (updateData.location !== undefined) {
     caseFile.location = updateData.location;
-  }
-  
-  if (updateData.filingDate !== undefined) {
-    caseFile.filingDate = updateData.filingDate;
   }
   
   if (updateData.observations !== undefined) {

@@ -83,7 +83,6 @@ export class CaseFormsComponent implements OnInit, OnChanges {
     this.caseForm = this.fb.group({
       caseNumber: ['', [Validators.required]],
       location: [''],
-      filingDate: [''],
       observations: [''],
       subjectId: ['', [Validators.required]],
       authorityId: ['', [Validators.required]],
@@ -158,7 +157,6 @@ export class CaseFormsComponent implements OnInit, OnChanges {
       this.caseForm.patchValue({
         caseNumber: caseData.caseNumber,
         location: caseData.location || '',
-        filingDate: caseData.filingDate ? caseData.filingDate.split('T')[0] : '',
         observations: caseData.observations || '',
         subjectId: caseData.subject?.id || '',
         authorityId: caseData.authority?.id || '',
@@ -428,7 +426,6 @@ export class CaseFormsComponent implements OnInit, OnChanges {
     
     formData.append('caseNumber', formValues.caseNumber);
     if (formValues.location) formData.append('location', formValues.location);
-    if (formValues.filingDate) formData.append('filingDate', formValues.filingDate);
     if (formValues.observations) formData.append('observations', formValues.observations);
     if (formValues.subjectId) formData.append('subjectId', formValues.subjectId.toString());
   
