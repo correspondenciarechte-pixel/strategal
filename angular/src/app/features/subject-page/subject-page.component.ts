@@ -110,26 +110,27 @@ export class SubjectPageComponent implements OnInit {
       title: 'Información de Expedientes',
       description: `${a.name}`,
       route: `/subject/${this.subjectId}/authority/${a.id}/cases`,
-      queryParams: { authorityId: a.id, authorityName: a.name },
+      queryParams: { authorityId: a.id, authorityName: a.name, subjectName: subject.name },
     }));
 
     const trackingCards: DashboardCard[] = (subject.authorities || []).map(a => ({
       title: 'Seguimiento de Expedientes',
       description: `${a.name}`,
       route: `/subject/${this.subjectId}/authority/${a.id}/tracking`,
-      queryParams: { authorityId: a.id, authorityName: a.name },
+      queryParams: { authorityId: a.id, authorityName: a.name, subjectName: subject.name },
     }));
 
     return [...cards, ...infoCards, ...trackingCards];
   }
 
   public OnSelectAuthority(authorityId: number, authorityName: string): void {
+    const subjectName = this.subjectData().name;
     this.router.navigate([
       '/subject',
       this.subjectId,
       'authority',
       authorityId,
       'cases'
-    ], { queryParams: { authorityId, authorityName } });
+    ], { queryParams: { authorityId, authorityName, subjectName } });
   }
 }

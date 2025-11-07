@@ -44,6 +44,7 @@ export class CaseFileDetailComponent implements OnInit {
   protected authorityName = signal<string>('');
   protected authorityId = signal<number | null>(null);
   protected subjectId = signal<number | null>(null);
+  protected subjectName = signal<string>('');
   protected clientName = signal<string>('');
   protected clientId = signal<number | null>(null);
   protected caseNumber = signal<string>('');
@@ -61,8 +62,8 @@ export class CaseFileDetailComponent implements OnInit {
   get breadcrumbs(): BreadcrumbItem[] {
     return [
       { label: 'Inicio', route: '/dashboard', isActive: false },
-      { label: this.authorityName() || 'Autoridad', isActive: false },
-      { label: 'Información de expedientes', isActive: true }
+      { label: this.subjectName() || 'Materia', route: `/subject/${this.subjectId()}`, isActive: false },
+      { label: `${this.authorityName() || 'Autoridad'} - Información de expedientes`, isActive: true }
     ];
   }
 
@@ -71,12 +72,14 @@ export class CaseFileDetailComponent implements OnInit {
     const qp = this.route.snapshot.queryParamMap;
     const authorityIdQP = qp.get('authorityId');
     const authorityNameQP = qp.get('authorityName');
+    const subjectNameQP = qp.get('subjectName');
     const clientName = qp.get('clientName');
     const clientIdParam = qp.get('clientId');
     const tab = qp.get('tab');
     
     if (authorityIdQP) this.authorityId.set(Number(authorityIdQP));
     if (authorityNameQP) this.authorityName.set(authorityNameQP);
+    if (subjectNameQP) this.subjectName.set(subjectNameQP);
     if (clientName) this.clientName.set(clientName);
     if (tab === 'client') this.activeTab.set('client');
     if (clientIdParam) this.clientId.set(+clientIdParam);
@@ -122,6 +125,7 @@ export class CaseFileDetailComponent implements OnInit {
       if (cf?.authority?.name) this.authorityName.set(cf.authority.name);
       if (cf?.authority?.id) this.authorityId.set(cf.authority.id);
       if (cf?.subject?.id) this.subjectId.set(cf.subject.id);
+      if (cf?.subject?.name) this.subjectName.set(cf.subject.name);
       if (cf?.caseNumber) this.caseNumber.set(cf.caseNumber);
       this.cdr.detectChanges();
     } catch (error) {

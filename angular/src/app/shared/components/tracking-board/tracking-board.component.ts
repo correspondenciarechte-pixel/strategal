@@ -62,11 +62,13 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
   protected subjectId: number | null = null;
   protected authorityId: number | null = null;
   protected authorityName = signal<string>('Autoridad');
+  protected subjectName = signal<string>('Materia');
 
   get breadcrumbs(): BreadcrumbItem[] {
     return [
       { label: 'Inicio', route: '/dashboard', isActive: false },
-      { label: this.authorityName() || 'Autoridad', isActive: true }
+      { label: this.subjectName() || 'Materia', route: `/subject/${this.subjectId}`, isActive: false },
+      { label: `${this.authorityName() || 'Autoridad'} - Seguimiento`, isActive: true }
     ];
   }
 
@@ -96,9 +98,11 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
       const qp = this.route.snapshot.queryParamMap;
       const authorityIdQP = qp.get('authorityId');
       const authorityNameQP = qp.get('authorityName');
+      const subjectNameQP = qp.get('subjectName');
       
       if (authorityIdQP) this.authorityId = Number(authorityIdQP);
       if (authorityNameQP) this.authorityName.set(authorityNameQP);
+      if (subjectNameQP) this.subjectName.set(subjectNameQP);
 
       this.SetupSearchDebounce();
       this.LoadInitialData();
@@ -559,6 +563,7 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
         queryParams.authorityId = this.authorityId;
         queryParams.authorityName = this.authorityName();
         queryParams.subjectId = this.subjectId;
+        queryParams.subjectName = this.subjectName();
       }
       
       const urlTree = Object.keys(queryParams).length > 0 
