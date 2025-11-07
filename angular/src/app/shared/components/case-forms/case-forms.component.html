@@ -162,12 +162,15 @@
             </div>
             <div class="col-md-6">
               <label for="location" class="form-label">Ubicación</label>
-              <input 
-                type="text" 
-                class="form-control" 
-                id="location" 
-                formControlName="location"
-                placeholder="Ingrese la ubicación">
+              <select
+                class="form-select"
+                id="location"
+                formControlName="location">
+                <option value="">-- Seleccionar ubicación --</option>
+                @for (locationOption of locationOptions; track locationOption) {
+                  <option [value]="locationOption">{{ locationOption }}</option>
+                }
+              </select>
             </div>
           </div>
 

@@ -77,6 +77,7 @@ export class CaseFormsComponent implements OnInit, OnChanges {
   protected showClientDropdown: boolean = false;
   protected isClientSelected: boolean = false;
   protected isEditMode: boolean = false;
+  protected locationOptions: string[] = ['Presencial', 'En línea'];
 
   constructor() {
     this.caseForm = this.fb.group({
@@ -148,6 +149,10 @@ export class CaseFormsComponent implements OnInit, OnChanges {
       if (!caseData) {
         this.toastService.ShowError('No se encontraron datos del expediente');
         return;
+      }
+
+      if (caseData.location && !this.locationOptions.includes(caseData.location)) {
+        this.locationOptions = [...this.locationOptions, caseData.location];
       }
       
       this.caseForm.patchValue({
@@ -545,6 +550,7 @@ export class CaseFormsComponent implements OnInit, OnChanges {
     this.isClientSelected = false;
     this.isEditMode = false;
     this.EnableNewClientFields(false); 
+    this.locationOptions = ['Presencial', 'En línea'];
     
     if (this.subjects.length === 0) {
       this.LoadInitialData();
