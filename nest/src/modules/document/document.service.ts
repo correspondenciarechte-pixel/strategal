@@ -152,13 +152,15 @@ export class DocumentsService {
     return allVersions;
   }
 
-  async CopyDocument(sourceDocumentId: number, targetCaseFileId: number): Promise<Document | null> {
+  async CopyDocument(sourceDocumentId: number, targetCaseFileId: number): Promise<Document> {
     const sourceDocument = await this.documentsRepository.findOne({
       where: { id: sourceDocumentId },
       relations: ['file', 'documentType', 'uploadedBy']
     });
 
-    if (!sourceDocument) return null;
+    if (!sourceDocument) {
+      throw new NotFoundException(`Documento con ID ${sourceDocumentId} no encontrado`);
+    }
 
     const copiedDocument = this.documentsRepository.create({
       observations: sourceDocument.observations,
@@ -166,9 +168,11 @@ export class DocumentsService {
       file: sourceDocument.file,
       uploadedBy: sourceDocument.uploadedBy,
       caseFile: { id: targetCaseFileId } as any,
-      version: 1
+      version: 1,
+      documentFather: null
     });
 
-    return this.documentsRepository.save(copiedDocument);
+    const savedDocument = await this.documentsRepository.save(copiedDocument);
+    return savedDocument;
   }
 }

@@ -1022,14 +1022,22 @@ async UpdateCaseFileBasicInfo(
   }
 
   private async CopyDocumentsFromSourceCase(sourceCaseNumber: string, targetCaseFileId: number): Promise<void> {
+    const trimmedCaseNumber = sourceCaseNumber.trim();
+    
     const sourceCase = await this.caseFilesRepository.findOne({
-      where: { caseNumber: sourceCaseNumber },
-      relations: ['documents']
+      where: { caseNumber: trimmedCaseNumber },
+      relations: ['documents', 'documents.file', 'documents.documentType', 'documents.uploadedBy']
     });
 
-    if (!sourceCase) return;
+    if (!sourceCase) {
+      throw new NotFoundException(`El expediente ${trimmedCaseNumber} no existe y no se pueden copiar sus documentos`);
+    }
 
-    for (const document of sourceCase.documents || []) {
+    if (!sourceCase.documents || sourceCase.documents.length === 0) {
+      throw new NotFoundException(`El expediente ${trimmedCaseNumber} no tiene documentos para copiar`);
+    }
+
+    for (const document of sourceCase.documents) {
       await this.documentsService.CopyDocument(document.id, targetCaseFileId);
     }
   }

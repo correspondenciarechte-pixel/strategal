@@ -78,6 +78,10 @@ export class CaseFormsComponent implements OnInit, OnChanges {
   protected showClientDropdown: boolean = false;
   protected isClientSelected: boolean = false;
   protected isEditMode: boolean = false;
+  protected filteredSourceCases: any[] = [];
+  protected sourceCaseSearchQuery: string = '';
+  protected showSourceCaseDropdown: boolean = false;
+  private sourceCaseSearchTimeout: any;
 
   constructor() {
     this.caseForm = this.fb.group({
@@ -469,6 +473,52 @@ export class CaseFormsComponent implements OnInit, OnChanges {
     
     const selectedSubject = this.subjects.find(s => s.id === Number(subjectId));
     return selectedSubject?.name?.toLowerCase() === 'amparo';
+  }
+
+  protected async OnSourceCaseSearch(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const query = input.value.trim();
+    this.sourceCaseSearchQuery = query;
+
+    if (this.sourceCaseSearchTimeout) {
+      clearTimeout(this.sourceCaseSearchTimeout);
+    }
+
+    if (query.length < 2) {
+      this.filteredSourceCases = [];
+      this.showSourceCaseDropdown = false;
+      this.cdr.markForCheck();
+      return;
+    }
+
+    this.sourceCaseSearchTimeout = setTimeout(async () => {
+      try {
+        const response = await firstValueFrom(
+          this.apiService.Get<any[]>('case-files/GetCaseBySearch', { search: query })
+        );
+        this.filteredSourceCases = response.data || [];
+        this.showSourceCaseDropdown = this.filteredSourceCases.length > 0;
+        this.cdr.markForCheck();
+      } catch (error) {
+        this.filteredSourceCases = [];
+        this.showSourceCaseDropdown = false;
+        this.cdr.markForCheck();
+      }
+    }, 300);
+  }
+
+  protected SelectSourceCase(caseFile: any): void {
+    this.caseForm.patchValue({ sourceCaseNumber: caseFile.caseNumber });
+    this.sourceCaseSearchQuery = caseFile.caseNumber;
+    this.showSourceCaseDropdown = false;
+    this.cdr.markForCheck();
+  }
+
+  protected OnSourceCaseBlur(): void {
+    setTimeout(() => {
+      this.showSourceCaseDropdown = false;
+      this.cdr.markForCheck();
+    }, 200);
   }
 
   private UpdateClientValidators(): void {
