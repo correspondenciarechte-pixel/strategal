@@ -227,7 +227,7 @@
             <div class="policies-section">
               <h3>Políticas y procedimientos</h3>
               <div class="policies-content">
-                <p>{{ currentTask.policiesAndProcedures || 'No hay políticas y procedimientos cargadas' }}</p>
+                <div [innerHTML]="GetPoliciesHtml(currentTask.policiesAndProcedures)"></div>
               </div>
             </div>
 

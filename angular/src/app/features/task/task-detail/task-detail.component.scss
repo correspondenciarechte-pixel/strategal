@@ -845,6 +845,9 @@
       overflow-x: hidden;
       padding-right: 1rem;
       padding-bottom: 0.5rem;
+      color: #5f6b7a;
+      font-weight: 400;
+      font-size: 0.9rem;
       
       &::-webkit-scrollbar {
         width: 6px;
@@ -866,7 +869,7 @@
       
       p {
         margin: 0 0 1rem 0;
-        color: var(--text-secondary);
+        color: inherit;
         font-size: 0.85rem;
         line-height: 1.5;
         text-align: justify;
@@ -874,6 +877,26 @@
         &:last-child {
           margin-bottom: 0;
         }
+      }
+
+      ul, ol {
+        color: inherit;
+        padding-left: 1.25rem;
+        margin-bottom: 1rem;
+
+        li {
+          color: inherit;
+          line-height: 1.5;
+        }
+      }
+
+      strong {
+        color: inherit;
+        font-weight: 600;
+      }
+
+      em {
+        color: inherit;
       }
     }
   }

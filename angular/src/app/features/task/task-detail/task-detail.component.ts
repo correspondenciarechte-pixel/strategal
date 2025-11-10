@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject, OnInit, signal, ChangeDetectorRef, ViewChild, ElementRef } from '@angular/core';
+import { Component, inject, OnInit, signal, ChangeDetectorRef, ViewChild, ElementRef, SecurityContext } from '@angular/core';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { TaskService } from '@app/core/services/task.service';
@@ -11,6 +11,7 @@ import { environment } from '@environments/environment';
 import { MatDialog } from '@angular/material/dialog';
 import { AuthService } from '@app/core/services/auth.service';
 import { EvaluateTaskComponent } from '../evaluate-task/evaluate-task.component';
+import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 
 @Component({
   selector: 'app-task-detail',
@@ -27,6 +28,7 @@ export class TaskDetailComponent implements OnInit {
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly authService = inject(AuthService);
   private readonly dialog = inject(MatDialog);
+  private readonly sanitizer = inject(DomSanitizer);
 
   protected readonly task = signal<Task | null>(null);
   protected readonly isLoading = signal<boolean>(true);
@@ -100,12 +102,12 @@ export class TaskDetailComponent implements OnInit {
         return;
     }
 
-    const dialogRef = this.dialog.open(EvaluateTaskComponent as any, {
+    const dialogRef = this.dialog.open<EvaluateTaskComponent, { taskId: number }, boolean>(EvaluateTaskComponent, {
         width: '450px',
         data: { taskId: currentTask.id }
-    });
+    }) as any;
 
-    dialogRef.afterClosed().subscribe((result: any) => {
+    (dialogRef.afterClosed() as any).subscribe((result: boolean | undefined) => {
         if (result === true) {
             this.toastService.ShowSuccess('Tarea actualizada. Recargando...');
             this.LoadTaskDetails();
@@ -408,4 +410,50 @@ export class TaskDetailComponent implements OnInit {
     return true;
   }
 
+
+  protected GetPoliciesHtml(content?: string | null): SafeHtml {
+    if (!content) {
+      return this.sanitizer.bypassSecurityTrustHtml('<p class="text-muted">No hay políticas y procedimientos cargadas</p>');
+    }
+
+    const normalized = this.NormalizePoliciesContent(content);
+    const sanitized = this.sanitizer.sanitize(SecurityContext.HTML, normalized);
+
+    if (!sanitized) {
+      return this.sanitizer.bypassSecurityTrustHtml('<p class="text-muted">Contenido no disponible</p>');
+    }
+
+    return this.sanitizer.bypassSecurityTrustHtml(sanitized);
+  }
+
+  private NormalizePoliciesContent(content: string): string {
+    const trimmed = content?.trim() || '';
+    if (!trimmed) {
+      return '';
+    }
+
+    if (this.ContainsHtml(trimmed)) {
+      return trimmed;
+    }
+
+    return this.ConvertPlainTextToHtml(trimmed);
+  }
+
+  private ContainsHtml(content: string): boolean {
+    return /<\/?[a-z][\s\S]*>/i.test(content);
+  }
+
+  private ConvertPlainTextToHtml(text: string): string {
+    const escaped = this.EscapeHtml(text);
+    return escaped.replace(/\r?\n/g, '<br>');
+  }
+
+  private EscapeHtml(text: string): string {
+    return text
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
 }
