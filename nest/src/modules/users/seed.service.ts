@@ -393,8 +393,12 @@ export class SeedService implements OnModuleInit {
     private async seedTrackingHeaders(): Promise<void> {
         const tjajal = await this.authorityService.FindByName('TJAJAL - Tribunal de Justicia Administrativa del Estado de Jalisco');
         const tfja = await this.authorityService.FindByName('TFJA - Tribunal Federal de Justicia Administrativa');
+         const impi = await this.authorityService.FindByName('IMPI - Instituto Mexicano de la Propiedad Industrial');
         
         const administrativoSubjectId = 8;
+        const propiedadIntelectualSubjectId = 1;
+
+
 
         const tjajalHeaders = [
             { headerName: 'ID', authorityId: tjajal?.id || 13, subjectId: administrativoSubjectId, color: null, displayOrder: 1 },
@@ -429,7 +433,27 @@ export class SeedService implements OnModuleInit {
             { headerName: 'Ampliación', authorityId: tfja?.id || 14, subjectId: administrativoSubjectId, color: '#98D8C8', displayOrder: 12 },
         ];
 
-        const allHeaders = [...tjajalHeaders, ...tfjaHeaders];
+        const impiHeaders = [
+            { headerName: 'ID', authorityId: impi?.id || 1, subjectId: propiedadIntelectualSubjectId, color: null, displayOrder: 1 },
+            { headerName: 'Nombre del cliente', authorityId: impi?.id || 1, subjectId: propiedadIntelectualSubjectId, color: null, displayOrder: 2 },
+            { headerName: 'Expediente', authorityId: impi?.id || 1, subjectId: propiedadIntelectualSubjectId, color: null, displayOrder: 3 },
+            { headerName: 'Titular', authorityId: impi?.id || 1, subjectId: propiedadIntelectualSubjectId, color: null, displayOrder: 4 },
+            { headerName: 'N° Marca', authorityId: impi?.id || 1, subjectId: propiedadIntelectualSubjectId, color: null, displayOrder: 5 },
+            { headerName: 'Signo distintivo / Denominacción', authorityId: impi?.id || 1, subjectId: propiedadIntelectualSubjectId, color: null, displayOrder: 6 },
+            { headerName: 'Presentación', authorityId: impi?.id || 1, subjectId: propiedadIntelectualSubjectId, color: '#E67E22', displayOrder: 7 },
+            { headerName: 'Gaceta', authorityId: impi?.id || 1, subjectId: propiedadIntelectualSubjectId, color: '#E67E22', displayOrder: 8 },
+            { headerName: 'Oposición', authorityId: impi?.id || 1, subjectId: propiedadIntelectualSubjectId, color: '#FF6B6B', displayOrder: 9 },
+            { headerName: 'Notif Estudio Forma', authorityId: impi?.id || 1, subjectId: propiedadIntelectualSubjectId, color: '#FF6B6B', displayOrder: 10 },
+            { headerName: 'Contestación', authorityId: impi?.id || 1, subjectId: propiedadIntelectualSubjectId, color: null, displayOrder: 11 },
+            { headerName: 'Notif Estudio Fondo', authorityId: impi?.id || 1, subjectId: propiedadIntelectualSubjectId, color: '#FF6B6B', displayOrder: 12 },
+            { headerName: 'Contestación', authorityId: impi?.id || 1, subjectId: propiedadIntelectualSubjectId, color: null, displayOrder: 13 },
+            { headerName: 'Alegatos', authorityId: impi?.id || 1, subjectId: propiedadIntelectualSubjectId, color: null, displayOrder: 14 },
+            { headerName: 'Resolución', authorityId: impi?.id || 1, subjectId: propiedadIntelectualSubjectId, color: '#F7DC6F', displayOrder: 15 },
+            { headerName: 'Ticket', authorityId: impi?.id || 1, subjectId: propiedadIntelectualSubjectId, color: '#FF6B6B', displayOrder: 16 },
+            { headerName: 'Fecha', authorityId: impi?.id || 1, subjectId: propiedadIntelectualSubjectId, color: '#FF6B6B', displayOrder: 17 },
+        ];
+
+        const allHeaders = [...tjajalHeaders, ...tfjaHeaders, ...impiHeaders];
 
         for (const headerData of allHeaders) {
             const existingHeader = await this.trackingHeaderRepository.findOne({
