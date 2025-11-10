@@ -5,6 +5,7 @@ import { FormsModule } from '@angular/forms';
 import { TaskService } from '@app/core/services/task.service';
 import { ToastService } from '@app/core/services/toast.service';
 import { Task, TaskDocument, TaskFile, TaskRequirement } from '@app/core/models/task.model';
+import { User } from '@app/core/models/user.model';
 import { PageHeaderComponent, BreadcrumbItem } from '@app/shared/components/page-header/page-header.component';
 import { finalize } from 'rxjs'
 import { environment } from '@environments/environment';
@@ -446,27 +447,51 @@ export class TaskDetailComponent implements OnInit {
     const isAssignedOrWithComments = statusName === TaskDetailComponent.TASK_STATUS.ASIGNADA || 
                                       statusName === TaskDetailComponent.TASK_STATUS.CON_COMENTARIOS;
     
-    if (this.userRole === 'Gerente' || this.userRole === 'Abogado') {
+    if (this.userRole === 'Gerente') {
       return false;
     }
-    
+
+    if (this.userRole === 'Abogado') {
+      return this.IsCurrentUserAssignedToTask() && isAssignedOrWithComments;
+    }
+
     return isAssignedOrWithComments;
   }
 
 
   protected CanUploadSupportDocuments(): boolean {
-    if (this.userRole !== 'Gerente' && this.userRole !== 'Abogado') {
+    if (this.userRole === 'Gerente') {
+      return true;
+    }
+
+    if (this.userRole !== 'Abogado') {
       return false;
     }
     
-    const currentTask = this.task();
-    if (!currentTask) return false;
-    
-    const currentUserId = this.authService.currentUser()?.id;
-    if (currentUserId && currentTask.assignedTo?.id === currentUserId) {
+    return !this.IsCurrentUserAssignedToTask();
+  }
+
+  protected CanReviewTask(): boolean {
+    if (this.userRole === 'Gerente') {
+      return true;
+    }
+
+    if (this.userRole === 'Abogado') {
+      return !this.IsCurrentUserAssignedToTask();
+    }
+
+    return false;
+  }
+
+  protected CanDeliverTask(): boolean {
+    if (this.userRole === 'Gerente') {
       return false;
     }
-    
+
+    if (this.userRole === 'Abogado') {
+      return this.IsCurrentUserAssignedToTask();
+    }
+
     return true;
   }
 
@@ -516,4 +541,24 @@ export class TaskDetailComponent implements OnInit {
       .replace(/"/g, '&quot;')
       .replace(/'/g, '&#39;');
   }
+  protected IsCurrentUserAssignedToTask(): boolean {
+    const currentTask = this.task();
+    if (!currentTask) {
+      return false;
+    }
+
+    const currentUser = this.authService.currentUser() as User | null;
+    const currentUserId = currentUser?.id;
+    if (!currentUserId) {
+      return false;
+    }
+
+    const assignedUserId = currentTask.assignedTo?.id;
+    if (assignedUserId == null) {
+      return false;
+    }
+
+    return Number(assignedUserId) === Number(currentUserId);
+  }
+
 }
