@@ -33,6 +33,7 @@ interface Instruccion {
 interface PoliticasProcedimientos {
   fileName: string;
   content: string;
+  plainText: string;
   contentLength: number;
 }
 
@@ -381,13 +382,14 @@ async RemoveRequisito(index: number, section: string = 'requisitos'): Promise<vo
 
   private async ReadFileContent(file: File): Promise<void> {
     try {
-      const content = await this.fileContentService.ReadFileContent(file);
+      const parsedContent = await this.fileContentService.ReadFileContent(file);
       const fileInfo = this.fileContentService.GetFileInfo(file);
 
       this.politicasProcedimientos = {
         fileName: fileInfo.name,
-        content: content,
-        contentLength: content.length
+        content: this.NormalizeHtml(parsedContent.html),
+        plainText: parsedContent.text,
+        contentLength: parsedContent.text.length
       };
 
       this.cdr.detectChanges();
@@ -922,17 +924,20 @@ private SaveTaskDataToTemplate(taskData: any): void {
     const politicas = savedData.politicasProcedimientos;
     
     if (typeof politicas === 'string') {
-      this.politicasProcedimientos = {
-        fileName: savedData.politicasFileName || 'Políticas y Procedimientos.txt',
-        content: politicas,
-        contentLength: politicas.length
-      };
+      this.politicasProcedimientos = this.CreatePoliticasProcedimientos(
+        savedData.politicasFileName || 'Políticas y Procedimientos.txt',
+        politicas
+      );
     } else if (typeof politicas === 'object') {
-      this.politicasProcedimientos = {
-        fileName: politicas.fileName || 'Políticas y Procedimientos.txt',
-        content: politicas.content || '',
-        contentLength: politicas.content?.length || 0
-      };
+      const fileName = politicas.fileName || 'Políticas y Procedimientos.txt';
+      const content = politicas.content || politicas.html || '';
+      const plain = politicas.plainText || politicas.text;
+
+      this.politicasProcedimientos = this.CreatePoliticasProcedimientos(
+        fileName,
+        content,
+        plain
+      );
     }
   }
 
@@ -981,9 +986,68 @@ private SaveTaskDataToTemplate(taskData: any): void {
 }
 
 GetPoliticasPreview(): string {
-  if (!this.politicasProcedimientos?.content) return '';
-  
-  const preview = this.politicasProcedimientos.content.substring(0, 100);
-  return preview + (this.politicasProcedimientos.content.length > 100 ? '...' : '');
+  if (!this.politicasProcedimientos?.plainText) return '';
+
+  const preview = this.politicasProcedimientos.plainText.substring(0, 100);
+  return preview + (this.politicasProcedimientos.plainText.length > 100 ? '...' : '');
+}
+
+private CreatePoliticasProcedimientos(
+  fileName: string,
+  content: string,
+  plainTextOverride?: string
+): PoliticasProcedimientos {
+  const normalizedContent = content || '';
+  const isHtml = this.ContainsHtml(normalizedContent);
+  const htmlContent = this.NormalizeHtml(normalizedContent);
+  const plainText = plainTextOverride ?? (isHtml ? this.ExtractPlainText(normalizedContent) : normalizedContent);
+
+  return {
+    fileName,
+    content: htmlContent,
+    plainText,
+    contentLength: plainText.length
+  };
+}
+
+private NormalizeHtml(content: string): string {
+  const trimmed = content?.trim() || '';
+  if (!trimmed) {
+    return '';
+  }
+
+  if (this.ContainsHtml(trimmed)) {
+    return trimmed;
+  }
+
+  return this.ConvertPlainTextToHtml(trimmed);
+}
+
+private ContainsHtml(content: string): boolean {
+  return /<\/?[a-z][\s\S]*>/i.test(content);
+}
+
+private ConvertPlainTextToHtml(text: string): string {
+  const escaped = this.EscapeHtml(text);
+  return escaped.replace(/\r?\n/g, '<br>');
+}
+
+private EscapeHtml(text: string): string {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+private ExtractPlainText(html: string): string {
+  if (typeof window === 'undefined') {
+    return html.replace(/<[^>]+>/g, '');
+  }
+
+  const div = window.document.createElement('div');
+  div.innerHTML = html;
+  return div.textContent || div.innerText || '';
 }
 }
