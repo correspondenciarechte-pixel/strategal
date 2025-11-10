@@ -1,4 +1,4 @@
-﻿import { Injectable, inject } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ApiService } from './api.service';
 import { ApiResponse } from '../models/api-response.model';
@@ -46,7 +46,7 @@ export interface CaseFileUser {
 export interface CaseFileInformation {
   id: number;
   caseNumber: string;
-  client: CaseFileClient; 
+  client: CaseFileClient | null; 
   users: CaseFileUser[];
   location: string;
   observations: string; 

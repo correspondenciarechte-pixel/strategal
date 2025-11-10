@@ -1,4 +1,4 @@
-﻿
+
 <div class="table-page-container">
   <app-page-header 
   [title]="authorityName || 'Autoridad'"
@@ -35,11 +35,11 @@
         <tr *ngFor="let item of expedientes">
           <td>{{ item.id || '-' }}</td>
           <td>{{ item.caseNumber || '-' }}</td>
-          <td>{{ item.client.name || '-' }}</td>
+          <td>{{ item.client?.name || '-' }}</td>
           <td>{{ GetMainLawyerName(item) }}</td>
-          <td>{{ item.client.phoneNumber || '-' }}</td>
-          <td>{{ item.client.email || '-' }}</td>
-          <td>{{ item.client.address || '-' }}</td> 
+          <td>{{ item.client?.phoneNumber || '-' }}</td>
+          <td>{{ item.client?.email || '-' }}</td>
+          <td>{{ item.client?.address || '-' }}</td> 
           
           <td>{{ '-' }}</td>
           <td>

@@ -46,7 +46,7 @@
       </select>
 
       <div class="results-count">
-        Mostrando {{ GetStartIndex() }}-{{ GetEndIndex() }} de {{ totalResults }} resultados {{ authorityName ? '(' + authorityName + ')' : '' }}
+        Mostrando {{ GetStartIndex() }}-{{ GetEndIndex() }} de {{ totalResults }} resultados {{ authorityName() ? '(' + authorityName() + ')' : '' }}
       </div>
     </div>
 

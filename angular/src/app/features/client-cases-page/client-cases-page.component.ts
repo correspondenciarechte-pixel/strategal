@@ -19,31 +19,60 @@ export class ClientCasesPageComponent implements OnInit {
   protected clientId = signal<number>(0);
   protected clientName = signal<string>('Cliente');
   protected clientDetail = signal<ClientDetail | null>(null);
-  protected subjectName = signal<string>('Materia');
+  protected subjectId = signal<number | null>(null);
+  protected subjectName = signal<string>('');
+  protected authorityId = signal<number | null>(null);
+  protected authorityName = signal<string>('');
 
   get breadcrumbs(): BreadcrumbItem[] {
-    return [
-      { label: 'Inicio', route: '/dashboard', isActive: false },
-      { label: this.subjectName(), route: '/', isActive: false }, //no esta mandando el subject correctamente
-      { label: 'Seguimiento', route: '/tracking-board-page', isActive: false },
-      { label: this.clientName(), isActive: true }
+    const breadcrumbs: BreadcrumbItem[] = [
+      { label: this.authorityName() || 'Autoridad', route: `/subject/${this.subjectId()}`, isActive: false }
     ];
+
+    if (this.authorityId()) {
+      breadcrumbs.push({
+        label: 'Seguimiento',
+        route: `/subject/${this.subjectId()}/authority/${this.authorityId()}/tracking`,
+        isActive: false
+      });
+    }
+
+    breadcrumbs.push({
+      label: this.clientName() || 'Cliente',
+      isActive: true
+    });
+
+    return breadcrumbs;
   }
 
+
   ngOnInit(): void {
+    this.initPage();
+  }
+
+  private initPage() {
     const id = Number(this.route.snapshot.paramMap.get('clientId'));
     const name = this.route.snapshot.queryParamMap.get('clientName');
     const subject = this.route.snapshot.queryParamMap.get('subject');
+    const subjectIdParam = this.route.snapshot.queryParamMap.get('subjectId');
+    const authorityIdParam = this.route.snapshot.queryParamMap.get('authorityId');
+    const authorityNameParam = this.route.snapshot.queryParamMap.get('authorityName');
+    
     if (!isNaN(id)) this.clientId.set(id);
     if (name) this.clientName.set(name);
     if (subject) this.subjectName.set(subject);
+    if (subjectIdParam) this.subjectId.set(Number(subjectIdParam));
+    if (authorityIdParam) this.authorityId.set(Number(authorityIdParam));
+    if (authorityNameParam) this.authorityName.set(authorityNameParam);
 
     if (!isNaN(id)) {
       this.caseFileService.GetClientById(id).subscribe({
         next: (resp) => {
           if (resp?.data) {
             this.clientDetail.set(resp.data);
-            if (!name && resp.data.name) this.clientName.set(resp.data.name);
+            if (resp.data.name) {
+              this.clientName.set(resp.data.name);
+            }
           }
         },
         error: (error) => {
@@ -53,5 +82,3 @@ export class ClientCasesPageComponent implements OnInit {
     }
   }
 }
-
-
