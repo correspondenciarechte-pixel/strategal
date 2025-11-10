@@ -110,7 +110,11 @@
                        @if (document.file) {
                     <div class="mb-1">
                            <div class="d-flex align-items-center justify-content-between">
-                             <a [href]="fileBaseUrl + '/' + (document.file.url || '#')" class="file-link" target="_blank" style="display: block;">
+                             <a [href]="BuildFileUrl(document.file) || '#'"
+                                class="file-link"
+                                [attr.target]="IsPdf(document.file) ? null : '_blank'"
+                                [attr.download]="IsPdf(document.file) ? DecodeName(document.file.name) : null"
+                                style="display: block;">
                                {{ DecodeName(document.file.name) }}
                              </a>
                              <button class="btn-download" (click)="DownloadFile(document.file)">
@@ -189,9 +193,19 @@
                   
                   @if (document.file) {
                     <div class="file-display-item">
-                      <a [href]="fileBaseUrl + '/' + document.file.url" class="file-link" target="_blank">{{ document.observations || DecodeName(document.file.name) }}</a>
+                      <a [href]="BuildFileUrl(document.file) || '#'"
+                         class="file-link"
+                         [attr.target]="IsPdf(document.file) ? null : '_blank'"
+                         [attr.download]="IsPdf(document.file) ? DecodeName(document.file.name) : null">
+                        {{ document.observations || DecodeName(document.file.name) }}
+                      </a>
                       <div class="file-actions">
-                        <a [href]="fileBaseUrl + '/' + document.file.url" target="_blank" class="action-icon"><span class="material-symbols-outlined">open_in_new</span></a>
+                        <a [href]="BuildFileUrl(document.file) || '#'"
+                           [attr.target]="IsPdf(document.file) ? null : '_blank'"
+                           [attr.download]="IsPdf(document.file) ? DecodeName(document.file.name) : null"
+                           class="action-icon">
+                          <span class="material-symbols-outlined">open_in_new</span>
+                        </a>
                       </div>
                     </div>
                   }

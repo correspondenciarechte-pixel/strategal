@@ -4,7 +4,7 @@ import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { TaskService } from '@app/core/services/task.service';
 import { ToastService } from '@app/core/services/toast.service';
-import { Task, TaskDocument, TaskRequirement } from '@app/core/models/task.model';
+import { Task, TaskDocument, TaskFile, TaskRequirement } from '@app/core/models/task.model';
 import { PageHeaderComponent, BreadcrumbItem } from '@app/shared/components/page-header/page-header.component';
 import { finalize } from 'rxjs'
 import { environment } from '@environments/environment';
@@ -269,10 +269,70 @@ export class TaskDetailComponent implements OnInit {
     });
   }
 
-  protected DownloadFile(file: any): void {
-    const fileUrl = `${this.fileBaseUrl}/${file.url}`;
-    window.open(fileUrl, '_blank');
-    this.toastService.ShowInfo(`Descargando ${file.name}...`);
+  protected BuildFileUrl(file?: TaskFile | null): string | null {
+    if (!file?.url) {
+      return null;
+    }
+    const baseUrl = this.fileBaseUrl.endsWith('/')
+      ? this.fileBaseUrl.slice(0, -1)
+      : this.fileBaseUrl;
+    const relativePath = file.url.startsWith('/')
+      ? file.url
+      : `/${file.url}`;
+    return `${baseUrl}${relativePath}`;
+  }
+
+  protected IsPdf(file?: TaskFile | null): boolean {
+    if (!file) {
+      return false;
+    }
+    const mime = file.mime?.toLowerCase() ?? '';
+    if (mime.includes('pdf')) {
+      return true;
+    }
+    const name = file.name?.toLowerCase() ?? '';
+    const url = file.url?.toLowerCase() ?? '';
+    return name.endsWith('.pdf') || url.endsWith('.pdf');
+  }
+
+  protected DownloadFile(fileLike: any): void {
+    if (!fileLike) {
+      this.toastService.ShowError('Archivo no disponible para descargar.');
+      return;
+    }
+
+    const file: TaskFile | undefined = fileLike?.file ?? fileLike;
+
+    if (file?.url) {
+      const fileUrl = this.BuildFileUrl(file);
+      if (!fileUrl) {
+        this.toastService.ShowError('No se encontró la ruta del archivo.');
+        return;
+      }
+
+      const decodedName = this.DecodeName(file.name);
+      if (this.IsPdf(file) && typeof document !== 'undefined') {
+        const link = document.createElement('a');
+        link.href = fileUrl;
+        link.download = decodedName || 'documento.pdf';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        this.toastService.ShowInfo(`Descargando ${decodedName || 'archivo'}...`);
+      } else if (typeof window !== 'undefined') {
+        window.open(fileUrl, '_blank');
+        this.toastService.ShowInfo(`Abriendo ${decodedName || 'archivo'}...`);
+      }
+      return;
+    }
+
+    if (fileLike?.folderLink && typeof window !== 'undefined') {
+      window.open(fileLike.folderLink, '_blank');
+      this.toastService.ShowInfo('Abriendo enlace del documento...');
+      return;
+    }
+
+    this.toastService.ShowError('No fue posible procesar el archivo solicitado.');
   }
 
   protected DecodeName(name: string | undefined): string {
