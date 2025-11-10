@@ -112,13 +112,13 @@
                 autocomplete="off">
               
               <div *ngIf="showClientDropdown && filteredClients.length > 0 && !isEditMode" 
-                   class="dropdown-menu show w-100" 
-                   style="position: absolute; top: 100%; z-index: 1000;"
-                   (mousedown)="PreventInputBlur($event)">
+                  class="dropdown-menu show w-100" 
+                  style="position: absolute; top: 100%; z-index: 1000;"
+                  (mousedown)="PreventInputBlur($event)">
                 <div *ngFor="let client of filteredClients" 
-                     class="dropdown-item" 
-                     (click)="SelectClient(client)"
-                     style="cursor: pointer;">
+                    class="dropdown-item" 
+                    (click)="SelectClient(client)"
+                    style="cursor: pointer;">
                   <div class="d-flex align-items-center">
                     <div class="flex-grow-1">
                       <div class="fw-medium">{{ client.name }}</div>
@@ -130,9 +130,9 @@
               </div>
 
               <div *ngIf="showClientDropdown && filteredClients.length === 0 && clientSearchQuery.length > 0 && !isEditMode" 
-                   class="dropdown-menu show w-100" 
-                   style="position: absolute; top: 100%; z-index: 1000;"
-                   (mousedown)="PreventInputBlur($event)">
+                  class="dropdown-menu show w-100" 
+                  style="position: absolute; top: 100%; z-index: 1000;"
+                  (mousedown)="PreventInputBlur($event)">
                 <div class="dropdown-item text-muted text-center">
                   <i>No se encontró. Se creará como nuevo cliente.</i>
                 </div>
@@ -175,8 +175,6 @@
           </div>
         </div>
 
-
-
         <div class="row mb-3">
           <div class="col-md-6">
             <label for="caseNumber" class="form-label">Número de caso *</label>
@@ -193,12 +191,15 @@
           </div>
           <div class="col-md-6">
             <label for="location" class="form-label">Ubicación</label>
-            <input 
-              type="text" 
-              class="form-control" 
-              id="location" 
-              formControlName="location"
-              placeholder="Ingrese la ubicación">
+            <select
+              class="form-select"
+              id="location"
+              formControlName="location">
+              <option value="">-- Seleccionar ubicación --</option>
+              @for (locationOption of locationOptions; track locationOption) {
+                <option [value]="locationOption">{{ locationOption }}</option>
+              }
+            </select>
           </div>
         </div>
 

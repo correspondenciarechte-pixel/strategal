@@ -1,16 +1,17 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject, OnInit, signal, ChangeDetectorRef, ViewChild, ElementRef } from '@angular/core';
+import { Component, inject, OnInit, signal, ChangeDetectorRef, ViewChild, ElementRef, SecurityContext } from '@angular/core';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { TaskService } from '@app/core/services/task.service';
 import { ToastService } from '@app/core/services/toast.service';
-import { Task, TaskDocument, TaskRequirement } from '@app/core/models/task.model';
+import { Task, TaskDocument, TaskFile, TaskRequirement } from '@app/core/models/task.model';
 import { PageHeaderComponent, BreadcrumbItem } from '@app/shared/components/page-header/page-header.component';
 import { finalize } from 'rxjs'
 import { environment } from '@environments/environment';
 import { MatDialog } from '@angular/material/dialog';
 import { AuthService } from '@app/core/services/auth.service';
 import { EvaluateTaskComponent } from '../evaluate-task/evaluate-task.component';
+import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 
 @Component({
   selector: 'app-task-detail',
@@ -27,6 +28,7 @@ export class TaskDetailComponent implements OnInit {
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly authService = inject(AuthService);
   private readonly dialog = inject(MatDialog);
+  private readonly sanitizer = inject(DomSanitizer);
 
   protected readonly task = signal<Task | null>(null);
   protected readonly isLoading = signal<boolean>(true);
@@ -36,7 +38,8 @@ export class TaskDetailComponent implements OnInit {
   protected supportFileObservation: string = '';
   protected readonly isSupportUploadMode = signal<boolean>(false);
   protected userRole: string | null = null;
-  
+  protected readonly authorityName = signal<string>('');
+
   @ViewChild('supportFileInput') supportFileInputRef!: ElementRef<HTMLInputElement>;
 
   private static readonly TASK_STATUS = {
@@ -47,10 +50,13 @@ export class TaskDetailComponent implements OnInit {
     COMPLETADA: 'Completada'
   } as const;
 
-  protected breadcrumbs: BreadcrumbItem[] = [
-    { label: 'Inicio', route: '/dashboard', isActive: false },
-    { label: 'Tarea', isActive: true }
-  ];
+  get breadcrumbs(): BreadcrumbItem[] {
+    return [
+      { label: 'Inicio', route: '/dashboard', isActive: false },
+      { label: this.authorityName() || 'Autoridad', isActive: false },
+      { label: this.task()?.title || 'Tarea', isActive: true }
+    ];
+  }
   protected readonly timerTime = signal<string>('00:00');
   protected readonly requirements = signal<TaskRequirement[]>([]);
   protected readonly documents = signal<TaskDocument[]>([]);
@@ -62,7 +68,12 @@ export class TaskDetailComponent implements OnInit {
   private startTime: Date | null = null;
 
   ngOnInit(): void {
-    this.userRole = this.authService.userRole(); 
+    this.userRole = this.authService.userRole();
+    
+    const qp = this.route.snapshot.queryParamMap;
+    const authorityNameQP = qp.get('authorityName');
+    if (authorityNameQP) this.authorityName.set(authorityNameQP);
+    
     this.LoadTaskDetails();
   }
 
@@ -100,12 +111,12 @@ export class TaskDetailComponent implements OnInit {
         return;
     }
 
-    const dialogRef = this.dialog.open(EvaluateTaskComponent as any, {
+    const dialogRef = this.dialog.open<EvaluateTaskComponent, { taskId: number }, boolean>(EvaluateTaskComponent, {
         width: '450px',
         data: { taskId: currentTask.id }
-    });
+    }) as any;
 
-    dialogRef.afterClosed().subscribe((result: any) => {
+    (dialogRef.afterClosed() as any).subscribe((result: boolean | undefined) => {
         if (result === true) {
             this.toastService.ShowSuccess('Tarea actualizada. Recargando...');
             this.LoadTaskDetails();
@@ -267,10 +278,70 @@ export class TaskDetailComponent implements OnInit {
     });
   }
 
-  protected DownloadFile(file: any): void {
-    const fileUrl = `${this.fileBaseUrl}/${file.url}`;
-    window.open(fileUrl, '_blank');
-    this.toastService.ShowInfo(`Descargando ${file.name}...`);
+  protected BuildFileUrl(file?: TaskFile | null): string | null {
+    if (!file?.url) {
+      return null;
+    }
+    const baseUrl = this.fileBaseUrl.endsWith('/')
+      ? this.fileBaseUrl.slice(0, -1)
+      : this.fileBaseUrl;
+    const relativePath = file.url.startsWith('/')
+      ? file.url
+      : `/${file.url}`;
+    return `${baseUrl}${relativePath}`;
+  }
+
+  protected IsPdf(file?: TaskFile | null): boolean {
+    if (!file) {
+      return false;
+    }
+    const mime = file.mime?.toLowerCase() ?? '';
+    if (mime.includes('pdf')) {
+      return true;
+    }
+    const name = file.name?.toLowerCase() ?? '';
+    const url = file.url?.toLowerCase() ?? '';
+    return name.endsWith('.pdf') || url.endsWith('.pdf');
+  }
+
+  protected DownloadFile(fileLike: any): void {
+    if (!fileLike) {
+      this.toastService.ShowError('Archivo no disponible para descargar.');
+      return;
+    }
+
+    const file: TaskFile | undefined = fileLike?.file ?? fileLike;
+
+    if (file?.url) {
+      const fileUrl = this.BuildFileUrl(file);
+      if (!fileUrl) {
+        this.toastService.ShowError('No se encontró la ruta del archivo.');
+        return;
+      }
+
+      const decodedName = this.DecodeName(file.name);
+      if (this.IsPdf(file) && typeof document !== 'undefined') {
+        const link = document.createElement('a');
+        link.href = fileUrl;
+        link.download = decodedName || 'documento.pdf';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        this.toastService.ShowInfo(`Descargando ${decodedName || 'archivo'}...`);
+      } else if (typeof window !== 'undefined') {
+        window.open(fileUrl, '_blank');
+        this.toastService.ShowInfo(`Abriendo ${decodedName || 'archivo'}...`);
+      }
+      return;
+    }
+
+    if (fileLike?.folderLink && typeof window !== 'undefined') {
+      window.open(fileLike.folderLink, '_blank');
+      this.toastService.ShowInfo('Abriendo enlace del documento...');
+      return;
+    }
+
+    this.toastService.ShowError('No fue posible procesar el archivo solicitado.');
   }
 
   protected DecodeName(name: string | undefined): string {
@@ -408,4 +479,50 @@ export class TaskDetailComponent implements OnInit {
     return true;
   }
 
+
+  protected GetPoliciesHtml(content?: string | null): SafeHtml {
+    if (!content) {
+      return this.sanitizer.bypassSecurityTrustHtml('<p class="text-muted">No hay políticas y procedimientos cargadas</p>');
+    }
+
+    const normalized = this.NormalizePoliciesContent(content);
+    const sanitized = this.sanitizer.sanitize(SecurityContext.HTML, normalized);
+
+    if (!sanitized) {
+      return this.sanitizer.bypassSecurityTrustHtml('<p class="text-muted">Contenido no disponible</p>');
+    }
+
+    return this.sanitizer.bypassSecurityTrustHtml(sanitized);
+  }
+
+  private NormalizePoliciesContent(content: string): string {
+    const trimmed = content?.trim() || '';
+    if (!trimmed) {
+      return '';
+    }
+
+    if (this.ContainsHtml(trimmed)) {
+      return trimmed;
+    }
+
+    return this.ConvertPlainTextToHtml(trimmed);
+  }
+
+  private ContainsHtml(content: string): boolean {
+    return /<\/?[a-z][\s\S]*>/i.test(content);
+  }
+
+  private ConvertPlainTextToHtml(text: string): string {
+    const escaped = this.EscapeHtml(text);
+    return escaped.replace(/\r?\n/g, '<br>');
+  }
+
+  private EscapeHtml(text: string): string {
+    return text
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
 }

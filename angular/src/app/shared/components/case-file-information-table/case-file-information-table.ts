@@ -1,4 +1,4 @@
-﻿import { Component, OnInit, inject, ChangeDetectionStrategy, ChangeDetectorRef } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectionStrategy, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
 import { CaseFileService, CaseFileInformation, PaginatedCaseFileResponse, CaseFileUser } from '../../../core/services/case-file.service'; // Ajusta la ruta
@@ -22,6 +22,7 @@ export class CaseFileInformationTableComponent implements OnInit {
   protected authorityId: number | null = null; 
   protected subjectId: number | null = null;   
   protected authorityName: string = 'Autoridad';
+  protected subjectName: string = 'Materia';
   protected expedientes: CaseFileInformation[] = [];
   protected isLoading: boolean = true;
 
@@ -36,14 +37,18 @@ export class CaseFileInformationTableComponent implements OnInit {
     this.route.paramMap.subscribe(params => {
       this.authorityId = Number(params.get('authorityId'));
       this.subjectId = Number(params.get('subjectId'));
-      const nameFromQuery = this.route.snapshot.queryParamMap.get('authorityName');
-      if (nameFromQuery) {
-        this.authorityName = nameFromQuery;
-      }
+      
+      const qp = this.route.snapshot.queryParamMap;
+      const authorityNameQP = qp.get('authorityName');
+      const subjectNameQP = qp.get('subjectName');
+      
+      if (authorityNameQP) this.authorityName = authorityNameQP;
+      if (subjectNameQP) this.subjectName = subjectNameQP;
+      
       this.headerBreadcrumbs = [
-        { label: 'Inicio', route: '/' },
-        { label: this.authorityName, route: this.subjectId ? `/subject/${this.subjectId}` : undefined },
-        { label: 'Información de expedientes', isActive: true }
+        { label: 'Inicio', route: '/dashboard' },
+        { label: this.subjectName, route: this.subjectId ? `/subject/${this.subjectId}` : undefined },
+        { label: `${this.authorityName} - Información de expedientes`, isActive: true }
       ];
       if (this.authorityId) {
         this.LoadCaseFiles();

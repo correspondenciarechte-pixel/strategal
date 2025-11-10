@@ -51,9 +51,14 @@ export class FilesService {
       uploadedByUser = await this.usersRepository.findOne({ where: { id: userId } });
     }
 
-    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
-    const fileExtension = file.originalname ? file.originalname.split('.').pop() : 'bin';
-    const generatedFileName = `file-${uniqueSuffix}.${fileExtension}`;
+    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
+    const fileExtension =
+      file.originalname && file.originalname.includes('.')
+        ? file.originalname.split('.').pop()
+        : '';
+    const generatedFileName = fileExtension
+      ? `file-${uniqueSuffix}.${fileExtension}`
+      : `file-${uniqueSuffix}`;
     
     let filePath = file.path || `./uploads/${generatedFileName}`;
     
@@ -110,21 +115,28 @@ export class FilesService {
   static GetMulterConfigStatic() {
     return {
       storage: diskStorage({
-        destination: './uploads',
+        destination: (req, file, cb) => {
+          const uploadsDir = './uploads';
+          if (!fs.existsSync(uploadsDir)) {
+            fs.mkdirSync(uploadsDir, { recursive: true });
+          }
+          cb(null, uploadsDir);
+        },
         filename: (req, file, cb) => {
-          const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
-          const fileExtension = file.originalname.split('.').pop();
-          cb(null, `${file.fieldname}-${uniqueSuffix}.${fileExtension}`);
+          const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
+          const sanitizedFieldName = (file.fieldname || 'file').replace(/\s+/g, '_');
+          const originalExtension = file.originalname && file.originalname.includes('.')
+            ? file.originalname.split('.').pop()
+            : '';
+          const extensionSuffix = originalExtension ? `.${originalExtension}` : '';
+          cb(null, `${sanitizedFieldName}-${uniqueSuffix}${extensionSuffix}`);
         },
       }),
       fileFilter: (req, file, cb) => {
-        if (!file.originalname.match(/\.(jpg|jpeg|png|gif|pdf)$/)) {
-          return cb(new HttpException('Solo se permiten archivos de imagen y PDF!', HttpStatus.BAD_REQUEST), false);
-        }
         cb(null, true);
       },
       limits: {
-        fileSize: 1024 * 1024 * 5, 
+        fileSize: 1024 * 1024 * 200,
       },
     };
   }

@@ -1,4 +1,4 @@
-﻿import { BadRequestException, ForbiddenException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository } from 'typeorm';
 import { CaseFile } from './case-file.entity';
@@ -252,7 +252,6 @@ export class CaseFilesService {
     return {
       caseNumber: request.caseNumber,
       location: request.location || '',
-      filingDate: request.filingDate ? new Date(request.filingDate) : undefined,
       observations: request.observations || '',
       subjectId: request.subjectId,
       authorityId: request.authorityId,
@@ -302,7 +301,22 @@ export class CaseFilesService {
 
   async FindOne(id: number): Promise<CaseFile> {
   const caseFile = await this.caseFilesRepository.findOne({ 
-    where: { id }
+    where: { id },
+    relations: ['authority', 'client', 'subject'],
+    select: {
+      id: true,
+      caseNumber: true,
+      location: true,
+      observations: true,
+      currentStage: true,
+      caseStatus: true,
+      filingDate: true,
+      lastUpdateDate: true,
+      statusColor: true,
+      authority: { id: true, name: true },
+      client: { id: true, name: true },
+      subject: { id: true, name: true }
+    }
   });
   
   if (!caseFile) {
@@ -894,7 +908,6 @@ async UpdateCaseFileBasicInfo(
   updateData: {
     caseNumber?: string;
     location?: string;
-    filingDate?: Date;
     observations?: string;
     subjectId?: number;
     authorityId?: number;
@@ -943,10 +956,6 @@ async UpdateCaseFileBasicInfo(
 
   if (updateData.location !== undefined) {
     caseFile.location = updateData.location;
-  }
-  
-  if (updateData.filingDate !== undefined) {
-    caseFile.filingDate = updateData.filingDate;
   }
   
   if (updateData.observations !== undefined) {
