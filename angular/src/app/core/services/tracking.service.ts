@@ -52,8 +52,8 @@ export class TrackingService {
 
   BuildHeaderMap(headers: TrackingHeader[]): Map<string, number> {
     const headerMap = new Map<string, number>();
-    
-    const fieldMappings: { [key: string]: string } = {
+
+    const legacyFieldMappings: { [key: string]: string } = {
       'promosPendientes': 'Promos pendientes',
       'admision': 'Admisión',
       'aclaracionAdmision': 'Aclaración de Admisión',
@@ -67,16 +67,35 @@ export class TrackingService {
     };
 
     headers.forEach(header => {
-      const fieldName = Object.keys(fieldMappings).find(
-        key => fieldMappings[key] === header.headerName
-      );
-      
-      if (fieldName) {
-        headerMap.set(fieldName, header.id);
+      const headerName = header.headerName?.trim();
+      if (!headerName) {
+        return;
+      }
+
+      headerMap.set(headerName, header.id);
+
+      const normalizedKey = this.NormalizeHeaderKey(headerName);
+      if (!headerMap.has(normalizedKey)) {
+        headerMap.set(normalizedKey, header.id);
+      }
+    });
+
+    Object.entries(legacyFieldMappings).forEach(([legacyKey, displayName]) => {
+      const header = headers.find(h => h.headerName === displayName);
+      if (header) {
+        headerMap.set(legacyKey, header.id);
       }
     });
 
     return headerMap;
+  }
+
+  private NormalizeHeaderKey(value: string): string {
+    return value
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9]/g, '');
   }
 
   // ==================== RECORDS ====================
