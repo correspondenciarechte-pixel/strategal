@@ -1,8 +1,6 @@
-// room-stats.component.scss
 .room-stats-container {
-  margin: 2rem 0;
-  padding: 1.5rem;
-  background: #ffffff;
+  margin: 0;
+  padding: 0.5rem;
   border-radius: 8px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
 }
@@ -13,22 +11,23 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 3rem 1rem;
+  padding: 1.5rem 1rem;
   text-align: center;
   color: #6c757d;
 
   i {
-    font-size: 3rem;
-    margin-bottom: 1rem;
+    font-size: 2.5rem;
+    margin-bottom: 0.75rem;
     opacity: 0.5;
   }
 }
 
 .rooms-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap: 1.5rem;
-  margin-top: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 0.5rem;
+  margin-top: 0;
+  width: 100%;
 }
 
 .room-card {
@@ -47,7 +46,7 @@
 
 .room-header {
   background: #f8f9fa;
-  padding: 0.75rem 1rem;
+  padding: 0.625rem 0.875rem;
   border-bottom: 1px solid #e9ecef;
   text-align: center;
 }
@@ -64,7 +63,7 @@
 }
 
 .room-body {
-  padding: 1.5rem 1rem;
+  padding: 1rem 0.75rem;
   text-align: center;
 }
 
@@ -72,10 +71,10 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  margin-bottom: 1rem;
+  margin-bottom: 0.75rem;
 
   .stat-value {
-    font-size: 2.5rem;
+    font-size: 2.25rem;
     font-weight: 700;
     color: #212529;
     line-height: 1;
@@ -115,12 +114,16 @@
 // Responsive
 @media (max-width: 768px) {
   .rooms-grid {
-    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-    gap: 1rem;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 0.625rem;
   }
 
   .room-stat-main .stat-value {
-    font-size: 2rem;
+    font-size: 1.875rem;
+  }
+  
+  .room-body {
+    padding: 0.875rem 0.625rem;
   }
 }
 

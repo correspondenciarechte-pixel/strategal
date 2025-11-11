@@ -34,10 +34,10 @@ export class RoomStatsComponent implements OnInit {
       return;
     }
     
-    this.loadRoomStats();
+    this.LoadRoomStats();
   }
 
-  private loadRoomStats(): void {
+  private LoadRoomStats(): void {
     this.isLoading.set(true);
     this.error.set('');
     

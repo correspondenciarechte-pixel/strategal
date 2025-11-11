@@ -11,7 +11,7 @@ export class RoomService {
     private readonly roomRepository: Repository<Room>,
   ) {}
 
-  async create(roomName: string, roomNumber: number, subject: Subject): Promise<Room> {
+  async Create(roomName: string, roomNumber: number, subject: Subject): Promise<Room> {
     const room = this.roomRepository.create({
       roomName,
       roomNumber,
@@ -20,13 +20,13 @@ export class RoomService {
     return await this.roomRepository.save(room);
   }
 
-  async findByName(name: string): Promise<Room | null> {
+  async FindByName(name: string): Promise<Room | null> {
     return await this.roomRepository.findOne({
       where: { roomName: name },
     });
   }
 
-  async findBySubject(subjectId: number): Promise<Room[]> {
+  async FindBySubject(subjectId: number): Promise<Room[]> {
     return await this.roomRepository.find({
       where: { subject: { id: subjectId } },
       relations: ['subject'],
@@ -34,7 +34,7 @@ export class RoomService {
     });
   }
 
-  async findBySubjectWithCaseCount(subjectId: number): Promise<any[]> {
+  async FindBySubjectWithCaseCount(subjectId: number): Promise<any[]> {
     const rooms = await this.roomRepository
     
       .createQueryBuilder('room')
@@ -51,7 +51,7 @@ export class RoomService {
     }));
   }
 
-  async findAll(): Promise<Room[]> {
+  async FindAll(): Promise<Room[]> {
     return await this.roomRepository.find({
       relations: ['subject'],
       order: { roomNumber: 'ASC' },

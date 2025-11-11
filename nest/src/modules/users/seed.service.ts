@@ -485,10 +485,10 @@ export class SeedService implements OnModuleInit {
         const subject = await this.subjectService.FindByName(roomData.subjectName);
         
         if (subject) {
-        const existingRoom = await this.roomService.findByName(roomData.roomName);
+        const existingRoom = await this.roomService.FindByName(roomData.roomName);
         
         if (!existingRoom) {
-            await this.roomService.create(roomData.roomName, roomData.roomNumber, subject);
+            await this.roomService.Create(roomData.roomName, roomData.roomNumber, subject);
             this.logger.log(`   Creada sala: ${roomData.roomName} (${roomData.subjectName})`);
         } else {
             this.logger.log(`   Sala ya existe: ${roomData.roomName}`);
