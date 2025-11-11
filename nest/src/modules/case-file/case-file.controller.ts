@@ -603,7 +603,7 @@ export class CaseFilesController{
   @ApiBearerAuth()
   @ApiOperation({ 
     summary: 'Actualizar información básica del expediente',
-    description: 'Actualiza campos básicos del expediente (número, ubicación, fechas, materia, autoridad, usuarios). NO permite cambiar el cliente.'
+    description: 'Actualiza campos básicos del expediente (número, ubicación, materia, autoridad, usuarios). NO permite cambiar el cliente.'
   })
   @ApiParam({
     name: 'id',
@@ -630,7 +630,6 @@ export class CaseFilesController{
       const updateData = {
         caseNumber: requestDto.caseNumber,
         location: requestDto.location,
-        filingDate: requestDto.filingDate ? new Date(requestDto.filingDate) : undefined,
         observations: requestDto.observations,
         subjectId: requestDto.subjectId,
         authorityId: requestDto.authorityId,

@@ -12,10 +12,6 @@ export class CreateCaseFileRequestDto {
 
   @IsOptional()
   @IsString()
-  filingDate?: string;
-
-  @IsOptional()
-  @IsString()
   observations?: string;
 
   @IsOptional()

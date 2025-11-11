@@ -41,7 +41,7 @@
                 <h3 class="card-title">{{ card.title }}</h3>
                 <p class="card-description">{{ card.description }}</p>
               </div>
-              <a [routerLink]="card.route" class="card-button">
+              <a [routerLink]="card.route" [queryParams]="card.queryParams" class="card-button">
                 Acceder
               </a>
             </div>

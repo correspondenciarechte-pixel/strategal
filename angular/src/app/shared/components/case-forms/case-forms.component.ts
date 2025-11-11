@@ -82,12 +82,12 @@ export class CaseFormsComponent implements OnInit, OnChanges {
   protected sourceCaseSearchQuery: string = '';
   protected showSourceCaseDropdown: boolean = false;
   private sourceCaseSearchTimeout: any;
+  protected locationOptions: string[] = ['Presencial', 'En línea'];
 
   constructor() {
     this.caseForm = this.fb.group({
       caseNumber: ['', [Validators.required]],
       location: [''],
-      filingDate: [''],
       observations: [''],
       subjectId: ['', [Validators.required]],
       authorityId: ['', [Validators.required]],
@@ -156,11 +156,14 @@ export class CaseFormsComponent implements OnInit, OnChanges {
         this.toastService.ShowError('No se encontraron datos del expediente');
         return;
       }
+
+      if (caseData.location && !this.locationOptions.includes(caseData.location)) {
+        this.locationOptions = [...this.locationOptions, caseData.location];
+      }
       
       this.caseForm.patchValue({
         caseNumber: caseData.caseNumber,
         location: caseData.location || '',
-        filingDate: caseData.filingDate ? caseData.filingDate.split('T')[0] : '',
         observations: caseData.observations || '',
         subjectId: caseData.subject?.id || '',
         authorityId: caseData.authority?.id || '',
@@ -431,7 +434,6 @@ export class CaseFormsComponent implements OnInit, OnChanges {
     
     formData.append('caseNumber', formValues.caseNumber);
     if (formValues.location) formData.append('location', formValues.location);
-    if (formValues.filingDate) formData.append('filingDate', formValues.filingDate);
     if (formValues.observations) formData.append('observations', formValues.observations);
     if (formValues.subjectId) formData.append('subjectId', formValues.subjectId.toString());
   
@@ -615,6 +617,7 @@ export class CaseFormsComponent implements OnInit, OnChanges {
     this.isClientSelected = false;
     this.isEditMode = false;
     this.EnableNewClientFields(false); 
+    this.locationOptions = ['Presencial', 'En línea'];
     
     if (this.subjects.length === 0) {
       this.LoadInitialData();

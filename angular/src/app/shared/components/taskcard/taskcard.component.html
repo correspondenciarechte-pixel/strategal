@@ -280,8 +280,7 @@
                         <input type="file" 
                               class="file-input" 
                               [id]="'file-' + documento.id"
-                              (change)="OnFileSelected($event, documento.id)"
-                              accept=".pdf,.doc,.docx,.jpg,.png">
+                              (change)="OnFileSelected($event, documento.id)">
                         <label [for]="'file-' + documento.id" class="file-label">
                           <span class="file-text">Adjuntar archivo</span>
                           <i class="bi bi-upload icon" style="font-size:16px;" aria-hidden="true"></i>

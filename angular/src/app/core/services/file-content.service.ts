@@ -1,6 +1,11 @@
 import { Injectable } from '@angular/core';
 import * as mammoth from 'mammoth'; 
 
+export interface ParsedFileContent {
+  text: string;
+  html: string;
+}
+
 @Injectable({
   providedIn: 'root'
 })
@@ -10,9 +15,9 @@ export class FileContentService {
 
   /**
    * @param file - El archivo a leer
-   * @returns Promise<string> - El contenido del archivo como string
+   * @returns Promise<ParsedFileContent> - El contenido del archivo como texto simple y HTML
    */
-  async ReadFileContent(file: File): Promise<string> {
+  async ReadFileContent(file: File): Promise<ParsedFileContent> {
     const fileExtension = file.name.toLowerCase().split('.').pop();
   
     return new Promise((resolve, reject) => {
@@ -26,7 +31,11 @@ export class FileContentService {
           }
   
           if (fileExtension === 'txt') {
-            resolve(result as string);
+            const text = result as string;
+            resolve({
+              text,
+              html: this.ConvertPlainTextToHtml(text)
+            });
           }
           else if (fileExtension === 'doc') {
             return reject(new Error(
@@ -35,10 +44,24 @@ export class FileContentService {
           } 
            else if (fileExtension === 'docx') {
             const arrayBuffer = result as ArrayBuffer;
-            const { value } = await mammoth.extractRawText({ arrayBuffer });
-            resolve(value);
+            const [htmlResult, textResult] = await Promise.all([
+              mammoth.convertToHtml({ arrayBuffer }),
+              mammoth.extractRawText({ arrayBuffer })
+            ]);
+
+            const htmlContent = htmlResult.value || '';
+            const textContent = textResult.value || '';
+
+            resolve({
+              text: textContent,
+              html: htmlContent || this.ConvertPlainTextToHtml(textContent)
+            });
           } else {
-            resolve(`[Tipo de archivo .${fileExtension} no soportado para extracción de contenido]`);
+            const message = `[Tipo de archivo .${fileExtension} no soportado para extracción de contenido]`;
+            resolve({
+              text: message,
+              html: this.ConvertPlainTextToHtml(message)
+            });
           }
         } catch (error) {
           console.error('Error procesando el archivo:', error);
@@ -92,6 +115,20 @@ export class FileContentService {
       type: file.type || 'application/octet-stream',
       contentLength: 0 // Se calculará después de leer el contenido
     };
+  }
+
+  private ConvertPlainTextToHtml(text: string): string {
+    const escaped = this.EscapeHtml(text);
+    return escaped.replace(/\r?\n/g, '<br>');
+  }
+
+  private EscapeHtml(text: string): string {
+    return text
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
   }
 
  

@@ -544,6 +544,21 @@ async CreateMultipleTasksForCaseFile(caseFileId: number, tasksData: CreateTaskDt
       throw new BadRequestException(`La tarea ${taskId} no está asociada a ningún caso.`);
     }
 
+    const submittingUser = await this.usersRepository.findOne({
+      where: { id: userPayload.id },
+      relations: ['role'],
+    });
+
+    if (!submittingUser) {
+      throw new NotFoundException(`Usuario con ID ${userPayload.id} no encontrado.`);
+    }
+
+    if (submittingUser.role?.name === 'Abogado') {
+      if (!task.assignedTo || task.assignedTo.id !== submittingUser.id) {
+        throw new ForbiddenException('Solo el abogado asignado puede entregar la tarea.');
+      }
+    }
+
     const createdDocument = await this.documentsService.CreateWithType(
       {
         caseFile: task.caseFile,
@@ -589,7 +604,6 @@ async CreateMultipleTasksForCaseFile(caseFileId: number, tasksData: CreateTaskDt
       throw new BadRequestException(`La tarea ${taskId} no está asociada a ningún caso.`);
     }
 
-    // Validar que el usuario sea un abogado revisor (no el asignado)
     if (task.assignedTo && task.assignedTo.id === userPayload.id) {
       throw new ForbiddenException('El abogado asignado no puede subir documentos de apoyo. Solo los abogados revisores pueden hacerlo.');
     }
