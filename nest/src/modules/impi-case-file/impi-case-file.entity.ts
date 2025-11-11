@@ -3,7 +3,6 @@ import { CaseFile } from '../case-file/case-file.entity';
 import { Client } from '../client/client.entity';
 import { User } from '../users/users.entity';
 import { ImpiStage } from '../impi-stage/impi-stage.entity';
-import { ImpiTicket } from '../impi-ticket/impi-ticket.entity';
 import { ImpiAlert } from '../impi-alerts/impi-alerts.entity';
 import { DeclarationOfUse } from '../declaration-of-use/declaration-of-use.entity';
 import { BrandRenewal } from '../brand-renewal/brand-renewal.entity';
@@ -76,9 +75,6 @@ export class ImpiCaseFile {
 
   @OneToMany(() => ImpiStage, stage => stage.impiCaseFile)
   impiStages: ImpiStage[];
-
-  @OneToMany(() => ImpiTicket, ticket => ticket.impiCaseFile)
-  impiTickets: ImpiTicket[];
 
   @OneToMany(() => ImpiAlert, alert => alert.impiCaseFile)
   impiAlerts: ImpiAlert[];

@@ -13,6 +13,8 @@ import { AuthoritiesService } from '../authority/authority.service';
 import { PriorityService } from '../priority/priority.service';
 import { DocumentTypeService } from '../document-type/document-type.service';
 import { TrackingHeader } from '../TrackingCaseFile/entities/tracking-header.entity';
+import { ImpiTrackingTable } from '../impi-tracking-tables/entities/impi-tracking-table.entity';
+import { ImpiTrackingHeader } from '../impi-tracking-tables/entities/impi-tracking-header.entity';
 
 @Injectable()
 export class SeedService implements OnModuleInit {
@@ -34,6 +36,10 @@ export class SeedService implements OnModuleInit {
         private readonly documentTypeService: DocumentTypeService,
         @InjectRepository(TrackingHeader)
         private readonly trackingHeaderRepository: Repository<TrackingHeader>,
+        @InjectRepository(ImpiTrackingTable)
+        private readonly impiTrackingTableRepository: Repository<ImpiTrackingTable>,
+        @InjectRepository(ImpiTrackingHeader)
+        private readonly impiTrackingHeaderRepository: Repository<ImpiTrackingHeader>,
 
 
     ) {}
@@ -248,6 +254,9 @@ export class SeedService implements OnModuleInit {
 
             this.logger.log('Creando tracking headers...');
             await this.seedTrackingHeaders();
+
+            this.logger.log('Creando tablas IMPI y headers configurables...');
+            await this.seedImpiTrackingTablesAndHeaders();
 
             this.logger.log('Seeding automatico completado exitosamente!');
             this.logger.log('');
@@ -482,6 +491,142 @@ export class SeedService implements OnModuleInit {
                     this.logger.log(`   Actualizado displayOrder para: ${headerData.headerName} (Order: ${headerData.displayOrder})`);
                 } else {
                     this.logger.log(`   Tracking header ya existe: ${headerData.headerName} (Authority ID: ${headerData.authorityId})`);
+                }
+            }
+        }
+    }
+
+    private async seedImpiTrackingTablesAndHeaders(): Promise<void> {
+        const tables = [
+            {
+                tableName: 'Monitoreo Declaración de uso',
+                description: 'Lista de casos activos y su progreso',
+                headers: [
+                    { headerName: 'ID', displayOrder: 1 },
+                    { headerName: 'Nombre del cliente', displayOrder: 2 },
+                    { headerName: 'Expediente', displayOrder: 3 },
+                    { headerName: 'Titular', displayOrder: 4 },
+                    { headerName: 'N° Marca', displayOrder: 5 },
+                    { headerName: 'Signo distintivo', displayOrder: 6 },
+                    { headerName: 'Contacto', displayOrder: 7 },
+                    { headerName: 'Exp. Registro', displayOrder: 8 },
+                    { headerName: 'Fecha de concesión', displayOrder: 9 },
+                    { headerName: 'Fecha de inicio de declaración de uso 3a', displayOrder: 10 },
+                    { headerName: 'Fecha límite de declaración de uso 3m', displayOrder: 11 },
+                    { headerName: 'Sentido', displayOrder: 12 },
+                ],
+            },
+            {
+                tableName: 'Monitoreo renovación',
+                description: 'Lista de casos activos y su progreso',
+                headers: [
+                    { headerName: 'ID', displayOrder: 1 },
+                    { headerName: 'Nombre del cliente', displayOrder: 2 },
+                    { headerName: 'Expediente', displayOrder: 3 },
+                    { headerName: 'Titular', displayOrder: 4 },
+                    { headerName: 'N° Marca', displayOrder: 5 },
+                    { headerName: 'Signo distintivo', displayOrder: 6 },
+                    { headerName: 'Contacto', displayOrder: 7 },
+                    { headerName: 'Fecha de terminación', displayOrder: 8 },
+                    { headerName: 'Fecha de renovación 6m', displayOrder: 9 },
+                    { headerName: 'Fecha límite de renovación 6m', displayOrder: 10 },
+                    { headerName: 'Sentido', displayOrder: 11 },
+                ],
+            },
+            {
+                tableName: 'Negativas de desistimientos',
+                description: 'Lista de casos activos y su progreso',
+                headers: [
+                    { headerName: 'ID', displayOrder: 1 },
+                    { headerName: 'Nombre del cliente', displayOrder: 2 },
+                    { headerName: 'Expediente', displayOrder: 3 },
+                    { headerName: 'Titular', displayOrder: 4 },
+                    { headerName: 'N° Marca', displayOrder: 5 },
+                    { headerName: 'Signo distintivo', displayOrder: 6 },
+                    { headerName: 'Contacto', displayOrder: 7 },
+                    { headerName: 'Exp. Registro', displayOrder: 8 },
+                    { headerName: 'Fecha de resolución', displayOrder: 9 },
+                    { headerName: 'Fecha de notificación', displayOrder: 10 },
+                    { headerName: 'Sentido', displayOrder: 11 },
+                    { headerName: 'Observaciones', displayOrder: 12 },
+                ],
+            },
+            {
+                tableName: 'Monitoreo En conflicto',
+                description: 'Lista de casos activos y su progreso',
+                headers: [
+                    { headerName: 'ID', displayOrder: 1 },
+                    { headerName: 'Nombre del cliente', displayOrder: 2 },
+                    { headerName: 'Expediente', displayOrder: 3 },
+                    { headerName: 'Titular', displayOrder: 4 },
+                    { headerName: 'N° Marca', displayOrder: 5 },
+                    { headerName: 'Estatus', displayOrder: 6 },
+                    { headerName: 'Novedad', displayOrder: 7 },
+                    { headerName: 'En conflicto con', displayOrder: 8 },
+                    { headerName: 'Última revisión', displayOrder: 9 },
+                ],
+            },
+        ];
+
+        for (const tableData of tables) {
+            let table = await this.impiTrackingTableRepository.findOne({
+                where: { tableName: tableData.tableName },
+            });
+
+            if (!table) {
+                table = this.impiTrackingTableRepository.create({
+                    tableName: tableData.tableName,
+                    description: tableData.description,
+                });
+                table = await this.impiTrackingTableRepository.save(table);
+                this.logger.log(`   Creada tabla IMPI: ${tableData.tableName}`);
+            } else {
+                let needsSave = false;
+                if (table.description !== tableData.description) {
+                    table.description = tableData.description;
+                    needsSave = true;
+                }
+                if (needsSave) {
+                    table = await this.impiTrackingTableRepository.save(table);
+                    this.logger.log(`   Actualizada tabla IMPI: ${tableData.tableName}`);
+                } else {
+                    this.logger.log(`   Tabla IMPI ya existe: ${tableData.tableName}`);
+                }
+            }
+
+            for (const headerData of tableData.headers) {
+                const existingHeader = await this.impiTrackingHeaderRepository.findOne({
+                    where: {
+                        headerName: headerData.headerName,
+                        trackingTable: { id: table.id },
+                    },
+                    relations: ['trackingTable'],
+                });
+
+                if (!existingHeader) {
+                    const header = this.impiTrackingHeaderRepository.create({
+                        trackingTable: table,
+                        headerName: headerData.headerName,
+                        displayOrder: headerData.displayOrder,
+                    });
+                    await this.impiTrackingHeaderRepository.save(header);
+                    this.logger.log(`      Creado header IMPI: ${headerData.headerName} (${tableData.tableName})`);
+                } else {
+                    let updateHeader = false;
+                    if (existingHeader.headerName !== headerData.headerName) {
+                        existingHeader.headerName = headerData.headerName;
+                        updateHeader = true;
+                    }
+                    if (existingHeader.displayOrder !== headerData.displayOrder) {
+                        existingHeader.displayOrder = headerData.displayOrder;
+                        updateHeader = true;
+                    }
+                    if (updateHeader) {
+                        await this.impiTrackingHeaderRepository.save(existingHeader);
+                        this.logger.log(`      Actualizado header IMPI: ${headerData.headerName} (${tableData.tableName})`);
+                    } else {
+                        this.logger.log(`      Header IMPI ya existe: ${headerData.headerName} (${tableData.tableName})`);
+                    }
                 }
             }
         }

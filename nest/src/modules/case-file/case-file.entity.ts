@@ -13,6 +13,7 @@ import { CaseFileRequirement } from './case-file-requirement.entity';
 import { Subject } from '../subject/subject.entity';
 import { Authority } from '../authority/authority.entity';
 import { TrackingCaseFile } from '../TrackingCaseFile/entities/tracking-case-file.entity';
+import { ImpiStatus } from '../impi-tracking-case-file/entities/impi-status.entity';
 
 @Entity('CaseFiles')
 @Index(['caseNumber'])
@@ -104,5 +105,8 @@ export class CaseFile {
 
   @OneToMany(() => TrackingCaseFile, tracking => tracking.caseFile)
   trackingCaseFiles: TrackingCaseFile[];
+
+  @OneToMany(() => ImpiStatus, impiStatus => impiStatus.caseFile)
+  impiStatuses: ImpiStatus[];
 
 }

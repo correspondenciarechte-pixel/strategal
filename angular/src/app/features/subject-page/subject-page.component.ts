@@ -8,6 +8,7 @@ import { CaseFileService, SubjectSummary } from '@app/core/services/case-file.se
 import { AuthService } from '@app/core/services/auth.service';
 import { ToastService } from '@app/core/services/toast.service';
 import { PageHeaderComponent, BreadcrumbItem } from '@app/shared/components/page-header/page-header.component';
+import { ImpiTrackingService, ImpiTrackingTableSummary } from '@app/core/services/impi-tracking.service';
 
 interface DashboardCard {
   title: string;
@@ -36,6 +37,7 @@ export class SubjectPageComponent implements OnInit {
   private readonly authService = inject(AuthService);
   private readonly toastService = inject(ToastService); 
   private readonly router = inject(Router);
+  private readonly impiTrackingService = inject(ImpiTrackingService);
 
   protected readonly subjectData = signal<SubjectSummary>({
     id: 0,
@@ -45,15 +47,18 @@ export class SubjectPageComponent implements OnInit {
     authorities: []
   });
   protected readonly isLoading = signal<boolean>(true);
+  protected readonly impiTables = signal<ImpiTrackingTableSummary[]>([]);
+  protected readonly loadingImpiTables = signal<boolean>(false);
   protected subjectId!: number;
   protected currentUser: any;
 
   get breadcrumbItems(): BreadcrumbItem[] {
-    return [
-    { label: 'Inicio', route: '/' },
-    { label: this.subjectData().name, isActive: true }
-  ];
-}
+    const crumbs: BreadcrumbItem[] = [
+      { label: 'Inicio', route: '/dashboard', isActive: false },
+      { label: this.subjectData().name || 'Materia', isActive: true },
+    ];
+    return crumbs;
+  }
 
   protected dashboardCards: DashboardCard[] = [];
 
@@ -89,6 +94,11 @@ export class SubjectPageComponent implements OnInit {
           
           if (current) {
             this.subjectData.set(current);
+            if (this.IsImpiSubject(current.name)) {
+              this.LoadImpiTrackingTables();
+            } else {
+              this.impiTables.set([]);
+            }
           } else {
             this.toastService.ShowError(`No se encontró la materia con ID ${this.subjectId}`);
           }
@@ -105,7 +115,8 @@ export class SubjectPageComponent implements OnInit {
   get combinedCards(): DashboardCard[] {
     const subject = this.subjectData();
     const cards: DashboardCard[] = [];
-    
+    const isImpi = this.IsImpiSubject(subject.name);
+
     const infoCards: DashboardCard[] = (subject.authorities || []).map(a => ({
       title: 'Información de Expedientes',
       description: `${a.name}`,
@@ -120,7 +131,16 @@ export class SubjectPageComponent implements OnInit {
       queryParams: { authorityId: a.id, authorityName: a.name, subjectName: subject.name },
     }));
 
-    return [...cards, ...infoCards, ...trackingCards];
+    const impiCards: DashboardCard[] = isImpi
+      ? this.impiTables().map((table) => ({
+          title: table.tableName ?? 'Seguimiento IMPI',
+          description: table.description ?? 'Seguimiento de casos IMPI',
+          route: '/impi-tracking',
+          queryParams: { tableId: table.id },
+        }))
+      : [];
+
+    return [...cards, ...infoCards, ...trackingCards, ...impiCards];
   }
 
   public OnSelectAuthority(authorityId: number, authorityName: string): void {
@@ -132,5 +152,36 @@ export class SubjectPageComponent implements OnInit {
       authorityId,
       'cases'
     ], { queryParams: { authorityId, authorityName, subjectName } });
+  }
+
+  private IsImpiSubject(subjectName: string | undefined): boolean {
+    if (!subjectName) {
+      return false;
+    }
+
+    const normalized = subjectName.trim().toLowerCase();
+    return normalized.includes('impi') || normalized === 'propiedad intelectual';
+  }
+
+  private LoadImpiTrackingTables(): void {
+    if (this.loadingImpiTables()) {
+      return;
+    }
+
+    this.loadingImpiTables.set(true);
+    this.impiTrackingService.GetTables().subscribe({
+      next: (response) => {
+        if (response.success && response.data) {
+          this.impiTables.set(response.data);
+        } else {
+          this.impiTables.set([]);
+        }
+      },
+      error: (error) => {
+        console.error('Error cargando tablas IMPI', error);
+        this.impiTables.set([]);
+      },
+      complete: () => this.loadingImpiTables.set(false),
+    });
   }
 }

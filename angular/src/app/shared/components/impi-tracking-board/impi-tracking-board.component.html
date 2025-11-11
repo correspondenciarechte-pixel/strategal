@@ -1,0 +1,90 @@
+<div class="impi-tracking-board-container">
+<app-page-header [breadcrumbs]="breadcrumbs()">
+  <div class="impi-tracking-board" *ngIf="!loadingTables(); else loadingState">
+  <section
+    class="tracking-card"
+    *ngFor="let table of tableStates(); trackBy: TrackByTable"
+  >
+    <header class="tracking-card__header">
+      <div class="tracking-card__titles">
+        <h2>{{ table.tableName }}</h2>
+        <p class="tracking-card__subtitle" *ngIf="table.description">{{ table.description }}</p>
+      </div>
+      <button type="button" class="tracking-card__cta">
+        Comenzar registro
+      </button>
+    </header>
+
+    <div class="tracking-card__toolbar">
+      <label class="tracking-card__search">
+        <input
+          type="search"
+          placeholder="Buscar expedientes..."
+          [(ngModel)]="table.searchTerm"
+          (ngModelChange)="OnSearchInput(table)"
+          (keyup.enter)="OnSearch(table)"
+        />
+        <button
+          type="button"
+          class="tracking-card__clear"
+          *ngIf="table.searchTerm"
+          (click)="ClearSearch(table)"
+          aria-label="Limpiar búsqueda"
+        >
+          ×
+        </button>
+      </label>
+
+      <div class="tracking-card__meta">
+        <span class="tracking-card__results">{{ table.totalResults }} resultados</span>
+        <button
+          type="button"
+          class="tracking-card__refresh"
+          [disabled]="table.loading"
+          (click)="OnSearch(table)"
+        >
+          Actualizar
+        </button>
+      </div>
+    </div>
+
+    <div class="tracking-card__table-wrapper" [class.is-loading]="table.loading">
+      <div class="tracking-card__spinner" *ngIf="table.loading">
+        <span></span>
+      </div>
+
+      <table class="tracking-table" *ngIf="table.headers.length > 0; else emptyState">
+        <thead>
+          <tr>
+            <th *ngFor="let header of table.headers; trackBy: TrackByHeader">
+              <span [class.with-color]="header.color">
+                {{ header.headerName }}
+              </span>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let row of table.rows; trackBy: TrackByRow">
+            <td *ngFor="let header of table.headers; trackBy: TrackByHeader">
+              {{ GetCellValue(row, header) }}
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+</app-page-header>
+</div>
+
+<ng-template #loadingState>
+  <div class="impi-tracking-board__loading">
+    Cargando tablas de seguimiento IMPI...
+  </div>
+</ng-template>
+
+<ng-template #emptyState>
+  <div class="tracking-card__empty">
+    <p>No se encontraron registros para los criterios seleccionados.</p>
+  </div>
+</ng-template>

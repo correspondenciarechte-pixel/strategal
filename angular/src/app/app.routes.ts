@@ -76,6 +76,11 @@ export const routes: Routes = [
         loadComponent: () => import('./shared/components/tracking-board/tracking-board.component').then(m => m.TrackingBoardComponent)
     },
     {
+        path: 'impi-tracking',
+        canActivate: [authGuard],
+        loadComponent: () => import('./features/impi-tracking-page/impi-tracking-page.component').then(m => m.ImpiTrackingPageComponent)
+    },
+    {
         path: 'case-file/:id',
         canActivate: [authGuard],
         loadComponent: () => import('./features/case-file-detail/case-file-detail.component').then(m => m.CaseFileDetailComponent)

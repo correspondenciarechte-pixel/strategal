@@ -1,0 +1,258 @@
+.impi-tracking-board-container {
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  min-height: 100vh;
+  background-color: var(--background-light);
+  padding: 1.5rem;
+
+  @media (max-width: 768px) {
+    padding: 1rem;
+  }
+}
+
+.impi-tracking-board {
+  display: grid;
+  gap: 24px;
+  padding: 24px;
+}
+
+.tracking-card {
+  background: #ffffff;
+  border-radius: 16px;
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08);
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+
+  &__header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  &__titles h2 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 600;
+    color: #1e293b;
+  }
+
+  &__subtitle {
+    margin: 4px 0 0;
+    font-size: 14px;
+    color: #64748b;
+  }
+
+  &__cta {
+    background: #2563eb;
+    color: #ffffff;
+    border: none;
+    border-radius: 999px;
+    padding: 10px 18px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s ease;
+
+    &:hover {
+      background: #1d4ed8;
+    }
+
+    &:disabled {
+      background: #94a3b8;
+      cursor: not-allowed;
+    }
+  }
+
+  &__toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  &__search {
+    position: relative;
+    flex: 1 1 280px;
+
+    input {
+      width: 100%;
+      padding: 10px 38px 10px 14px;
+      border-radius: 12px;
+      border: 1px solid #e2e8f0;
+      background: #f8fafc;
+      font-size: 14px;
+      transition: border 0.2s ease, background 0.2s ease;
+
+      &:focus {
+        outline: none;
+        border-color: #2563eb;
+        background: #fff;
+      }
+    }
+  }
+
+  &__clear {
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    border: none;
+    background: transparent;
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
+    color: #94a3b8;
+
+    &:hover {
+      color: #475569;
+    }
+  }
+
+  &__meta {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 14px;
+    color: #475569;
+  }
+
+  &__results {
+    font-weight: 500;
+  }
+
+  &__refresh {
+    border: 1px solid #dbeafe;
+    background: #eff6ff;
+    color: #2563eb;
+    padding: 8px 14px;
+    border-radius: 999px;
+    font-size: 13px;
+    cursor: pointer;
+    transition: background 0.2s ease, color 0.2s ease;
+
+    &:hover:not(:disabled) {
+      background: #2563eb;
+      color: #fff;
+    }
+
+    &:disabled {
+      background: #e2e8f0;
+      border-color: #e2e8f0;
+      color: #94a3b8;
+      cursor: not-allowed;
+    }
+  }
+
+  &__table-wrapper {
+    position: relative;
+    overflow-x: auto;
+    border-radius: 12px;
+    border: 1px solid #e2e8f0;
+
+    &.is-loading {
+      min-height: 160px;
+    }
+  }
+
+  &__spinner {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(248, 250, 252, 0.75);
+    border-radius: 12px;
+
+    span {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: 3px solid #bfdbfe;
+      border-top-color: #2563eb;
+      animation: spin 0.8s linear infinite;
+    }
+  }
+
+  &__empty {
+    padding: 32px;
+    text-align: center;
+    color: #64748b;
+    font-size: 14px;
+  }
+}
+
+.tracking-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+
+  thead th {
+    background: #f8fafc;
+    padding: 12px;
+    text-align: left;
+    font-size: 13px;
+    font-weight: 600;
+    color: #475569;
+    border-bottom: 1px solid #e2e8f0;
+
+    span.with-color {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+  }
+
+  tbody td {
+    padding: 12px;
+    font-size: 13px;
+    color: #1f2937;
+    border-bottom: 1px solid #f1f5f9;
+    background: #fff;
+  }
+
+  tbody tr:last-child td {
+    border-bottom: none;
+  }
+
+  tbody tr:hover td {
+    background: #f8fafc;
+  }
+}
+
+.impi-tracking-board__loading {
+  padding: 48px;
+  text-align: center;
+  color: #475569;
+  font-size: 15px;
+}
+
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 768px) {
+  .tracking-card {
+    padding: 20px;
+  }
+
+  .tracking-card__toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .tracking-card__meta {
+    justify-content: space-between;
+  }
+}
+
+

@@ -25,6 +25,8 @@ import { TaskTemplateModule } from './modules/task-template/task-template.module
 import { DocumentsModule } from './modules/document/document.module';
 import { NonWorkingDayModule } from './modules/non-working-day/non-working-day.module';
 import { TrackingCaseFilesModule } from './modules/TrackingCaseFile/tracking-case-file.module';
+import { ImpiTrackingCaseFileModule } from './modules/impi-tracking-case-file/impi-tracking-case-file.module';
+import { ImpiTrackingTablesModule } from './modules/impi-tracking-tables/impi-tracking-table.module';
 
 @Module({
   imports: [
@@ -76,7 +78,9 @@ import { TrackingCaseFilesModule } from './modules/TrackingCaseFile/tracking-cas
     TaskTemplateModule,
     DocumentsModule,
     NonWorkingDayModule,
-    TrackingCaseFilesModule
+    TrackingCaseFilesModule,
+    ImpiTrackingCaseFileModule,
+    ImpiTrackingTablesModule
   
   ],
   controllers: [AppController],
