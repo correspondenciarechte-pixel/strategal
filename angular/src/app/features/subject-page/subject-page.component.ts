@@ -132,12 +132,26 @@ export class SubjectPageComponent implements OnInit {
     }));
 
     const impiCards: DashboardCard[] = isImpi
-      ? this.impiTables().map((table) => ({
-          title: table.tableName ?? 'Seguimiento IMPI',
-          description: table.description ?? 'Seguimiento de casos IMPI',
-          route: '/impi-tracking',
-          queryParams: { tableId: table.id },
-        }))
+      ? this.impiTables().map((table) => {
+          const queryParams: Record<string, any> = {
+            subjectName: subject.name,
+          };
+
+          if (table.id && table.id > 0) {
+            queryParams['tableId'] = table.id;
+          }
+
+          if (table.tableName) {
+            queryParams['tableName'] = table.tableName;
+          }
+
+          return {
+            title: table.tableName ?? 'Tabla IMPI',
+            description: table.description ?? 'Seguimiento de casos IMPI',
+            route: '/impi-tracking',
+            queryParams,
+          };
+        })
       : [];
 
     return [...cards, ...infoCards, ...trackingCards, ...impiCards];
@@ -171,11 +185,7 @@ export class SubjectPageComponent implements OnInit {
     this.loadingImpiTables.set(true);
     this.impiTrackingService.GetTables().subscribe({
       next: (response) => {
-        if (response.success && response.data) {
-          this.impiTables.set(response.data);
-        } else {
-          this.impiTables.set([]);
-        }
+        this.impiTables.set(response.success && response.data ? response.data : []);
       },
       error: (error) => {
         console.error('Error cargando tablas IMPI', error);

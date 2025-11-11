@@ -25,9 +25,12 @@ export interface ImpiTrackingTableDetail {
   tableId: number;
   tableName: string;
   description?: string;
-  totalResults?: number;
-  headers?: ImpiTrackingHeader[];
-  rows?: ImpiTrackingRow[];
+  totalResults: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+  headers: ImpiTrackingHeader[];
+  rows: ImpiTrackingRow[];
 }
 
 export interface FetchTableParams {

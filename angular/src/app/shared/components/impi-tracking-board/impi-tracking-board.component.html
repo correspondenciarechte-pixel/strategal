@@ -1,90 +1,194 @@
-<div class="impi-tracking-board-container">
-<app-page-header [breadcrumbs]="breadcrumbs()">
-  <div class="impi-tracking-board" *ngIf="!loadingTables(); else loadingState">
-  <section
-    class="tracking-card"
-    *ngFor="let table of tableStates(); trackBy: TrackByTable"
-  >
-    <header class="tracking-card__header">
-      <div class="tracking-card__titles">
-        <h2>{{ table.tableName }}</h2>
-        <p class="tracking-card__subtitle" *ngIf="table.description">{{ table.description }}</p>
-      </div>
-      <button type="button" class="tracking-card__cta">
-        Comenzar registro
-      </button>
-    </header>
-
-    <div class="tracking-card__toolbar">
-      <label class="tracking-card__search">
-        <input
-          type="search"
-          placeholder="Buscar expedientes..."
-          [(ngModel)]="table.searchTerm"
-          (ngModelChange)="OnSearchInput(table)"
-          (keyup.enter)="OnSearch(table)"
-        />
-        <button
-          type="button"
-          class="tracking-card__clear"
-          *ngIf="table.searchTerm"
-          (click)="ClearSearch(table)"
-          aria-label="Limpiar búsqueda"
-        >
-          ×
-        </button>
-      </label>
-
-      <div class="tracking-card__meta">
-        <span class="tracking-card__results">{{ table.totalResults }} resultados</span>
-        <button
-          type="button"
-          class="tracking-card__refresh"
-          [disabled]="table.loading"
-          (click)="OnSearch(table)"
-        >
-          Actualizar
-        </button>
-      </div>
-    </div>
-
-    <div class="tracking-card__table-wrapper" [class.is-loading]="table.loading">
-      <div class="tracking-card__spinner" *ngIf="table.loading">
-        <span></span>
+<div class="tracking-board-container">
+  <app-page-header [breadcrumbs]="breadcrumbs()">
+    <ng-container *ngIf="activeTable() as table; else noActiveTable">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">{{ table.tableName }}</h2>
+          <p class="section-subtitle">
+            {{ table.description || 'Lista de casos activos y su progreso' }}
+          </p>
+        </div>
+        <div class="header-actions">
+          <select
+            *ngIf="tableStates().length > 1"
+            class="table-selector"
+            [ngModel]="table.id"
+            (ngModelChange)="OnSelectTable(Number($event))"
+            [disabled]="table.loading"
+          >
+            <option *ngFor="let option of tableStates(); trackBy: TrackByTable" [value]="option.id">
+              {{ option.tableName }}
+            </option>
+          </select>
+          <button
+            type="button"
+            class="btn-primary"
+            (click)="OnStartRegistration()"
+            [disabled]="table.loading"
+          >
+            Comenzar registro
+          </button>
+        </div>
       </div>
 
-      <table class="tracking-table" *ngIf="table.headers.length > 0; else emptyState">
-        <thead>
-          <tr>
-            <th *ngFor="let header of table.headers; trackBy: TrackByHeader">
-              <span [class.with-color]="header.color">
-                {{ header.headerName }}
-              </span>
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr *ngFor="let row of table.rows; trackBy: TrackByRow">
-            <td *ngFor="let header of table.headers; trackBy: TrackByHeader">
-              {{ GetCellValue(row, header) }}
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-  </section>
+      <section class="content-section">
+        <ng-container *ngIf="!loadingTables(); else loadingTablesState">
+          <div class="search-bar">
+            <div class="search-input-wrapper">
+              <input
+                type="search"
+                class="search-input"
+                placeholder="Buscar expediente..."
+                [(ngModel)]="table.searchTerm"
+                (ngModelChange)="OnSearchInput(table)"
+                (keypress)="OnSearchKeyPress($event, table)"
+                [disabled]="table.loading"
+              />
+              <i class="bi bi-search search-icon"></i>
+              <button
+                type="button"
+                class="clear-input"
+                *ngIf="table.searchTerm"
+                (click)="ClearSearch(table)"
+                [disabled]="table.loading"
+                aria-label="Limpiar búsqueda"
+              >
+                ×
+              </button>
+            </div>
+
+            <select
+              class="page-size-selector"
+              [ngModel]="table.pageSize"
+              (ngModelChange)="OnPageSizeChange(table, $event)"
+              [disabled]="table.loading || table.totalResults === 0"
+            >
+              <option *ngFor="let option of table.pageSizeOptions" [value]="option">
+                {{ option }} por página
+              </option>
+            </select>
+
+            <div class="results-count">
+              Mostrando {{ GetStartIndex(table) }}-{{ GetEndIndex(table) }} de {{ table.totalResults }} resultados
+            </div>
+          </div>
+
+          <div class="table-container" [class.is-loading]="table.loading">
+            <div *ngIf="table.loading" class="loading-indicator">
+              <div class="spinner"></div>
+              <span><i class="bi bi-hourglass-split"></i> Cargando datos...</span>
+            </div>
+
+            <table
+              class="tracking-table"
+              *ngIf="!table.loading && table.headers.length > 0 && table.rows.length > 0; else emptyRowsState"
+            >
+              <thead>
+                <tr>
+                  <th *ngFor="let header of table.headers; trackBy: TrackByHeader">{{ header.headerName }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let row of table.rows; trackBy: TrackByRow" class="table-row">
+                  <td *ngFor="let header of table.headers; trackBy: TrackByHeader">
+                    {{ GetCellValue(row, header) }}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="pagination-container" *ngIf="!table.loading && table.totalResults > 0">
+            <div class="pagination-info">
+              Página {{ table.page }} de {{ table.totalPages || 1 }}
+            </div>
+
+            <div class="pagination">
+              <button
+                class="pagination-btn"
+                [disabled]="table.page === 1 || table.loading"
+                (click)="GoToFirstPage(table)"
+                title="Primera página"
+              >
+                <i class="bi bi-chevron-bar-left"></i>
+              </button>
+
+              <button
+                class="pagination-btn"
+                [disabled]="table.page === 1 || table.loading"
+                (click)="PreviousPage(table)"
+                title="Página anterior"
+              >
+                <i class="bi bi-chevron-left"></i>
+              </button>
+
+              <button
+                *ngFor="let page of GetPageNumbers(table)"
+                class="pagination-btn"
+                [class.active]="page === table.page"
+                [disabled]="table.loading"
+                (click)="GoToPage(table, page)"
+              >
+                {{ page }}
+              </button>
+
+              <button
+                class="pagination-btn"
+                [disabled]="table.page === table.totalPages || table.loading"
+                (click)="NextPage(table)"
+                title="Página siguiente"
+              >
+                <i class="bi bi-chevron-right"></i>
+              </button>
+
+              <button
+                class="pagination-btn"
+                [disabled]="table.page === table.totalPages || table.loading"
+                (click)="GoToLastPage(table)"
+                title="Última página"
+              >
+                <i class="bi bi-chevron-bar-right"></i>
+              </button>
+            </div>
+          </div>
+        </ng-container>
+      </section>
+    </ng-container>
+
+    <ng-template #noActiveTable>
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">Seguimiento de Expedientes</h2>
+          <p class="section-subtitle">Lista de casos activos y su progreso</p>
+        </div>
+      </div>
+
+      <section class="content-section">
+        <ng-container *ngIf="!loadingTables(); else loadingTablesState">
+          <ng-container *ngTemplateOutlet="noTablesState"></ng-container>
+        </ng-container>
+      </section>
+    </ng-template>
+  </app-page-header>
 </div>
-</app-page-header>
-</div>
 
-<ng-template #loadingState>
-  <div class="impi-tracking-board__loading">
-    Cargando tablas de seguimiento IMPI...
+<ng-template #loadingTablesState>
+  <div class="loading-indicator loading-indicator--full">
+    <div class="spinner"></div>
+    <span>Cargando tablas de seguimiento IMPI...</span>
   </div>
 </ng-template>
 
-<ng-template #emptyState>
-  <div class="tracking-card__empty">
+<ng-template #noTablesState>
+  <div class="empty-state">
+    <i class="bi bi-folder2-open empty-icon"></i>
+    <p>No se encontraron tablas IMPI configuradas.</p>
+  </div>
+</ng-template>
+
+<ng-template #emptyRowsState>
+  <div class="empty-state">
+    <i class="bi bi-inboxes empty-icon"></i>
     <p>No se encontraron registros para los criterios seleccionados.</p>
   </div>
 </ng-template>

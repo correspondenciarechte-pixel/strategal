@@ -3,10 +3,10 @@ import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagg
 import { ImpiTrackingTablesService } from './impi-tracking-table.service';
 import { AuthGuard } from '../user-access-tokens/jwt.guard';
 
-@ApiTags('ImpiTrackingTable')
+@ApiTags('impi-tracking-tables')
 @ApiBearerAuth()
 @UseGuards(AuthGuard)
-@Controller('ImpiTrackingTable')
+@Controller('impi-tracking-tables')
 export class ImpiTrackingTablesController {
   constructor(private readonly impiTrackingTablesService: ImpiTrackingTablesService) {}
 
