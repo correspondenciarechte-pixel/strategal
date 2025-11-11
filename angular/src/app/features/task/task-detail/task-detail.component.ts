@@ -39,7 +39,8 @@ export class TaskDetailComponent implements OnInit {
   protected supportFileObservation: string = '';
   protected readonly isSupportUploadMode = signal<boolean>(false);
   protected userRole: string | null = null;
-  
+  protected readonly authorityName = signal<string>('');
+
   @ViewChild('supportFileInput') supportFileInputRef!: ElementRef<HTMLInputElement>;
 
   private static readonly TASK_STATUS = {
@@ -50,10 +51,13 @@ export class TaskDetailComponent implements OnInit {
     COMPLETADA: 'Completada'
   } as const;
 
-  protected breadcrumbs: BreadcrumbItem[] = [
-    { label: 'Inicio', route: '/dashboard', isActive: false },
-    { label: 'Tarea', isActive: true }
-  ];
+  get breadcrumbs(): BreadcrumbItem[] {
+    return [
+      { label: 'Inicio', route: '/dashboard', isActive: false },
+      { label: this.authorityName() || 'Autoridad', isActive: false },
+      { label: this.task()?.title || 'Tarea', isActive: true }
+    ];
+  }
   protected readonly timerTime = signal<string>('00:00');
   protected readonly requirements = signal<TaskRequirement[]>([]);
   protected readonly documents = signal<TaskDocument[]>([]);
@@ -65,7 +69,12 @@ export class TaskDetailComponent implements OnInit {
   private startTime: Date | null = null;
 
   ngOnInit(): void {
-    this.userRole = this.authService.userRole(); 
+    this.userRole = this.authService.userRole();
+    
+    const qp = this.route.snapshot.queryParamMap;
+    const authorityNameQP = qp.get('authorityName');
+    if (authorityNameQP) this.authorityName.set(authorityNameQP);
+    
     this.LoadTaskDetails();
   }
 

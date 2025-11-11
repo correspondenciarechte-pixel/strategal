@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, signal, ViewChild } from '@angular/core';
+import { Component, inject, OnInit, signal, ViewChild, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { PageHeaderComponent, BreadcrumbItem } from '@app/shared/components/page-header/page-header.component';
@@ -28,6 +28,7 @@ export class CaseFileDetailComponent implements OnInit {
   private readonly toastService = inject(ToastService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly cdr = inject(ChangeDetectorRef);
 
   @ViewChild('versionsModal') versionsModal!: FileVersionsComponent;
 
@@ -41,8 +42,12 @@ export class CaseFileDetailComponent implements OnInit {
   protected readonly totalResults = signal<number>(0);
   protected readonly fileBaseUrl: string = environment.apiUrl.replace(/\/api$/, '');
   protected authorityName = signal<string>('');
+  protected authorityId = signal<number | null>(null);
+  protected subjectId = signal<number | null>(null);
+  protected subjectName = signal<string>('');
   protected clientName = signal<string>('');
   protected clientId = signal<number | null>(null);
+  protected caseNumber = signal<string>('');
   protected activeTab = signal<'history' | 'client'>('history');
   
   protected selectedHistoryItem: HistoryDetailData | null = null;
@@ -55,23 +60,26 @@ export class CaseFileDetailComponent implements OnInit {
 
 
   get breadcrumbs(): BreadcrumbItem[] {
-    const caseNumber = this.historyData()?.caseFile?.caseNumber;
     return [
-      { label: 'Inicio', route: '/', isActive: false },
-      { label: this.authorityName() || 'Autoridad', route: undefined, isActive: false },
-      { label: 'Seguimiento', route: undefined, isActive: false },
-      { label: this.clientName() || 'Cliente', route: undefined, isActive: false },
-      { label: caseNumber ? `Expediente ${caseNumber}` : 'Expediente', isActive: true }
+      { label: 'Inicio', route: '/dashboard', isActive: false },
+      { label: this.subjectName() || 'Materia', route: `/subject/${this.subjectId()}`, isActive: false },
+      { label: `${this.authorityName() || 'Autoridad'} - Información de expedientes`, isActive: true }
     ];
   }
 
+
    ngOnInit() {
     const qp = this.route.snapshot.queryParamMap;
-    const authName = qp.get('authorityName');
+    const authorityIdQP = qp.get('authorityId');
+    const authorityNameQP = qp.get('authorityName');
+    const subjectNameQP = qp.get('subjectName');
     const clientName = qp.get('clientName');
     const clientIdParam = qp.get('clientId');
     const tab = qp.get('tab');
-    if (authName) this.authorityName.set(authName);
+    
+    if (authorityIdQP) this.authorityId.set(Number(authorityIdQP));
+    if (authorityNameQP) this.authorityName.set(authorityNameQP);
+    if (subjectNameQP) this.subjectName.set(subjectNameQP);
     if (clientName) this.clientName.set(clientName);
     if (tab === 'client') this.activeTab.set('client');
     if (clientIdParam) this.clientId.set(+clientIdParam);
@@ -104,11 +112,22 @@ export class CaseFileDetailComponent implements OnInit {
         this.totalPages.set(1);
         this.totalResults.set(response.data?.history?.length || 0);
       }
+      
+      if (response.data?.caseFile?.caseNumber) {
+        this.caseNumber.set(response.data.caseFile.caseNumber);
+      }
+      
       const basic = await firstValueFrom(this.caseFileService.GetCaseFileById(+caseFileId));
       const cf = basic.data as any;
-      if (!this.clientName() && cf?.client?.name) this.clientName.set(cf.client.name);
-      if (!this.authorityName() && cf?.authority?.name) this.authorityName.set(cf.authority.name);
-      if (!this.clientId() && cf?.client?.id) this.clientId.set(cf.client.id);
+      
+      if (cf?.client?.name) this.clientName.set(cf.client.name);
+      if (cf?.client?.id) this.clientId.set(cf.client.id);
+      if (cf?.authority?.name) this.authorityName.set(cf.authority.name);
+      if (cf?.authority?.id) this.authorityId.set(cf.authority.id);
+      if (cf?.subject?.id) this.subjectId.set(cf.subject.id);
+      if (cf?.subject?.name) this.subjectName.set(cf.subject.name);
+      if (cf?.caseNumber) this.caseNumber.set(cf.caseNumber);
+      this.cdr.detectChanges();
     } catch (error) {
       this.toastService.ShowError('Error al cargar el historial del expediente');
       this.router.navigate(['/dashboard']);
