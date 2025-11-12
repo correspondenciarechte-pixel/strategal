@@ -20,18 +20,18 @@
     <div class="rooms-grid">
       @for (room of rooms(); track room.id) {
         <div class="room-card">
-          <div class="room-header">
+          <!-- <div class="room-header">
             <span class="room-number-badge">Sala {{ room.roomNumber }}</span>
-          </div>
+          </div> -->
           <div class="room-body">
             <div class="room-stat-main">
               <span class="stat-value">{{ room.totalCases }}</span>
               <span class="stat-label">EXPEDIENTES</span>
             </div>
             <div class="room-name">{{ room.roomName }}</div>
-            <div class="room-delayed" [class.has-delayed]="room.delayedCases > 0">
+            <!-- <div class="room-delayed" [class.has-delayed]="room.delayedCases > 0">
               {{ room.delayedCases }} rezagados
-            </div>
+            </div> -->
           </div>
         </div>
       }
