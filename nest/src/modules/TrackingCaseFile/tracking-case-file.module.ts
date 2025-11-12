@@ -7,12 +7,14 @@ import { TrackingHeader } from './entities/tracking-header.entity';
 import { CaseFile } from '../case-file/case-file.entity';
 import { DocumentsModule } from '../document/document.module';
 import { UserAccessTokensModule } from '../user-access-tokens/user-access-tokens.module';
+import { EventEmitterModule } from '@nestjs/event-emitter';
 
 @Module({
   imports: [
     TypeOrmModule.forFeature([TrackingCaseFile, TrackingHeader, CaseFile]),
     DocumentsModule,
     UserAccessTokensModule,
+    EventEmitterModule,
   ],
   controllers: [TrackingCaseFilesController],
   providers: [TrackingCaseFilesService],

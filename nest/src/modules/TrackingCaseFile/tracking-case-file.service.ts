@@ -5,6 +5,7 @@ import { TrackingCaseFile } from './entities/tracking-case-file.entity';
 import { TrackingHeader } from './entities/tracking-header.entity';
 import { CaseFile } from '../case-file/case-file.entity';
 import { DocumentsService } from '../document/document.service';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 
 interface TrackingRecordInput {
   caseFileId: number;
@@ -28,6 +29,7 @@ export class TrackingCaseFilesService {
     @InjectRepository(CaseFile)
     private readonly caseFileRepository: Repository<CaseFile>,
     private readonly documentsService: DocumentsService,
+    private eventEmitter: EventEmitter2,
   ) {}
 
  
@@ -106,7 +108,7 @@ export class TrackingCaseFilesService {
           tracking.updateByUser = { id: userId } as any;
           if (uploadedDocumentId) tracking.document = { id: uploadedDocumentId } as any;
           tracking = await this.trackingRepository.save(tracking);
-          this.logger.log(`Actualizado: Case ${record.caseFileId}`);
+         this.logger.warn(`PRUEBA DE LOG: ACTUALIZADO CON ÉXITO Case ${record.caseFileId}`);
         } else {
           tracking = this.trackingRepository.create({
             caseFile: { id: record.caseFileId } as any,
@@ -118,6 +120,40 @@ export class TrackingCaseFilesService {
           });
           tracking = await this.trackingRepository.save(tracking);
           this.logger.log(`Creado: Case ${record.caseFileId}`);
+        }
+
+        try {
+          const header = await this.headerRepository.findOne({
+            where: { id: record.trackingHeaderId },
+          });
+
+          if (header) {
+            const eventKey = header.headerName;
+
+            this.logger.warn(
+              `[DEBUG] Cabecera encontrada, usando como eventKey: '${eventKey}'`,
+            );
+
+            if (eventKey) {
+              const payload = {
+                trackingRecord: tracking,
+                caseFile: caseFile,
+              };
+              this.eventEmitter.emit(eventKey, payload);
+              this.logger.log(
+                `Evento emitido: '${eventKey}' para Case ${record.caseFileId}`,
+              );
+            }
+          } else {
+            this.logger.error(
+              `[DEBUG] No se encontró cabecera (Header) con ID: ${record.trackingHeaderId}`,
+            );
+          }
+        } catch (eventError) {
+          this.logger.error(
+            `Error al emitir evento de tracking: ${eventError.message}`,
+            eventError.stack,
+          );
         }
 
         savedRecords.push(tracking);
