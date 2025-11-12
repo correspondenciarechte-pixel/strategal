@@ -18,6 +18,7 @@ import { PriorityModule } from '../priority/priority.module';
 import { DocumentTypeModule } from '../document-type/document-type.module';
 import { TrackingHeader } from '../TrackingCaseFile/entities/tracking-header.entity';
 import { CaseFile } from '../case-file/case-file.entity';
+import { RoomModule } from '../rooms/room.module';
 
 @Module({
   imports: [
@@ -31,6 +32,9 @@ import { CaseFile } from '../case-file/case-file.entity';
     AuthoritiesModule,
     PriorityModule,
     DocumentTypeModule,
+    RoomModule,
+    
+
   ],
   providers: [UsersService, UsersCrudService, SeedService,],
   controllers: [UsersController],

@@ -8,6 +8,8 @@ import { CaseFileService, SubjectSummary } from '@app/core/services/case-file.se
 import { AuthService } from '@app/core/services/auth.service';
 import { ToastService } from '@app/core/services/toast.service';
 import { PageHeaderComponent, BreadcrumbItem } from '@app/shared/components/page-header/page-header.component';
+import { RoomStatsComponent } from '../../shared/components/room-stats/room-stats.component';
+
 
 interface DashboardCard {
   title: string;
@@ -24,7 +26,8 @@ interface DashboardCard {
     SubjectHeaderComponent, 
     AuthorityStatsCardComponent, 
     RouterLink,
-    PageHeaderComponent
+    PageHeaderComponent,
+    RoomStatsComponent
   ],
   templateUrl: './subject-page.component.html',
   styleUrls: ['./subject-page.component.scss'],

@@ -146,6 +146,10 @@ export class CaseFilesService {
     if (!newCaseFile.caseStatus) newCaseFile.caseStatus = 'activo';
     if (!newCaseFile.statusColor) newCaseFile.statusColor = 'green';
 
+    if (caseFileData.roomId) {
+      newCaseFile.room = { id: caseFileData.roomId } as any;
+    }
+
     const savedCaseFile = await this.caseFilesRepository.save(newCaseFile);
 
 
@@ -251,6 +255,7 @@ export class CaseFilesService {
       observations: request.observations || '',
       subjectId: request.subjectId,
       authorityId: request.authorityId,
+      roomId: request.roomId,
       userId: request.userId,
       clientId: request.clientId,
       newClient: request.newClient
