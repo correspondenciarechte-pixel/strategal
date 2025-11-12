@@ -152,7 +152,11 @@ export class CaseFilesService {
     const savedCaseFile = await this.caseFilesRepository.save(newCaseFile);
 
     if (isAmparo && caseFileData.isDirectAppeal && caseFileData.sourceCaseNumber) {
-      await this.CopyDocumentsFromSourceCase(caseFileData.sourceCaseNumber, savedCaseFile.id);
+      try {
+        await this.CopyDocumentsFromSourceCase(caseFileData.sourceCaseNumber, savedCaseFile.id);
+      } catch (error) {
+        throw new BadRequestException(`No se pudieron copiar los documentos: ${error.message}`);
+      }
     }
 
 
@@ -260,7 +264,9 @@ export class CaseFilesService {
       authorityId: request.authorityId,
       userId: request.userId,
       clientId: request.clientId,
-      newClient: request.newClient
+      newClient: request.newClient,
+      isDirectAppeal: request.isDirectAppeal,
+      sourceCaseNumber: request.sourceCaseNumber
     };
   }
 
@@ -1035,19 +1041,50 @@ async UpdateCaseFileBasicInfo(
     
     const sourceCase = await this.caseFilesRepository.findOne({
       where: { caseNumber: trimmedCaseNumber },
-      relations: ['documents', 'documents.file', 'documents.documentType', 'documents.uploadedBy']
+      relations: [
+        'documents', 
+        'documents.file', 
+        'documents.documentType', 
+        'documents.uploadedBy',
+        'tasks',
+        'tasks.assignedTo',
+        'tasks.assignedBy',
+        'tasks.statusTask',
+        'tasks.priority'
+      ]
     });
 
     if (!sourceCase) {
-      throw new NotFoundException(`El expediente ${trimmedCaseNumber} no existe y no se pueden copiar sus documentos`);
+      throw new NotFoundException(`El expediente "${trimmedCaseNumber}" no existe`);
     }
 
-    if (!sourceCase.documents || sourceCase.documents.length === 0) {
-      throw new NotFoundException(`El expediente ${trimmedCaseNumber} no tiene documentos para copiar`);
+    if (sourceCase.documents && sourceCase.documents.length > 0) {
+      for (const document of sourceCase.documents) {
+        try {
+          await this.documentsService.CopyDocument(document.id, targetCaseFileId);
+        } catch (error) {
+        }
+      }
     }
 
-    for (const document of sourceCase.documents) {
-      await this.documentsService.CopyDocument(document.id, targetCaseFileId);
+    if (sourceCase.tasks && sourceCase.tasks.length > 0) {
+      for (const task of sourceCase.tasks) {
+        try {
+          const newTask = this.taskRepository.create({
+            title: task.title,
+            description: task.description,
+            policiesAndProcedures: task.policiesAndProcedures,
+            dueDate: task.dueDate,
+            priority: task.priority,
+            statusTask: task.statusTask,
+            caseFile: { id: targetCaseFileId } as any,
+            assignedTo: task.assignedTo,
+            assignedBy: task.assignedBy
+          });
+          await this.taskRepository.save(newTask);
+        } catch (error) {
+        }
+      }
     }
   }
 

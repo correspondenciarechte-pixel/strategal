@@ -91,22 +91,25 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
   protected showRegistroModal: boolean = false;
 
   ngOnInit(): void {
-    this.route.paramMap.subscribe(params => {
-      this.authorityId = params.get('authorityId') ? Number(params.get('authorityId')) : null;
-      this.subjectId = params.get('subjectId') ? Number(params.get('subjectId')) : null;
-      
-      const qp = this.route.snapshot.queryParamMap;
-      const authorityIdQP = qp.get('authorityId');
-      const authorityNameQP = qp.get('authorityName');
-      const subjectNameQP = qp.get('subjectName');
-      
-      if (authorityIdQP) this.authorityId = Number(authorityIdQP);
-      if (authorityNameQP) this.authorityName.set(authorityNameQP);
-      if (subjectNameQP) this.subjectName.set(subjectNameQP);
+    this.SetupSearchDebounce();
+    
+    this.route.paramMap
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(params => {
+        this.authorityId = params.get('authorityId') ? Number(params.get('authorityId')) : null;
+        this.subjectId = params.get('subjectId') ? Number(params.get('subjectId')) : null;
+        
+        const qp = this.route.snapshot.queryParamMap;
+        const authorityIdQP = qp.get('authorityId');
+        const authorityNameQP = qp.get('authorityName');
+        const subjectNameQP = qp.get('subjectName');
+        
+        if (authorityIdQP) this.authorityId = Number(authorityIdQP);
+        if (authorityNameQP) this.authorityName.set(authorityNameQP);
+        if (subjectNameQP) this.subjectName.set(subjectNameQP);
 
-      this.SetupSearchDebounce();
-      this.LoadInitialData();
-    });
+        this.LoadInitialData();
+      });
   }
 
   ngOnDestroy(): void {
@@ -139,8 +142,11 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
     )
     .subscribe({
       next: (result) => {
-        if (result.headers.success && result.headers.data) {
+        if (result.headers.success && result.headers.data && result.headers.data.length > 0) {
           this.trackingHeaders = result.headers.data;
+          this.headerMap = this.trackingService.BuildHeaderMap(this.trackingHeaders);
+        } else {
+          this.trackingHeaders = this.GetDefaultHeaders();
           this.headerMap = this.trackingService.BuildHeaderMap(this.trackingHeaders);
         }
 
@@ -217,6 +223,19 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
     this.trackingData = [];
     this.totalResults = 0;
     this.totalPages = 0;
+  }
+
+  private GetDefaultHeaders(): TrackingHeader[] {
+    return [
+      { id: 0, headerName: 'Expediente', color: null, displayOrder: 1, authorityId: this.authorityId!, subjectId: this.subjectId!, createdAt: new Date(), updatedAt: new Date() } as TrackingHeader,
+      { id: 0, headerName: 'Nombre del cliente', color: null, displayOrder: 2, authorityId: this.authorityId!, subjectId: this.subjectId!, createdAt: new Date(), updatedAt: new Date() } as TrackingHeader,
+      { id: 0, headerName: 'Ubicación', color: null, displayOrder: 3, authorityId: this.authorityId!, subjectId: this.subjectId!, createdAt: new Date(), updatedAt: new Date() } as TrackingHeader,
+      { id: 0, headerName: 'Observaciones', color: null, displayOrder: 4, authorityId: this.authorityId!, subjectId: this.subjectId!, createdAt: new Date(), updatedAt: new Date() } as TrackingHeader,
+      { id: 0, headerName: 'Admisión', color: null, displayOrder: 5, authorityId: this.authorityId!, subjectId: this.subjectId!, createdAt: new Date(), updatedAt: new Date() } as TrackingHeader,
+      { id: 0, headerName: 'Contestación', color: null, displayOrder: 6, authorityId: this.authorityId!, subjectId: this.subjectId!, createdAt: new Date(), updatedAt: new Date() } as TrackingHeader,
+      { id: 0, headerName: 'Alegatos', color: null, displayOrder: 7, authorityId: this.authorityId!, subjectId: this.subjectId!, createdAt: new Date(), updatedAt: new Date() } as TrackingHeader,
+      { id: 0, headerName: 'Sentencia', color: null, displayOrder: 8, authorityId: this.authorityId!, subjectId: this.subjectId!, createdAt: new Date(), updatedAt: new Date() } as TrackingHeader,
+    ];
   }
 
   private SetupSearchDebounce(): void {
