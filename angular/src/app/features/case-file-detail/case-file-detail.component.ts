@@ -136,11 +136,6 @@ export class CaseFileDetailComponent implements OnInit {
     }
   }
 
-  protected OnVersionsModalFileDeleted(): void {
-    this.CloseVersionsModal();    
-    this.LoadCaseFileHistory(); 
-  }
-
   protected OnSearchChange(event: Event): void {
     const target = event.target as HTMLInputElement;
     const value = target.value;

@@ -120,20 +120,15 @@
   <div class="modal-dialog modal-dialog-centered modal-lg" role="document">
     <div class="modal-content">
       <div class="modal-header">
-        
         <h5 class="modal-title">
-          <i class="bi bi-file-earmark-text me-2"></i> 
+          <i class="bi bi-file-earmark-text me-2"></i>
           Versiones del archivo
         </h5>
         <button type="button" class="btn-close" (click)="CloseVersionsModal()" aria-label="Close"></button>
       </div>
       <div class="modal-body">
-
-        <app-file-versions 
-          #versionsModal 
-          (fileDeleted)="OnVersionsModalFileDeleted()">
-        </app-file-versions>
-        </div>
+        <app-file-versions #versionsModal [fileName]="DecodeName(selectedFileName)" [caseFileId]="selectedCaseFileId"></app-file-versions>
+      </div>
       <div class="modal-footer">
         <button type="button" class="btn btn-secondary" (click)="CloseVersionsModal()">Cerrar</button>
       </div>
