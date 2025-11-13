@@ -293,11 +293,8 @@ export class CaseFileDetailComponent implements OnInit {
   }
 
   protected OnFileClick(item: any, file: any, caseFileId: number, event: MouseEvent): void {
-    const groupKey = this.GetFileGroupKey(file);
-    if (this.HasMultipleVersionsInItem(item, groupKey)) {
-      event.preventDefault();
-      this.OpenVersionModal(this.GetFileKey(file), caseFileId, file.id);
-    }
+    event.preventDefault();
+    this.OpenVersionModal(this.GetFileKey(file), caseFileId, file.id);
   }
 
   protected OpenHistoryDetailModal(item: any): void {
