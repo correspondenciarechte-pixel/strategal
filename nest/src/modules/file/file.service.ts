@@ -1,11 +1,13 @@
-import { Injectable, NotFoundException, HttpException, HttpStatus } from '@nestjs/common';
+import { Injectable, NotFoundException, HttpException, HttpStatus, InternalServerErrorException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { Repository, DataSource } from 'typeorm';
 import { diskStorage } from 'multer';
 import { File } from './file.entity';
 import { User } from '../users/users.entity';
 import * as fs from 'fs';
+import * as fsPromises from 'fs/promises';
 import * as path from 'path';
+import { Document } from '../document/document.entity';
 
 @Injectable()
 export class FilesService {
@@ -14,6 +16,7 @@ export class FilesService {
     private filesRepository: Repository<File>,
     @InjectRepository(User)
     private usersRepository: Repository<User>,
+    private readonly dataSource: DataSource,
   ) {}
 
   async create(data: Partial<File>): Promise<File> {
@@ -140,4 +143,55 @@ export class FilesService {
       },
     };
   }
+
+  async HardDeleteFile(id: number): Promise<void> {
+
+    let physicalFilePath: string;
+
+    const queryRunner = this.dataSource.createQueryRunner();
+    await queryRunner.connect();
+    await queryRunner.startTransaction();
+
+      try {
+      const fileToDelete = await queryRunner.manager.findOne(File, { where: { id } });
+      if (!fileToDelete) {
+        throw new NotFoundException(`Archivo con ID ${id} no encontrado.`);
+      }
+      physicalFilePath = path.join('.', fileToDelete.url); 
+
+      const documentToDelete = await queryRunner.manager.findOne(Document, { 
+        where: { file: { id } } 
+      });
+
+      if (documentToDelete) {
+        await queryRunner.manager.update(
+          Document,
+          { documentFather: { id: documentToDelete.id } },
+          { documentFather: null }
+        );
+        await queryRunner.manager.remove(fileToDelete);
+        await queryRunner.manager.remove(documentToDelete);
+
+      } else {
+        await queryRunner.manager.remove(fileToDelete);
+      }
+      
+      await queryRunner.commitTransaction();
+      
+      await fsPromises.unlink(physicalFilePath).catch((fileError) => {
+        console.warn(`Error al eliminar archivo físico ${physicalFilePath}:`, fileError.message);
+      });
+
+    } catch (error) {
+      await queryRunner.rollbackTransaction();
+      
+      if (error instanceof NotFoundException) {
+        throw error;
+      }
+      throw new InternalServerErrorException('Error al intentar eliminar el archivo.');
+    } finally {
+      await queryRunner.release();
+    }
+  }
+  
 }

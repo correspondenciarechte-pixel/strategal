@@ -136,6 +136,11 @@ export class CaseFileDetailComponent implements OnInit {
     }
   }
 
+  protected OnVersionsModalFileDeleted(): void {
+    this.CloseVersionsModal();    
+    this.LoadCaseFileHistory(); 
+  }
+
   protected OnSearchChange(event: Event): void {
     const target = event.target as HTMLInputElement;
     const value = target.value;
@@ -288,11 +293,8 @@ export class CaseFileDetailComponent implements OnInit {
   }
 
   protected OnFileClick(item: any, file: any, caseFileId: number, event: MouseEvent): void {
-    const groupKey = this.GetFileGroupKey(file);
-    if (this.HasMultipleVersionsInItem(item, groupKey)) {
-      event.preventDefault();
-      this.OpenVersionModal(this.GetFileKey(file), caseFileId, file.id);
-    }
+    event.preventDefault();
+    this.OpenVersionModal(this.GetFileKey(file), caseFileId, file.id);
   }
 
   protected OpenHistoryDetailModal(item: any): void {
