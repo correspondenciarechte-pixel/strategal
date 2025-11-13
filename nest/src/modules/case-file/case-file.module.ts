@@ -20,6 +20,7 @@ import { TasksModule } from '../task/task.module';
 import { UsersModule } from '../users/users.module';
 import { ClientsModule } from '../client/client.module';
 import { Client } from '../client/client.entity';
+import { TrackingCaseFile } from '../TrackingCaseFile/entities/tracking-case-file.entity';
 
 @Module({
   imports: [
@@ -33,7 +34,8 @@ import { Client } from '../client/client.entity';
       CorporateControl,
       Subject,
       Authority,
-      Client
+      Client,
+      TrackingCaseFile
     ]),
     
     UserAccessTokensModule,

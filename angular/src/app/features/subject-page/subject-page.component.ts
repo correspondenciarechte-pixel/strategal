@@ -3,7 +3,6 @@ import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { NonWorkingCalendarComponent } from '../../shared/components/non-working-calendar/non-working-calendar.component';
 import { SubjectHeaderComponent } from './components/subject-header/subject-header.component';
-import { AuthorityStatsCardComponent } from './components/authority-stats-card/authority-stats-card.component';
 import { CaseFileService, SubjectSummary } from '@app/core/services/case-file.service';
 import { AuthService } from '@app/core/services/auth.service';
 import { ToastService } from '@app/core/services/toast.service';
@@ -24,7 +23,6 @@ interface DashboardCard {
     CommonModule,
     NonWorkingCalendarComponent,
     SubjectHeaderComponent, 
-    AuthorityStatsCardComponent, 
     RouterLink,
     PageHeaderComponent,
     RoomStatsComponent

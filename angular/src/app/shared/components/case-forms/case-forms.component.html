@@ -112,21 +112,13 @@
           }
 
           <div class="row mb-3">
-            <div class="col-md-12">
-              <label for="clientSearch" class="form-label">
-                Nombre del cliente *
-                @if (isEditMode) {
-                  <span class="badge bg-warning text-dark ms-2">
-                    <i class="bi bi-lock-fill me-1"></i>No editable
-                  </span>
-        <div class="row mb-3">
-          <div class="col-md-6">
-            <label for="roomId" class="form-label">
-              Sala
-              @if (!caseForm.get('subjectId')?.value) {
-                <span class="text-muted small">(Seleccione primero una materia)</span>
-              }
-            </label>
+            <div class="col-md-6">
+              <label for="roomId" class="form-label">
+                Sala
+                @if (!caseForm.get('subjectId')?.value) {
+                  <span class="text-muted small">(Seleccione primero una materia)</span>
+                }
+              </label>
             <select 
               class="form-select" 
               id="roomId" 

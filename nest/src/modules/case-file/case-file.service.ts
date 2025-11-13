@@ -15,6 +15,7 @@ import { Subject } from '../subject/subject.entity';
 import { Authority } from '../authority/authority.entity';
 import { CreateCaseFileRequestDto } from './dto/create-case-file-request.dto';
 import { Client } from '../client/client.entity';
+import { TrackingCaseFile } from '../TrackingCaseFile/entities/tracking-case-file.entity';
 
 export interface CaseFileFilters {
   page?: number;
@@ -57,7 +58,8 @@ export class CaseFilesService {
     private authorityRepository: Repository<Authority>,
     @InjectRepository(Client)
     private clientRepository: Repository<Client>,
-
+    @InjectRepository(TrackingCaseFile)
+    private trackingRepository: Repository<TrackingCaseFile>,
   ) {}
 
   
@@ -1055,7 +1057,12 @@ async UpdateCaseFileBasicInfo(
         'tasks.assignedTo',
         'tasks.assignedBy',
         'tasks.statusTask',
-        'tasks.priority'
+        'tasks.priority',
+        'trackingCaseFiles',
+        'trackingCaseFiles.document',
+        'trackingCaseFiles.document.file',
+        'trackingCaseFiles.trackingHeader',
+        'trackingCaseFiles.updateByUser'
       ]
     });
 
@@ -1087,6 +1094,28 @@ async UpdateCaseFileBasicInfo(
             assignedBy: task.assignedBy
           });
           await this.taskRepository.save(newTask);
+        } catch (error) {
+        }
+      }
+    }
+
+    if (sourceCase.trackingCaseFiles && sourceCase.trackingCaseFiles.length > 0) {
+      for (const tracking of sourceCase.trackingCaseFiles) {
+        try {
+          let copiedDocument = null;
+          if (tracking.document) {
+            copiedDocument = await this.documentsService.CopyDocument(tracking.document.id, targetCaseFileId);
+          }
+
+          const newTracking = this.trackingRepository.create({
+            trackingDate: tracking.trackingDate,
+            comments: tracking.comments,
+            caseFile: { id: targetCaseFileId } as any,
+            trackingHeader: tracking.trackingHeader,
+            updateByUser: tracking.updateByUser,
+            document: copiedDocument
+          });
+          await this.trackingRepository.save(newTracking);
         } catch (error) {
         }
       }

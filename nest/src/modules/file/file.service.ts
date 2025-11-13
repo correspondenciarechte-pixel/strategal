@@ -112,6 +112,48 @@ export class FilesService {
     };
   }
 
+  async CopyFile(sourceFileId: number, targetCaseFileId: number): Promise<File> {
+    const sourceFile = await this.filesRepository.findOne({
+      where: { id: sourceFileId },
+      relations: ['document', 'document.caseFile']
+    });
+
+    if (!sourceFile) {
+      throw new NotFoundException(`Archivo con ID ${sourceFileId} no encontrado`);
+    }
+
+    const targetCaseFile = await this.filesRepository.manager.findOne('CaseFiles', {
+      where: { id: targetCaseFileId }
+    });
+
+    if (!targetCaseFile) {
+      throw new NotFoundException(`Expediente con ID ${targetCaseFileId} no encontrado`);
+    }
+
+    const sourcePath = path.join('.', sourceFile.url);
+    if (!fs.existsSync(sourcePath)) {
+      throw new NotFoundException(`Archivo físico no encontrado: ${sourcePath}`);
+    }
+
+    const targetCaseNumber = (targetCaseFile as any).caseNumber;
+    const targetFolder = this.EnsureCaseFolderExists(targetCaseNumber);
+    const fileName = path.basename(sourceFile.url);
+    const targetPath = path.join(targetFolder, fileName);
+
+    fs.copyFileSync(sourcePath, targetPath);
+
+    const copiedFile = this.filesRepository.create({
+      name: sourceFile.name,
+      originalFileName: sourceFile.originalFileName,
+      mime: sourceFile.mime,
+      url: targetPath.replace(/^\./g, ''),
+      weightBytes: sourceFile.weightBytes,
+      tags: sourceFile.tags
+    });
+
+    return await this.filesRepository.save(copiedFile);
+  }
+
   static GetMulterConfigStatic() {
     return {
       storage: diskStorage({
