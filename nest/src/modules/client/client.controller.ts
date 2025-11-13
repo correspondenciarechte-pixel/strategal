@@ -10,6 +10,11 @@ import { ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
 export class ClientsController {
   constructor(private readonly clientsService: ClientsService) {}
 
+  @Get()
+  async GetAllClients() {
+    return this.clientsService.FindAll();
+  }
+
   @Get('search')
   @ApiOperation({ summary: 'Buscar clientes por nombre para autocomplete' })
   SearchByName(@Query('name') name: string) {

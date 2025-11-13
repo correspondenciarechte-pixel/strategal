@@ -11,7 +11,6 @@ export class ClientsService {
     private clientRepository: Repository<Client>,
   ) {}
 
-
   async Create(data: CreateClientDto): Promise<Client> {
     const newClient = this.clientRepository.create(data);
     return this.clientRepository.save(newClient);
@@ -22,6 +21,13 @@ export class ClientsService {
       throw new NotFoundException(`Cliente con ID ${id} no encontrado.`);
     }
     return client;
+  }
+
+  async FindAll(): Promise<Client[]> {
+    return this.clientRepository.find({
+      relations: ['caseFiles', 'proposals', 'impiCaseFiles', 'corporateControls'],
+      order: { createdAt: 'DESC' },
+    });
   }
 
   async FindByName(name: string): Promise<Client[]> {
