@@ -24,6 +24,11 @@ export const routes: Routes = [
         loadChildren: () => import('./features/dashboard/dashboard.routes').then(m => m.DASHBOARD_ROUTES)
     },
     {
+        path: 'clients',
+        canActivate: [authGuard],
+        loadComponent: () => import('./features/clients-page/clients-page.component').then(m => m.ClientsPageComponent)
+    },
+    {
         path: 'users',
         canActivate: [authGuard],
         loadChildren: () => import('./features/users/users.routes').then(m => m.USERS_ROUTES)

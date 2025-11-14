@@ -1,0 +1,46 @@
+.clients-container {
+  margin-top: 1.5rem;
+}
+
+.loading-message,
+.error-message,
+.empty-message {
+  margin-bottom: 1rem;
+}
+
+.error-message {
+  color: #b00020;
+}
+
+.clients-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.clients-table th,
+.clients-table td {
+  padding: 0.75rem 0.5rem;
+  text-align: left;
+}
+
+.clients-table thead th {
+  font-weight: 600;
+  border-bottom: 2px solid #e0e0e0;
+}
+
+.clients-table tbody tr {
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.action-button {
+  padding: 0.25rem 0.75rem;
+  border: none;
+  border-radius: 4px;
+  background-color: #1976d2;
+  color: #ffffff;
+  cursor: pointer;
+}
+
+.action-button:hover {
+  background-color: #1565c0;
+}

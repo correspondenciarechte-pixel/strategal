@@ -3,6 +3,7 @@ import { Param, ParseIntPipe } from '@nestjs/common';
 import { ClientsService } from './client.service';
 import { AuthGuard } from '../user-access-tokens/jwt.guard';
 import { ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
+import { PaginateClientsDto } from './dto/paginate-clients.dto';
 
 @Controller('clients')
 @UseGuards(AuthGuard)
@@ -13,6 +14,12 @@ export class ClientsController {
   @Get()
   async GetAllClients() {
     return this.clientsService.FindAll();
+  }
+
+  @Get('paginated')
+  @ApiOperation({ summary: 'Obtener clientes paginados con filtros' })
+  GetClientsPaginated(@Query() filters: PaginateClientsDto) {
+    return this.clientsService.GetClientsPaginated(filters);
   }
 
   @Get('search')
