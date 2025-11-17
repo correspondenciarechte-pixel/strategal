@@ -5,7 +5,6 @@ import { TrackingCaseFile } from './entities/tracking-case-file.entity';
 import { TrackingHeader } from './entities/tracking-header.entity';
 import { CaseFile } from '../case-file/case-file.entity';
 import { DocumentsService } from '../document/document.service';
-import { EventEmitter2 } from '@nestjs/event-emitter';
 
 interface TrackingRecordInput {
   caseFileId: number;
@@ -29,7 +28,6 @@ export class TrackingCaseFilesService {
     @InjectRepository(CaseFile)
     private readonly caseFileRepository: Repository<CaseFile>,
     private readonly documentsService: DocumentsService,
-    private eventEmitter: EventEmitter2,
   ) {}
 
  
@@ -61,6 +59,15 @@ export class TrackingCaseFilesService {
     const savedRecords: TrackingCaseFile[] = [];
 
     for (const record of records) {
+      
+      if (!record.caseFileId || !record.trackingHeaderId) {
+        this.logger.warn(
+          `Registro omitido: caseFileId (${record.caseFileId}) o trackingHeaderId (${record.trackingHeaderId}) están indefinidos.`,
+          record,
+        );
+        continue;
+      }
+
       try {
         const caseFile = await this.caseFileRepository.findOne({
           where: { id: record.caseFileId },
@@ -90,7 +97,7 @@ export class TrackingCaseFilesService {
             },
             file,
             caseFile.caseNumber,
-            userId
+            userId,
           );
 
           uploadedDocumentId = uploadedDoc.id;
@@ -106,9 +113,12 @@ export class TrackingCaseFilesService {
           tracking.trackingDate = trackingDate;
           tracking.comments = record.comments || tracking.comments;
           tracking.updateByUser = { id: userId } as any;
-          if (uploadedDocumentId) tracking.document = { id: uploadedDocumentId } as any;
+          if (uploadedDocumentId)
+            tracking.document = { id: uploadedDocumentId } as any;
           tracking = await this.trackingRepository.save(tracking);
-         this.logger.warn(`PRUEBA DE LOG: ACTUALIZADO CON ÉXITO Case ${record.caseFileId}`);
+          this.logger.warn(
+            `PRUEBA DE LOG: ACTUALIZADO CON ÉXITO Case ${record.caseFileId}`,
+          );
         } else {
           tracking = this.trackingRepository.create({
             caseFile: { id: record.caseFileId } as any,
@@ -116,50 +126,21 @@ export class TrackingCaseFilesService {
             trackingDate,
             comments: record.comments,
             updateByUser: { id: userId } as any,
-            document: uploadedDocumentId ? ({ id: uploadedDocumentId } as any) : null,
+            document: uploadedDocumentId
+              ? ({ id: uploadedDocumentId } as any)
+              : null,
           });
           tracking = await this.trackingRepository.save(tracking);
           this.logger.log(`Creado: Case ${record.caseFileId}`);
         }
 
-        try {
-          const header = await this.headerRepository.findOne({
-            where: { id: record.trackingHeaderId },
-          });
-
-          if (header) {
-            const eventKey = header.headerName;
-
-            this.logger.warn(
-              `[DEBUG] Cabecera encontrada, usando como eventKey: '${eventKey}'`,
-            );
-
-            if (eventKey) {
-              const payload = {
-                trackingRecord: tracking,
-                caseFile: caseFile,
-              };
-              this.eventEmitter.emit(eventKey, payload);
-              this.logger.log(
-                `Evento emitido: '${eventKey}' para Case ${record.caseFileId}`,
-              );
-            }
-          } else {
-            this.logger.error(
-              `[DEBUG] No se encontró cabecera (Header) con ID: ${record.trackingHeaderId}`,
-            );
-          }
-        } catch (eventError) {
-          this.logger.error(
-            `Error al emitir evento de tracking: ${eventError.message}`,
-            eventError.stack,
-          );
-        }
-
         savedRecords.push(tracking);
       } catch (error) {
-        this.logger.error(`Error: ${error.message}`);
-        throw error;
+        this.logger.error(
+          `Error al procesar registro para CaseFile ${record.caseFileId}: ${error.message}`,
+          error.stack,
+        );
+        continue;
       }
     }
 

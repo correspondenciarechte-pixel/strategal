@@ -8,8 +8,8 @@ export class MailService {
   private readonly fromEmail: string;
 
   constructor(private readonly configService: ConfigService) {
-    sgMail.setApiKey(this.configService.get<string>('SENDGRID_API_KEY'));
-    this.fromEmail = this.configService.get<string>('SENDGRID_EMAIL_FROM');
+    sgMail.setApiKey(this.configService.get<string>('SENDGRID_API_KEY_BACKEND'));
+    this.fromEmail = this.configService.get<string>('SENDGRID_EMAIL_FROM_BACKEND');
     this.testingRecipient = this.configService.get<string>('DEV_EMAIL_REDIRECT');
   }
 

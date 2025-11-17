@@ -8,6 +8,13 @@ import { MailService } from '../mail/mail.service';
 import { Cron, CronExpression } from '@nestjs/schedule'; 
 import { OnEvent } from '@nestjs/event-emitter'; 
 
+interface TrackingUpdatedPayload {
+  eventKey: string; 
+  trackingRecord: any; 
+  caseFile: any; 
+  header: any;
+}
+
 @Injectable()
 export class NotificationRulesService {
     private readonly logger = new Logger(NotificationRulesService.name);
@@ -52,19 +59,30 @@ export class NotificationRulesService {
     return this.ruleRepository.delete(id);
   }
 
-  @OnEvent('**') 
-  async HandleEventTrigger(eventKey: string, payload: any) {
+    @OnEvent('tracking.updated')
+     public async HandleTrackingEvent(payload: TrackingUpdatedPayload) {
+    
+    const eventKey = payload.eventKey;
+
     this.logger.warn(
-      `[DEBUG-LISTENER] ¡Evento recibido! Buscando reglas para eventKey: '${eventKey}'`,
+      `[DEBUG-LISTENER] ¡Evento 'tracking.updated' RECIBIDO! Buscando reglas para eventKey (headerName): '${eventKey}'`,
     );
+
+    if (!eventKey) {
+      this.logger.error(
+        `[DEBUG-LISTENER] El evento 'tracking.updated' se recibió, pero no contenía un 'eventKey' (headerName) en el payload.`,
+      );
+      return;
+    }
+
     const rulesToRun = await this.ruleRepository.find({
       where: {
-        triggerType: 1,
-        eventKey: eventKey,
+        triggerType: 1, 
+        eventKey: eventKey, 
         isActive: true,
       },
     });
-    this.logger.warn(`[DEBUG-LISTENER] Reglas encontradas: ${rulesToRun.length}`);
+    this.logger.warn(`[DEBUG-LISTENER] Reglas encontradas para '${eventKey}': ${rulesToRun.length}`);
 
     for (const rule of rulesToRun) {
         this.logger.log(
@@ -74,8 +92,10 @@ export class NotificationRulesService {
     }
   }
 
-  @Cron(CronExpression.EVERY_MINUTE) 
-  async HandlePeriodicRules() {
+    @Cron(CronExpression.EVERY_MINUTE) 
+     async HandlePeriodicRules() {
+    this.logger.log('[CRON] Buscando reglas periódicas (triggerType: 2)...');
+
     const rulesToRun = await this.ruleRepository.find({
       where: {
         triggerType: 2,
@@ -83,10 +103,17 @@ export class NotificationRulesService {
       },
     });
 
+    if (rulesToRun.length > 0) {
+      this.logger.log(`[CRON] Se encontraron ${rulesToRun.length} reglas periódicas para ejecutar.`);
+    }
+
     for (const rule of rulesToRun) {
-      if (true) {
-        await this.ExecuteNotification(rule, {});
+      try {
+        this.logger.log(`[CRON] Ejecutando regla periódica ID: ${rule.id}`);
+        await this.ExecuteNotification(rule, { source: 'Cron Job' }); 
         await this.ruleRepository.update(rule.id, { lastTriggerAt: new Date() });
+      } catch (error) {
+        this.logger.error(`[CRON] Error al ejecutar regla periódica ${rule.id}: ${error.message}`, error.stack);
       }
     }
   }

@@ -8,6 +8,7 @@ import { CaseFile } from '../case-file/case-file.entity';
 import { DocumentsModule } from '../document/document.module';
 import { UserAccessTokensModule } from '../user-access-tokens/user-access-tokens.module';
 import { EventEmitterModule } from '@nestjs/event-emitter';
+import { TrackingCaseFileSubscriber } from './tracking-case-file.subscriber';
 
 @Module({
   imports: [
@@ -17,7 +18,7 @@ import { EventEmitterModule } from '@nestjs/event-emitter';
     EventEmitterModule,
   ],
   controllers: [TrackingCaseFilesController],
-  providers: [TrackingCaseFilesService],
+  providers: [TrackingCaseFilesService, TrackingCaseFileSubscriber,],
   exports: [TrackingCaseFilesService, TypeOrmModule],
 })
 export class TrackingCaseFilesModule {}
