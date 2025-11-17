@@ -8,246 +8,286 @@
     </div>
 
     <div class="modal-body">
-        <form [formGroup]="caseForm" (ngSubmit)="OnSubmit()">
+      <form [formGroup]="caseForm" (ngSubmit)="OnSubmit()">
 
-          <div class="row mb-3">
-            <div class="col-md-6">
-              <label for="subjectId" class="form-label">Materia *</label>
-              <select 
-                class="form-select" 
-                id="subjectId" 
-                formControlName="subjectId"
-                [class.is-invalid]="GetFieldError('subjectId')"
-                [disabled]="isLoading"
-                (change)="OnSubjectChange()">
-                <option value="">-- Seleccionar materia --</option>
-                @if (isLoading) {
-                  <option value="" disabled>Cargando materias...</option>
-                } @else {
-                  @for (subject of subjects; track subject.id) {
-                    <option [value]="subject.id">{{ subject.name }}</option>
-                  }
+        <div class="row mb-3">
+          <div class="col-md-6">
+            <label for="subjectId" class="form-label">Materia *</label>
+            <select 
+              class="form-select" 
+              id="subjectId" 
+              formControlName="subjectId"
+              [class.is-invalid]="GetFieldError('subjectId')"
+              [disabled]="isLoading"
+              (change)="OnSubjectChange()">
+              <option value="">-- Seleccionar materia --</option>
+              @if (isLoading) {
+                <option value="" disabled>Cargando materias...</option>
+              } @else {
+                @for (subject of subjects; track subject.id) {
+                  <option [value]="subject.id">{{ subject.name }}</option>
                 }
-              </select>
-              @if (GetFieldError('subjectId')) {
-                <div class="invalid-feedback">{{ GetFieldError('subjectId') }}</div>
               }
-            </div>
-            <div class="col-md-6">
-              <label for="authorityId" class="form-label">Autoridad *</label>
-              <select 
-                class="form-select" 
-                id="authorityId" 
-                formControlName="authorityId"
-                [class.is-invalid]="GetFieldError('authorityId')"
-                [disabled]="isLoading">
-                <option value="">-- Seleccionar autoridad --</option>
-                @if (isLoading) {
-                  <option value="" disabled>Cargando autoridades...</option>
-                } @else {
-                  @for (authority of filteredAuthorities; track authority.id) {
-                    <option [value]="authority.id">{{ authority.name }}</option>
-                  }
+            </select>
+            @if (GetFieldError('subjectId')) {
+              <div class="invalid-feedback">{{ GetFieldError('subjectId') }}</div>
+            }
+          </div>
+          <div class="col-md-6">
+            <label for="authorityId" class="form-label">Autoridad *</label>
+            <select 
+              class="form-select" 
+              id="authorityId" 
+              formControlName="authorityId"
+              [class.is-invalid]="GetFieldError('authorityId')"
+              [disabled]="isLoading || !caseForm.get('subjectId')?.value">
+              <option value="">-- Seleccionar autoridad --</option>
+              @if (isLoading) {
+                <option value="" disabled>Cargando autoridades...</option>
+              } @else {
+                @for (authority of filteredAuthorities; track authority.id) {
+                  <option [value]="authority.id">{{ authority.name }}</option>
                 }
-              </select>
-              @if (GetFieldError('authorityId')) {
-                <div class="invalid-feedback">{{ GetFieldError('authorityId') }}</div>
               }
-            </div>
+            </select>
+            @if (GetFieldError('authorityId')) {
+              <div class="invalid-feedback">{{ GetFieldError('authorityId') }}</div>
+            }
           </div>
+        </div>
 
-          <div class="row mb-3">
-            <div class="col-md-12">
-              <label for="clientSearch" class="form-label">
-                Nombre del cliente *
-                @if (isEditMode) {
-                  <span class="badge bg-warning text-dark ms-2">
-                    <i class="bi bi-lock-fill me-1"></i>No editable
-                  </span>
+        <div class="row mb-3">
+          <div class="col-md-6">
+            <label for="roomId" class="form-label">
+              Sala
+              @if (!caseForm.get('subjectId')?.value) {
+                <span class="text-muted small">(Seleccione primero una materia)</span>
+              }
+            </label>
+            <select 
+              class="form-select" 
+              id="roomId" 
+              formControlName="roomId"
+              [class.is-invalid]="GetFieldError('roomId')"
+              [disabled]="isLoading || !caseForm.get('subjectId')?.value || isLoadingRooms">
+              <option value="">-- Seleccionar sala --</option>
+              @if (isLoadingRooms) {
+                <option value="" disabled>Cargando salas...</option>
+              } @else if (filteredRooms.length === 0 && caseForm.get('subjectId')?.value) {
+                <option value="" disabled>No hay salas disponibles para esta materia</option>
+              } @else {
+                @for (room of filteredRooms; track room.id) {
+                  <option [value]="room.id">{{ room.roomName }} (Sala {{ room.roomNumber }})</option>
                 }
-              </label>
-              <div class="position-relative">
-                <input 
-                  type="text" 
-                  class="form-control" 
-                  id="clientSearch"
-                  [placeholder]="isEditMode ? 'Cliente asignado (no se puede cambiar)' : 'Buscar cliente o escribir nuevo nombre'"
-                  [value]="clientSearchQuery"
-                  (input)="OnClientSearch($event)"
-                  (focus)="OnClientInputFocus()"
-                  (blur)="OnClientInputBlur()"
-                  [class.is-invalid]="GetFieldError('clientId') && !isClientSelected && !isEditMode"
-                  [readonly]="isEditMode"
-                  autocomplete="off">
-                
-                <div *ngIf="showClientDropdown && filteredClients.length > 0 && !isEditMode" 
-                     class="dropdown-menu show w-100" 
-                     style="position: absolute; top: 100%; z-index: 1000;"
-                     (mousedown)="PreventInputBlur($event)">
-                  <div *ngFor="let client of filteredClients" 
-                       class="dropdown-item" 
-                       (click)="SelectClient(client)"
-                       style="cursor: pointer;">
-                    <div class="d-flex align-items-center">
-                      <div class="flex-grow-1">
-                        <div class="fw-medium">{{ client.name }}</div>
-                        <div class="text-muted small">{{ client.email }}</div>
-                      </div>
-                      <i class="bi bi-plus-circle text-primary"></i>
-                    </div>
-                  </div>
-                </div>
-
-                <div *ngIf="showClientDropdown && filteredClients.length === 0 && clientSearchQuery.length > 0 && !isEditMode" 
-                     class="dropdown-menu show w-100" 
-                     style="position: absolute; top: 100%; z-index: 1000;"
-                     (mousedown)="PreventInputBlur($event)">
-                  <div class="dropdown-item text-muted text-center">
-                    <i>No se encontró. Se creará como nuevo cliente.</i>
-                  </div>
-                </div>
-              </div>
-              @if (GetFieldError('clientId') && !isClientSelected && !isEditMode) {
-                <div class="invalid-feedback d-block">Debe seleccionar o ingresar un cliente.</div>
               }
-            </div>
+            </select>
+            @if (GetFieldError('roomId')) {
+              <div class="invalid-feedback">{{ GetFieldError('roomId') }}</div>
+            }
           </div>
+        </div>
 
-          <div class="row mb-3">
-            <div class="col-md-6">
-              <label for="newClientEmail" class="form-label">Correo electrónico de cliente</label>
-              <input 
-                type="email" 
-                class="form-control" 
-                id="newClientEmail" 
-                formControlName="newClientEmail"
-                [class.is-invalid]="GetFieldError('newClientEmail')"
-                placeholder="ejemplo@cliente.com"
-                [readonly]="isEditMode">
-              @if (GetFieldError('newClientEmail')) {
-                <div class="invalid-feedback">{{ GetFieldError('newClientEmail') }}</div>
+        <div class="row mb-3">
+          <div class="col-md-12">
+            <label for="clientSearch" class="form-label">
+              Nombre del cliente *
+              @if (isEditMode) {
+                <span class="badge bg-warning text-dark ms-2">
+                  <i class="bi bi-lock-fill me-1"></i>No editable
+                </span>
               }
-            </div>
-            <div class="col-md-6">
-              <label for="newClientPhone" class="form-label">Teléfono de cliente</label>
-              <input 
-                type="tel" 
-                class="form-control" 
-                id="newClientPhone" 
-                formControlName="newClientPhone"
-                [class.is-invalid]="GetFieldError('newClientPhone')"
-                placeholder="Ej. 55 1234 5678"
-                [readonly]="isEditMode">
-              @if (GetFieldError('newClientPhone')) {
-                <div class="invalid-feedback">{{ GetFieldError('newClientPhone') }}</div>
-              }
-            </div>
-          </div>
-
-          
-          
-          <div class="row mb-3">
-            <div class="col-md-6">
-              <label for="caseNumber" class="form-label">Número de caso *</label>
+            </label>
+            <div class="position-relative">
               <input 
                 type="text" 
                 class="form-control" 
-                id="caseNumber" 
-                formControlName="caseNumber"
-                [class.is-invalid]="GetFieldError('caseNumber')"
-                placeholder="Ingrese el número de caso">
-              @if (GetFieldError('caseNumber')) {
-                <div class="invalid-feedback">{{ GetFieldError('caseNumber') }}</div>
-              }
-            </div>
-            <div class="col-md-6">
-              <label for="location" class="form-label">Ubicación</label>
-              <select
-                class="form-select"
-                id="location"
-                formControlName="location">
-                <option value="">-- Seleccionar ubicación --</option>
-                @for (locationOption of locationOptions; track locationOption) {
-                  <option [value]="locationOption">{{ locationOption }}</option>
-                }
-              </select>
-            </div>
-          </div>
-
-          <div class="row mb-3">
-            <div class="col-md-12">
-              <label for="observations" class="form-label">Descripción</label>
-              <textarea 
-                class="form-control" 
-                id="observations" 
-                formControlName="observations"
-                rows="4"
-                placeholder="Ingrese una descripción del caso"></textarea>
-            </div>
-          </div>
-
-          <div class="row mb-3">
-            <div class="col-md-12">
-              <label class="form-label">Asignar a *</label>
+                id="clientSearch"
+                [placeholder]="isEditMode ? 'Cliente asignado (no se puede cambiar)' : 'Buscar cliente o escribir nuevo nombre'"
+                [value]="clientSearchQuery"
+                (input)="OnClientSearch($event)"
+                (focus)="OnClientInputFocus()"
+                (blur)="OnClientInputBlur()"
+                [class.is-invalid]="GetFieldError('clientId') && !isClientSelected && !isEditMode"
+                [readonly]="isEditMode"
+                autocomplete="off">
               
-              <div class="position-relative">
-                <input type="text" 
-                       class="form-control" 
-                       placeholder="Buscar usuarios..."
-                       [value]="userSearchQuery"
-                       (input)="OnUserSearch($event)"
-                       (focus)="OnUserInputFocus()"
-                       (blur)="OnUserInputBlur()"
-                       [class.is-invalid]="GetFieldError('userId')">
-                
-                <div *ngIf="showUserDropdown && filteredUsers.length > 0" 
-                     class="dropdown-menu show w-100" 
-                     style="position: absolute; top: 100%; z-index: 1000;"
-                     (mousedown)="PreventInputBlur($event)">
-                  <div *ngFor="let user of filteredUsers" 
-                       class="dropdown-item" 
-                       (click)="SelectUser(user)"
-                       style="cursor: pointer;">
-                    <div class="d-flex align-items-center">
-                      <div class="flex-grow-1">
-                        <div class="fw-medium">{{ user.firstName }} {{ user.lastName }}</div>
-                        <div class="text-muted small">{{ user.email }}</div>
-                      </div>
-                      <i class="bi bi-plus-circle text-primary"></i>
+              <div *ngIf="showClientDropdown && filteredClients.length > 0 && !isEditMode" 
+                  class="dropdown-menu show w-100" 
+                  style="position: absolute; top: 100%; z-index: 1000;"
+                  (mousedown)="PreventInputBlur($event)">
+                <div *ngFor="let client of filteredClients" 
+                    class="dropdown-item" 
+                    (click)="SelectClient(client)"
+                    style="cursor: pointer;">
+                  <div class="d-flex align-items-center">
+                    <div class="flex-grow-1">
+                      <div class="fw-medium">{{ client.name }}</div>
+                      <div class="text-muted small">{{ client.email }}</div>
                     </div>
-                  </div>
-                </div>
-
-                <div *ngIf="showUserDropdown && filteredUsers.length === 0 && userSearchQuery.length > 0" 
-                     class="dropdown-menu show w-100" 
-                     style="position: absolute; top: 100%; z-index: 1000;"
-                     (mousedown)="PreventInputBlur($event)">
-                  <div class="dropdown-item text-muted text-center">
-                    <i class="bi bi-search me-2"></i>
-                    No se encontraron usuarios
+                    <i class="bi bi-plus-circle text-primary"></i>
                   </div>
                 </div>
               </div>
 
-              <div *ngIf="selectedUsers.length > 0" class="mt-2">
-                <div class="d-flex flex-wrap gap-2">
-                  <div *ngFor="let user of selectedUsers" 
-                       class="badge bg-primary d-flex align-items-center gap-1">
-                    <span>{{ user.firstName }} {{ user.lastName }}</span>
-                    <button type="button" 
-                            class="btn-close btn-close-white" 
-                            (click)="RemoveSelectedUser(user.id)"
-                            style="font-size: 0.7em;"></button>
-                  </div>
+              <div *ngIf="showClientDropdown && filteredClients.length === 0 && clientSearchQuery.length > 0 && !isEditMode" 
+                  class="dropdown-menu show w-100" 
+                  style="position: absolute; top: 100%; z-index: 1000;"
+                  (mousedown)="PreventInputBlur($event)">
+                <div class="dropdown-item text-muted text-center">
+                  <i>No se encontró. Se creará como nuevo cliente.</i>
                 </div>
               </div>
-
-              @if (GetFieldError('userId')) {
-                <div class="invalid-feedback">{{ GetFieldError('userId') }}</div>
-              }
             </div>
+            @if (GetFieldError('clientId') && !isClientSelected && !isEditMode) {
+              <div class="invalid-feedback d-block">Debe seleccionar o ingresar un cliente.</div>
+            }
           </div>
-        </form>
+        </div>
+
+        <div class="row mb-3">
+          <div class="col-md-6">
+            <label for="newClientEmail" class="form-label">Correo electrónico de cliente</label>
+            <input 
+              type="email" 
+              class="form-control" 
+              id="newClientEmail" 
+              formControlName="newClientEmail"
+              [class.is-invalid]="GetFieldError('newClientEmail')"
+              placeholder="ejemplo@cliente.com"
+              [readonly]="isEditMode">
+            @if (GetFieldError('newClientEmail')) {
+              <div class="invalid-feedback">{{ GetFieldError('newClientEmail') }}</div>
+            }
+          </div>
+          <div class="col-md-6">
+            <label for="newClientPhone" class="form-label">Teléfono de cliente</label>
+            <input 
+              type="tel" 
+              class="form-control" 
+              id="newClientPhone" 
+              formControlName="newClientPhone"
+              [class.is-invalid]="GetFieldError('newClientPhone')"
+              placeholder="Ej. 55 1234 5678"
+              [readonly]="isEditMode">
+            @if (GetFieldError('newClientPhone')) {
+              <div class="invalid-feedback">{{ GetFieldError('newClientPhone') }}</div>
+            }
+          </div>
+        </div>
+
+        <div class="row mb-3">
+          <div class="col-md-6">
+            <label for="caseNumber" class="form-label">Número de caso *</label>
+            <input 
+              type="text" 
+              class="form-control" 
+              id="caseNumber" 
+              formControlName="caseNumber"
+              [class.is-invalid]="GetFieldError('caseNumber')"
+              placeholder="Ingrese el número de caso">
+            @if (GetFieldError('caseNumber')) {
+              <div class="invalid-feedback">{{ GetFieldError('caseNumber') }}</div>
+            }
+          </div>
+          <div class="col-md-6">
+            <label for="location" class="form-label">Ubicación</label>
+            <select
+              class="form-select"
+              id="location"
+              formControlName="location">
+              <option value="">-- Seleccionar ubicación --</option>
+              @for (locationOption of locationOptions; track locationOption) {
+                <option [value]="locationOption">{{ locationOption }}</option>
+              }
+            </select>
+          </div>
+        </div>
+
+        <div class="row mb-3">
+          <div class="col-md-6">
+            <label for="filingDate" class="form-label">Fecha de presentación</label>
+            <input 
+              type="date" 
+              class="form-control" 
+              id="filingDate" 
+              formControlName="filingDate">
+          </div>
+        </div>
+
+        <div class="row mb-3">
+          <div class="col-md-12">
+            <label for="observations" class="form-label">Descripción</label>
+            <textarea 
+              class="form-control" 
+              id="observations" 
+              formControlName="observations"
+              rows="4"
+              placeholder="Ingrese una descripción del caso"></textarea>
+          </div>
+        </div>
+
+        <div class="row mb-3">
+          <div class="col-md-12">
+            <label class="form-label">Asignar a *</label>
+            
+            <div class="position-relative">
+              <input type="text" 
+                     class="form-control" 
+                     placeholder="Buscar usuarios..."
+                     [value]="userSearchQuery"
+                     (input)="OnUserSearch($event)"
+                     (focus)="OnUserInputFocus()"
+                     (blur)="OnUserInputBlur()"
+                     [class.is-invalid]="GetFieldError('userId')">
+              
+              <div *ngIf="showUserDropdown && filteredUsers.length > 0" 
+                   class="dropdown-menu show w-100" 
+                   style="position: absolute; top: 100%; z-index: 1000;"
+                   (mousedown)="PreventInputBlur($event)">
+                <div *ngFor="let user of filteredUsers" 
+                     class="dropdown-item" 
+                     (click)="SelectUser(user)"
+                     style="cursor: pointer;">
+                  <div class="d-flex align-items-center">
+                    <div class="flex-grow-1">
+                      <div class="fw-medium">{{ user.firstName }} {{ user.lastName }}</div>
+                      <div class="text-muted small">{{ user.email }}</div>
+                    </div>
+                    <i class="bi bi-plus-circle text-primary"></i>
+                  </div>
+                </div>
+              </div>
+
+              <div *ngIf="showUserDropdown && filteredUsers.length === 0 && userSearchQuery.length > 0" 
+                   class="dropdown-menu show w-100" 
+                   style="position: absolute; top: 100%; z-index: 1000;"
+                   (mousedown)="PreventInputBlur($event)">
+                <div class="dropdown-item text-muted text-center">
+                  <i class="bi bi-search me-2"></i>
+                  No se encontraron usuarios
+                </div>
+              </div>
+            </div>
+
+            <div *ngIf="selectedUsers.length > 0" class="mt-2">
+              <div class="d-flex flex-wrap gap-2">
+                <div *ngFor="let user of selectedUsers" 
+                     class="badge bg-primary d-flex align-items-center gap-1">
+                  <span>{{ user.firstName }} {{ user.lastName }}</span>
+                  <button type="button" 
+                          class="btn-close btn-close-white" 
+                          (click)="RemoveSelectedUser(user.id)"
+                          style="font-size: 0.7em;"></button>
+                </div>
+              </div>
+            </div>
+
+            @if (GetFieldError('userId')) {
+              <div class="invalid-feedback">{{ GetFieldError('userId') }}</div>
+            }
+          </div>
+        </div>
+      </form>
     </div>
 
     <div class="modal-footer">

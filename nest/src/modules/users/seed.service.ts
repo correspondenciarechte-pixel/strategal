@@ -13,6 +13,8 @@ import { AuthoritiesService } from '../authority/authority.service';
 import { PriorityService } from '../priority/priority.service';
 import { DocumentTypeService } from '../document-type/document-type.service';
 import { TrackingHeader } from '../TrackingCaseFile/entities/tracking-header.entity';
+import { RoomService } from '../rooms/room.service';
+import { Room } from '../rooms/room.entity';
 
 @Injectable()
 export class SeedService implements OnModuleInit {
@@ -34,6 +36,9 @@ export class SeedService implements OnModuleInit {
         private readonly documentTypeService: DocumentTypeService,
         @InjectRepository(TrackingHeader)
         private readonly trackingHeaderRepository: Repository<TrackingHeader>,
+        @InjectRepository(Room)
+        private readonly roomRepository: Repository<Room>,
+        private readonly roomService: RoomService,
 
 
     ) {}
@@ -248,6 +253,9 @@ export class SeedService implements OnModuleInit {
 
             this.logger.log('Creando tracking headers...');
             await this.seedTrackingHeaders();
+
+            this.logger.log('Creando salas...');
+            await this.seedRooms();
 
             this.logger.log('Seeding automatico completado exitosamente!');
             this.logger.log('');
@@ -485,6 +493,34 @@ export class SeedService implements OnModuleInit {
                 }
             }
         }
+    }
+
+    private async seedRooms(): Promise<void> {
+    const roomsData = [
+
+        { roomName: 'Primera sala IMPI', roomNumber: 1, subjectName: 'PROPIEDAD INTELECTUAL' },
+        { roomName: 'Segunda sala IMPI', roomNumber: 2, subjectName: 'PROPIEDAD INTELECTUAL' },
+        { roomName: 'Tercera sala IMPI', roomNumber: 3, subjectName: 'PROPIEDAD INTELECTUAL' },
+        { roomName: 'Cuarta sala IMPI', roomNumber: 4, subjectName: 'PROPIEDAD INTELECTUAL' },
+        { roomName: 'Quinta sala IMPI', roomNumber: 5, subjectName: 'PROPIEDAD INTELECTUAL' },
+    ];
+
+    for (const roomData of roomsData) {
+        const subject = await this.subjectService.FindByName(roomData.subjectName);
+        
+        if (subject) {
+        const existingRoom = await this.roomService.FindByName(roomData.roomName);
+        
+        if (!existingRoom) {
+            await this.roomService.Create(roomData.roomName, roomData.roomNumber, subject);
+            this.logger.log(`   Creada sala: ${roomData.roomName} (${roomData.subjectName})`);
+        } else {
+            this.logger.log(`   Sala ya existe: ${roomData.roomName}`);
+        }
+        } else {
+        this.logger.warn(`   Materia no encontrada para sala: ${roomData.roomName} - ${roomData.subjectName}`);
+        }
+    }
     }
 }
 

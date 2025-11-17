@@ -28,6 +28,8 @@ import { TrackingCaseFilesModule } from './modules/TrackingCaseFile/tracking-cas
 import { ScheduleModule } from '@nestjs/schedule';
 import { EventEmitterModule } from '@nestjs/event-emitter';
 import { NotificationRulesModule } from './modules/notification-rule/notification-rule.module';
+import { RoomModule } from './modules/rooms/room.module';
+
 
 @Module({
   imports: [
@@ -83,6 +85,7 @@ import { NotificationRulesModule } from './modules/notification-rule/notificatio
     NonWorkingDayModule,
     TrackingCaseFilesModule,
     NotificationRulesModule,
+    RoomModule,
   
   ],
   controllers: [AppController],
