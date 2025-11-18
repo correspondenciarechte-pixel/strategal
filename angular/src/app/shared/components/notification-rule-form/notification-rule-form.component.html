@@ -1,0 +1,283 @@
+<div class="notification-rules-container">
+  
+  <div class="page-header">
+    <h1>Avisos Automáticos</h1>
+    <button class="btn btn-primary" (click)="OpenCreateModal()">
+      <i class="bi bi-plus-circle"></i> Crear Aviso Automático
+    </button>
+  </div>
+
+  <div class="table-card">
+    <div class="table-responsive">
+      <table class="rules-table">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Materia</th>
+            <th>Autoridad</th>
+            <th>Tipo</th>
+            <th>Acción/Periodo</th>
+            <th>A quiénes</th>
+            <th>Canales</th>
+            <th>Estado</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let rule of Rules">
+            <td>{{ rule.Id }}</td>
+            <td>{{ GetSubjectName(rule.SubjectId) }}</td>
+            <td class="authority-cell">{{ GetAuthorityName(rule.AuthId) }}</td>
+            <td>
+              <span class="badge" [class.badge-event]="rule.TriggerType === 1" [class.badge-periodic]="rule.TriggerType === 2">
+                {{ rule.TriggerType === 1 ? 'Evento' : 'Periódico' }}
+              </span>
+            </td>
+            <td class="action-cell">
+              <span *ngIf="rule.TriggerType === 1">
+                {{ GetEventLabel(rule.EventKey!) }}
+              </span>
+              <span *ngIf="rule.TriggerType === 2">
+                {{ GetFrequencyLabel(rule.Frequency!) }}
+              </span>
+            </td>
+            <td>{{ GetRecipientsText(rule) }}</td>
+            <td>{{ GetChannelsText(rule.Channel) }}</td>
+            <td>
+              <label class="toggle-switch-table">
+                <input type="checkbox" [checked]="rule.IsActive" (change)="ToggleRuleStatus(rule)">
+                <span class="toggle-slider-table"></span>
+              </label>
+            </td>
+            <td class="actions-cell">
+              <button class="btn-icon btn-edit" (click)="OpenEditModal(rule)" title="Editar">
+                <i class="bi bi-pencil-fill"></i>
+              </button>
+              <button class="btn-icon btn-delete" (click)="DeleteRule(rule.Id!)" title="Eliminar">
+                <i class="bi bi-trash-fill"></i>
+              </button>
+            </td>
+          </tr>
+          <tr *ngIf="Rules.length === 0">
+            <td colspan="9" class="empty-state">
+              <i class="bi bi-inbox"></i>
+              <p>No hay reglas creadas</p>
+              <button class="btn btn-primary" (click)="OpenCreateModal()">Crear primera regla</button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="modal-overlay" *ngIf="ShowModal" (click)="CloseModal()">
+    <div class="modal-container" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h2>{{ IsEditMode ? 'Editar Regla de Notificación' : 'Nueva Regla de Notificación' }}</h2>
+        <button class="btn-close" (click)="CloseModal()">
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <form [formGroup]="RuleForm" (ngSubmit)="OnSubmit()">
+          
+          <div class="form-section">
+            <h3>Información Básica</h3>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="subjectId">Materia *</label>
+                <select id="subjectId" formControlName="subjectId" class="form-control">
+                  <option value="">Selecciona una materia</option>
+                  <option *ngFor="let subject of Subjects" [value]="subject.Id">
+                    {{ subject.Name }}
+                  </option>
+                </select>
+                <div class="error-message" *ngIf="RuleForm.get('subjectId')?.invalid && RuleForm.get('subjectId')?.touched">
+                  Debes seleccionar una materia
+                </div>
+              </div>
+              <div class="form-group">
+                <label for="authId">Autoridad *</label>
+                <select id="authId" formControlName="authId" class="form-control">
+                  <option value="">Selecciona una autoridad</option>
+                  <option *ngFor="let auth of Authorities" [value]="auth.Id">
+                    {{ auth.Name }}
+                  </option>
+                </select>
+                <div class="error-message" *ngIf="RuleForm.get('authId')?.invalid && RuleForm.get('authId')?.touched">
+                  Debes seleccionar una autoridad
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-section">
+            <h3>Tipo de Disparador</h3>
+            <div class="radio-group">
+              <label class="radio-option">
+                <input type="radio" formControlName="triggerType" [value]="1" name="triggerType">
+                <div class="radio-content">
+                  <span>Evento</span>
+                  <small>Se dispara cuando ocurre un evento específico</small>
+                </div>
+              </label>
+              <label class="radio-option">
+                <input type="radio" formControlName="triggerType" [value]="2" name="triggerType">
+                <div class="radio-content">
+                  <span>Periódico</span>
+                  <small>Se dispara en intervalos de tiempo configurados</small>
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <div class="form-section" *ngIf="IsTriggerTypeEvent">
+            <label for="eventKey">Evento que activa la notificación</label>
+            <select id="eventKey" formControlName="eventKey" class="form-control">
+              <option value="">Selecciona un evento</option>
+              <option *ngFor="let event of AvailableEvents" [value]="event.Key">
+                {{ event.Label }}
+              </option>
+            </select>
+            <div class="error-message" *ngIf="RuleForm.get('eventKey')?.invalid && RuleForm.get('eventKey')?.touched">
+              Debes seleccionar un evento
+            </div>
+          </div>
+
+            <div class="form-section" *ngIf="IsTriggerTypePeriodic">
+              <label for="frequency">Frecuencia</label>
+              <select id="frequency" formControlName="frequency" class="form-control">
+                <option value="">Selecciona una frecuencia</option>
+                <option *ngFor="let freq of Frequencies" [value]="freq.Value">
+                  {{ freq.Label }}
+                </option>
+              </select>
+              <div class="error-message" *ngIf="RuleForm.get('frequency')?.invalid && RuleForm.get('frequency')?.touched">
+                Debes seleccionar una frecuencia
+              </div>
+
+            <div class="form-section" *ngIf="RuleForm.get('frequency')?.value === 'custom' && IsTriggerTypePeriodic">
+
+              <div class="custom-frequency">
+                <div class="custom-presets">
+                  <button type="button" class="btn btn-secondary btn-sm" (click)="setPreset('daily')">Diario</button>
+                  <button type="button" class="btn btn-secondary btn-sm" (click)="setPreset('weekly')">Semanal</button>
+                  <button type="button" class="btn btn-secondary btn-sm" (click)="setPreset('monthly')">Mensual</button>
+                </div>
+
+                <div class="form-row compact">
+                  <div class="form-group">
+                    <label for="customMonth">Mes</label>
+                    <input id="customMonth" type="number" class="form-control compact-input" formControlName="customMonth" min="1" max="12" placeholder="Ej: 6">
+                    <small class="muted">1-12 (dejar vacío para cualquier mes)</small>
+                  </div>
+
+                  <div class="form-group">
+                    <label for="customDay">Día</label>
+                    <input id="customDay" type="number" class="form-control compact-input" formControlName="customDay" min="1" max="31" placeholder="Ej: 15">
+                    <small class="muted">1-31 (dejar vacío para cualquier día)</small>
+                  </div>
+
+                  <div class="form-group">
+                    <label for="customHour">Hora</label>
+                    <input id="customHour" type="number" class="form-control compact-input" formControlName="customHour" min="0" max="23" placeholder="Ej: 9">
+                    <small class="muted">0-23 (hora en formato 24h)</small>
+                  </div>
+                </div>
+
+                <div class="helper-text">Ejemplo: para ejecutar cada 15 de junio a las 9:00, pon Mes = 6, Día = 15, Hora = 9.</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-section">
+            <h3>Destinatarios</h3>
+            <div class="checkbox-group">
+              <label class="checkbox-option">
+                <input type="checkbox" formControlName="isSendToUsers" id="isSendToUsers">
+                <span><i class="bi bi-person-fill"></i> Enviar a Usuarios</span>
+              </label>
+              <label class="checkbox-option">
+                <input type="checkbox" formControlName="isSendToClients" id="isSendToClients">
+                <span><i class="bi bi-people-fill"></i> Enviar a Clientes</span>
+              </label>
+            </div>
+            <div class="error-message" *ngIf="!HasAtLeastOneRecipient && (RuleForm.get('isSendToUsers')?.touched || RuleForm.get('isSendToClients')?.touched)">
+              Debes seleccionar al menos un destinatario
+            </div>
+          </div>
+
+          <div class="form-section">
+            <h3>Canal de Notificación</h3>
+            <div class="checkbox-group">
+              <label class="checkbox-option">
+                <input type="checkbox" formControlName="channelEmail" id="channelEmail">
+                <span><i class="bi bi-envelope-fill"></i> Email</span>
+              </label>
+              <label class="checkbox-option">
+                <input type="checkbox" formControlName="channelPlatform" id="channelPlatform">
+                <span><i class="bi bi-bell-fill"></i> Plataforma</span>
+              </label>
+            </div>
+            <div class="error-message" *ngIf="!HasAtLeastOneChannel && (RuleForm.get('channelEmail')?.touched || RuleForm.get('channelPlatform')?.touched)">
+              Debes seleccionar al menos un canal
+            </div>
+          </div>
+
+          <div class="form-section">
+            <div class="template-header">
+              <label for="templateTextarea">Plantilla del Mensaje</label>
+              <button type="button" class="btn-variables" (click)="ToggleVariablesHelper()">
+                <i class="bi bi-code-square"></i> Variables disponibles
+              </button>
+            </div>
+            
+            <div class="variables-helper" *ngIf="ShowVariablesHelper">
+              <h4>Variables Disponibles</h4>
+              <p class="helper-description">Haz clic en una variable para insertarla en el mensaje</p>
+              <div class="variables-list">
+                <div *ngFor="let variable of TemplateVariables" 
+                     class="variable-item" 
+                     (click)="InsertVariable(variable.Key)">
+                  <code>{{ variable.Key }}</code>
+                  <small>{{ variable.Description }}</small>
+                </div>
+              </div>
+            </div>
+
+            <textarea 
+              id="templateTextarea"
+              formControlName="template" 
+              class="form-control template-textarea" 
+              rows="8"
+              placeholder="Escribe el mensaje de la notificación..."></textarea>
+
+            <div class="error-message" *ngIf="RuleForm.get('template')?.invalid && RuleForm.get('template')?.touched">
+              La plantilla del mensaje es requerida
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <div class="form-actions-left">
+              <label class="toggle-switch">
+                <input type="checkbox" formControlName="isActive" id="isActive">
+                <span class="toggle-slider"></span>
+                <span class="toggle-label">{{ RuleForm.get('isActive')?.value ? 'Activa' : 'Inactiva' }}</span>
+              </label>
+            </div>
+            <div class="form-actions-right">
+              <button type="button" class="btn btn-secondary" (click)="OnCancel()">
+                Cancelar
+              </button>
+              <button type="submit" class="btn btn-primary" [disabled]="RuleForm.invalid || !HasAtLeastOneRecipient || !HasAtLeastOneChannel">
+                {{ IsEditMode ? 'Actualizar' : 'Guardar' }} Regla
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+</div>
