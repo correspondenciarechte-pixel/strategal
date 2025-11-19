@@ -14,9 +14,8 @@
           [delayedCases]="subjectData().pendingTasksCount">
         </app-subject-header>
 
-        <app-room-stats [subjectId]="subjectId"></app-room-stats>
 
-        <!-- <div class="authorities-grid">
+        <div class="authorities-grid">
           @for (authority of subjectData().authorities; track authority.id) {
             @if (subjectData().name === 'ADMINISTRATIVO') {
               <app-authority-stats-card
@@ -27,12 +26,10 @@
                 (cardClicked)="OnSelectAuthority(authority.id, authority.name)">
               </app-authority-stats-card>
             } @else {
-              <div class="authority-placeholder">
-                <p>{{ authority.name }}</p>
-              </div>
+              <app-room-stats [subjectId]="subjectId"></app-room-stats>
             }
           }
-        </div> -->
+        </div> 
 
         <div class="cards-calendar">
           <div class="cards-grid">
