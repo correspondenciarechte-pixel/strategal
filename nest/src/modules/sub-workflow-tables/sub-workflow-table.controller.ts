@@ -3,10 +3,10 @@ import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags, ApiQuery } from '@ne
 import { SubWorkflowTablesService } from './sub-workflow-table.service';
 import { AuthGuard } from '../user-access-tokens/jwt.guard';
 
-@ApiTags('sub-workflow-tables')
+@ApiTags('SubWorkflowTables')
 @ApiBearerAuth()
 @UseGuards(AuthGuard)
-@Controller('sub-workflow-tables')
+@Controller('SubWorkflowTables')
 export class SubWorkflowTablesController {
   constructor(private readonly subWorkflowTablesService: SubWorkflowTablesService) {}
 

@@ -1,9 +1,13 @@
-import { Injectable, BadRequestException } from '@nestjs/common';
+import { Injectable, BadRequestException, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { SubWorkflowTrackingCaseFile } from './entities/sub-workflow-tracking-case-file.entity';
 import { SubWorkflowTable } from '../sub-workflow-tables/entities/sub-workflow-table.entity';
 import { SubWorkflowHeader } from '../sub-workflow-tables/entities/sub-workflow-header.entity';
+import { SubWorkflowTableChange } from './entities/sub-workflow-table-change.entity';
+import { CaseFile } from '../case-file/case-file.entity';
+import { CreateSubWorkflowStatusDto } from './dto/create-sub-workflow-status.dto';
+import { CreateSubWorkflowTableChangeDto } from './dto/create-sub-workflow-table-change.dto';
 
 interface FetchTableDataParams {
   tableId?: number;
@@ -20,12 +24,25 @@ interface SubWorkflowTableData {
   headers: SubWorkflowHeader[];
   rows: Array<{
     caseFileId: number;
+    expediente?: string;
+    nombreCliente?: string;
+    clientId?: number;
     values: Record<string, string | null>;
   }>;
   totalResults: number;
   page: number;
   limit: number;
   totalPages: number;
+  changes?: Array<{
+    id: number;
+    caseFileId: number;
+    fromTableName?: string;
+    toTableName: string;
+    fromHeaderName?: string;
+    comments?: string;
+    createdAt: Date;
+    changedByUser?: { id: number; firstName: string; lastName: string };
+  }>;
 }
 
 @Injectable()
@@ -35,25 +52,18 @@ export class SubWorkflowTrackingCaseFileService {
     private readonly subWorkflowTrackingCaseFileRepository: Repository<SubWorkflowTrackingCaseFile>,
     @InjectRepository(SubWorkflowTable)
     private readonly subWorkflowTableRepository: Repository<SubWorkflowTable>,
+    @InjectRepository(SubWorkflowTableChange)
+    private readonly subWorkflowTableChangeRepository: Repository<SubWorkflowTableChange>,
+    @InjectRepository(CaseFile)
+    private readonly caseFileRepository: Repository<CaseFile>,
+    @InjectRepository(SubWorkflowHeader)
+    private readonly subWorkflowHeaderRepository: Repository<SubWorkflowHeader>,
   ) {}
 
   async FetchTableData(params: FetchTableDataParams): Promise<SubWorkflowTableData> {
     const { tableId, tableName, search, page, limit } = params;
 
-    let table: SubWorkflowTable | null = null;
-
-    if (tableId) {
-      table = await this.subWorkflowTableRepository.findOne({
-        where: { id: tableId },
-        relations: ['headers', 'authority', 'subject'],
-      });
-    } else if (tableName) {
-      table = await this.subWorkflowTableRepository.findOne({
-        where: { tableName },
-        relations: ['headers', 'authority', 'subject'],
-      });
-    }
-
+    const table = await this.FindTableByIdOrName(tableId, tableName);
     if (!table) {
       throw new BadRequestException('Tabla de sub-workflow no encontrada');
     }
@@ -61,107 +71,106 @@ export class SubWorkflowTrackingCaseFileService {
     const headers = (table.headers ?? []).sort((a, b) => a.displayOrder - b.displayOrder);
     const headerIds = headers.map(header => header.id);
 
-    const pageNumber = Number.isFinite(Number(page)) && Number(page) > 0 ? Math.floor(Number(page)) : 1;
-    const limitCandidate = Number.isFinite(Number(limit)) && Number(limit) > 0 ? Math.floor(Number(limit)) : 10;
-    const limitNumber = Math.min(limitCandidate, 100);
+    const pagination = this.CalculatePagination(page, limit);
     const normalizedSearch = search?.trim().toLowerCase() ?? '';
 
     if (headerIds.length === 0) {
-      return {
-        tableId: table.id,
-        tableName: table.tableName,
-        description: table.description,
-        headers,
-        rows: [],
-        totalResults: 0,
-        page: 1,
-        limit: limitNumber,
-        totalPages: 0,
-      };
+      return this.CreateEmptyTableData(table, headers, pagination.limit);
     }
 
-    const baseQuery = this.subWorkflowTrackingCaseFileRepository
+    const caseFileIdsFromChanges = await this.GetCaseFileIdsInTable(table.id);
+    if (caseFileIdsFromChanges.length === 0) {
+      return this.CreateEmptyTableData(table, headers, pagination.limit);
+    }
+
+    const filteredCaseFileIds = normalizedSearch.length > 0
+      ? await this.FilterCaseFilesBySearch(caseFileIdsFromChanges, table.id, normalizedSearch)
+      : caseFileIdsFromChanges;
+
+    const totalResults = filteredCaseFileIds.length;
+    const totalPages = totalResults === 0 ? 0 : Math.ceil(totalResults / pagination.limit);
+    const safePage = totalPages === 0 ? 1 : Math.min(pagination.page, totalPages);
+    const skip = (safePage - 1) * pagination.limit;
+
+    const paginatedCaseFileIds = filteredCaseFileIds.slice(skip, skip + pagination.limit);
+
+    const trackingRecords = await this.subWorkflowTrackingCaseFileRepository
+      .createQueryBuilder('tracking')
+      .innerJoin('tracking.trackingTable', 'table')
+      .innerJoin('tracking.trackingHeader', 'trackingHeader')
+      .leftJoinAndSelect('tracking.caseFile', 'caseFile')
+      .leftJoinAndSelect('tracking.trackingHeader', 'header')
+      .where('table.id = :tableId', { tableId: table.id })
+      .andWhere('tracking.caseFileId IN (:...caseFileIds)', { caseFileIds: paginatedCaseFileIds })
+      .andWhere('trackingHeader.id IN (:...headerIds)', { headerIds })
+      .getMany();
+
+    const caseFileIds = paginatedCaseFileIds;
+    const trackingMap = this.GroupTrackingRecordsByCaseFileId(trackingRecords);
+
+    const rowsMap = this.BuildRowsMap(caseFileIds, trackingMap);
+
+    const caseFiles = await this.caseFileRepository
       .createQueryBuilder('caseFile')
-      .leftJoin('caseFile.subWorkflowStatuses', 'statuses')
-      .where('caseFile.trackingHeaderId IN (:...headerIds)', { headerIds });
+      .leftJoinAndSelect('caseFile.client', 'client')
+      .where('caseFile.id IN (:...caseFileIds)', { caseFileIds })
+      .select([
+        'caseFile.id',
+        'caseFile.caseNumber',
+        'client.id',
+        'client.name',
+      ])
+      .getMany();
 
-    if (normalizedSearch.length > 0) {
-      baseQuery.andWhere(
-        '(LOWER(statuses.headerName) LIKE :search OR LOWER(COALESCE(caseFile.comments, :empty)) LIKE :search)',
-        {
-          search: `%${normalizedSearch}%`,
-          empty: '',
-        },
-      );
-    }
-
-    const distinctBase = baseQuery.clone().select('caseFile.id', 'caseFileId').distinct(true);
-    const [countQuery, countParams] = distinctBase.getQueryAndParameters();
-    const countResult = await this.subWorkflowTrackingCaseFileRepository.query(
-      `SELECT COUNT(*) AS count FROM (${countQuery}) AS distinct_case_files`,
-      countParams,
-    );
-    const totalResults = Number(countResult?.[0]?.count ?? 0);
-    const totalPages = totalResults === 0 ? 0 : Math.ceil(totalResults / limitNumber);
-    const safePage = totalPages === 0 ? 1 : Math.min(pageNumber, totalPages);
-    const skip = (safePage - 1) * limitNumber;
-
-    const rawIds = await distinctBase
-      .clone()
-      .orderBy('caseFile.id', 'DESC')
-      .skip(skip)
-      .take(limitNumber)
-      .getRawMany();
-
-    const caseFileIds = rawIds
-      .map(raw => Number(raw.caseFileId ?? raw.caseFile_id ?? raw.casefileid))
-      .filter(id => Number.isFinite(id));
-
-    let trackingRecords: SubWorkflowTrackingCaseFile[] = [];
-    if (caseFileIds.length > 0) {
-      const recordsQuery = this.subWorkflowTrackingCaseFileRepository
-        .createQueryBuilder('caseFile')
-        .leftJoinAndSelect('caseFile.trackingHeader', 'trackingHeader')
-        .leftJoinAndSelect('caseFile.subWorkflowStatuses', 'statuses')
-        .leftJoinAndSelect('statuses.trackingHeader', 'statusHeader')
-        .where('caseFile.trackingHeaderId IN (:...headerIds)', { headerIds })
-        .andWhere('caseFile.id IN (:...caseFileIds)', { caseFileIds });
-
-      if (normalizedSearch.length > 0) {
-        recordsQuery.andWhere(
-          '(LOWER(statuses.headerName) LIKE :search OR LOWER(COALESCE(caseFile.comments, :empty)) LIKE :search)',
-          {
-            search: `%${normalizedSearch}%`,
-            empty: '',
-          },
-        );
-      }
-
-      trackingRecords = await recordsQuery.getMany();
-    }
-
-    const rowsMap = new Map<number, Record<string, string | null>>();
-
-    trackingRecords.forEach(record => {
-      const caseFileId = record.id;
-      const headerName = record.trackingHeader?.headerName;
-
-      if (!headerName) {
-        return;
-      }
-
-      if (!rowsMap.has(caseFileId)) {
-        rowsMap.set(caseFileId, {});
-      }
-
-      const values = rowsMap.get(caseFileId)!;
-      values[headerName] = record.comments ?? null;
+    const caseFileInfoMap = new Map<number, { caseNumber: string; clientId?: number; clientName?: string }>();
+    caseFiles.forEach(cf => {
+      const client = (cf as any).client;
+      caseFileInfoMap.set(cf.id, {
+        caseNumber: cf.caseNumber || 'N/A',
+        clientId: client?.id,
+        clientName: client?.name || 'Sin cliente',
+      });
     });
 
-    const rows = caseFileIds.map(caseFileId => ({
+    const rows = caseFileIds.map(caseFileId => {
+      const caseFileInfo = caseFileInfoMap.get(caseFileId);
+      return {
       caseFileId,
+        expediente: caseFileInfo?.caseNumber,
+        nombreCliente: caseFileInfo?.clientName,
+        clientId: caseFileInfo?.clientId,
       values: rowsMap.get(caseFileId) ?? {},
-    }));
+      };
+    });
+
+    let changes: any[] = [];
+    if (caseFileIds.length > 0) {
+      const recentChanges = await this.subWorkflowTableChangeRepository
+        .createQueryBuilder('change')
+        .leftJoinAndSelect('change.changedByUser', 'changedByUser')
+        .where('change.caseFileId IN (:...caseFileIds)', { caseFileIds })
+        .andWhere('(change.fromTrackingTableId = :tableId OR change.toTrackingTableId = :tableId)', { tableId: table.id })
+        .orderBy('change.createdAt', 'DESC')
+        .take(10)
+        .getMany();
+
+      changes = recentChanges.map(change => ({
+        id: change.id,
+        caseFileId: this.ExtractCaseFileIdFromChange(change),
+        fromTableName: change.fromTableName,
+        toTableName: change.toTableName,
+        fromHeaderName: change.fromHeaderName,
+        comments: change.comments,
+        createdAt: change.createdAt,
+        changedByUser: change.changedByUser
+          ? {
+              id: change.changedByUser.id,
+              firstName: change.changedByUser.firstName,
+              lastName: change.changedByUser.lastName,
+            }
+          : undefined,
+      }));
+    }
 
     return {
       tableId: table.id,
@@ -170,10 +179,533 @@ export class SubWorkflowTrackingCaseFileService {
       headers,
       rows,
       totalResults,
-      page: totalPages === 0 ? 1 : safePage,
-      limit: limitNumber,
+      page: safePage,
+      limit: pagination.limit,
       totalPages,
+      changes,
     };
+  }
+
+
+  private async FindTableByIdOrName(tableId?: number, tableName?: string): Promise<SubWorkflowTable | null> {
+    if (tableId) {
+      return this.subWorkflowTableRepository.findOne({
+        where: { id: tableId },
+        relations: ['headers', 'authority', 'subject'],
+      });
+    }
+    if (tableName) {
+      return this.subWorkflowTableRepository.findOne({
+        where: { tableName },
+        relations: ['headers', 'authority', 'subject'],
+      });
+    }
+    return null;
+  }
+
+  private CalculatePagination(page?: number, limit?: number): { page: number; limit: number } {
+    const pageNumber = Number.isFinite(Number(page)) && Number(page) > 0 ? Math.floor(Number(page)) : 1;
+    const limitCandidate = Number.isFinite(Number(limit)) && Number(limit) > 0 ? Math.floor(Number(limit)) : 10;
+    const limitNumber = Math.min(limitCandidate, 100);
+    return { page: pageNumber, limit: limitNumber };
+  }
+
+  private CreateEmptyTableData(
+    table: SubWorkflowTable,
+    headers: SubWorkflowHeader[],
+    limit: number,
+  ): SubWorkflowTableData {
+      return {
+        tableId: table.id,
+        tableName: table.tableName,
+        description: table.description,
+        headers,
+        rows: [],
+        totalResults: 0,
+        page: 1,
+      limit,
+        totalPages: 0,
+      changes: [],
+    };
+  }
+
+  private async GetCaseFileIdsInTable(tableId: number): Promise<number[]> {
+    const allChanges = await this.subWorkflowTableChangeRepository
+      .createQueryBuilder('change')
+      .leftJoinAndSelect('change.caseFile', 'caseFile')
+      .leftJoinAndSelect('change.toTrackingTable', 'toTrackingTable')
+      .orderBy('change.createdAt', 'DESC')
+      .getMany();
+
+    const latestChangesByCaseFile = this.GetLatestChangesByCaseFile(allChanges);
+    const caseFilesInTable = Array.from(latestChangesByCaseFile.entries())
+      .filter(([, change]) => this.GetTrackingTableId(change) === tableId)
+      .sort(([, changeA], [, changeB]) => {
+        const dateA = changeA.createdAt?.getTime() || 0;
+        const dateB = changeB.createdAt?.getTime() || 0;
+        return dateB - dateA;
+      });
+
+    return caseFilesInTable.map(([caseFileId]) => caseFileId);
+  }
+
+  private GetLatestChangesByCaseFile(
+    changes: SubWorkflowTableChange[],
+  ): Map<number, SubWorkflowTableChange> {
+    const latestChanges = new Map<number, SubWorkflowTableChange>();
+    changes.forEach(change => {
+      const caseFileId = this.ExtractCaseFileIdFromChange(change);
+      if (caseFileId && !latestChanges.has(caseFileId)) {
+        latestChanges.set(caseFileId, change);
+      }
+    });
+    return latestChanges;
+  }
+
+  private async FilterCaseFilesBySearch(
+    caseFileIds: number[],
+    tableId: number,
+    searchTerm: string,
+  ): Promise<number[]> {
+    const [searchChanges, searchTrackingRecords] = await Promise.all([
+      this.SearchInChanges(caseFileIds, searchTerm),
+      this.SearchInTrackingRecords(caseFileIds, tableId, searchTerm),
+    ]);
+
+      const searchCaseFileIds = new Set<number>();
+      searchChanges.forEach(change => {
+        const caseFileId = this.ExtractCaseFileIdFromChange(change);
+        if (caseFileId) searchCaseFileIds.add(caseFileId);
+      });
+      searchTrackingRecords.forEach(tracking => {
+        const caseFileId = this.ExtractCaseFileIdFromTracking(tracking);
+        if (caseFileId) searchCaseFileIds.add(caseFileId);
+      });
+
+    return Array.from(searchCaseFileIds);
+  }
+
+  private async SearchInChanges(caseFileIds: number[], searchTerm: string): Promise<SubWorkflowTableChange[]> {
+    return this.subWorkflowTableChangeRepository
+      .createQueryBuilder('change')
+      .leftJoinAndSelect('change.caseFile', 'caseFile')
+      .where('change.caseFileId IN (:...caseFileIds)', { caseFileIds })
+      .andWhere(
+        '(LOWER(change.toTableName) LIKE :search OR LOWER(change.fromTableName) LIKE :search OR LOWER(change.comments) LIKE :search)',
+        { search: `%${searchTerm}%` },
+      )
+      .getMany();
+  }
+
+  private async SearchInTrackingRecords(
+    caseFileIds: number[],
+    tableId: number,
+    searchTerm: string,
+  ): Promise<SubWorkflowTrackingCaseFile[]> {
+    return this.subWorkflowTrackingCaseFileRepository
+      .createQueryBuilder('tracking')
+      .leftJoinAndSelect('tracking.caseFile', 'caseFile')
+      .leftJoinAndSelect('tracking.trackingHeader', 'trackingHeader')
+      .where('tracking.caseFileId IN (:...caseFileIds)', { caseFileIds })
+      .andWhere('tracking.trackingTableId = :tableId', { tableId })
+      .andWhere(
+        '(LOWER(tracking.headerName) LIKE :search OR LOWER(tracking.trackingHeader.headerName) LIKE :search)',
+        { search: `%${searchTerm}%` },
+      )
+      .getMany();
+  }
+
+  private ExtractCaseFileIds(trackingRecords: SubWorkflowTrackingCaseFile[]): number[] {
+    return trackingRecords
+      .map(tracking => this.ExtractCaseFileIdFromTracking(tracking))
+      .filter((id): id is number => id !== null && Number.isFinite(id));
+  }
+
+  private GroupTrackingRecordsByCaseFileId(
+    trackingRecords: SubWorkflowTrackingCaseFile[],
+  ): Map<number, SubWorkflowTrackingCaseFile[]> {
+    const trackingMap = new Map<number, SubWorkflowTrackingCaseFile[]>();
+    trackingRecords.forEach(tracking => {
+      const caseFileId = this.ExtractCaseFileIdFromTracking(tracking);
+      if (caseFileId) {
+        if (!trackingMap.has(caseFileId)) {
+          trackingMap.set(caseFileId, []);
+        }
+        trackingMap.get(caseFileId)!.push(tracking);
+      }
+    });
+    return trackingMap;
+  }
+
+  private BuildRowsMap(
+    caseFileIds: number[],
+    trackingMap: Map<number, SubWorkflowTrackingCaseFile[]>,
+  ): Map<number, Record<string, string | null>> {
+    const rowsMap = new Map<number, Record<string, string | null>>();
+
+    caseFileIds.forEach(caseFileId => {
+        rowsMap.set(caseFileId, {});
+    });
+
+    trackingMap.forEach((trackingRecords, caseFileId) => {
+      const values = rowsMap.get(caseFileId) || {};
+      trackingRecords.forEach(tracking => {
+        if (tracking.trackingHeader?.headerName) {
+          // Usar headerName si existe, sino usar comments como fallback
+          values[tracking.trackingHeader.headerName] = tracking.headerName || tracking.comments || null;
+        }
+      });
+      rowsMap.set(caseFileId, values);
+    });
+
+    return rowsMap;
+  }
+
+  private ExtractCaseFileIdFromChange(change: SubWorkflowTableChange): number | null {
+    const caseFileId = typeof change.caseFile === 'object' && change.caseFile?.id
+      ? change.caseFile.id
+      : (change as any).caseFileId;
+    return caseFileId && Number.isFinite(caseFileId) ? caseFileId : null;
+  }
+
+  private ExtractCaseFileIdFromTracking(tracking: SubWorkflowTrackingCaseFile): number | null {
+    const caseFileId = typeof tracking.caseFile === 'object' && tracking.caseFile?.id
+      ? tracking.caseFile.id
+      : (tracking as any).caseFileId;
+    return caseFileId && Number.isFinite(caseFileId) ? caseFileId : null;
+  }
+
+  private GetTrackingTableId(change: SubWorkflowTableChange): number | null {
+    const toTableId = typeof change.toTrackingTable === 'object' && change.toTrackingTable?.id
+      ? change.toTrackingTable.id
+      : (change as any).toTrackingTableId;
+    return toTableId && Number.isFinite(toTableId) ? toTableId : null;
+  }
+
+  async CreateOrUpdateStatus(dto: CreateSubWorkflowStatusDto, userId?: number): Promise<SubWorkflowTrackingCaseFile> {
+    const { caseFile, trackingTable, trackingHeader } = await this.ValidateStatusEntities(dto);
+    const { lastChange, previousTracking, existingTracking } = await this.GetTrackingContext(dto);
+
+    const savedTracking = await this.SaveOrUpdateTracking(
+      existingTracking,
+      caseFile,
+      trackingTable,
+      trackingHeader,
+      dto.headerName,
+      userId,
+    );
+
+    await this.CreateTableChangeIfNeeded(
+      lastChange,
+      previousTracking,
+      caseFile,
+      trackingTable,
+      trackingHeader,
+      dto.trackingTableId,
+      userId,
+    );
+
+    return savedTracking;
+  }
+
+  private async ValidateStatusEntities(dto: CreateSubWorkflowStatusDto) {
+    const [caseFile, trackingTable, trackingHeader] = await Promise.all([
+      this.caseFileRepository.findOne({ where: { id: dto.caseFileId } }),
+      this.subWorkflowTableRepository.findOne({ where: { id: dto.trackingTableId } }),
+      this.subWorkflowHeaderRepository.findOne({ where: { id: dto.trackingHeaderId } }),
+    ]);
+
+    if (!caseFile) {
+      throw new NotFoundException(`Expediente con ID ${dto.caseFileId} no encontrado`);
+    }
+    if (!trackingTable) {
+      throw new NotFoundException(`Tabla de sub-workflow con ID ${dto.trackingTableId} no encontrada`);
+    }
+    if (!trackingHeader) {
+      throw new NotFoundException(`Header de sub-workflow con ID ${dto.trackingHeaderId} no encontrado`);
+    }
+
+    return { caseFile, trackingTable, trackingHeader };
+  }
+
+  private async GetTrackingContext(dto: CreateSubWorkflowStatusDto) {
+    const [lastChange, existingTracking] = await Promise.all([
+      this.subWorkflowTableChangeRepository.findOne({
+        where: { caseFile: { id: dto.caseFileId } },
+        order: { createdAt: 'DESC' },
+        relations: ['fromTrackingTable', 'toTrackingTable', 'fromTrackingHeader', 'toTrackingHeader'],
+      }),
+      this.subWorkflowTrackingCaseFileRepository.findOne({
+        where: {
+          caseFile: { id: dto.caseFileId },
+          trackingTable: { id: dto.trackingTableId },
+          trackingHeader: { id: dto.trackingHeaderId },
+        },
+        relations: ['caseFile', 'trackingTable', 'trackingHeader'],
+      }),
+    ]);
+
+    const previousTracking = lastChange
+      ? await this.subWorkflowTrackingCaseFileRepository.findOne({
+          where: {
+            caseFile: { id: dto.caseFileId },
+            trackingTable: { id: lastChange.toTrackingTable?.id || dto.trackingTableId },
+          },
+          relations: ['trackingTable', 'trackingHeader'],
+        })
+      : null;
+
+    return { lastChange, previousTracking, existingTracking };
+  }
+
+  private async SaveOrUpdateTracking(
+    existingTracking: SubWorkflowTrackingCaseFile | null,
+    caseFile: CaseFile,
+    trackingTable: SubWorkflowTable,
+    trackingHeader: SubWorkflowHeader,
+    headerName: string,
+    userId?: number,
+  ): Promise<SubWorkflowTrackingCaseFile> {
+    if (existingTracking) {
+      existingTracking.headerName = headerName;
+      existingTracking.updatedByUser = userId ? { id: userId } as any : undefined;
+      return this.subWorkflowTrackingCaseFileRepository.save(existingTracking);
+    }
+
+    const newTracking = this.subWorkflowTrackingCaseFileRepository.create({
+      caseFile,
+      trackingTable,
+      trackingHeader,
+      headerName,
+      createdByUser: userId ? { id: userId } as any : undefined,
+      updatedByUser: userId ? { id: userId } as any : undefined,
+    });
+    return this.subWorkflowTrackingCaseFileRepository.save(newTracking);
+  }
+
+  private async CreateTableChangeIfNeeded(
+    lastChange: SubWorkflowTableChange | null,
+    previousTracking: SubWorkflowTrackingCaseFile | null,
+    caseFile: CaseFile,
+    trackingTable: SubWorkflowTable,
+    trackingHeader: SubWorkflowHeader,
+    trackingTableId: number,
+    userId?: number,
+  ): Promise<void> {
+    const hasTableChanged = lastChange && lastChange.toTrackingTable?.id !== trackingTableId;
+    const isFirstChange = !lastChange;
+
+    if (!hasTableChanged && !isFirstChange) {
+      return;
+    }
+
+    const changeData = isFirstChange
+      ? this.BuildFirstChangeData(caseFile, trackingTable, trackingHeader, userId)
+      : this.BuildTableChangeData(lastChange!, previousTracking, caseFile, trackingTable, trackingHeader, userId);
+
+    const change = this.subWorkflowTableChangeRepository.create(changeData);
+    await this.subWorkflowTableChangeRepository.save(change);
+  }
+
+  private BuildFirstChangeData(
+    caseFile: CaseFile,
+    trackingTable: SubWorkflowTable,
+    trackingHeader: SubWorkflowHeader,
+    userId?: number,
+  ) {
+    return {
+      caseFile,
+      toTrackingTable: trackingTable,
+      toTrackingHeader: trackingHeader || undefined,
+      toTableName: trackingTable.tableName,
+      changedByUser: userId ? { id: userId } as any : undefined,
+    };
+  }
+
+  private BuildTableChangeData(
+    lastChange: SubWorkflowTableChange,
+    previousTracking: SubWorkflowTrackingCaseFile | null,
+    caseFile: CaseFile,
+    trackingTable: SubWorkflowTable,
+    trackingHeader: SubWorkflowHeader,
+    userId?: number,
+  ) {
+    return {
+      caseFile,
+      fromTrackingTable: lastChange.toTrackingTable || undefined,
+      toTrackingTable: trackingTable,
+      fromTrackingHeader: lastChange.toTrackingHeader || undefined,
+      toTrackingHeader: trackingHeader || undefined,
+      fromTableName: lastChange.toTableName || undefined,
+      toTableName: trackingTable.tableName,
+      fromHeaderName: previousTracking?.headerName || undefined,
+      changedByUser: userId ? { id: userId } as any : undefined,
+    };
+  }
+
+  async CreateTableChange(dto: CreateSubWorkflowTableChangeDto, userId?: number): Promise<SubWorkflowTableChange> {
+    const { caseFile, toTrackingTable, fromTrackingTable, fromTrackingHeader, toTrackingHeader } =
+      await this.ValidateTableChangeEntities(dto);
+
+    const lastChange = await this.subWorkflowTableChangeRepository.findOne({
+      where: { caseFile: { id: dto.caseFileId } },
+      order: { createdAt: 'DESC' },
+      relations: ['toTrackingTable', 'toTrackingHeader'],
+    });
+
+    const previousTracking = lastChange?.toTrackingTable
+      ? await this.subWorkflowTrackingCaseFileRepository.findOne({
+          where: {
+            caseFile: { id: dto.caseFileId },
+            trackingTable: { id: lastChange.toTrackingTable.id },
+          },
+          relations: ['trackingTable', 'trackingHeader'],
+        })
+      : null;
+
+    if (dto.toTrackingHeaderId && toTrackingHeader) {
+      await this.UpdateOrCreateStatusForTableChange(
+        dto,
+        caseFile,
+        toTrackingTable,
+        toTrackingHeader,
+        previousTracking,
+        userId,
+      );
+    }
+
+    const change = this.BuildTableChangeFromDto(
+      dto,
+      caseFile,
+      fromTrackingTable,
+      toTrackingTable,
+      fromTrackingHeader,
+      toTrackingHeader,
+      previousTracking,
+      userId,
+    );
+
+    return this.subWorkflowTableChangeRepository.save(change);
+  }
+
+  private async ValidateTableChangeEntities(dto: CreateSubWorkflowTableChangeDto) {
+    const [caseFile, toTrackingTable] = await Promise.all([
+      this.caseFileRepository.findOne({ where: { id: dto.caseFileId } }),
+      this.subWorkflowTableRepository.findOne({ where: { id: dto.toTrackingTableId } }),
+    ]);
+
+    if (!caseFile) {
+      throw new NotFoundException(`Expediente con ID ${dto.caseFileId} no encontrado`);
+    }
+    if (!toTrackingTable) {
+      throw new NotFoundException(`Tabla de destino con ID ${dto.toTrackingTableId} no encontrada`);
+    }
+
+    const [fromTrackingTable, fromTrackingHeader, toTrackingHeader] = await Promise.all([
+      dto.fromTrackingTableId
+        ? this.subWorkflowTableRepository.findOne({ where: { id: dto.fromTrackingTableId } })
+        : Promise.resolve(undefined),
+      dto.fromTrackingHeaderId
+        ? this.subWorkflowHeaderRepository.findOne({ where: { id: dto.fromTrackingHeaderId } })
+        : Promise.resolve(undefined),
+      dto.toTrackingHeaderId
+        ? this.subWorkflowHeaderRepository.findOne({ where: { id: dto.toTrackingHeaderId } })
+        : Promise.resolve(undefined),
+    ]);
+
+    if (dto.fromTrackingTableId && !fromTrackingTable) {
+      throw new NotFoundException(`Tabla de origen con ID ${dto.fromTrackingTableId} no encontrada`);
+    }
+    if (dto.fromTrackingHeaderId && !fromTrackingHeader) {
+      throw new NotFoundException(`Header de origen con ID ${dto.fromTrackingHeaderId} no encontrado`);
+    }
+    if (dto.toTrackingHeaderId && !toTrackingHeader) {
+      throw new NotFoundException(`Header de destino con ID ${dto.toTrackingHeaderId} no encontrado`);
+    }
+
+    return { caseFile, toTrackingTable, fromTrackingTable, fromTrackingHeader, toTrackingHeader };
+  }
+
+  private async UpdateOrCreateStatusForTableChange(
+    dto: CreateSubWorkflowTableChangeDto,
+    caseFile: CaseFile,
+    toTrackingTable: SubWorkflowTable,
+    toTrackingHeader: SubWorkflowHeader,
+    previousTracking: SubWorkflowTrackingCaseFile | null,
+    userId?: number,
+  ): Promise<void> {
+    const headerName = dto.fromHeaderName || previousTracking?.headerName || toTrackingHeader.headerName;
+
+    const existingTracking = await this.subWorkflowTrackingCaseFileRepository.findOne({
+      where: {
+        caseFile: { id: dto.caseFileId },
+        trackingTable: { id: dto.toTrackingTableId },
+        trackingHeader: { id: dto.toTrackingHeaderId },
+      },
+      relations: ['caseFile', 'trackingTable', 'trackingHeader'],
+    });
+
+    if (existingTracking) {
+      existingTracking.headerName = headerName;
+      existingTracking.updatedByUser = userId ? { id: userId } as any : undefined;
+      await this.subWorkflowTrackingCaseFileRepository.save(existingTracking);
+    } else {
+      const newTracking = this.subWorkflowTrackingCaseFileRepository.create({
+        caseFile,
+        trackingTable: toTrackingTable,
+        trackingHeader: toTrackingHeader,
+        headerName,
+        createdByUser: userId ? { id: userId } as any : undefined,
+        updatedByUser: userId ? { id: userId } as any : undefined,
+      });
+      await this.subWorkflowTrackingCaseFileRepository.save(newTracking);
+    }
+  }
+
+  private BuildTableChangeFromDto(
+    dto: CreateSubWorkflowTableChangeDto,
+    caseFile: CaseFile,
+    fromTrackingTable: SubWorkflowTable | undefined,
+    toTrackingTable: SubWorkflowTable,
+    fromTrackingHeader: SubWorkflowHeader | undefined,
+    toTrackingHeader: SubWorkflowHeader | undefined,
+    previousTracking: SubWorkflowTrackingCaseFile | null,
+    userId?: number,
+  ): SubWorkflowTableChange {
+    return this.subWorkflowTableChangeRepository.create({
+      caseFile,
+      fromTrackingTable,
+      toTrackingTable,
+      fromTrackingHeader,
+      toTrackingHeader,
+      fromTableName: dto.fromTableName || fromTrackingTable?.tableName,
+      toTableName: dto.toTableName || toTrackingTable.tableName,
+      fromHeaderName: dto.fromHeaderName || previousTracking?.headerName,
+      comments: dto.comments,
+      changedByUser: userId ? { id: userId } as any : undefined,
+    });
+  }
+
+  async GetTableChanges(caseFileId: number, trackingTableId?: number): Promise<SubWorkflowTableChange[]> {
+    const queryBuilder = this.subWorkflowTableChangeRepository
+      .createQueryBuilder('change')
+      .leftJoinAndSelect('change.caseFile', 'caseFile')
+      .leftJoinAndSelect('change.fromTrackingTable', 'fromTrackingTable')
+      .leftJoinAndSelect('change.toTrackingTable', 'toTrackingTable')
+      .leftJoinAndSelect('change.fromTrackingHeader', 'fromTrackingHeader')
+      .leftJoinAndSelect('change.toTrackingHeader', 'toTrackingHeader')
+      .leftJoinAndSelect('change.changedByUser', 'changedByUser')
+      .where('change.caseFileId = :caseFileId', { caseFileId })
+      .orderBy('change.createdAt', 'DESC');
+
+    if (trackingTableId) {
+      queryBuilder.andWhere(
+        '(change.fromTrackingTableId = :trackingTableId OR change.toTrackingTableId = :trackingTableId)',
+        { trackingTableId }
+      );
+    }
+
+    return await queryBuilder.getMany();
   }
 }
 

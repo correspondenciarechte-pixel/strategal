@@ -517,6 +517,7 @@ export class SeedService implements OnModuleInit {
             {
                 tableName: 'Monitoreo Declaración de uso',
                 description: 'Lista de casos activos y su progreso',
+                authorityId: null,
                 subjectId: propiedadIntelectualSubject.id,
                 headers: [
                     { headerName: 'ID', displayOrder: 1 },
@@ -536,6 +537,7 @@ export class SeedService implements OnModuleInit {
             {
                 tableName: 'Monitoreo renovación',
                 description: 'Lista de casos activos y su progreso',
+                authorityId: null,
                 subjectId: propiedadIntelectualSubject.id,
                 headers: [
                     { headerName: 'ID', displayOrder: 1 },
@@ -554,6 +556,7 @@ export class SeedService implements OnModuleInit {
             {
                 tableName: 'Negativas de desistimientos',
                 description: 'Lista de casos activos y su progreso',
+                authorityId: null,
                 subjectId: propiedadIntelectualSubject.id,
                 headers: [
                     { headerName: 'ID', displayOrder: 1 },
@@ -573,6 +576,7 @@ export class SeedService implements OnModuleInit {
             {
                 tableName: 'Monitoreo En conflicto',
                 description: 'Lista de casos activos y su progreso',
+                authorityId: null,
                 subjectId: propiedadIntelectualSubject.id,
                 headers: [
                     { headerName: 'ID', displayOrder: 1 },
@@ -597,19 +601,20 @@ export class SeedService implements OnModuleInit {
                 table = this.subWorkflowTableRepository.create({
                     tableName: tableData.tableName,
                     description: tableData.description,
-                    authority: { id: tableData.authorityId } as any,
+                    authority: tableData.authorityId ? { id: tableData.authorityId } as any : null,
                     subject: { id: tableData.subjectId } as any,
                 });
                 table = await this.subWorkflowTableRepository.save(table);
-                this.logger.log(`   Creada tabla de sub-workflow: ${tableData.tableName} (Authority: ${tableData.authorityId}, Subject: ${tableData.subjectId})`);
+                this.logger.log(`   Creada tabla de sub-workflow: ${tableData.tableName} (Authority: ${tableData.authorityId ?? 'Todas'}, Subject: ${tableData.subjectId})`);
             } else {
                 let needsSave = false;
                 if (table.description !== tableData.description) {
                     table.description = tableData.description;
                     needsSave = true;
                 }
-                if (!table.authority || table.authority.id !== tableData.authorityId) {
-                    table.authority = { id: tableData.authorityId } as any;
+                const currentAuthorityId = table.authority?.id ?? null;
+                if (currentAuthorityId !== tableData.authorityId) {
+                    table.authority = tableData.authorityId ? { id: tableData.authorityId } as any : null;
                     needsSave = true;
                 }
                 if (!table.subject || table.subject.id !== tableData.subjectId) {
@@ -638,7 +643,7 @@ export class SeedService implements OnModuleInit {
                         trackingTable: table,
                         headerName: headerData.headerName,
                         displayOrder: headerData.displayOrder,
-                        authority: { id: tableData.authorityId } as any,
+                        authority: tableData.authorityId ? { id: tableData.authorityId } as any : null,
                         subject: { id: tableData.subjectId } as any,
                     });
                     await this.subWorkflowHeaderRepository.save(header);
@@ -653,8 +658,9 @@ export class SeedService implements OnModuleInit {
                         existingHeader.displayOrder = headerData.displayOrder;
                         updateHeader = true;
                     }
-                    if (!existingHeader.authority || existingHeader.authority.id !== tableData.authorityId) {
-                        existingHeader.authority = { id: tableData.authorityId } as any;
+                    const currentHeaderAuthorityId = existingHeader.authority?.id ?? null;
+                    if (currentHeaderAuthorityId !== tableData.authorityId) {
+                        existingHeader.authority = tableData.authorityId ? { id: tableData.authorityId } as any : null;
                         updateHeader = true;
                     }
                     if (!existingHeader.subject || existingHeader.subject.id !== tableData.subjectId) {

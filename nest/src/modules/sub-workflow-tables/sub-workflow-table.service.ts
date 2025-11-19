@@ -22,12 +22,13 @@ export class SubWorkflowTablesService {
       .leftJoinAndSelect('table.authority', 'authority')
       .leftJoinAndSelect('table.subject', 'subject');
 
-    if (params?.authorityId) {
-      queryBuilder.andWhere('table.authorityId = :authorityId', { authorityId: params.authorityId });
-    }
-
-    if (params?.subjectId) {
+    if (params?.subjectId && params?.authorityId) {
       queryBuilder.andWhere('table.subjectId = :subjectId', { subjectId: params.subjectId });
+      queryBuilder.andWhere('(table.authorityId IS NULL OR table.authorityId = :authorityId)', { authorityId: params.authorityId });
+    } else if (params?.subjectId) {
+      queryBuilder.andWhere('table.subjectId = :subjectId', { subjectId: params.subjectId });
+    } else if (params?.authorityId) {
+      queryBuilder.andWhere('table.authorityId = :authorityId', { authorityId: params.authorityId });
     }
 
     queryBuilder.orderBy('table.tableName', 'ASC');

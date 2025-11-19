@@ -1,34 +1,48 @@
-import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateColumn, OneToMany, ManyToOne, JoinColumn } from 'typeorm';
+import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateColumn, ManyToOne, JoinColumn, Index } from 'typeorm';
 import { SubWorkflowHeader } from '../../sub-workflow-tables/entities/sub-workflow-header.entity';
+import { SubWorkflowTable } from '../../sub-workflow-tables/entities/sub-workflow-table.entity';
+import { CaseFile } from '../../case-file/case-file.entity';
 import { User } from '../../users/users.entity';
-import { SubWorkflowStatus } from './sub-workflow-status.entity';
 
 @Entity('SubWorkflowTrackingCaseFiles')
+@Index(['caseFile', 'trackingTable', 'trackingHeader'], { unique: true })
 export class SubWorkflowTrackingCaseFile {
   @PrimaryGeneratedColumn()
   id: number;
 
-  @Column({ name: 'trackingDate', type: 'timestamp' })
-  trackingDate: Date;
+  @ManyToOne(() => CaseFile, { onDelete: 'CASCADE' })
+  @JoinColumn({ name: 'caseFileId' })
+  caseFile: CaseFile;
+
+  @ManyToOne(() => SubWorkflowTable, { eager: true, onDelete: 'RESTRICT' })
+  @JoinColumn({ name: 'trackingTableId' })
+  trackingTable: SubWorkflowTable;
+
+  @ManyToOne(() => SubWorkflowHeader, { eager: true, onDelete: 'RESTRICT' })
+  @JoinColumn({ name: 'trackingHeaderId' })
+  trackingHeader: SubWorkflowHeader;
+
+  @Column({ name: 'headerName', type: 'varchar', length: 255 })
+  headerName: string;
+
+  @Column({ name: 'trackingDate', type: 'timestamp', nullable: true })
+  trackingDate?: Date;
 
   @Column({ name: 'comments', type: 'varchar', length: 255, nullable: true })
   comments?: string;
+
+  @ManyToOne(() => User, { nullable: true, onDelete: 'SET NULL' })
+  @JoinColumn({ name: 'createdByUserId' })
+  createdByUser?: User;
+
+  @ManyToOne(() => User, { nullable: true, onDelete: 'SET NULL' })
+  @JoinColumn({ name: 'updatedByUserId' })
+  updatedByUser?: User;
 
   @CreateDateColumn({ name: 'createdAt' })
   createdAt: Date;
 
   @UpdateDateColumn({ name: 'updatedAt' })
   updatedAt: Date;
-
-  @ManyToOne(() => SubWorkflowHeader, header => header.trackingCaseFiles, { onDelete: 'CASCADE' })
-  @JoinColumn({ name: 'trackingHeaderId' })
-  trackingHeader: SubWorkflowHeader;
-
-  @ManyToOne(() => User, { eager: false })
-  @JoinColumn({ name: 'updateByUserId' })
-  updateByUser: User;
-
-  @OneToMany(() => SubWorkflowStatus, status => status.caseFile)
-  subWorkflowStatuses: SubWorkflowStatus[];
 }
 

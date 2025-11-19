@@ -1,7 +1,10 @@
-import { Controller, Get, Query, UseGuards } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { Body, Controller, Get, Post, Query, UseGuards, Req, Param, ParseIntPipe } from '@nestjs/common';
+import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags, ApiParam } from '@nestjs/swagger';
 import { SubWorkflowTrackingCaseFileService } from './sub-workflow-tracking-case-file.service';
 import { AuthGuard } from '../user-access-tokens/jwt.guard';
+import { CreateSubWorkflowStatusDto } from './dto/create-sub-workflow-status.dto';
+import { CreateSubWorkflowTableChangeDto } from './dto/create-sub-workflow-table-change.dto';
+import { CustomRequest } from '../../common/interfaces/custom-request.interface';
 
 @ApiTags('sub-workflow-tracking-case-file')
 @ApiBearerAuth()
@@ -42,6 +45,82 @@ export class SubWorkflowTrackingCaseFileController {
       statusCode: 200,
       message: 'Datos de tabla de sub-workflow obtenidos correctamente',
       data,
+      timestamp: new Date().toISOString(),
+    };
+  }
+
+  @Post('status')
+  @ApiOperation({ summary: 'Crear o actualizar status de sub-workflow para un expediente' })
+  @ApiResponse({ status: 201, description: 'Status creado o actualizado correctamente' })
+  async CreateOrUpdateStatus(
+    @Body() dto: CreateSubWorkflowStatusDto,
+    @Req() req: CustomRequest,
+  ): Promise<{
+    success: boolean;
+    statusCode: number;
+    message: string;
+    data: unknown;
+    timestamp: string;
+  }> {
+    const userId = req.user?.id;
+    const status = await this.subWorkflowTrackingCaseFileService.CreateOrUpdateStatus(dto, userId);
+    return {
+      success: true,
+      statusCode: 201,
+      message: 'Status creado o actualizado correctamente',
+      data: status,
+      timestamp: new Date().toISOString(),
+    };
+  }
+
+  @Post('table-change')
+  @ApiOperation({ summary: 'Crear un registro de cambio de tabla para un expediente' })
+  @ApiResponse({ status: 201, description: 'Cambio de tabla registrado correctamente' })
+  async CreateTableChange(
+    @Body() dto: CreateSubWorkflowTableChangeDto,
+    @Req() req: CustomRequest,
+  ): Promise<{
+    success: boolean;
+    statusCode: number;
+    message: string;
+    data: unknown;
+    timestamp: string;
+  }> {
+    const userId = req.user?.id;
+    const change = await this.subWorkflowTrackingCaseFileService.CreateTableChange(dto, userId);
+    return {
+      success: true,
+      statusCode: 201,
+      message: 'Cambio de tabla registrado correctamente',
+      data: change,
+      timestamp: new Date().toISOString(),
+    };
+  }
+
+  @Get('table-changes/:caseFileId')
+  @ApiOperation({ summary: 'Obtener historial de cambios de tabla para un expediente' })
+  @ApiParam({ name: 'caseFileId', description: 'ID del expediente' })
+  @ApiResponse({ status: 200, description: 'Historial de cambios obtenido correctamente' })
+  async GetTableChanges(
+    @Param('caseFileId', ParseIntPipe) caseFileId: number,
+    @Query('trackingTableId') trackingTableId?: string,
+  ): Promise<{
+    success: boolean;
+    statusCode: number;
+    message: string;
+    data: unknown;
+    timestamp: string;
+  }> {
+    const parsedTableId = trackingTableId ? parseInt(trackingTableId, 10) : undefined;
+    const changes = await this.subWorkflowTrackingCaseFileService.GetTableChanges(
+      caseFileId,
+      parsedTableId && !isNaN(parsedTableId) ? parsedTableId : undefined,
+    );
+    return {
+      success: true,
+      statusCode: 200,
+      message: 'Historial de cambios obtenido correctamente',
+      data: changes,
       timestamp: new Date().toISOString(),
     };
   }

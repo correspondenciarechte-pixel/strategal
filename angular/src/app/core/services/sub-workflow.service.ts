@@ -12,6 +12,9 @@ export interface SubWorkflowHeader {
 
 export interface SubWorkflowRow {
   caseFileId: number;
+  expediente?: string;
+  nombreCliente?: string;
+  clientId?: number;
   values: Record<string, string | null>;
 }
 
@@ -59,7 +62,7 @@ export class SubWorkflowService {
     if (params?.subjectId) {
       queryParams['subjectId'] = params.subjectId;
     }
-    return this.apiService.Get<SubWorkflowTableSummary[]>('sub-workflow-tables', queryParams);
+    return this.apiService.Get<SubWorkflowTableSummary[]>('SubWorkflowTables', queryParams);
   }
 
   GetTableData(
@@ -76,6 +79,15 @@ export class SubWorkflowService {
     };
 
     return this.apiService.Get<SubWorkflowTableDetail>('sub-workflow-tracking-case-file', queryParams);
+  }
+
+  CreateOrUpdateStatus(data: {
+    caseFileId: number;
+    trackingTableId: number;
+    trackingHeaderId: number;
+    headerName: string;
+  }): Observable<ApiResponse<any>> {
+    return this.apiService.Post<any>('sub-workflow-tracking-case-file/status', data);
   }
 }
 

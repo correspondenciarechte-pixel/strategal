@@ -1,6 +1,6 @@
 import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateColumn, OneToMany, ManyToOne, JoinColumn } from 'typeorm';
 import { SubWorkflowHeader } from '../../sub-workflow-tables/entities/sub-workflow-header.entity';
-import { SubWorkflowStatus } from '../../sub-workflow-tracking-case-file/entities/sub-workflow-status.entity';
+import { SubWorkflowTrackingCaseFile } from '../../sub-workflow-tracking-case-file/entities/sub-workflow-tracking-case-file.entity';
 import { Authority } from '../../authority/authority.entity';
 import { Subject } from '../../subject/subject.entity';
 
@@ -35,7 +35,7 @@ export class SubWorkflowTable {
   @OneToMany(() => SubWorkflowHeader, header => header.trackingTable)
   headers: SubWorkflowHeader[];
 
-  @OneToMany(() => SubWorkflowStatus, status => status.trackingTable)
-  statuses: SubWorkflowStatus[];
+  @OneToMany(() => SubWorkflowTrackingCaseFile, tracking => tracking.trackingTable)
+  trackingCaseFiles: SubWorkflowTrackingCaseFile[];
 }
 

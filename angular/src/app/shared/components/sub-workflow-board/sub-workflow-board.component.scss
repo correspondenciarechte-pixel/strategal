@@ -1,2 +1,21 @@
-@import '../tracking-board/tracking-board.component';
+@use '../tracking-board/tracking-board.component';
 
+.tracking-table {
+  td {
+    padding: 8px 12px;
+    min-height: 40px;
+    height: auto;
+    vertical-align: middle;
+  }
+
+  th {
+    padding: 12px;
+    min-height: 44px;
+    vertical-align: middle;
+  }
+
+  .table-row {
+    height: auto;
+    min-height: 40px;
+  }
+}

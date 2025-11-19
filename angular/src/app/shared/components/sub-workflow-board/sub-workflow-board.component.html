@@ -9,24 +9,16 @@
           </p>
         </div>
         <div class="header-actions">
-          <select
-            *ngIf="tableStates().length > 1"
-            class="table-selector"
-            [ngModel]="table.id"
-            (ngModelChange)="OnSelectTable(Number($event))"
-            [disabled]="table.loading"
-          >
-            <option *ngFor="let option of tableStates(); trackBy: TrackByTable" [value]="option.id">
-              {{ option.tableName }}
-            </option>
-          </select>
           <button
             type="button"
             class="btn-primary"
+            [class.btn-edit-active]="table.isEditMode"
             (click)="OnStartRegistration()"
             [disabled]="table.loading"
           >
-            Comenzar registro
+            <span *ngIf="!table.isEditMode">Comenzar registro</span>
+            <span *ngIf="table.isEditMode && editedCases.length === 0">Guardar cambios</span>
+            <span *ngIf="table.isEditMode && editedCases.length > 0">Guardar cambios ({{ editedCases.length }})</span>
           </button>
         </div>
       </div>
@@ -91,7 +83,30 @@
               <tbody>
                 <tr *ngFor="let row of table.rows; trackBy: TrackByRow" class="table-row">
                   <td *ngFor="let header of table.headers; trackBy: TrackByHeader">
-                    {{ GetCellValue(row, header) }}
+                    @if (IsLinkableHeader(header.headerName) && GetLinkableRoute(header.headerName, row).length > 0 && !table.isEditMode) {
+                      <a 
+                        class="case-file-link"
+                        (click)="NavigateToRoute(header.headerName, row, $event)">
+                        {{ GetLinkableValue(row, header.headerName) }}
+                      </a>
+                    }
+                    @else if (table.isEditMode && header.headerName !== 'ID' && header.headerName !== 'Expediente' && header.headerName !== 'Nombre del cliente') {
+                      <div [class.editable-cell]="table.isEditMode">
+                        <input 
+                          type="text" 
+                          class="cell-input"
+                          [class.active]="table.isEditMode"
+                          [class.invalid-date]="table.isEditMode && !IsValidDateFormat(row.values[header.headerName] || '')"
+                          [(ngModel)]="row.values[header.headerName]"
+                          [disabled]="!table.isEditMode"
+                          placeholder="dd/mm/aa"
+                          [title]="table.isEditMode && !IsValidDateFormat(row.values[header.headerName] || '') ? 'Formato inválido. Use: dd/mm/aa' : ''"
+                        />
+                      </div>
+                    }
+                    @else {
+                      {{ GetCellValue(row, header) }}
+                    }
                   </td>
                 </tr>
               </tbody>
@@ -192,4 +207,12 @@
     <p>No se encontraron registros para los criterios seleccionados.</p>
   </div>
 </ng-template>
+
+<app-tracking-modal
+  *ngIf="showRegistroModal()"
+  [editedCases]="editedCases"
+  [subWorkflowTables]="subWorkflowTables()"
+  (onFinalizar)="OnFinalizarRegistro()"
+  (onCancelar)="OnCancelarRegistro()">
+</app-tracking-modal>
 

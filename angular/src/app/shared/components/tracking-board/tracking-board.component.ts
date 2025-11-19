@@ -2,9 +2,10 @@ import { Component, OnInit, OnDestroy, inject, ChangeDetectorRef, signal } from 
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { Subject, takeUntil, debounceTime, distinctUntilChanged, forkJoin, finalize } from 'rxjs';
+import { Subject, takeUntil, debounceTime, distinctUntilChanged, forkJoin, finalize, of, switchMap, throwError } from 'rxjs';
 import { ApiService } from '../../../core/services/api.service';
 import { TrackingService, TrackingHeader, TrackingCaseFile, TrackingRecordPayload } from '../../../core/services/tracking.service';
+import { SubWorkflowService, SubWorkflowTableSummary } from '../../../core/services/sub-workflow.service';
 import { BreadcrumbItem, PageHeaderComponent } from '../page-header/page-header.component';
 import { TrackingModalComponent, EditRecord } from '../tracking-modal/tracking-modal.component';
 
@@ -42,6 +43,13 @@ interface PaginatedResponse {
   totalPages: number;
 }
 
+interface SubWorkflowStatusPayload {
+  caseFileId: number;
+  trackingTableId: number;
+  trackingHeaderId: number;
+  headerName: string;
+}
+
 @Component({
   selector: 'app-tracking-board',
   standalone: true,
@@ -53,6 +61,7 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
   
   private readonly apiService = inject(ApiService);
   private readonly trackingService = inject(TrackingService);
+  private readonly subWorkflowService = inject(SubWorkflowService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly cdr = inject(ChangeDetectorRef);
@@ -89,6 +98,8 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
   protected isEditMode: boolean = false;
   protected editedCases: EditRecord[] = [];
   protected showRegistroModal: boolean = false;
+  protected subWorkflowTables = signal<SubWorkflowTableSummary[]>([]);
+  protected loadingSubWorkflowTables = signal<boolean>(false);
 
   ngOnInit(): void {
     this.route.paramMap.subscribe(params => {
@@ -106,6 +117,7 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
 
       this.SetupSearchDebounce();
       this.LoadInitialData();
+      this.LoadSubWorkflowTables();
     });
   }
 
@@ -452,7 +464,7 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
     this.loading = true;
     this.cdr.detectChanges();
 
-    const { records, files } = this.BuildPayload();
+    const { records, files, subWorkflowStatuses } = this.BuildPayload();
 
     if (records.length === 0) {
       alert('Error: No se pudieron procesar los cambios.');
@@ -461,30 +473,37 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
     }
 
     this.trackingService.BulkSaveTrackingRecords(records, files)
-      .pipe(takeUntil(this.destroy$))
-      .subscribe({
-        next: (response) => {
-          if (response.success) {
-            const filesMsg = files.length > 0 ? ` con ${files.length} archivo(s)` : '';
-            alert(`¡Éxito! Se guardaron ${records.length} cambio(s)${filesMsg}.`);
-            this.ResetEditMode();
-            this.LoadCases();
-          } else {
-            alert('Error: ' + response.message);
-            this.loading = false;
+      .pipe(
+        takeUntil(this.destroy$),
+        switchMap(response => {
+          if (!response.success) {
+            return throwError(() => new Error(response.message || 'Error guardando cambios'));
           }
+
+          return this.PersistSubWorkflowStatuses(subWorkflowStatuses);
+        }),
+        finalize(() => {
+          this.loading = false;
+          this.cdr.detectChanges();
+        })
+      )
+      .subscribe({
+        next: () => {
+          const filesMsg = files.length > 0 ? ` con ${files.length} archivo(s)` : '';
+          alert(`¡Éxito! Se guardaron ${records.length} cambio(s)${filesMsg}.`);
+          this.ResetEditMode();
+          this.LoadCases();
         },
         error: (error) => {
           console.error('Error guardando:', error);
-          alert('Error de red. Revisa la consola.');
-          this.loading = false;
-          this.cdr.detectChanges();
+          alert(error?.message ? `Error: ${error.message}` : 'Error de red. Revisa la consola.');
         }
       });
   }
 
-  private BuildPayload(): { records: TrackingRecordPayload[], files: File[] } {
+  private BuildPayload(): { records: TrackingRecordPayload[], files: File[], subWorkflowStatuses: SubWorkflowStatusPayload[] } {
     const files: File[] = [];
+    const subWorkflowStatusMap = new Map<string, SubWorkflowStatusPayload>();
     
     const records = this.editedCases
       .map(edit => {
@@ -508,6 +527,18 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
           files.push(edit.archivo);
         }
 
+        if (edit.subWorkflowTableId) {
+          const key = `${edit.caseFileId}-${edit.subWorkflowTableId}-${trackingHeaderId}`;
+          if (!subWorkflowStatusMap.has(key)) {
+            subWorkflowStatusMap.set(key, {
+              caseFileId: edit.caseFileId,
+              trackingTableId: edit.subWorkflowTableId,
+              trackingHeaderId,
+              headerName: edit.campo
+            });
+          }
+        }
+
         if (!this.trackingService.ValidatePayload(payload)) {
           return null;
         }
@@ -516,7 +547,16 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
       })
       .filter(r => r !== null) as TrackingRecordPayload[];
 
-    return { records, files };
+    return { records, files, subWorkflowStatuses: Array.from(subWorkflowStatusMap.values()) };
+  }
+
+  private PersistSubWorkflowStatuses(payloads: SubWorkflowStatusPayload[]) {
+    if (!payloads || payloads.length === 0) {
+      return of(null);
+    }
+
+    const requests = payloads.map(payload => this.subWorkflowService.CreateOrUpdateStatus(payload));
+    return forkJoin(requests);
   }
 
  
@@ -623,6 +663,10 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
   }
 
   OpenRegistroModal(): void {
+    // Asegurar que las tablas se carguen antes de abrir el modal
+    if (this.subWorkflowTables().length === 0 && !this.loadingSubWorkflowTables()) {
+      this.LoadSubWorkflowTables();
+    }
     this.showRegistroModal = true;
     this.cdr.detectChanges();
   }
@@ -642,5 +686,31 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
       this.CloseRegistroModal();
       this.LoadCases();
     }
+  }
+
+  private LoadSubWorkflowTables(): void {
+    if (this.loadingSubWorkflowTables()) {
+      return;
+    }
+    this.loadingSubWorkflowTables.set(true);
+    const params = { 
+      authorityId: this.authorityId || undefined, 
+      subjectId: this.subjectId || undefined 
+    };
+    this.subWorkflowService.GetTables(params).subscribe({
+      next: (response) => {
+        const tables = response.success && response.data ? response.data : [];
+        this.subWorkflowTables.set(tables);
+        this.cdr.detectChanges();
+      },
+      error: (error) => {
+        console.error('Error cargando tablas de sub-workflows', error);
+        this.subWorkflowTables.set([]);
+        this.loadingSubWorkflowTables.set(false);
+      },
+      complete: () => {
+        this.loadingSubWorkflowTables.set(false);
+      },
+    });
   }
 }

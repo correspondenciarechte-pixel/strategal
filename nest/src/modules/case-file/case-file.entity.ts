@@ -8,7 +8,6 @@ import { CaseFileRequirement } from './case-file-requirement.entity';
 import { Subject } from '../subject/subject.entity';
 import { Authority } from '../authority/authority.entity';
 import { TrackingCaseFile } from '../TrackingCaseFile/entities/tracking-case-file.entity';
-import { SubWorkflowStatus } from '../sub-workflow-tracking-case-file/entities/sub-workflow-status.entity';
 import { Room } from '../rooms/room.entity';
 
 @Entity('CaseFiles')
@@ -91,7 +90,5 @@ export class CaseFile {
   @OneToMany(() => TrackingCaseFile, tracking => tracking.caseFile)
   trackingCaseFiles: TrackingCaseFile[];
 
-  @OneToMany(() => SubWorkflowStatus, subWorkflowStatus => subWorkflowStatus.caseFile)
-  subWorkflowStatuses: SubWorkflowStatus[];
 
 }
