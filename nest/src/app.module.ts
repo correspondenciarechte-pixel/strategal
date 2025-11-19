@@ -27,6 +27,8 @@ import { NonWorkingDayModule } from './modules/non-working-day/non-working-day.m
 import { TrackingCaseFilesModule } from './modules/TrackingCaseFile/tracking-case-file.module';
 import { ImpiTrackingCaseFileModule } from './modules/impi-tracking-case-file/impi-tracking-case-file.module';
 import { ImpiTrackingTablesModule } from './modules/impi-tracking-tables/impi-tracking-table.module';
+import { RoomModule } from './modules/rooms/room.module';
+
 
 @Module({
   imports: [
@@ -80,7 +82,8 @@ import { ImpiTrackingTablesModule } from './modules/impi-tracking-tables/impi-tr
     NonWorkingDayModule,
     TrackingCaseFilesModule,
     ImpiTrackingCaseFileModule,
-    ImpiTrackingTablesModule
+    ImpiTrackingTablesModule,
+    RoomModule,
   
   ],
   controllers: [AppController],

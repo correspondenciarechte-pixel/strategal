@@ -56,6 +56,10 @@ export class CreateCaseFileDto {
   authorityId?: number;
 
   @IsOptional()
+  @IsNumber()
+  roomId?: number;
+
+  @IsOptional()
   @ValidateNested()
   @Type(() => CreateClientDto)
   newClient?: CreateClientDto;

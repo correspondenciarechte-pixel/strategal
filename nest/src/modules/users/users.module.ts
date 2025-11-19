@@ -20,6 +20,7 @@ import { TrackingHeader } from '../TrackingCaseFile/entities/tracking-header.ent
 import { CaseFile } from '../case-file/case-file.entity';
 import { ImpiTrackingTable } from '../impi-tracking-tables/entities/impi-tracking-table.entity';
 import { ImpiTrackingHeader } from '../impi-tracking-tables/entities/impi-tracking-header.entity';
+import { RoomModule } from '../rooms/room.module';
 
 @Module({
   imports: [
@@ -41,6 +42,9 @@ import { ImpiTrackingHeader } from '../impi-tracking-tables/entities/impi-tracki
     AuthoritiesModule,
     PriorityModule,
     DocumentTypeModule,
+    RoomModule,
+    
+
   ],
   providers: [UsersService, UsersCrudService, SeedService,],
   controllers: [UsersController],

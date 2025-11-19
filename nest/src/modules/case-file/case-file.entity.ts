@@ -14,6 +14,7 @@ import { Subject } from '../subject/subject.entity';
 import { Authority } from '../authority/authority.entity';
 import { TrackingCaseFile } from '../TrackingCaseFile/entities/tracking-case-file.entity';
 import { ImpiStatus } from '../impi-tracking-case-file/entities/impi-status.entity';
+import { Room } from '../rooms/room.entity';
 
 @Entity('CaseFiles')
 @Index(['caseNumber'])
@@ -33,6 +34,10 @@ export class CaseFile {
   @ManyToOne(() => Authority, authority => authority.caseFiles)
   @JoinColumn({ name: 'authorityId' })
   authority: Authority;
+
+  @ManyToOne(() => Room, room => room.caseFiles, { nullable: true })
+  @JoinColumn({ name: 'roomId' })
+  room: Room;
 
   @ManyToMany(() => User, user => user.caseFiles)
   @JoinTable({
