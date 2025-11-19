@@ -288,7 +288,6 @@ export class SubWorkflowBoardComponent implements OnInit, OnDestroy {
     table.isEditMode = true;
     this.UpdateTableState(table);
     
-    // Guardar valores originales
     table.rows.forEach(row => {
       row._originalValues = { ...row.values };
     });
@@ -346,7 +345,7 @@ export class SubWorkflowBoardComponent implements OnInit, OnDestroy {
 
   protected IsValidDateFormat(value: string): boolean {
     if (!value || value.trim() === '' || value === '-') {
-      return true; // Valores vacíos son válidos
+      return true; 
     }
     
     const datePattern = /^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/;
