@@ -97,13 +97,10 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
   protected isEditMode: boolean = false;
   protected editedCases: EditRecord[] = [];
   protected showRegistroModal: boolean = false;
-<<<<<<< HEAD
   protected subWorkflowTables = signal<SubWorkflowTableSummary[]>([]);
   protected loadingSubWorkflowTables = signal<boolean>(false);
-=======
   
   protected directFilter: string = 'all';
->>>>>>> fd6c33d13ac6b9ceef406ce72d307c4ce418b0c1
 
   ngOnInit(): void {
     this.SetupSearchDebounce();
