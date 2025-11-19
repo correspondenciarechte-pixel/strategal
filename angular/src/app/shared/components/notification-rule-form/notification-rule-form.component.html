@@ -88,21 +88,22 @@
               <div class="form-group">
                 <label for="subjectId">Materia *</label>
                 <select id="subjectId" formControlName="subjectId" class="form-control">
-                  <option value="">Selecciona una materia</option>
-                  <option *ngFor="let subject of Subjects" [value]="subject.Id">
+                  <option [ngValue]="null" disabled>Selecciona una materia...</option>
+                  <option *ngFor="let subject of Subjects" [ngValue]="subject.Id">
                     {{ subject.Name }}
                   </option>
-                </select>
+                </select> 
+
                 <div class="error-message" *ngIf="RuleForm.get('subjectId')?.invalid && RuleForm.get('subjectId')?.touched">
                   Debes seleccionar una materia
                 </div>
               </div>
               <div class="form-group">
                 <label for="authId">Autoridad *</label>
-                <select id="authId" formControlName="authId" class="form-control">
-                  <option value="">Selecciona una autoridad</option>
-                  <option *ngFor="let auth of Authorities" [value]="auth.Id">
-                    {{ auth.Name }}
+                <select id="subjectId" formControlName="subjectId" class="form-control" required>
+                  <option [ngValue]="null" disabled >Selecciona una autoridad</option>
+                  <option *ngFor="let auth of Authorities" [ngValue]="auth.Id">
+                      {{ auth.Name }}
                   </option>
                 </select>
                 <div class="error-message" *ngIf="RuleForm.get('authId')?.invalid && RuleForm.get('authId')?.touched">
@@ -135,7 +136,7 @@
           <div class="form-section" *ngIf="IsTriggerTypeEvent">
             <label for="eventKey">Evento que activa la notificación</label>
             <select id="eventKey" formControlName="eventKey" class="form-control">
-              <option value="">Selecciona un evento</option>
+              <option [ngValue]="null" disabled hidden >Selecciona un evento</option>
               <option *ngFor="let event of AvailableEvents" [value]="event.Key">
                 {{ event.Label }}
               </option>
@@ -148,7 +149,7 @@
             <div class="form-section" *ngIf="IsTriggerTypePeriodic">
               <label for="frequency">Frecuencia</label>
               <select id="frequency" formControlName="frequency" class="form-control">
-                <option value="">Selecciona una frecuencia</option>
+                <option [ngValue]="null" disabled hidden >Selecciona una frecuencia</option>
                 <option *ngFor="let freq of Frequencies" [value]="freq.Value">
                   {{ freq.Label }}
                 </option>
