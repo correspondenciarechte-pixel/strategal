@@ -45,6 +45,18 @@
         </option>
       </select>
 
+      <ng-container *ngIf="subjectId === 7">
+        <select 
+          class="page-size-selector"
+          [(ngModel)]="directFilter"
+          (change)="FilterCases()"
+          [disabled]="loading">
+          <option value="all">Todos</option>
+          <option value="direct">Directo</option>
+          <option value="indirect">Indirecto</option>
+        </select>
+      </ng-container>
+
       <div class="results-count">
         Mostrando {{ GetStartIndex() }}-{{ GetEndIndex() }} de {{ totalResults }} resultados {{ authorityName() ? '(' + authorityName() + ')' : '' }}
       </div>

@@ -89,6 +89,8 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
   protected isEditMode: boolean = false;
   protected editedCases: EditRecord[] = [];
   protected showRegistroModal: boolean = false;
+  
+  protected directFilter: string = 'all';
 
   ngOnInit(): void {
     this.SetupSearchDebounce();
@@ -261,6 +263,14 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
       authorityId: this.authorityId?.toString(),
       ...(this.searchTerm.trim() && { search: this.searchTerm.trim() })
     };
+
+    if (this.subjectId === 7) {
+      if (this.directFilter === 'direct') {
+        params.isDirectAppeal = true;
+      } else if (this.directFilter === 'indirect') {
+        params.isDirectAppeal = false;
+      }
+    }
 
     return this.apiService.Get<PaginatedResponse>(endpoint, params);
   }

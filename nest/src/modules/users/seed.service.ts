@@ -402,9 +402,12 @@ export class SeedService implements OnModuleInit {
         const tjajal = await this.authorityService.FindByName('TJAJAL - Tribunal de Justicia Administrativa del Estado de Jalisco');
         const tfja = await this.authorityService.FindByName('TFJA - Tribunal Federal de Justicia Administrativa');
          const impi = await this.authorityService.FindByName('IMPI - Instituto Mexicano de la Propiedad Industrial');
+        const cdJudicialFederal = await this.authorityService.FindByName('CD Judicial Federal');
+        const scjn = await this.authorityService.FindByName('Suprema Corte de Justicia de la Nación');
         
         const administrativoSubjectId = 8;
         const propiedadIntelectualSubjectId = 1;
+        const amparoSubjectId = 7;
 
 
 
@@ -461,7 +464,29 @@ export class SeedService implements OnModuleInit {
             { headerName: 'Fecha', authorityId: impi?.id || 1, subjectId: propiedadIntelectualSubjectId, color: '#FF6B6B', displayOrder: 17 },
         ];
 
-        const allHeaders = [...tjajalHeaders, ...tfjaHeaders, ...impiHeaders];
+        const cdJudicialFederalHeaders = [
+            { headerName: 'Expediente', authorityId: cdJudicialFederal?.id || 12, subjectId: amparoSubjectId, color: null, displayOrder: 1 },
+            { headerName: 'Nombre del cliente', authorityId: cdJudicialFederal?.id || 12, subjectId: amparoSubjectId, color: null, displayOrder: 2 },
+            { headerName: 'Ubicación', authorityId: cdJudicialFederal?.id || 12, subjectId: amparoSubjectId, color: null, displayOrder: 3 },
+            { headerName: 'Observaciones', authorityId: cdJudicialFederal?.id || 12, subjectId: amparoSubjectId, color: null, displayOrder: 4 },
+            { headerName: 'Admisión', authorityId: cdJudicialFederal?.id || 12, subjectId: amparoSubjectId, color: '#4ECDC4', displayOrder: 5 },
+            { headerName: 'Contestación', authorityId: cdJudicialFederal?.id || 12, subjectId: amparoSubjectId, color: '#FFA07A', displayOrder: 6 },
+            { headerName: 'Alegatos', authorityId: cdJudicialFederal?.id || 12, subjectId: amparoSubjectId, color: '#BB8FCE', displayOrder: 7 },
+            { headerName: 'Sentencia', authorityId: cdJudicialFederal?.id || 12, subjectId: amparoSubjectId, color: '#85C1E2', displayOrder: 8 },
+        ];
+
+        const scjnHeaders = [
+            { headerName: 'Expediente', authorityId: scjn?.id || 11, subjectId: amparoSubjectId, color: null, displayOrder: 1 },
+            { headerName: 'Nombre del cliente', authorityId: scjn?.id || 11, subjectId: amparoSubjectId, color: null, displayOrder: 2 },
+            { headerName: 'Ubicación', authorityId: scjn?.id || 11, subjectId: amparoSubjectId, color: null, displayOrder: 3 },
+            { headerName: 'Observaciones', authorityId: scjn?.id || 11, subjectId: amparoSubjectId, color: null, displayOrder: 4 },
+            { headerName: 'Admisión', authorityId: scjn?.id || 11, subjectId: amparoSubjectId, color: '#4ECDC4', displayOrder: 5 },
+            { headerName: 'Contestación', authorityId: scjn?.id || 11, subjectId: amparoSubjectId, color: '#FFA07A', displayOrder: 6 },
+            { headerName: 'Alegatos', authorityId: scjn?.id || 11, subjectId: amparoSubjectId, color: '#BB8FCE', displayOrder: 7 },
+            { headerName: 'Sentencia', authorityId: scjn?.id || 11, subjectId: amparoSubjectId, color: '#85C1E2', displayOrder: 8 },
+        ];
+
+        const allHeaders = [...tjajalHeaders, ...tfjaHeaders, ...impiHeaders, ...cdJudicialFederalHeaders, ...scjnHeaders];
 
         for (const headerData of allHeaders) {
             const existingHeader = await this.trackingHeaderRepository.findOne({
