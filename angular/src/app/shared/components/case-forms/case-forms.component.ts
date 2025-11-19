@@ -574,7 +574,10 @@ export class CaseFormsComponent implements OnInit, OnChanges {
       clearTimeout(this.sourceCaseSearchTimeout);
     }
 
-    if (query.length < 2) {
+    const isNumeric = /^\d+$/.test(query);
+    const minLength = isNumeric ? 1 : 2;
+
+    if (query.length < minLength) {
       this.filteredSourceCases = [];
       this.showSourceCaseDropdown = false;
       this.cdr.markForCheck();
@@ -584,7 +587,7 @@ export class CaseFormsComponent implements OnInit, OnChanges {
     this.sourceCaseSearchTimeout = setTimeout(async () => {
       try {
         const response = await firstValueFrom(
-          this.apiService.Get<any[]>('case-files/GetCaseBySearch', { search: query })
+          this.apiService.Get<any[]>('case-files/GetAmparoCaseBySearch', { search: query })
         );
         this.filteredSourceCases = response.data || [];
         this.showSourceCaseDropdown = this.filteredSourceCases.length > 0;

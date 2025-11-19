@@ -258,6 +258,44 @@ export class CaseFilesService {
     }
   }
 
+  async GetAmparoCaseBySearch(searchTerm: string): Promise<CaseFile[]> {
+    try {
+      const queryBuilder = this.caseFilesRepository
+        .createQueryBuilder('caseFile')
+        .leftJoinAndSelect('caseFile.subject', 'subject')
+        .select([
+          'caseFile.id',
+          'caseFile.caseNumber',
+          'caseFile.currentStage',
+          'caseFile.location',
+          'caseFile.caseStatus',
+          'caseFile.lastUpdateDate',
+          'caseFile.statusColor',
+          'caseFile.observations'
+        ])
+        .where('LOWER(subject.name) = LOWER(:amparoName)', { amparoName: 'AMPARO' });
+
+      const isNumeric = /^\d+$/.test(searchTerm.trim());
+      
+      if (isNumeric) {
+        queryBuilder.andWhere('caseFile.id = :id', { id: parseInt(searchTerm.trim(), 10) });
+      } else {
+        queryBuilder.andWhere('LOWER(caseFile.caseNumber) LIKE LOWER(:searchTerm)', { 
+          searchTerm: `%${searchTerm.trim()}%` 
+        });
+      }
+
+      const cases = await queryBuilder
+        .orderBy('caseFile.caseNumber', 'ASC')
+        .limit(10)
+        .getMany();
+      
+      return cases;
+    } catch (error) {
+      throw new Error(`Error al buscar casos de amparo: ${error.message}`);
+    }
+  }
+
    ValidateUser(user: any): void {
     if (!user?.id) {
       throw new UnauthorizedException('Usuario no autenticado');

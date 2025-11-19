@@ -340,6 +340,67 @@ export class CaseFilesController{
       
     }
 
+  @Get('GetAmparoCaseBySearch')
+  @UseGuards(AuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ 
+    summary: 'Buscar casos de amparo por ID o número de expediente',
+    description: 'Busca casos de amparo por ID (si el término es numérico) o por número de expediente'
+  })
+  @ApiParam({
+    name: 'search',
+    type: 'string',
+    description: 'Término de búsqueda: ID numérico o número de expediente',
+    example: '123 o EXP-2024-001'
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Casos de amparo encontrados exitosamente',
+    schema: {
+      type: 'object',
+      properties: {
+        success: { type: 'boolean', example: true },
+        statusCode: { type: 'number', example: 200 },
+        message: { type: 'string', example: 'Casos de amparo encontrados exitosamente' },
+        data: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              id: { type: 'number', example: 1 },
+              caseNumber: { type: 'string', example: 'EXP-2024-001' },
+              currentStage: { type: 'string', example: 'Inicial' },
+              caseStatus: { type: 'string', example: 'activo' },
+              lastUpdateDate: { type: 'string', format: 'date', example: '2024-01-20' }
+            }
+          }
+        },
+        timestamp: { type: 'string', format: 'date-time' }
+      }
+    }
+  })
+  async GetAmparoCaseBySearch(@Query('search') search: string, @Req() req: CustomRequest) {
+    try {
+      this.caseFilesService.ValidateUser(req.user);
+      if (!search || search.trim().length === 0) {
+        throw new BadRequestException('El parámetro de búsqueda es requerido');
+      }
+
+      const cases = await this.caseFilesService.GetAmparoCaseBySearch(search.trim());
+
+      return {
+        success: true,
+        statusCode: 200,
+        message: 'Casos de amparo encontrados exitosamente',
+        data: cases,
+        timestamp: new Date().toISOString()
+      };
+
+    } catch (error) {
+      this.caseFilesService.HandleControllerError(error);
+    }
+  }
+
 
 
     @Get('GetAllCases')

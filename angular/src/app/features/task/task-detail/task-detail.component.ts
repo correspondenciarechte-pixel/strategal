@@ -4,7 +4,7 @@ import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { TaskService } from '@app/core/services/task.service';
 import { ToastService } from '@app/core/services/toast.service';
-import { Task, TaskDocument, TaskFile, TaskRequirement } from '@app/core/models/task.model';
+import { Task, TaskDocument, TaskFile } from '@app/core/models/task.model';
 import { User } from '@app/core/models/user.model';
 import { PageHeaderComponent, BreadcrumbItem } from '@app/shared/components/page-header/page-header.component';
 import { finalize } from 'rxjs'
@@ -59,7 +59,6 @@ export class TaskDetailComponent implements OnInit {
     ];
   }
   protected readonly timerTime = signal<string>('00:00');
-  protected readonly requirements = signal<TaskRequirement[]>([]);
   protected readonly documents = signal<TaskDocument[]>([]);
   protected readonly expandedInstructions = signal<Set<string>>(new Set(['requisitos']));
   protected readonly fileBaseUrl: string = environment.apiUrl.replace(/\/api$/, '');
@@ -90,9 +89,8 @@ export class TaskDetailComponent implements OnInit {
     this.taskService.GetTaskById(+taskId).subscribe({
       next: (task: Task) => {
         this.task.set(task);
-        this.requirements.set(task.requirements || []);
         this.documents.set(task.documents || []);
-        this.currentInstructionIndex.set(0); // Resetear el índice del carrusel
+        this.currentInstructionIndex.set(0); 
         this.isLoading.set(false);
         this.cdr.detectChanges();
       },

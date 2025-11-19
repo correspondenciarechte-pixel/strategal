@@ -21,7 +21,6 @@ export interface Task {
   statusTask?: SimpleStatusTask | null;
   policiesAndProcedures?: string;
   instructions?: SimpleInstruction[];
-  requirements?: TaskRequirement[];
   documents?: TaskDocument[];
   taskComments: TaskComment[];
 }
@@ -148,15 +147,6 @@ export interface TaskDocumentFile {
   weightBytes: string;
   tags?: string;
   createdAt: string;
-}
-
-export interface TaskRequirement {
-  id: string;
-  name: string;
-  description: string;
-  isCompleted: boolean;
-  fileUrl?: string;
-  fileName?: string;
 }
 
 // ===============================================================
