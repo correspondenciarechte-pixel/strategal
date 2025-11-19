@@ -46,7 +46,7 @@ interface SubWorkflowStatusPayload {
   caseFileId: number;
   trackingTableId: number;
   trackingHeaderId: number;
-  headerName: string;
+  trackingDate?: Date | string;
 }
 
 @Component({
@@ -547,11 +547,14 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
         if (edit.subWorkflowTableId) {
           const key = `${edit.caseFileId}-${edit.subWorkflowTableId}-${trackingHeaderId}`;
           if (!subWorkflowStatusMap.has(key)) {
+            const trackingDate = edit.valorNuevo 
+              ? this.trackingService.ParseDateToISO(edit.valorNuevo)
+              : undefined;
             subWorkflowStatusMap.set(key, {
               caseFileId: edit.caseFileId,
               trackingTableId: edit.subWorkflowTableId,
               trackingHeaderId,
-              headerName: edit.campo
+              trackingDate: trackingDate
             });
           }
         }

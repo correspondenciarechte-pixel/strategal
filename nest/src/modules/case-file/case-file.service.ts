@@ -722,7 +722,6 @@ export class CaseFilesService {
       relations: [
         'trackingTable',
         'trackingHeader',
-        'createdByUser',
         'updatedByUser',
         'document',
         'document.file',
@@ -790,9 +789,7 @@ export class CaseFilesService {
       const key = `subworkflow-${subWorkflow.id}`;
       const assignedByName = subWorkflow.updatedByUser 
         ? `${subWorkflow.updatedByUser.firstName} ${subWorkflow.updatedByUser.lastName}` 
-        : (subWorkflow.createdByUser 
-          ? `${subWorkflow.createdByUser.firstName} ${subWorkflow.createdByUser.lastName}` 
-          : 'Sistema');
+        : 'Sistema';
       const tableName = subWorkflow.trackingTable?.tableName || 'Workflow';
       const headerName = subWorkflow.trackingHeader?.headerName || 'Workflow';
       const title = `${tableName} - ${headerName}`;

@@ -311,7 +311,7 @@ export class SubWorkflowTrackingCaseFileService {
       .where('tracking.caseFileId IN (:...caseFileIds)', { caseFileIds })
       .andWhere('tracking.trackingTableId = :tableId', { tableId })
       .andWhere(
-        '(LOWER(tracking.headerName) LIKE :search OR LOWER(tracking.trackingHeader.headerName) LIKE :search)',
+        '(LOWER(tracking.trackingHeader.headerName) LIKE :search OR LOWER(tracking.comments) LIKE :search)',
         { search: `%${searchTerm}%` },
       )
       .getMany();
@@ -353,8 +353,11 @@ export class SubWorkflowTrackingCaseFileService {
       const values = rowsMap.get(caseFileId) || {};
       trackingRecords.forEach(tracking => {
         if (tracking.trackingHeader?.headerName) {
-          // Usar headerName si existe, sino usar comments como fallback
-          values[tracking.trackingHeader.headerName] = tracking.headerName || tracking.comments || null;
+          // Formatear la fecha si existe, sino usar comments como fallback
+          const displayValue = tracking.trackingDate 
+            ? new Date(tracking.trackingDate).toLocaleDateString('es-ES')
+            : tracking.comments || null;
+          values[tracking.trackingHeader.headerName] = displayValue;
         }
       });
       rowsMap.set(caseFileId, values);
@@ -412,7 +415,7 @@ export class SubWorkflowTrackingCaseFileService {
       caseFile,
       trackingTable,
       trackingHeader,
-      dto.headerName,
+      dto.trackingDate,
       userId,
       uploadedDocumentId,
     );
@@ -485,12 +488,14 @@ export class SubWorkflowTrackingCaseFileService {
     caseFile: CaseFile,
     trackingTable: SubWorkflowTable,
     trackingHeader: SubWorkflowHeader,
-    headerName: string,
+    trackingDate?: Date,
     userId?: number,
     documentId?: number | null,
   ): Promise<SubWorkflowTrackingCaseFile> {
     if (existingTracking) {
-      existingTracking.headerName = headerName;
+      if (trackingDate) {
+        existingTracking.trackingDate = trackingDate instanceof Date ? trackingDate : new Date(trackingDate);
+      }
       existingTracking.updatedByUser = userId ? { id: userId } as any : undefined;
       if (documentId !== null && documentId !== undefined) {
         existingTracking.document = documentId ? { id: documentId } as any : undefined;
@@ -502,8 +507,7 @@ export class SubWorkflowTrackingCaseFileService {
       caseFile,
       trackingTable,
       trackingHeader,
-      headerName,
-      createdByUser: userId ? { id: userId } as any : undefined,
+      trackingDate: trackingDate ? (trackingDate instanceof Date ? trackingDate : new Date(trackingDate)) : undefined,
       updatedByUser: userId ? { id: userId } as any : undefined,
       document: documentId ? { id: documentId } as any : undefined,
     });
@@ -565,7 +569,7 @@ export class SubWorkflowTrackingCaseFileService {
       toTrackingHeader: trackingHeader || undefined,
       fromTableName: lastChange.toTableName || undefined,
       toTableName: trackingTable.tableName,
-      fromHeaderName: previousTracking?.headerName || undefined,
+      fromHeaderName: previousTracking?.trackingHeader?.headerName || undefined,
       changedByUser: userId ? { id: userId } as any : undefined,
     };
   }
@@ -661,7 +665,7 @@ export class SubWorkflowTrackingCaseFileService {
     previousTracking: SubWorkflowTrackingCaseFile | null,
     userId?: number,
   ): Promise<void> {
-    const headerName = dto.fromHeaderName || previousTracking?.headerName || toTrackingHeader.headerName;
+    const trackingDate = previousTracking?.trackingDate || new Date();
 
     const existingTracking = await this.subWorkflowTrackingCaseFileRepository.findOne({
       where: {
@@ -673,7 +677,9 @@ export class SubWorkflowTrackingCaseFileService {
     });
 
     if (existingTracking) {
-      existingTracking.headerName = headerName;
+      if (trackingDate) {
+        existingTracking.trackingDate = trackingDate instanceof Date ? trackingDate : new Date(trackingDate);
+      }
       existingTracking.updatedByUser = userId ? { id: userId } as any : undefined;
       await this.subWorkflowTrackingCaseFileRepository.save(existingTracking);
     } else {
@@ -681,8 +687,7 @@ export class SubWorkflowTrackingCaseFileService {
         caseFile,
         trackingTable: toTrackingTable,
         trackingHeader: toTrackingHeader,
-        headerName,
-        createdByUser: userId ? { id: userId } as any : undefined,
+        trackingDate: trackingDate instanceof Date ? trackingDate : new Date(trackingDate),
         updatedByUser: userId ? { id: userId } as any : undefined,
       });
       await this.subWorkflowTrackingCaseFileRepository.save(newTracking);
@@ -707,7 +712,7 @@ export class SubWorkflowTrackingCaseFileService {
       toTrackingHeader,
       fromTableName: dto.fromTableName || fromTrackingTable?.tableName,
       toTableName: dto.toTableName || toTrackingTable.tableName,
-      fromHeaderName: dto.fromHeaderName || previousTracking?.headerName,
+      fromHeaderName: dto.fromHeaderName || previousTracking?.trackingHeader?.headerName,
       comments: dto.comments,
       changedByUser: userId ? { id: userId } as any : undefined,
     });

@@ -85,14 +85,19 @@ export class SubWorkflowService {
     caseFileId: number;
     trackingTableId: number;
     trackingHeaderId: number;
-    headerName: string;
+    trackingDate?: Date | string;
     comments?: string;
   }, file?: File): Observable<ApiResponse<any>> {
     const formData = new FormData();
     formData.append('caseFileId', data.caseFileId.toString());
     formData.append('trackingTableId', data.trackingTableId.toString());
     formData.append('trackingHeaderId', data.trackingHeaderId.toString());
-    formData.append('headerName', data.headerName);
+    if (data.trackingDate) {
+      const dateValue = data.trackingDate instanceof Date 
+        ? data.trackingDate.toISOString() 
+        : data.trackingDate;
+      formData.append('trackingDate', dateValue);
+    }
     if (data.comments) {
       formData.append('comments', data.comments);
     }

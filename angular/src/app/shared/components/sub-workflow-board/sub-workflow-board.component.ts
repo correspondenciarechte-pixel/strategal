@@ -489,13 +489,51 @@ export class SubWorkflowBoardComponent implements OnInit, OnDestroy {
     }
 
     const trackingTableId = record.subWorkflowTableId ?? table.id;
+    let trackingDate: Date | undefined;
+    if (record.valorNuevo) {
+      const parsedDate = this.ParseDateString(record.valorNuevo);
+      if (parsedDate) {
+        trackingDate = parsedDate;
+      }
+    }
+    
     return this.subWorkflowService.CreateOrUpdateStatus({
       caseFileId: record.caseFileId,
       trackingTableId,
       trackingHeaderId: header.id,
-      headerName: record.valorNuevo || '',
+      trackingDate: trackingDate,
       comments: record.comentariosTexto || undefined,
     }, record.archivo || undefined);
+  }
+
+  private ParseDateString(dateStr: string): Date | null {
+    if (!dateStr || !dateStr.trim()) {
+      return null;
+    }
+    
+    const parts = dateStr.trim().split('/');
+    if (parts.length !== 3) {
+      return null;
+    }
+    
+    const day = parseInt(parts[0], 10);
+    const month = parseInt(parts[1], 10) - 1;
+    let year = parseInt(parts[2], 10);
+    
+    if (year < 100) {
+      year += 2000;
+    }
+    
+    if (isNaN(day) || isNaN(month) || isNaN(year)) {
+      return null;
+    }
+    
+    const date = new Date(year, month, day);
+    if (date.getDate() !== day || date.getMonth() !== month || date.getFullYear() !== year) {
+      return null;
+    }
+    
+    return date;
   }
 
   private SaveStatuses(requests: Observable<any>[], table: SubWorkflowTableState): void {

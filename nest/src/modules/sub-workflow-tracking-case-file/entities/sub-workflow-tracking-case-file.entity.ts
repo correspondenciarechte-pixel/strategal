@@ -23,18 +23,11 @@ export class SubWorkflowTrackingCaseFile {
   @JoinColumn({ name: 'trackingHeaderId' })
   trackingHeader: SubWorkflowHeader;
 
-  @Column({ name: 'headerName', type: 'varchar', length: 255 })
-  headerName: string;
-
   @Column({ name: 'trackingDate', type: 'timestamp', nullable: true })
   trackingDate?: Date;
 
   @Column({ name: 'comments', type: 'varchar', length: 255, nullable: true })
   comments?: string;
-
-  @ManyToOne(() => User, { nullable: true, onDelete: 'SET NULL' })
-  @JoinColumn({ name: 'createdByUserId' })
-  createdByUser?: User;
 
   @ManyToOne(() => User, { nullable: true, onDelete: 'SET NULL' })
   @JoinColumn({ name: 'updatedByUserId' })
