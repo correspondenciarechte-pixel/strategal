@@ -1,8 +1,5 @@
 ﻿import { Entity, PrimaryGeneratedColumn, Column, OneToMany, CreateDateColumn, UpdateDateColumn } from 'typeorm';
 import { CaseFile } from '../case-file/case-file.entity';
-import { Proposal } from '../proposal/proposal.entity';
-import { ImpiCaseFile } from '../impi-case-file/impi-case-file.entity';
-import { CorporateControl } from '../corporate-control/corporate-control.entity';
 
 @Entity('Clients')
 export class Client {
@@ -32,13 +29,4 @@ export class Client {
 
   @OneToMany(() => CaseFile, caseFile => caseFile.client)
   caseFiles: CaseFile[];
-
-  @OneToMany(() => Proposal, proposal => proposal.client)
-  proposals: Proposal[];
-
-  @OneToMany(() => ImpiCaseFile, impiCaseFile => impiCaseFile.client)
-  impiCaseFiles: ImpiCaseFile[];
-
-  @OneToMany(() => CorporateControl, corporateControl => corporateControl.client)
-  corporateControls: CorporateControl[];
 }

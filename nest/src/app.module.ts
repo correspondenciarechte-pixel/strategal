@@ -25,8 +25,8 @@ import { TaskTemplateModule } from './modules/task-template/task-template.module
 import { DocumentsModule } from './modules/document/document.module';
 import { NonWorkingDayModule } from './modules/non-working-day/non-working-day.module';
 import { TrackingCaseFilesModule } from './modules/TrackingCaseFile/tracking-case-file.module';
-import { ImpiTrackingCaseFileModule } from './modules/impi-tracking-case-file/impi-tracking-case-file.module';
-import { ImpiTrackingTablesModule } from './modules/impi-tracking-tables/impi-tracking-table.module';
+import { SubWorkflowTrackingCaseFileModule } from './modules/sub-workflow-tracking-case-file/sub-workflow-tracking-case-file.module';
+import { SubWorkflowTablesModule } from './modules/sub-workflow-tables/sub-workflow-table.module';
 import { RoomModule } from './modules/rooms/room.module';
 
 
@@ -81,8 +81,8 @@ import { RoomModule } from './modules/rooms/room.module';
     DocumentsModule,
     NonWorkingDayModule,
     TrackingCaseFilesModule,
-    ImpiTrackingCaseFileModule,
-    ImpiTrackingTablesModule,
+    SubWorkflowTrackingCaseFileModule,
+    SubWorkflowTablesModule,
     RoomModule,
   
   ],

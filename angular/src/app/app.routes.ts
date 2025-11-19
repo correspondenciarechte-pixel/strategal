@@ -81,9 +81,9 @@ export const routes: Routes = [
         loadComponent: () => import('./shared/components/tracking-board/tracking-board.component').then(m => m.TrackingBoardComponent)
     },
     {
-        path: 'impi-tracking',
+        path: 'sub-workflow',
         canActivate: [authGuard],
-        loadComponent: () => import('./features/impi-tracking-page/impi-tracking-page.component').then(m => m.ImpiTrackingPageComponent)
+        loadComponent: () => import('./features/sub-workflow-page/sub-workflow-page.component').then(m => m.SubWorkflowPageComponent)
     },
     {
         path: 'case-file/:id',

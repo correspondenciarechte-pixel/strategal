@@ -13,8 +13,8 @@ import { AuthoritiesService } from '../authority/authority.service';
 import { PriorityService } from '../priority/priority.service';
 import { DocumentTypeService } from '../document-type/document-type.service';
 import { TrackingHeader } from '../TrackingCaseFile/entities/tracking-header.entity';
-import { ImpiTrackingTable } from '../impi-tracking-tables/entities/impi-tracking-table.entity';
-import { ImpiTrackingHeader } from '../impi-tracking-tables/entities/impi-tracking-header.entity';
+import { SubWorkflowTable } from '../sub-workflow-tables/entities/sub-workflow-table.entity';
+import { SubWorkflowHeader } from '../sub-workflow-tables/entities/sub-workflow-header.entity';
 import { RoomService } from '../rooms/room.service';
 import { Room } from '../rooms/room.entity';
 
@@ -38,10 +38,10 @@ export class SeedService implements OnModuleInit {
         private readonly documentTypeService: DocumentTypeService,
         @InjectRepository(TrackingHeader)
         private readonly trackingHeaderRepository: Repository<TrackingHeader>,
-        @InjectRepository(ImpiTrackingTable)
-        private readonly impiTrackingTableRepository: Repository<ImpiTrackingTable>,
-        @InjectRepository(ImpiTrackingHeader)
-        private readonly impiTrackingHeaderRepository: Repository<ImpiTrackingHeader>,
+        @InjectRepository(SubWorkflowTable)
+        private readonly subWorkflowTableRepository: Repository<SubWorkflowTable>,
+        @InjectRepository(SubWorkflowHeader)
+        private readonly subWorkflowHeaderRepository: Repository<SubWorkflowHeader>,
         @InjectRepository(Room)
         private readonly roomRepository: Repository<Room>,
         private readonly roomService: RoomService,
@@ -260,8 +260,8 @@ export class SeedService implements OnModuleInit {
             this.logger.log('Creando tracking headers...');
             await this.seedTrackingHeaders();
 
-            this.logger.log('Creando tablas IMPI y headers configurables...');
-            await this.seedImpiTrackingTablesAndHeaders();
+            this.logger.log('Creando tablas de sub-workflows y headers configurables...');
+            await this.seedSubWorkflowTrackingTablesAndHeaders();
 
             this.logger.log('Creando salas...');
             await this.seedRooms();
@@ -504,11 +504,20 @@ export class SeedService implements OnModuleInit {
         }
     }
 
-    private async seedImpiTrackingTablesAndHeaders(): Promise<void> {
+    private async seedSubWorkflowTrackingTablesAndHeaders(): Promise<void> {
+        const impi = await this.authorityService.FindByName('IMPI - Instituto Mexicano de la Propiedad Industrial');
+        const propiedadIntelectualSubject = await this.subjectService.FindByName('PROPIEDAD INTELECTUAL');
+
+        if (!impi || !propiedadIntelectualSubject) {
+            this.logger.warn('   No se encontró la autoridad IMPI o la materia PROPIEDAD INTELECTUAL. Saltando creación de tablas de sub-workflows.');
+            return;
+        }
+
         const tables = [
             {
                 tableName: 'Monitoreo Declaración de uso',
                 description: 'Lista de casos activos y su progreso',
+                subjectId: propiedadIntelectualSubject.id,
                 headers: [
                     { headerName: 'ID', displayOrder: 1 },
                     { headerName: 'Nombre del cliente', displayOrder: 2 },
@@ -527,6 +536,7 @@ export class SeedService implements OnModuleInit {
             {
                 tableName: 'Monitoreo renovación',
                 description: 'Lista de casos activos y su progreso',
+                subjectId: propiedadIntelectualSubject.id,
                 headers: [
                     { headerName: 'ID', displayOrder: 1 },
                     { headerName: 'Nombre del cliente', displayOrder: 2 },
@@ -544,6 +554,7 @@ export class SeedService implements OnModuleInit {
             {
                 tableName: 'Negativas de desistimientos',
                 description: 'Lista de casos activos y su progreso',
+                subjectId: propiedadIntelectualSubject.id,
                 headers: [
                     { headerName: 'ID', displayOrder: 1 },
                     { headerName: 'Nombre del cliente', displayOrder: 2 },
@@ -562,6 +573,7 @@ export class SeedService implements OnModuleInit {
             {
                 tableName: 'Monitoreo En conflicto',
                 description: 'Lista de casos activos y su progreso',
+                subjectId: propiedadIntelectualSubject.id,
                 headers: [
                     { headerName: 'ID', displayOrder: 1 },
                     { headerName: 'Nombre del cliente', displayOrder: 2 },
@@ -577,33 +589,43 @@ export class SeedService implements OnModuleInit {
         ];
 
         for (const tableData of tables) {
-            let table = await this.impiTrackingTableRepository.findOne({
+            let table = await this.subWorkflowTableRepository.findOne({
                 where: { tableName: tableData.tableName },
             });
 
             if (!table) {
-                table = this.impiTrackingTableRepository.create({
+                table = this.subWorkflowTableRepository.create({
                     tableName: tableData.tableName,
                     description: tableData.description,
+                    authority: { id: tableData.authorityId } as any,
+                    subject: { id: tableData.subjectId } as any,
                 });
-                table = await this.impiTrackingTableRepository.save(table);
-                this.logger.log(`   Creada tabla IMPI: ${tableData.tableName}`);
+                table = await this.subWorkflowTableRepository.save(table);
+                this.logger.log(`   Creada tabla de sub-workflow: ${tableData.tableName} (Authority: ${tableData.authorityId}, Subject: ${tableData.subjectId})`);
             } else {
                 let needsSave = false;
                 if (table.description !== tableData.description) {
                     table.description = tableData.description;
                     needsSave = true;
                 }
+                if (!table.authority || table.authority.id !== tableData.authorityId) {
+                    table.authority = { id: tableData.authorityId } as any;
+                    needsSave = true;
+                }
+                if (!table.subject || table.subject.id !== tableData.subjectId) {
+                    table.subject = { id: tableData.subjectId } as any;
+                    needsSave = true;
+                }
                 if (needsSave) {
-                    table = await this.impiTrackingTableRepository.save(table);
-                    this.logger.log(`   Actualizada tabla IMPI: ${tableData.tableName}`);
+                    table = await this.subWorkflowTableRepository.save(table);
+                    this.logger.log(`   Actualizada tabla de sub-workflow: ${tableData.tableName}`);
                 } else {
-                    this.logger.log(`   Tabla IMPI ya existe: ${tableData.tableName}`);
+                    this.logger.log(`   Tabla de sub-workflow ya existe: ${tableData.tableName}`);
                 }
             }
 
             for (const headerData of tableData.headers) {
-                const existingHeader = await this.impiTrackingHeaderRepository.findOne({
+                const existingHeader = await this.subWorkflowHeaderRepository.findOne({
                     where: {
                         headerName: headerData.headerName,
                         trackingTable: { id: table.id },
@@ -612,13 +634,15 @@ export class SeedService implements OnModuleInit {
                 });
 
                 if (!existingHeader) {
-                    const header = this.impiTrackingHeaderRepository.create({
+                    const header = this.subWorkflowHeaderRepository.create({
                         trackingTable: table,
                         headerName: headerData.headerName,
                         displayOrder: headerData.displayOrder,
+                        authority: { id: tableData.authorityId } as any,
+                        subject: { id: tableData.subjectId } as any,
                     });
-                    await this.impiTrackingHeaderRepository.save(header);
-                    this.logger.log(`      Creado header IMPI: ${headerData.headerName} (${tableData.tableName})`);
+                    await this.subWorkflowHeaderRepository.save(header);
+                    this.logger.log(`      Creado header de sub-workflow: ${headerData.headerName} (${tableData.tableName})`);
                 } else {
                     let updateHeader = false;
                     if (existingHeader.headerName !== headerData.headerName) {
@@ -629,11 +653,19 @@ export class SeedService implements OnModuleInit {
                         existingHeader.displayOrder = headerData.displayOrder;
                         updateHeader = true;
                     }
+                    if (!existingHeader.authority || existingHeader.authority.id !== tableData.authorityId) {
+                        existingHeader.authority = { id: tableData.authorityId } as any;
+                        updateHeader = true;
+                    }
+                    if (!existingHeader.subject || existingHeader.subject.id !== tableData.subjectId) {
+                        existingHeader.subject = { id: tableData.subjectId } as any;
+                        updateHeader = true;
+                    }
                     if (updateHeader) {
-                        await this.impiTrackingHeaderRepository.save(existingHeader);
-                        this.logger.log(`      Actualizado header IMPI: ${headerData.headerName} (${tableData.tableName})`);
+                        await this.subWorkflowHeaderRepository.save(existingHeader);
+                        this.logger.log(`      Actualizado header de sub-workflow: ${headerData.headerName} (${tableData.tableName})`);
                     } else {
-                        this.logger.log(`      Header IMPI ya existe: ${headerData.headerName} (${tableData.tableName})`);
+                        this.logger.log(`      Header de sub-workflow ya existe: ${headerData.headerName} (${tableData.tableName})`);
                     }
                 }
             }

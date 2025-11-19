@@ -8,7 +8,7 @@ import { CaseFileService, SubjectSummary } from '@app/core/services/case-file.se
 import { AuthService } from '@app/core/services/auth.service';
 import { ToastService } from '@app/core/services/toast.service';
 import { PageHeaderComponent, BreadcrumbItem } from '@app/shared/components/page-header/page-header.component';
-import { ImpiTrackingService, ImpiTrackingTableSummary } from '@app/core/services/impi-tracking.service';
+import { SubWorkflowService, SubWorkflowTableSummary } from '@app/core/services/sub-workflow.service';
 import { RoomStatsComponent } from '../../shared/components/room-stats/room-stats.component';
 
 
@@ -40,7 +40,7 @@ export class SubjectPageComponent implements OnInit {
   private readonly authService = inject(AuthService);
   private readonly toastService = inject(ToastService); 
   private readonly router = inject(Router);
-  private readonly impiTrackingService = inject(ImpiTrackingService);
+  private readonly subWorkflowService = inject(SubWorkflowService);
 
   protected readonly subjectData = signal<SubjectSummary>({
     id: 0,
@@ -50,8 +50,8 @@ export class SubjectPageComponent implements OnInit {
     authorities: []
   });
   protected readonly isLoading = signal<boolean>(true);
-  protected readonly impiTables = signal<ImpiTrackingTableSummary[]>([]);
-  protected readonly loadingImpiTables = signal<boolean>(false);
+  protected readonly subWorkflowTables = signal<SubWorkflowTableSummary[]>([]);
+  protected readonly loadingSubWorkflowTables = signal<boolean>(false);
   protected subjectId!: number;
   protected currentUser: any;
 
@@ -97,11 +97,8 @@ export class SubjectPageComponent implements OnInit {
           
           if (current) {
             this.subjectData.set(current);
-            if (this.IsImpiSubject(current.name)) {
-              this.LoadImpiTrackingTables();
-            } else {
-              this.impiTables.set([]);
-            }
+            // Cargar tablas de sub-workflows para todas las materias
+            this.LoadSubWorkflowTables();
           } else {
             this.toastService.ShowError(`No se encontró la materia con ID ${this.subjectId}`);
           }
@@ -118,7 +115,6 @@ export class SubjectPageComponent implements OnInit {
   get combinedCards(): DashboardCard[] {
     const subject = this.subjectData();
     const cards: DashboardCard[] = [];
-    const isImpi = this.IsImpiSubject(subject.name);
 
     const infoCards: DashboardCard[] = (subject.authorities || []).map(a => ({
       title: 'Información de Expedientes',
@@ -134,30 +130,34 @@ export class SubjectPageComponent implements OnInit {
       queryParams: { authorityId: a.id, authorityName: a.name, subjectName: subject.name },
     }));
 
-    const impiCards: DashboardCard[] = isImpi
-      ? this.impiTables().map((table) => {
-          const queryParams: Record<string, any> = {
-            subjectName: subject.name,
-          };
+    const subWorkflowCards: DashboardCard[] = this.subWorkflowTables().map((table: any) => {
+      const queryParams: Record<string, any> = {
+        subjectName: subject.name,
+        subjectId: this.subjectId,
+      };
 
-          if (table.id && table.id > 0) {
-            queryParams['tableId'] = table.id;
-          }
+      if (table.id && table.id > 0) {
+        queryParams['tableId'] = table.id;
+      }
 
-          if (table.tableName) {
-            queryParams['tableName'] = table.tableName;
-          }
+      if (table.tableName) {
+        queryParams['tableName'] = table.tableName;
+      }
 
-          return {
-            title: table.tableName ?? 'Tabla IMPI',
-            description: table.description ?? 'Seguimiento de casos IMPI',
-            route: '/impi-tracking',
-            queryParams,
-          };
-        })
-      : [];
+      // Si la tabla tiene authorityId, agregarlo a los query params
+      if (table.authorityId) {
+        queryParams['authorityId'] = table.authorityId;
+      }
 
-    return [...cards, ...infoCards, ...trackingCards, ...impiCards];
+      return {
+        title: table.tableName ?? 'Tabla de Sub-workflow',
+        description: table.description ?? 'Seguimiento de casos',
+        route: '/sub-workflow',
+        queryParams,
+      };
+    });
+
+    return [...cards, ...infoCards, ...trackingCards, ...subWorkflowCards];
   }
 
   public OnSelectAuthority(authorityId: number, authorityName: string): void {
@@ -171,30 +171,32 @@ export class SubjectPageComponent implements OnInit {
     ], { queryParams: { authorityId, authorityName, subjectName } });
   }
 
-  private IsImpiSubject(subjectName: string | undefined): boolean {
-    if (!subjectName) {
-      return false;
-    }
-
-    const normalized = subjectName.trim().toLowerCase();
-    return normalized.includes('impi') || normalized === 'propiedad intelectual';
-  }
-
-  private LoadImpiTrackingTables(): void {
-    if (this.loadingImpiTables()) {
+  private LoadSubWorkflowTables(): void {
+    if (this.loadingSubWorkflowTables()) {
       return;
     }
 
-    this.loadingImpiTables.set(true);
-    this.impiTrackingService.GetTables().subscribe({
+    this.loadingSubWorkflowTables.set(true);
+    this.subWorkflowService.GetTables({ subjectId: this.subjectId }).subscribe({
       next: (response) => {
-        this.impiTables.set(response.success && response.data ? response.data : []);
+        const allTables = response.success && response.data ? response.data : [];
+        const subjectAuthorities = this.subjectData().authorities || [];
+        const authorityIds = subjectAuthorities.map(a => a.id);
+        
+        const filteredTables = allTables.filter((table: any) => {
+          if (!table.authorityId) {
+            return true;
+          }
+          return authorityIds.includes(table.authorityId);
+        });
+        
+        this.subWorkflowTables.set(filteredTables);
       },
       error: (error) => {
-        console.error('Error cargando tablas IMPI', error);
-        this.impiTables.set([]);
+        console.error('Error cargando tablas de sub-workflows', error);
+        this.subWorkflowTables.set([]);
       },
-      complete: () => this.loadingImpiTables.set(false),
+      complete: () => this.loadingSubWorkflowTables.set(false),
     });
   }
 }

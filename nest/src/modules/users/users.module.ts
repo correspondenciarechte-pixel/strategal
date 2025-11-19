@@ -18,8 +18,8 @@ import { PriorityModule } from '../priority/priority.module';
 import { DocumentTypeModule } from '../document-type/document-type.module';
 import { TrackingHeader } from '../TrackingCaseFile/entities/tracking-header.entity';
 import { CaseFile } from '../case-file/case-file.entity';
-import { ImpiTrackingTable } from '../impi-tracking-tables/entities/impi-tracking-table.entity';
-import { ImpiTrackingHeader } from '../impi-tracking-tables/entities/impi-tracking-header.entity';
+import { SubWorkflowTable } from '../sub-workflow-tables/entities/sub-workflow-table.entity';
+import { SubWorkflowHeader } from '../sub-workflow-tables/entities/sub-workflow-header.entity';
 import { RoomModule } from '../rooms/room.module';
 
 @Module({
@@ -30,8 +30,8 @@ import { RoomModule } from '../rooms/room.module';
       RoleMapping,
       TrackingHeader,
       CaseFile,
-      ImpiTrackingTable,
-      ImpiTrackingHeader,
+      SubWorkflowTable,
+      SubWorkflowHeader,
     ]),
     UserAccessTokensModule,
     PasswordResetPinModule,
