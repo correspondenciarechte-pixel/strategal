@@ -18,11 +18,21 @@ import { PriorityModule } from '../priority/priority.module';
 import { DocumentTypeModule } from '../document-type/document-type.module';
 import { TrackingHeader } from '../TrackingCaseFile/entities/tracking-header.entity';
 import { CaseFile } from '../case-file/case-file.entity';
+import { SubWorkflowTable } from '../sub-workflow-tables/entities/sub-workflow-table.entity';
+import { SubWorkflowHeader } from '../sub-workflow-tables/entities/sub-workflow-header.entity';
 import { RoomModule } from '../rooms/room.module';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([User, Role, RoleMapping, TrackingHeader, CaseFile]),
+    TypeOrmModule.forFeature([
+      User,
+      Role,
+      RoleMapping,
+      TrackingHeader,
+      CaseFile,
+      SubWorkflowTable,
+      SubWorkflowHeader,
+    ]),
     UserAccessTokensModule,
     PasswordResetPinModule,
     RoleMappingModule,

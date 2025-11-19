@@ -30,7 +30,6 @@ interface CaseFileForEdit {
   id: number;
   caseNumber: string;
   location: string;
-  filingDate: string | null;
   observations: string;
   caseStatus: string;
   subject?: { id: number; name: string };

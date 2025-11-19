@@ -29,10 +29,6 @@ export class CreateCaseFileDto {
 
   @IsOptional()
   @IsString()
-  filingDate?: Date;
-
-  @IsOptional()
-  @IsString()
   lastUpdateDate?: Date;
 
   @IsOptional()

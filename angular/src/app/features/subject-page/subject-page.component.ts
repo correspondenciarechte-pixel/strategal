@@ -7,6 +7,7 @@ import { CaseFileService, SubjectSummary } from '@app/core/services/case-file.se
 import { AuthService } from '@app/core/services/auth.service';
 import { ToastService } from '@app/core/services/toast.service';
 import { PageHeaderComponent, BreadcrumbItem } from '@app/shared/components/page-header/page-header.component';
+import { SubWorkflowService, SubWorkflowTableSummary } from '@app/core/services/sub-workflow.service';
 import { RoomStatsComponent } from '../../shared/components/room-stats/room-stats.component';
 import { AuthorityStatsCardComponent } from './components/authority-stats-card/authority-stats-card.component';
 
@@ -38,6 +39,7 @@ export class SubjectPageComponent implements OnInit {
   private readonly authService = inject(AuthService);
   private readonly toastService = inject(ToastService); 
   private readonly router = inject(Router);
+  private readonly subWorkflowService = inject(SubWorkflowService);
 
   protected readonly subjectData = signal<SubjectSummary>({
     id: 0,
@@ -47,15 +49,18 @@ export class SubjectPageComponent implements OnInit {
     authorities: []
   });
   protected readonly isLoading = signal<boolean>(true);
+  protected readonly subWorkflowTables = signal<SubWorkflowTableSummary[]>([]);
+  protected readonly loadingSubWorkflowTables = signal<boolean>(false);
   protected subjectId!: number;
   protected currentUser: any;
 
   get breadcrumbItems(): BreadcrumbItem[] {
-    return [
-    { label: 'Inicio', route: '/' },
-    { label: this.subjectData().name, isActive: true }
-  ];
-}
+    const crumbs: BreadcrumbItem[] = [
+      { label: 'Inicio', route: '/dashboard', isActive: false },
+      { label: this.subjectData().name || 'Materia', isActive: true },
+    ];
+    return crumbs;
+  }
 
   protected dashboardCards: DashboardCard[] = [];
 
@@ -91,6 +96,8 @@ export class SubjectPageComponent implements OnInit {
           
           if (current) {
             this.subjectData.set(current);
+            // Cargar tablas de sub-workflows para todas las materias
+            this.LoadSubWorkflowTables();
           } else {
             this.toastService.ShowError(`No se encontró la materia con ID ${this.subjectId}`);
           }
@@ -107,7 +114,7 @@ export class SubjectPageComponent implements OnInit {
   get combinedCards(): DashboardCard[] {
     const subject = this.subjectData();
     const cards: DashboardCard[] = [];
-    
+
     const infoCards: DashboardCard[] = (subject.authorities || []).map(a => ({
       title: 'Información de Expedientes',
       description: `${a.name}`,
@@ -122,7 +129,34 @@ export class SubjectPageComponent implements OnInit {
       queryParams: { authorityId: a.id, authorityName: a.name, subjectName: subject.name },
     }));
 
-    return [...cards, ...infoCards, ...trackingCards];
+    const subWorkflowCards: DashboardCard[] = this.subWorkflowTables().map((table: any) => {
+      const queryParams: Record<string, any> = {
+        subjectName: subject.name,
+        subjectId: this.subjectId,
+      };
+
+      if (table.id && table.id > 0) {
+        queryParams['tableId'] = table.id;
+      }
+
+      if (table.tableName) {
+        queryParams['tableName'] = table.tableName;
+      }
+
+      // Si la tabla tiene authorityId, agregarlo a los query params
+      if (table.authorityId) {
+        queryParams['authorityId'] = table.authorityId;
+      }
+
+      return {
+        title: table.tableName ?? 'Tabla de Sub-workflow',
+        description: table.description ?? 'Seguimiento de casos',
+        route: '/sub-workflow',
+        queryParams,
+      };
+    });
+
+    return [...cards, ...infoCards, ...trackingCards, ...subWorkflowCards];
   }
 
   public OnSelectAuthority(authorityId: number, authorityName: string): void {
@@ -134,5 +168,34 @@ export class SubjectPageComponent implements OnInit {
       authorityId,
       'cases'
     ], { queryParams: { authorityId, authorityName, subjectName } });
+  }
+
+  private LoadSubWorkflowTables(): void {
+    if (this.loadingSubWorkflowTables()) {
+      return;
+    }
+
+    this.loadingSubWorkflowTables.set(true);
+    this.subWorkflowService.GetTables({ subjectId: this.subjectId }).subscribe({
+      next: (response) => {
+        const allTables = response.success && response.data ? response.data : [];
+        const subjectAuthorities = this.subjectData().authorities || [];
+        const authorityIds = subjectAuthorities.map(a => a.id);
+        
+        const filteredTables = allTables.filter((table: any) => {
+          if (!table.authorityId) {
+            return true;
+          }
+          return authorityIds.includes(table.authorityId);
+        });
+        
+        this.subWorkflowTables.set(filteredTables);
+      },
+      error: (error) => {
+        console.error('Error cargando tablas de sub-workflows', error);
+        this.subWorkflowTables.set([]);
+      },
+      complete: () => this.loadingSubWorkflowTables.set(false),
+    });
   }
 }

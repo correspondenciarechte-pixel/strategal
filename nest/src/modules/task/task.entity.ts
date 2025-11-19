@@ -2,7 +2,6 @@ import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, JoinColumn, CreateDa
 import { CaseFile } from '../case-file/case-file.entity';
 import { User } from '../users/users.entity';
 import { StatusTask } from '../status-task/status-task.entity';
-import { Requirement } from '../requirement/requirement.entity';
 import { Document } from '../document/document.entity';
 import { Instructions } from '../instructions/instructions.entity';
 import { TaskComments } from '../task-comments/task-comments.entity';
@@ -53,9 +52,6 @@ export class Task {
 
   @OneToMany(() => Document, document => document.task)
   documents: Document[];
-
-  @OneToMany(() => Requirement, requirement => requirement.task)
-  requirements: Requirement[];
 
   @OneToMany(() => Instructions, instructions => instructions.task)
   instructions: Instructions[];
