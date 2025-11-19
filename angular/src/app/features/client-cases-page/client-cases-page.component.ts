@@ -68,11 +68,24 @@ export class ClientCasesPageComponent implements OnInit {
     if (!isNaN(id)) {
       this.caseFileService.GetClientById(id).subscribe({
         next: (resp) => {
-          if (resp?.data) {
-            this.clientDetail.set(resp.data);
-            if (resp.data.name) {
-              this.clientName.set(resp.data.name);
+          let clientDetail: ClientDetail | null = null;
+          if (resp?.success && resp.data) {
+            const data = resp.data as any;
+            if (data.data && typeof data.data === 'object' && data.data.id) {
+              clientDetail = data.data as ClientDetail;
+            } else if (data.id) {
+              clientDetail = data as ClientDetail;
             }
+          }
+          
+          if (clientDetail) {
+            console.log('Cliente extraído:', clientDetail);
+            this.clientDetail.set(clientDetail);
+            if (clientDetail.name) {
+              this.clientName.set(clientDetail.name);
+            }
+          } else {
+            console.error('No se pudo extraer el cliente de la respuesta:', resp);
           }
         },
         error: (error) => {

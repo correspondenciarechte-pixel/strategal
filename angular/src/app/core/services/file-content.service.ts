@@ -1,5 +1,8 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import * as mammoth from 'mammoth'; 
+import { Observable } from 'rxjs';
+import { ApiService } from '@app/core/services/api.service';
+import { ApiResponse } from '../models/api-response.model';
 
 export interface ParsedFileContent {
   text: string;
@@ -11,7 +14,14 @@ export interface ParsedFileContent {
 })
 export class FileContentService {
 
+  private apiService = inject(ApiService);
+  private endpoint = 'files';
+
   constructor() { }
+
+  DeleteFile(id: number): Observable<ApiResponse<any>> {
+    return this.apiService.Delete<any>(`${this.endpoint}/${id}`);
+  }
 
   /**
    * @param file - El archivo a leer
@@ -130,6 +140,8 @@ export class FileContentService {
       .replace(/"/g, '&quot;')
       .replace(/'/g, '&#39;');
   }
+
+  
 
  
 }

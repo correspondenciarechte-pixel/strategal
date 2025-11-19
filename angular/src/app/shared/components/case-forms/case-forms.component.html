@@ -216,17 +216,35 @@
           </div>
           <div class="col-md-6">
             <label for="newClientPhone" class="form-label">Teléfono de cliente</label>
-            <input 
-              type="tel" 
-              class="form-control" 
-              id="newClientPhone" 
-              formControlName="newClientPhone"
-              [class.is-invalid]="GetFieldError('newClientPhone')"
-              placeholder="Ej. 55 1234 5678"
-              [readonly]="isEditMode">
+            <div class="input-group">
+              <span class="input-group-text">+52</span>
+              <input 
+                type="tel" 
+                class="form-control" 
+                id="newClientPhone" 
+                formControlName="newClientPhone"
+                [class.is-invalid]="GetFieldError('newClientPhone')"
+                placeholder="55 1234 5678"
+                (blur)="OnPhoneBlur()"
+                [readonly]="isEditMode">
+            </div>
             @if (GetFieldError('newClientPhone')) {
               <div class="invalid-feedback">{{ GetFieldError('newClientPhone') }}</div>
             }
+            <small class="form-text text-muted">El prefijo +52 de México se agregará automáticamente</small>
+          </div>
+        </div>
+
+        <div class="row mb-3">
+          <div class="col-md-12">
+            <label for="newClientAddress" class="form-label">Dirección de cliente</label>
+            <textarea 
+              class="form-control" 
+              id="newClientAddress" 
+              formControlName="newClientAddress"
+              rows="3"
+              placeholder="Ingrese la dirección completa del cliente"
+              [readonly]="isEditMode"></textarea>
           </div>
         </div>
 

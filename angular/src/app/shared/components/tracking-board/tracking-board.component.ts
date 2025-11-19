@@ -148,8 +148,8 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
           this.trackingHeaders = result.headers.data;
           this.headerMap = this.trackingService.BuildHeaderMap(this.trackingHeaders);
         } else {
-          this.trackingHeaders = this.GetDefaultHeaders();
-          this.headerMap = this.trackingService.BuildHeaderMap(this.trackingHeaders);
+          this.trackingHeaders = [];
+          this.headerMap = new Map();
         }
 
         if (result.cases.success && result.cases.data) {
@@ -225,19 +225,6 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
     this.trackingData = [];
     this.totalResults = 0;
     this.totalPages = 0;
-  }
-
-  private GetDefaultHeaders(): TrackingHeader[] {
-    return [
-      { id: 0, headerName: 'Expediente', color: null, displayOrder: 1, authorityId: this.authorityId!, subjectId: this.subjectId!, createdAt: new Date(), updatedAt: new Date() } as TrackingHeader,
-      { id: 0, headerName: 'Nombre del cliente', color: null, displayOrder: 2, authorityId: this.authorityId!, subjectId: this.subjectId!, createdAt: new Date(), updatedAt: new Date() } as TrackingHeader,
-      { id: 0, headerName: 'Ubicación', color: null, displayOrder: 3, authorityId: this.authorityId!, subjectId: this.subjectId!, createdAt: new Date(), updatedAt: new Date() } as TrackingHeader,
-      { id: 0, headerName: 'Observaciones', color: null, displayOrder: 4, authorityId: this.authorityId!, subjectId: this.subjectId!, createdAt: new Date(), updatedAt: new Date() } as TrackingHeader,
-      { id: 0, headerName: 'Admisión', color: null, displayOrder: 5, authorityId: this.authorityId!, subjectId: this.subjectId!, createdAt: new Date(), updatedAt: new Date() } as TrackingHeader,
-      { id: 0, headerName: 'Contestación', color: null, displayOrder: 6, authorityId: this.authorityId!, subjectId: this.subjectId!, createdAt: new Date(), updatedAt: new Date() } as TrackingHeader,
-      { id: 0, headerName: 'Alegatos', color: null, displayOrder: 7, authorityId: this.authorityId!, subjectId: this.subjectId!, createdAt: new Date(), updatedAt: new Date() } as TrackingHeader,
-      { id: 0, headerName: 'Sentencia', color: null, displayOrder: 8, authorityId: this.authorityId!, subjectId: this.subjectId!, createdAt: new Date(), updatedAt: new Date() } as TrackingHeader,
-    ];
   }
 
   private SetupSearchDebounce(): void {

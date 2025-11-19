@@ -109,6 +109,7 @@ export class CaseFormsComponent implements OnInit, OnChanges {
       newClientPhone: [{ value: '', disabled: true }],
       isDirectAppeal: [null],
       sourceCaseNumber: [''],
+      newClientAddress: [{ value: '', disabled: true }],
     });
   }
 
@@ -197,10 +198,18 @@ export class CaseFormsComponent implements OnInit, OnChanges {
       if (caseData.client) {
         this.clientSearchQuery = caseData.client.name;
         this.isClientSelected = true;
+        let phoneValue = caseData.client.phoneNumber || '';
+        if (phoneValue.startsWith('+52')) {
+          phoneValue = phoneValue.substring(3);
+        } else if (phoneValue.startsWith('52')) {
+          phoneValue = phoneValue.substring(2);
+        }
+        
         this.caseForm.patchValue({
           clientId: caseData.client.id,
           newClientEmail: caseData.client.email,
-          newClientPhone: caseData.client.phoneNumber
+          newClientPhone: phoneValue,
+          newClientAddress: (caseData.client as any).address || ''
         });
         this.caseForm.get('clientSearch')?.disable();
         this.EnableNewClientFields(false, caseData.client as any);
@@ -385,21 +394,33 @@ export class CaseFormsComponent implements OnInit, OnChanges {
   private EnableNewClientFields(enable: boolean, client: Client | null = null): void {
     const emailControl = this.caseForm.get('newClientEmail');
     const phoneControl = this.caseForm.get('newClientPhone');
+    const addressControl = this.caseForm.get('newClientAddress');
 
-    if (emailControl && phoneControl) {
+    if (emailControl && phoneControl && addressControl) {
       if (enable) {
         emailControl.enable();
         phoneControl.enable();
+        addressControl.enable();
         emailControl.reset();
         phoneControl.reset();
+        addressControl.reset();
       } else if (client) {
         emailControl.disable();
         phoneControl.disable();
+        addressControl.disable();
         emailControl.setValue(client.email);
-        phoneControl.setValue(client.phoneNumber);
+        let phoneValue = client.phoneNumber || '';
+        if (phoneValue.startsWith('+52')) {
+          phoneValue = phoneValue.substring(3);
+        } else if (phoneValue.startsWith('52')) {
+          phoneValue = phoneValue.substring(2);
+        }
+        phoneControl.setValue(phoneValue);
+        addressControl.setValue(client.address || '');
       } else {
         emailControl.disable();
         phoneControl.disable();
+        addressControl.disable();
       }
     }
   }
@@ -415,6 +436,42 @@ export class CaseFormsComponent implements OnInit, OnChanges {
       this.showClientDropdown = false;
       this.cdr.detectChanges();
     }, 200);
+  }
+
+  protected OnPhoneBlur(): void {
+    const phoneControl = this.caseForm.get('newClientPhone');
+    if (phoneControl && phoneControl.value && !phoneControl.disabled) {
+      let phoneValue = phoneControl.value.trim().replace(/\s+/g, '');
+      
+      if (phoneValue.startsWith('52')) {
+        phoneValue = phoneValue.substring(2);
+      }
+      
+      if (phoneValue.length > 0) {
+        phoneControl.setValue(phoneValue, { emitEvent: false });
+      }
+    }
+    this.cdr.detectChanges();
+  }
+
+  private FormatPhoneNumber(phone: string | undefined): string | undefined {
+    if (!phone || !phone.trim()) {
+      return undefined;
+    }
+
+    let phoneValue = phone.trim().replace(/\s+/g, '');
+    
+    phoneValue = phoneValue.replace(/\D/g, '');
+    
+    if (phoneValue.startsWith('52')) {
+      phoneValue = phoneValue.substring(2);
+    }
+    
+    if (phoneValue.length > 0) {
+      return `+52${phoneValue}`;
+    }
+    
+    return undefined;
   }
 
   protected async OnSubjectChange(): Promise<void> {
@@ -480,10 +537,12 @@ export class CaseFormsComponent implements OnInit, OnChanges {
       } else if (!this.isClientSelected && this.clientSearchQuery.length > 0) {
         formData.append('newClient[name]', this.clientSearchQuery); 
         formData.append('newClient[email]', formValues.newClientEmail);
-        formData.append('newClient[phoneNumber]', formValues.newClientPhone);
-      
-        if (formValues.location) {
-          formData.append('newClient[address]', formValues.location);
+        const formattedPhone = this.FormatPhoneNumber(formValues.newClientPhone);
+        if (formattedPhone) {
+          formData.append('newClient[phoneNumber]', formattedPhone);
+        }
+        if (formValues.newClientAddress) {
+          formData.append('newClient[address]', formValues.newClientAddress);
         }
       }
     }
@@ -670,6 +729,9 @@ export class CaseFormsComponent implements OnInit, OnChanges {
     if (field && field.invalid && field.touched) {
       if (field.errors?.['required']) {
         return 'Este campo es requerido';
+      }
+      if (field.errors?.['email']) {
+        return 'Correo electrónico inválido';
       }
     }
     return null;
