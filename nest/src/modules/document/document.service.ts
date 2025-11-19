@@ -151,34 +151,4 @@ export class DocumentsService {
     });
     return allVersions;
   }
-
-  async CopyDocument(sourceDocumentId: number, targetCaseFileId: number): Promise<Document> {
-    const sourceDocument = await this.documentsRepository.findOne({
-      where: { id: sourceDocumentId },
-      relations: ['file', 'documentType', 'uploadedBy', 'caseFile']
-    });
-
-    if (!sourceDocument) {
-      throw new NotFoundException(`Documento con ID ${sourceDocumentId} no encontrado`);
-    }
-
-    if (!sourceDocument.file) {
-      throw new NotFoundException(`El documento con ID ${sourceDocumentId} no tiene archivo asociado`);
-    }
-
-    const copiedFile = await this.filesService.CopyFile(sourceDocument.file.id, targetCaseFileId);
-
-    const copiedDocument = this.documentsRepository.create({
-      observations: sourceDocument.observations,
-      documentType: sourceDocument.documentType,
-      file: copiedFile,
-      uploadedBy: sourceDocument.uploadedBy,
-      caseFile: { id: targetCaseFileId } as any,
-      version: 1,
-      documentFather: null
-    });
-
-    const savedDocument = await this.documentsRepository.save(copiedDocument);
-    return savedDocument;
-  }
 }

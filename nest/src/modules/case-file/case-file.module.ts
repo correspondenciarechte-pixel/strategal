@@ -17,6 +17,8 @@ import { ClientsModule } from '../client/client.module';
 import { Client } from '../client/client.entity';
 import { TrackingCaseFile } from '../TrackingCaseFile/entities/tracking-case-file.entity';
 import { SubWorkflowTrackingCaseFile } from '../sub-workflow-tracking-case-file/entities/sub-workflow-tracking-case-file.entity';
+import { Document } from '../document/document.entity';
+import { File } from '../file/file.entity';
 
 @Module({
   imports: [
@@ -27,7 +29,9 @@ import { SubWorkflowTrackingCaseFile } from '../sub-workflow-tracking-case-file/
       Authority,
       Client,
       TrackingCaseFile,
-      SubWorkflowTrackingCaseFile
+      SubWorkflowTrackingCaseFile,
+      Document,
+      File
     ]),
     
     UserAccessTokensModule,

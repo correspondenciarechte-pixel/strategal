@@ -17,6 +17,8 @@ import { CreateCaseFileRequestDto } from './dto/create-case-file-request.dto';
 import { Client } from '../client/client.entity';
 import { TrackingCaseFile } from '../TrackingCaseFile/entities/tracking-case-file.entity';
 import { SubWorkflowTrackingCaseFile } from '../sub-workflow-tracking-case-file/entities/sub-workflow-tracking-case-file.entity';
+import { Document } from '../document/document.entity';
+import { File } from '../file/file.entity';
 
 export interface CaseFileFilters {
   page?: number;
@@ -63,6 +65,10 @@ export class CaseFilesService {
     private trackingRepository: Repository<TrackingCaseFile>,
     @InjectRepository(SubWorkflowTrackingCaseFile)
     private subWorkflowTrackingCaseFileRepository: Repository<SubWorkflowTrackingCaseFile>,
+    @InjectRepository(Document)
+    private documentsRepository: Repository<Document>,
+    @InjectRepository(File)
+    private filesRepository: Repository<File>,
 
   ) {}
 
@@ -1124,78 +1130,185 @@ async UpdateCaseFileBasicInfo(
     
     const sourceCase = await this.caseFilesRepository.findOne({
       where: { caseNumber: trimmedCaseNumber },
-      relations: [
-        'documents', 
-        'documents.file', 
-        'documents.documentType', 
-        'documents.uploadedBy',
-        'tasks',
-        'tasks.assignedTo',
-        'tasks.assignedBy',
-        'tasks.statusTask',
-        'tasks.priority',
-        'trackingCaseFiles',
-        'trackingCaseFiles.document',
-        'trackingCaseFiles.document.file',
-        'trackingCaseFiles.trackingHeader',
-        'trackingCaseFiles.updateByUser'
-      ]
+      select: ['id']
     });
 
     if (!sourceCase) {
       throw new NotFoundException(`El expediente "${trimmedCaseNumber}" no existe`);
     }
 
-    if (sourceCase.documents && sourceCase.documents.length > 0) {
-      for (const document of sourceCase.documents) {
-        try {
-          await this.documentsService.CopyDocument(document.id, targetCaseFileId);
-        } catch (error) {
+    const sourceCaseFileId = sourceCase.id;
+
+    const targetCase = await this.caseFilesRepository.findOne({
+      where: { id: targetCaseFileId },
+      select: ['caseNumber']
+    });
+
+    if (!targetCase) {
+      throw new NotFoundException(`Expediente destino con ID ${targetCaseFileId} no encontrado`);
+    }
+
+    const documentMap = await this.CopyAllDocuments(sourceCaseFileId, targetCaseFileId);
+
+    const taskMap = await this.CopyTasks(sourceCaseFileId, targetCaseFileId, documentMap);
+
+    await this.CopyTrackingCaseFiles(sourceCaseFileId, targetCaseFileId, targetCase.caseNumber, documentMap);
+
+    await this.CopySubWorkflows(sourceCaseFileId, targetCaseFileId, targetCase.caseNumber, documentMap);
+  }
+
+  private async CopyAllDocuments(
+    sourceCaseFileId: number, 
+    targetCaseFileId: number
+  ): Promise<Map<number, Document>> {
+    const sourceDocuments = await this.documentsRepository.find({
+      where: { caseFile: { id: sourceCaseFileId } },
+      relations: ['file', 'documentType', 'uploadedBy', 'task']
+    });
+
+    const documentMap = new Map<number, Document>();
+
+    for (const doc of sourceDocuments) {
+      try {
+        let copiedFile: File | null = null;
+        if (doc.file) {
+          copiedFile = await this.filesService.CopyFile(doc.file.id, targetCaseFileId);
         }
+
+        const newDocument = this.documentsRepository.create({
+          observations: doc.observations,
+          documentType: doc.documentType,
+          file: copiedFile,
+          uploadedBy: doc.uploadedBy,
+          caseFile: { id: targetCaseFileId } as any,
+          task: null,
+          version: doc.version,
+          documentFather: null
+        });
+
+        const savedDocument = await this.documentsRepository.save(newDocument);
+        documentMap.set(doc.id, savedDocument);
+      } catch (error) {
+        console.error(`Error copiando documento ${doc.id}:`, error);
       }
     }
 
-    if (sourceCase.tasks && sourceCase.tasks.length > 0) {
-      for (const task of sourceCase.tasks) {
-        try {
-          const newTask = this.taskRepository.create({
-            title: task.title,
-            description: task.description,
-            policiesAndProcedures: task.policiesAndProcedures,
-            dueDate: task.dueDate,
-            priority: task.priority,
-            statusTask: task.statusTask,
-            caseFile: { id: targetCaseFileId } as any,
-            assignedTo: task.assignedTo,
-            assignedBy: task.assignedBy
-          });
-          await this.taskRepository.save(newTask);
-        } catch (error) {
-        }
-      }
-    }
+    return documentMap;
+  }
 
-    if (sourceCase.trackingCaseFiles && sourceCase.trackingCaseFiles.length > 0) {
-      for (const tracking of sourceCase.trackingCaseFiles) {
-        try {
-          let copiedDocument = null;
-          if (tracking.document) {
-            copiedDocument = await this.documentsService.CopyDocument(tracking.document.id, targetCaseFileId);
+  private async CopyTasks(
+    sourceCaseFileId: number, 
+    targetCaseFileId: number,
+    documentMap: Map<number, Document>
+  ): Promise<Map<number, Task>> {
+    const sourceTasks = await this.taskRepository.find({
+      where: { caseFile: { id: sourceCaseFileId } },
+      relations: ['assignedTo', 'assignedBy', 'statusTask', 'priority', 'documents']
+    });
+
+    const taskMap = new Map<number, Task>();
+
+    for (const task of sourceTasks) {
+      try {
+        const newTask = this.taskRepository.create({
+          title: task.title,
+          description: task.description,
+          policiesAndProcedures: task.policiesAndProcedures,
+          dueDate: task.dueDate,
+          priority: task.priority,
+          statusTask: task.statusTask,
+          caseFile: { id: targetCaseFileId } as any,
+          assignedTo: task.assignedTo,
+          assignedBy: task.assignedBy
+        });
+        const savedTask = await this.taskRepository.save(newTask);
+        taskMap.set(task.id, savedTask);
+
+        if (task.documents && task.documents.length > 0) {
+          for (const taskDoc of task.documents) {
+            if (documentMap.has(taskDoc.id)) {
+              const copiedDoc = documentMap.get(taskDoc.id)!;
+              copiedDoc.task = savedTask;
+              await this.documentsRepository.save(copiedDoc);
+            }
           }
-
-          const newTracking = this.trackingRepository.create({
-            trackingDate: tracking.trackingDate,
-            comments: tracking.comments,
-            caseFile: { id: targetCaseFileId } as any,
-            trackingHeader: tracking.trackingHeader,
-            updateByUser: tracking.updateByUser,
-            document: copiedDocument
-          });
-          await this.trackingRepository.save(newTracking);
-        } catch (error) {
         }
+      } catch (error) {
+        console.error(`Error copiando tarea ${task.id}:`, error);
+      }
+    }
+
+    return taskMap;
+  }
+
+
+  private async CopyTrackingCaseFiles(
+    sourceCaseFileId: number, 
+    targetCaseFileId: number,
+    targetCaseNumber: string,
+    documentMap: Map<number, Document>
+  ): Promise<void> {
+    const sourceTrackings = await this.trackingRepository.find({
+      where: { caseFile: { id: sourceCaseFileId } },
+      relations: ['trackingHeader', 'updateByUser', 'document']
+    });
+
+    for (const tracking of sourceTrackings) {
+      try {
+        // Usar el documento ya copiado del mapeo
+        let copiedDocument: Document | null = null;
+        if (tracking.document && documentMap.has(tracking.document.id)) {
+          copiedDocument = documentMap.get(tracking.document.id)!;
+        }
+
+        const newTracking = this.trackingRepository.create({
+          trackingDate: tracking.trackingDate,
+          comments: tracking.comments,
+          caseFile: { id: targetCaseFileId } as any,
+          trackingHeader: tracking.trackingHeader,
+          updateByUser: tracking.updateByUser,
+          document: copiedDocument
+        });
+
+        await this.trackingRepository.save(newTracking);
+      } catch (error) {
+        console.error(`Error copiando seguimiento ${tracking.id}:`, error);
       }
     }
   }
 
+  private async CopySubWorkflows(
+    sourceCaseFileId: number, 
+    targetCaseFileId: number,
+    targetCaseNumber: string,
+    documentMap: Map<number, Document>
+  ): Promise<void> {
+    const sourceWorkflows = await this.subWorkflowTrackingCaseFileRepository.find({
+      where: { caseFile: { id: sourceCaseFileId } },
+      relations: ['trackingTable', 'trackingHeader', 'updatedByUser', 'document']
+    });
+
+    for (const workflow of sourceWorkflows) {
+      try {
+        let copiedDocument: Document | null = null;
+        if (workflow.document && documentMap.has(workflow.document.id)) {
+          copiedDocument = documentMap.get(workflow.document.id)!;
+        }
+
+        const newWorkflow = this.subWorkflowTrackingCaseFileRepository.create({
+          trackingDate: workflow.trackingDate,
+          comments: workflow.comments,
+          caseFile: { id: targetCaseFileId } as any,
+          trackingTable: workflow.trackingTable,
+          trackingHeader: workflow.trackingHeader,
+          updatedByUser: workflow.updatedByUser,
+          document: copiedDocument
+        });
+
+        await this.subWorkflowTrackingCaseFileRepository.save(newWorkflow);
+      } catch (error) {
+        console.error(`Error copiando workflow ${workflow.id}:`, error);
+      }
+    }
+  }
 }
