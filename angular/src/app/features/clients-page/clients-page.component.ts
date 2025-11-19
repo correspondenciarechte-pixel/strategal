@@ -104,7 +104,15 @@ export class ClientsPageComponent implements OnInit {
   }
 
   GoToClientCases(clientId: number): void {
-    this.router.navigate(['/case-client', clientId]);
+    // Buscar el cliente en la lista actual para obtener su nombre
+    const client = this.clients().find(c => c.id === clientId);
+    const queryParams: any = {};
+    
+    if (client?.name) {
+      queryParams.clientName = client.name;
+    }
+    
+    this.router.navigate(['/case-client', clientId], { queryParams });
   }
 
   protected CreateClient(): void {
