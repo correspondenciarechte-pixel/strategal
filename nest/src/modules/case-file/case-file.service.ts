@@ -15,6 +15,7 @@ import { Subject } from '../subject/subject.entity';
 import { Authority } from '../authority/authority.entity';
 import { CreateCaseFileRequestDto } from './dto/create-case-file-request.dto';
 import { Client } from '../client/client.entity';
+import { SubWorkflowTrackingCaseFile } from '../sub-workflow-tracking-case-file/entities/sub-workflow-tracking-case-file.entity';
 
 export interface CaseFileFilters {
   page?: number;
@@ -57,6 +58,8 @@ export class CaseFilesService {
     private authorityRepository: Repository<Authority>,
     @InjectRepository(Client)
     private clientRepository: Repository<Client>,
+    @InjectRepository(SubWorkflowTrackingCaseFile)
+    private subWorkflowTrackingCaseFileRepository: Repository<SubWorkflowTrackingCaseFile>,
 
   ) {}
 
@@ -226,7 +229,6 @@ export class CaseFilesService {
         'caseFile.currentStage',
         'caseFile.location',
         'caseFile.caseStatus',
-        'caseFile.filingDate',
         'caseFile.lastUpdateDate',
         'caseFile.statusColor',
         'caseFile.observations'
@@ -310,7 +312,6 @@ export class CaseFilesService {
       observations: true,
       currentStage: true,
       caseStatus: true,
-      filingDate: true,
       lastUpdateDate: true,
       statusColor: true,
       authority: { id: true, name: true },
@@ -487,7 +488,6 @@ export class CaseFilesService {
         'caseFile.observations',
         'caseFile.currentStage',
         'caseFile.caseStatus',
-        'caseFile.filingDate',
         'caseFile.lastUpdateDate',
         'caseFile.statusColor'
       ])
@@ -523,7 +523,6 @@ export class CaseFilesService {
           'caseFile.observations',
           'caseFile.currentStage',
           'caseFile.caseStatus',
-          'caseFile.filingDate',
           'caseFile.lastUpdateDate',
           'caseFile.statusColor',
           'subject.id',
@@ -598,7 +597,6 @@ export class CaseFilesService {
           'caseFile.observations',
           'caseFile.currentStage',
           'caseFile.caseStatus',
-          'caseFile.filingDate',
           'caseFile.lastUpdateDate',
           'caseFile.statusColor',
           'subject.id',        
@@ -665,6 +663,20 @@ export class CaseFilesService {
 
     if (!caseFile) throw new NotFoundException(`Caso con ID ${caseFileId} no encontrado`);
 
+    const subWorkflows = await this.subWorkflowTrackingCaseFileRepository.find({
+      where: { caseFile: { id: caseFileId } },
+      relations: [
+        'trackingTable',
+        'trackingHeader',
+        'createdByUser',
+        'updatedByUser',
+        'document',
+        'document.file',
+        'document.documentType'
+      ],
+      order: { createdAt: 'DESC' }
+    });
+
     const historyByTask = new Map<string | number, any>();
 
     const buildTaskInfoFromTask = (task: any, fallbackTitle: string, fallbackAssignedBy: string) => {
@@ -684,12 +696,14 @@ export class CaseFilesService {
         historyByTask.set(key, { task: taskInfo, documents: [], createdAt, displayDate: displayDate || createdAt, kind: extra?.kind });
       }
       const entry = historyByTask.get(key);
-      entry.documents.push({
-        id: doc.id,
-        createdAt: doc.createdAt,
-        file: { ...doc.file, documentType: doc.documentType?.name }
-      });
-      if (new Date(doc.createdAt) > new Date(entry.createdAt)) entry.createdAt = doc.createdAt;
+      if (doc && doc.file) {
+        entry.documents.push({
+          id: doc.id,
+          createdAt: doc.createdAt,
+          file: { ...doc.file, documentType: doc.documentType?.name }
+        });
+      }
+      if (new Date(createdAt) > new Date(entry.createdAt)) entry.createdAt = createdAt;
       if (displayDate) entry.displayDate = displayDate;
       if (extra?.trackingDate) entry.trackingDate = extra.trackingDate;
       if (extra?.dueDate) entry.dueDate = extra.dueDate;
@@ -715,6 +729,35 @@ export class CaseFilesService {
       const title = tracking.trackingHeader?.headerName || 'Seguimiento';
       const taskInfo = buildTaskInfoFromTask(null, title, assignedByName);
       pushDoc(key, tracking.document, taskInfo, tracking.trackingDate || tracking.createdAt, tracking.trackingDate || tracking.createdAt, { kind: 'tracking', trackingDate: tracking.trackingDate || tracking.createdAt });
+    }
+
+    // Subworkflows
+    for (const subWorkflow of subWorkflows || []) {
+      const key = `subworkflow-${subWorkflow.id}`;
+      const assignedByName = subWorkflow.updatedByUser 
+        ? `${subWorkflow.updatedByUser.firstName} ${subWorkflow.updatedByUser.lastName}` 
+        : (subWorkflow.createdByUser 
+          ? `${subWorkflow.createdByUser.firstName} ${subWorkflow.createdByUser.lastName}` 
+          : 'Sistema');
+      const tableName = subWorkflow.trackingTable?.tableName || 'Workflow';
+      const headerName = subWorkflow.trackingHeader?.headerName || 'Workflow';
+      const title = `${tableName} - ${headerName}`;
+      const taskInfo = buildTaskInfoFromTask(null, title, assignedByName);
+      const displayDate = subWorkflow.trackingDate || subWorkflow.updatedAt || subWorkflow.createdAt;
+      
+      // Si tiene documento, incluirlo en el historial
+      if (subWorkflow.document && subWorkflow.document.file) {
+        pushDoc(key, subWorkflow.document, taskInfo, subWorkflow.createdAt, displayDate, { 
+          kind: 'subworkflow', 
+          trackingDate: displayDate 
+        });
+      } else {
+        // Si no tiene documento, crear entrada sin documento
+        pushDoc(key, null, taskInfo, subWorkflow.createdAt, displayDate, { 
+          kind: 'subworkflow', 
+          trackingDate: displayDate 
+        });
+      }
     }
 
     let historyItems = Array.from(historyByTask.values());
@@ -831,7 +874,6 @@ export class CaseFilesService {
   id: number;
   caseNumber: string;
   location: string;
-  filingDate: Date | null;
   observations: string;
   caseStatus: string;
   subject?: { id: number; name: string };
@@ -849,7 +891,6 @@ export class CaseFilesService {
       'caseFile.id',
       'caseFile.caseNumber',
       'caseFile.location',
-      'caseFile.filingDate',
       'caseFile.observations',
       'caseFile.caseStatus',
       'subject.id',
@@ -876,7 +917,6 @@ export class CaseFilesService {
     id: caseFile.id,
     caseNumber: caseFile.caseNumber,
     location: caseFile.location || '',
-    filingDate: caseFile.filingDate || null,
     observations: caseFile.observations || '',
     caseStatus: caseFile.caseStatus,
     subject: (caseFile as any).subject ? {

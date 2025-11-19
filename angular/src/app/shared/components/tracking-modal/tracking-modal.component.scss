@@ -112,6 +112,10 @@
       background-color: #e3f2fd;
       color: #1976d2;
     }
+    &.tag-green {
+      background-color: #dff5ec;
+      color: #1b7a4c;
+    }
 
     i {
       font-size: 11px;
@@ -150,6 +154,13 @@
 .card-col {
   display: flex;
   align-items: center;
+  gap: 8px;
+
+  &.subworkflow-col {
+    flex: 1;
+    min-width: 200px;
+    max-width: 400px;
+  }
 }
 
 .checkbox-label {
@@ -195,6 +206,19 @@
   min-height: 48px;
   height: 48px;
   position: relative;
+}
+
+.subworkflow-select {
+  font-size: 12px;
+  padding: 4px 8px;
+  height: 32px;
+  min-height: 32px;
+  width: 100%;
+  min-width: 200px;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .file-input {

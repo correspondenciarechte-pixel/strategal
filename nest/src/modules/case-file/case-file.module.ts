@@ -4,11 +4,6 @@ import { CaseFilesService } from './case-file.service';
 import { CaseFilesController } from './case-file.controller';
 import { CaseFile } from './case-file.entity';
 import { CaseFileRequirement } from './case-file-requirement.entity';
-import { LegalTerm } from '../legal-term/legal-term.entity';
-import { Communication } from '../communication/communication.entity';
-import { TjajalCompliance } from '../tjajal-compliance/tjajal-compliance.entity';
-import { ImpiCaseFile } from '../impi-case-file/impi-case-file.entity';
-import { CorporateControl } from '../corporate-control/corporate-control.entity';
 import { Subject } from '../subject/subject.entity';
 import { Authority } from '../authority/authority.entity';
 import { UserAccessTokensModule } from '../user-access-tokens/user-access-tokens.module'; 
@@ -20,20 +15,17 @@ import { TasksModule } from '../task/task.module';
 import { UsersModule } from '../users/users.module';
 import { ClientsModule } from '../client/client.module';
 import { Client } from '../client/client.entity';
+import { SubWorkflowTrackingCaseFile } from '../sub-workflow-tracking-case-file/entities/sub-workflow-tracking-case-file.entity';
 
 @Module({
   imports: [
     TypeOrmModule.forFeature([
       CaseFile,
       CaseFileRequirement,
-      LegalTerm,
-      Communication,
-      TjajalCompliance,
-      ImpiCaseFile,
-      CorporateControl,
       Subject,
       Authority,
-      Client
+      Client,
+      SubWorkflowTrackingCaseFile
     ]),
     
     UserAccessTokensModule,

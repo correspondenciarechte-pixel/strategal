@@ -53,15 +53,22 @@
                       <span class="item-date">{{ (item.displayDate || item.createdAt) | date:'dd MMM yyyy' }}</span>
                     </div>
                     <div class="item-files">
-                      @for (file of GetAllFilesFromItem(item); track file.id) {
-                        <a 
-                          [href]="GetFileUrl(file.url)" 
-                          class="file-link" 
-                          target="_blank" 
-                          [ngClass]="{'tracking-link': (file.documentType || '').toLowerCase() === 'seguimiento'}"
-                          (click)="OnFileClick(item, file, data.caseFile.id, $event)">
-                          {{ GetDisplayFileName(file) }}
-                        </a>
+                      @if (GetAllFilesFromItem(item).length > 0) {
+                        @for (file of GetAllFilesFromItem(item); track file.id) {
+                          <a 
+                            [href]="GetFileUrl(file.url)" 
+                            class="file-link" 
+                            target="_blank" 
+                            [ngClass]="{'tracking-link': (file.documentType || '').toLowerCase() === 'seguimiento'}"
+                            (click)="OnFileClick(item, file, data.caseFile.id, $event)">
+                            {{ GetDisplayFileName(file) }}
+                          </a>
+                        }
+                      } @else if (item.kind === 'subworkflow') {
+                        <span class="text-muted small">
+                          <i class="bi bi-diagram-3 me-1"></i>
+                          Seguimiento de boletines
+                        </span>
                       }
                     </div>
                   </div>

@@ -81,6 +81,11 @@ export const routes: Routes = [
         loadComponent: () => import('./shared/components/tracking-board/tracking-board.component').then(m => m.TrackingBoardComponent)
     },
     {
+        path: 'sub-workflow',
+        canActivate: [authGuard],
+        loadComponent: () => import('./features/sub-workflow-page/sub-workflow-page.component').then(m => m.SubWorkflowPageComponent)
+    },
+    {
         path: 'case-file/:id',
         canActivate: [authGuard],
         loadComponent: () => import('./features/case-file-detail/case-file-detail.component').then(m => m.CaseFileDetailComponent)

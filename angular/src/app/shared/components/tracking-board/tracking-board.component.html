@@ -162,6 +162,7 @@
     <app-tracking-modal
       *ngIf="showRegistroModal"
       [editedCases]="editedCases"
+      [subWorkflowTables]="subWorkflowTables()"
       (onFinalizar)="OnFinalizarRegistro()"
       (onCancelar)="OnCancelarRegistro()">
     </app-tracking-modal>
