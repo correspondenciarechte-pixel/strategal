@@ -1,14 +1,15 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterModule } from '@angular/router';
-import { PageHeaderComponent } from '@app/shared/components/page-header/page-header.component';
+import { PageHeaderComponent, BreadcrumbItem } from '@app/shared/components/page-header/page-header.component';
+import { ClientFormComponent } from '@app/shared/components/client-form/client-form.component';
 import { Client } from '@app/core/models/client.interface';
 import { ClientService } from '@app/core/services/client.service';
 
 @Component({
   selector: 'app-clients-page',
   standalone: true,
-  imports: [CommonModule, RouterModule, PageHeaderComponent],
+  imports: [CommonModule, RouterModule, PageHeaderComponent, ClientFormComponent],
   templateUrl: './clients-page.component.html',
   styleUrls: ['./clients-page.component.scss']
 })
@@ -27,6 +28,18 @@ export class ClientsPageComponent implements OnInit {
   protected totalPages = signal<number>(1);
   protected totalItems = signal<number>(0);
   protected limit = signal<number>(5);
+
+  protected pageTitle = 'Clientes';
+  protected pageSubtitle = 'Gestiona todos tus clientes';
+  protected showClientForm: boolean = false;
+  protected editingClientId?: number;
+
+  get breadcrumbs(): BreadcrumbItem[] {
+    return [
+      { label: 'Inicio', route: '/dashboard', isActive: false },
+      { label: 'Clientes', isActive: true }
+    ];
+  }
 
   ngOnInit(): void {
     this.LoadClients();
@@ -90,5 +103,28 @@ export class ClientsPageComponent implements OnInit {
 
   GoToClientCases(clientId: number): void {
     this.router.navigate(['/case-client', clientId]);
+  }
+
+  protected CreateClient(): void {
+    this.editingClientId = undefined;
+    this.showClientForm = true;
+  }
+
+  protected EditClient(clientId: number): void {
+    this.editingClientId = clientId;
+    this.showClientForm = true;
+  }
+
+  protected OnClientCreated(client: Client): void {
+    this.LoadClients(this.currentPage());
+  }
+
+  protected OnClientUpdated(client: Client): void {
+    this.LoadClients(this.currentPage());
+  }
+
+  protected OnClientFormClose(): void {
+    this.showClientForm = false;
+    this.editingClientId = undefined;
   }
 }

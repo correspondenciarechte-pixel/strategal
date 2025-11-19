@@ -3,6 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, ILike } from 'typeorm';
 import { Client } from './client.entity';
 import { CreateClientDto } from './dto/create-client.dto';
+import { UpdateClientDto } from './dto/update-client.dto';
 import { PaginateClientsDto } from './dto/paginate-clients.dto';
 
 @Injectable()
@@ -15,6 +16,12 @@ export class ClientsService {
   async Create(data: CreateClientDto): Promise<Client> {
     const newClient = this.clientRepository.create(data);
     return this.clientRepository.save(newClient);
+  }
+
+  async Update(id: number, data: UpdateClientDto): Promise<Client> {
+    const client = await this.FindOne(id);
+    Object.assign(client, data);
+    return this.clientRepository.save(client);
   }
 
   async FindOne(id: number): Promise<Client> {
@@ -108,6 +115,7 @@ export class ClientsService {
       name: client.name,
       email: client.email,
       phoneNumber: client.phoneNumber,
+      address: client.address || null,
       createdAt: client.createdAt,
       caseFilesCount:
         typeof (client as any).caseFilesCount === 'number'

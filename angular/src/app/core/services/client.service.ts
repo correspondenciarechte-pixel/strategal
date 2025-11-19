@@ -46,4 +46,26 @@ export class ClientService {
 
     return this.apiService.Get<any>(endpoint);
   }
+
+  Create(data: {
+    name: string;
+    email: string;
+    phoneNumber?: string;
+    address?: string;
+  }): Observable<ApiResponse<Client>> {
+    return this.apiService.Post<Client>('clients', data);
+  }
+
+  Update(id: number, data: {
+    name?: string;
+    email?: string;
+    phoneNumber?: string;
+    address?: string;
+  }): Observable<ApiResponse<Client>> {
+    return this.apiService.Patch<Client>(`clients/${id}`, data);
+  }
+
+  GetById(id: number): Observable<ApiResponse<Client>> {
+    return this.apiService.Get<Client>(`clients/${id}`);
+  }
 }

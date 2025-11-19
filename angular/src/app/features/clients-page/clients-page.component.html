@@ -1,75 +1,99 @@
-<app-page-header [title]="'Clientes'"></app-page-header>
-
 <div class="clients-container">
-  <div class="container-fluid py-4">
-    <div class="row mb-3">
-      <div class="col-12">
-        <div class="card">
-          <div class="card-body">
-            <div class="row g-3 align-items-end">
-              <div class="col-md-6">
-                <label for="search" class="form-label">Buscar</label>
-                <input
-                  id="search"
-                  type="text"
-                  class="form-control"
-                  placeholder="Buscar por nombre o email..."
-                  [value]="searchTerm()"
-                  (input)="OnSearchChange($event)"
-                />
-              </div>
-              <div class="col-md-4">
-                <label for="caseNumber" class="form-label">Expediente</label>
-                <input
-                  id="caseNumber"
-                  type="text"
-                  class="form-control"
-                  placeholder="Buscar por número de expediente..."
-                  [value]="caseNumberFilter()"
-                  (input)="OnCaseNumberChange($event)"
-                />
-              </div>
-              <div class="col-md-2 d-flex">
-                <button
-                  type="button"
-                  class="btn btn-outline-secondary w-100"
-                  (click)="ClearFilters()"
-                >
-                  Limpiar
-                </button>
+  <app-page-header 
+    [breadcrumbs]="breadcrumbs">
+    
+    <div class="page-header-with-action">
+      <div class="header-content">
+        <div>
+          <h6 class="page-title">{{ pageTitle }}</h6>
+          <p class="page-subtitle">{{ pageSubtitle }}</p>
+        </div>
+        <button 
+          type="button" 
+          class="btn btn-primary create-client-btn"
+          (click)="CreateClient()">
+          <span class="material-symbols-outlined me-2">add</span>
+          Crear Cliente
+        </button>
+      </div>
+    </div>
+
+    <div class="container-fluid">
+      <div class="row mb-3">
+        <div class="col-12">
+          <div class="card">
+            <div class="card-body">
+              <div class="row g-3 align-items-end">
+                <div class="col-md-6">
+                  <label for="search" class="form-label">Buscar</label>
+                  <input
+                    id="search"
+                    type="text"
+                    class="form-control"
+                    placeholder="Buscar por nombre o email..."
+                    [value]="searchTerm()"
+                    (input)="OnSearchChange($event)"
+                  />
+                </div>
+                <div class="col-md-4">
+                  <label for="caseNumber" class="form-label">Expediente</label>
+                  <input
+                    id="caseNumber"
+                    type="text"
+                    class="form-control"
+                    placeholder="Buscar por número de expediente..."
+                    [value]="caseNumberFilter()"
+                    (input)="OnCaseNumberChange($event)"
+                  />
+                </div>
+                <div class="col-md-2 d-flex">
+                  <button
+                    type="button"
+                    class="btn btn-outline-secondary w-100"
+                    (click)="ClearFilters()"
+                  >
+                    Limpiar
+                  </button>
+                </div>
               </div>
             </div>
           </div>
         </div>
       </div>
-    </div>
 
-    <div class="row">
-      <div class="col-12">
-        <div class="card">
-          <div class="card-body">
-            <div *ngIf="isLoading()" class="text-center py-4">
-              <div class="spinner-border text-primary" role="status">
-                <span class="visually-hidden">Cargando...</span>
+      <div class="row">
+        <div class="col-12">
+          <div class="table-container">
+            <div *ngIf="isLoading()" class="loading-state">
+              <div class="d-flex justify-content-center align-items-center py-5">
+                <div class="spinner-border text-primary" role="status">
+                  <span class="visually-hidden">Cargando...</span>
+                </div>
+                <span class="ms-3 text-muted">Cargando clientes...</span>
               </div>
             </div>
 
-            <div *ngIf="!isLoading() && error()" class="alert alert-danger" role="alert">
+            <div *ngIf="!isLoading() && error()" class="alert alert-danger m-3" role="alert">
               {{ error() }}
             </div>
 
-            <div *ngIf="!isLoading() && !error() && clients().length === 0" class="empty-message text-center py-4 text-muted">
-              No hay clientes registrados.
+            <div *ngIf="!isLoading() && !error() && clients().length === 0" class="empty-state">
+              <div class="text-center py-5">
+                <i class="fas fa-users fa-3x text-muted mb-3"></i>
+                <h4 class="text-muted">No se encontraron clientes</h4>
+                <p class="text-muted">No hay clientes registrados en el sistema.</p>
+              </div>
             </div>
 
             <div *ngIf="!isLoading() && !error() && clients().length > 0" class="table-responsive">
-              <table class="table table-hover clients-table">
+              <table class="table clients-table">
                 <thead>
                   <tr>
-                    <th>Nombre</th>
-                    <th>Correo</th>
-                    <th>Teléfono</th>
-                    <th>Acciones</th>
+                    <th scope="col">Nombre</th>
+                    <th scope="col">Correo</th>
+                    <th scope="col">Teléfono</th>
+                    <th scope="col">Dirección</th>
+                    <th scope="col">Acciones</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -78,9 +102,22 @@
                     <td>{{ client.email }}</td>
                     <td>{{ client.phoneNumber }}</td>
                     <td>
-                      <button type="button" class="btn btn-primary btn-sm" (click)="GoToClientCases(client.id)">
-                        Ver expedientes
-                      </button>
+                      <span *ngIf="client.address; else noAddress" class="address-text">
+                        {{ client.address }}
+                      </span>
+                      <ng-template #noAddress>
+                        <span class="text-muted">-</span>
+                      </ng-template>
+                    </td>
+                    <td>
+                      <div class="d-flex gap-2">
+                        <button type="button" class="btn btn-outline-primary btn-sm" (click)="EditClient(client.id)">
+                          <span class="material-symbols-outlined" style="font-size: 16px;">edit</span>
+                        </button>
+                        <button type="button" class="btn btn-primary btn-sm" (click)="GoToClientCases(client.id)">
+                          Ver expedientes
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 </tbody>
@@ -89,10 +126,10 @@
 
             <div
               *ngIf="!isLoading() && !error() && clients().length > 0"
-              class="d-flex justify-content-between align-items-center mt-3 px-1"
+              class="d-flex justify-content-between align-items-center p-3 border-top"
             >
               <div class="text-muted">
-                Página {{ currentPage() }} de {{ totalPages() }} ({{ totalItems() }} clientes en total)
+                <strong>Página {{ currentPage() }}</strong> de {{ totalPages() }} ({{ totalItems() }} clientes en total)
               </div>
               <div class="btn-group">
                 <button
@@ -117,5 +154,13 @@
         </div>
       </div>
     </div>
-  </div>
+  </app-page-header>
+
+  <app-client-form
+    [isVisible]="showClientForm"
+    [clientId]="editingClientId"
+    (isVisibleChange)="OnClientFormClose()"
+    (clientCreated)="OnClientCreated($event)"
+    (clientUpdated)="OnClientUpdated($event)">
+  </app-client-form>
 </div>
