@@ -311,7 +311,6 @@ export class CaseFilesController{
               caseNumber: { type: 'string', example: 'EXP-2024-001' },
               currentStage: { type: 'string', example: 'Inicial' },
               caseStatus: { type: 'string', example: 'activo' },
-              filingDate: { type: 'string', format: 'date', example: '2024-01-15' },
               lastUpdateDate: { type: 'string', format: 'date', example: '2024-01-20' }
             }
           }
@@ -370,7 +369,6 @@ export class CaseFilesController{
                 observations: { type: 'string', example: 'Efectivo apec...' },
                 currentStage: { type: 'string', example: 'Inicial' },
                 caseStatus: { type: 'string', example: 'activo' },
-                filingDate: { type: 'string', format: 'date', example: '2024-01-15' },
                 lastUpdateDate: { type: 'string', format: 'date', example: '2024-01-20' }
               }
             }
@@ -529,7 +527,6 @@ export class CaseFilesController{
             id: { type: 'number', example: 1 },
             caseNumber: { type: 'string', example: 'EXP-2024-001' },
             location: { type: 'string', example: 'Ciudad de México' },
-            filingDate: { type: 'string', format: 'date', example: '2024-01-15' },
             observations: { type: 'string', example: 'Observaciones del caso' },
             caseStatus: { type: 'string', example: 'activo' },
             subject: {

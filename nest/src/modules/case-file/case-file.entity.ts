@@ -61,9 +61,6 @@ export class CaseFile {
   statusColor: string;
 
   @Column({ type: 'date', nullable: true })
-  filingDate: Date;
-
-  @Column({ type: 'date', nullable: true })
   lastUpdateDate: Date;
 
   @Column({ type: 'text', nullable: true })

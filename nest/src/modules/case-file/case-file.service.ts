@@ -226,7 +226,6 @@ export class CaseFilesService {
         'caseFile.currentStage',
         'caseFile.location',
         'caseFile.caseStatus',
-        'caseFile.filingDate',
         'caseFile.lastUpdateDate',
         'caseFile.statusColor',
         'caseFile.observations'
@@ -310,7 +309,6 @@ export class CaseFilesService {
       observations: true,
       currentStage: true,
       caseStatus: true,
-      filingDate: true,
       lastUpdateDate: true,
       statusColor: true,
       authority: { id: true, name: true },
@@ -487,7 +485,6 @@ export class CaseFilesService {
         'caseFile.observations',
         'caseFile.currentStage',
         'caseFile.caseStatus',
-        'caseFile.filingDate',
         'caseFile.lastUpdateDate',
         'caseFile.statusColor'
       ])
@@ -523,7 +520,6 @@ export class CaseFilesService {
           'caseFile.observations',
           'caseFile.currentStage',
           'caseFile.caseStatus',
-          'caseFile.filingDate',
           'caseFile.lastUpdateDate',
           'caseFile.statusColor',
           'subject.id',
@@ -598,7 +594,6 @@ export class CaseFilesService {
           'caseFile.observations',
           'caseFile.currentStage',
           'caseFile.caseStatus',
-          'caseFile.filingDate',
           'caseFile.lastUpdateDate',
           'caseFile.statusColor',
           'subject.id',        
@@ -831,7 +826,6 @@ export class CaseFilesService {
   id: number;
   caseNumber: string;
   location: string;
-  filingDate: Date | null;
   observations: string;
   caseStatus: string;
   subject?: { id: number; name: string };
@@ -849,7 +843,6 @@ export class CaseFilesService {
       'caseFile.id',
       'caseFile.caseNumber',
       'caseFile.location',
-      'caseFile.filingDate',
       'caseFile.observations',
       'caseFile.caseStatus',
       'subject.id',
@@ -876,7 +869,6 @@ export class CaseFilesService {
     id: caseFile.id,
     caseNumber: caseFile.caseNumber,
     location: caseFile.location || '',
-    filingDate: caseFile.filingDate || null,
     observations: caseFile.observations || '',
     caseStatus: caseFile.caseStatus,
     subject: (caseFile as any).subject ? {

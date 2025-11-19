@@ -16,7 +16,6 @@ interface CaseFile {
   observations: string;
   currentStage?: string;
   caseStatus?: string;
-  filingDate?: Date;
   lastUpdateDate?: Date;
   statusColor?: string;
   subject?: { id: number; name: string };
