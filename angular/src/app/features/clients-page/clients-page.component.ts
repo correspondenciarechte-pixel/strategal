@@ -5,6 +5,7 @@ import { PageHeaderComponent, BreadcrumbItem } from '@app/shared/components/page
 import { ClientFormComponent } from '@app/shared/components/client-form/client-form.component';
 import { Client } from '@app/core/models/client.interface';
 import { ClientService } from '@app/core/services/client.service';
+import { AuthService } from '@app/core/services/auth.service';
 
 @Component({
   selector: 'app-clients-page',
@@ -16,6 +17,7 @@ import { ClientService } from '@app/core/services/client.service';
 export class ClientsPageComponent implements OnInit {
   private readonly clientService = inject(ClientService);
   private readonly router = inject(Router);
+  protected readonly authService = inject(AuthService);
 
   protected clients = signal<Client[]>([]);
   protected isLoading = signal<boolean>(false);
