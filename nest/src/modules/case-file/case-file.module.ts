@@ -15,6 +15,7 @@ import { TasksModule } from '../task/task.module';
 import { UsersModule } from '../users/users.module';
 import { ClientsModule } from '../client/client.module';
 import { Client } from '../client/client.entity';
+import { SubWorkflowTrackingCaseFile } from '../sub-workflow-tracking-case-file/entities/sub-workflow-tracking-case-file.entity';
 
 @Module({
   imports: [
@@ -23,7 +24,8 @@ import { Client } from '../client/client.entity';
       CaseFileRequirement,
       Subject,
       Authority,
-      Client
+      Client,
+      SubWorkflowTrackingCaseFile
     ]),
     
     UserAccessTokensModule,

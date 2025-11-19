@@ -26,6 +26,11 @@ export class CreateSubWorkflowStatusDto {
   @IsNotEmpty()
   @MaxLength(255)
   headerName: string;
+
+  @ApiProperty({ description: 'Comentarios opcionales', example: 'Comentario sobre el seguimiento', required: false })
+  @IsString()
+  @MaxLength(255)
+  comments?: string;
 }
 
 

@@ -9,6 +9,8 @@ import { SubWorkflowHeader } from '../sub-workflow-tables/entities/sub-workflow-
 import { CaseFile } from '../case-file/case-file.entity';
 import { User } from '../users/users.entity';
 import { UserAccessTokensModule } from '../user-access-tokens/user-access-tokens.module';
+import { DocumentsModule } from '../document/document.module';
+import { FilesModule } from '../file/file.module';
 
 @Module({
   imports: [
@@ -21,6 +23,8 @@ import { UserAccessTokensModule } from '../user-access-tokens/user-access-tokens
       User,
     ]),
     UserAccessTokensModule,
+    DocumentsModule,
+    FilesModule,
   ],
   controllers: [SubWorkflowTrackingCaseFileController],
   providers: [SubWorkflowTrackingCaseFileService],

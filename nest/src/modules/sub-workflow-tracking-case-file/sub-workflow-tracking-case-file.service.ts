@@ -8,6 +8,7 @@ import { SubWorkflowTableChange } from './entities/sub-workflow-table-change.ent
 import { CaseFile } from '../case-file/case-file.entity';
 import { CreateSubWorkflowStatusDto } from './dto/create-sub-workflow-status.dto';
 import { CreateSubWorkflowTableChangeDto } from './dto/create-sub-workflow-table-change.dto';
+import { DocumentsService } from '../document/document.service';
 
 interface FetchTableDataParams {
   tableId?: number;
@@ -58,6 +59,7 @@ export class SubWorkflowTrackingCaseFileService {
     private readonly caseFileRepository: Repository<CaseFile>,
     @InjectRepository(SubWorkflowHeader)
     private readonly subWorkflowHeaderRepository: Repository<SubWorkflowHeader>,
+    private readonly documentsService: DocumentsService,
   ) {}
 
   async FetchTableData(params: FetchTableDataParams): Promise<SubWorkflowTableData> {
@@ -382,9 +384,28 @@ export class SubWorkflowTrackingCaseFileService {
     return toTableId && Number.isFinite(toTableId) ? toTableId : null;
   }
 
-  async CreateOrUpdateStatus(dto: CreateSubWorkflowStatusDto, userId?: number): Promise<SubWorkflowTrackingCaseFile> {
+  async CreateOrUpdateStatus(
+    dto: CreateSubWorkflowStatusDto, 
+    userId?: number,
+    file?: Express.Multer.File
+  ): Promise<SubWorkflowTrackingCaseFile> {
     const { caseFile, trackingTable, trackingHeader } = await this.ValidateStatusEntities(dto);
     const { lastChange, previousTracking, existingTracking } = await this.GetTrackingContext(dto);
+
+    let uploadedDocumentId: number | null = null;
+    if (file) {
+      const uploadedDoc = await this.documentsService.CreateWithType(
+        {
+          documentTypeName: 'Seguimiento',
+          observations: dto.comments || `Documento de workflow: ${file.originalname}`,
+          caseFile: { id: dto.caseFileId } as any,
+        },
+        file,
+        caseFile.caseNumber,
+        userId
+      );
+      uploadedDocumentId = uploadedDoc.id;
+    }
 
     const savedTracking = await this.SaveOrUpdateTracking(
       existingTracking,
@@ -393,6 +414,7 @@ export class SubWorkflowTrackingCaseFileService {
       trackingHeader,
       dto.headerName,
       userId,
+      uploadedDocumentId,
     );
 
     await this.CreateTableChangeIfNeeded(
@@ -465,10 +487,14 @@ export class SubWorkflowTrackingCaseFileService {
     trackingHeader: SubWorkflowHeader,
     headerName: string,
     userId?: number,
+    documentId?: number | null,
   ): Promise<SubWorkflowTrackingCaseFile> {
     if (existingTracking) {
       existingTracking.headerName = headerName;
       existingTracking.updatedByUser = userId ? { id: userId } as any : undefined;
+      if (documentId !== null && documentId !== undefined) {
+        existingTracking.document = documentId ? { id: documentId } as any : undefined;
+      }
       return this.subWorkflowTrackingCaseFileRepository.save(existingTracking);
     }
 
@@ -479,6 +505,7 @@ export class SubWorkflowTrackingCaseFileService {
       headerName,
       createdByUser: userId ? { id: userId } as any : undefined,
       updatedByUser: userId ? { id: userId } as any : undefined,
+      document: documentId ? { id: documentId } as any : undefined,
     });
     return this.subWorkflowTrackingCaseFileRepository.save(newTracking);
   }

@@ -494,7 +494,8 @@ export class SubWorkflowBoardComponent implements OnInit, OnDestroy {
       trackingTableId,
       trackingHeaderId: header.id,
       headerName: record.valorNuevo || '',
-    });
+      comments: record.comentariosTexto || undefined,
+    }, record.archivo || undefined);
   }
 
   private SaveStatuses(requests: Observable<any>[], table: SubWorkflowTableState): void {

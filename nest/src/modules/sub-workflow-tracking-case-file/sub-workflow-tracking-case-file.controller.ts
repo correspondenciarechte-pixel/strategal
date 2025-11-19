@@ -1,5 +1,6 @@
-import { Body, Controller, Get, Post, Query, UseGuards, Req, Param, ParseIntPipe } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags, ApiParam } from '@nestjs/swagger';
+import { Body, Controller, Get, Post, Query, UseGuards, Req, Param, ParseIntPipe, UseInterceptors, UploadedFile } from '@nestjs/common';
+import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags, ApiParam, ApiConsumes } from '@nestjs/swagger';
+import { FileInterceptor } from '@nestjs/platform-express';
 import { SubWorkflowTrackingCaseFileService } from './sub-workflow-tracking-case-file.service';
 import { AuthGuard } from '../user-access-tokens/jwt.guard';
 import { CreateSubWorkflowStatusDto } from './dto/create-sub-workflow-status.dto';
@@ -50,10 +51,13 @@ export class SubWorkflowTrackingCaseFileController {
   }
 
   @Post('status')
+  @UseInterceptors(FileInterceptor('file'))
+  @ApiConsumes('multipart/form-data')
   @ApiOperation({ summary: 'Crear o actualizar status de sub-workflow para un expediente' })
   @ApiResponse({ status: 201, description: 'Status creado o actualizado correctamente' })
   async CreateOrUpdateStatus(
     @Body() dto: CreateSubWorkflowStatusDto,
+    @UploadedFile() file: Express.Multer.File,
     @Req() req: CustomRequest,
   ): Promise<{
     success: boolean;
@@ -63,7 +67,7 @@ export class SubWorkflowTrackingCaseFileController {
     timestamp: string;
   }> {
     const userId = req.user?.id;
-    const status = await this.subWorkflowTrackingCaseFileService.CreateOrUpdateStatus(dto, userId);
+    const status = await this.subWorkflowTrackingCaseFileService.CreateOrUpdateStatus(dto, userId, file);
     return {
       success: true,
       statusCode: 201,

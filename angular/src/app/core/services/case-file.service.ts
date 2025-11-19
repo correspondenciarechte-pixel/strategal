@@ -123,7 +123,7 @@ export interface HistoryItem {
   createdAt: string;
   displayDate?: string;
   trackingDate?: string;
-  kind?: 'tracking' | 'task' | 'support';
+  kind?: 'tracking' | 'task' | 'support' | 'subworkflow';
 }
 
 export interface CaseFileHistory {

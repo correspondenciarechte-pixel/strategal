@@ -86,8 +86,20 @@ export class SubWorkflowService {
     trackingTableId: number;
     trackingHeaderId: number;
     headerName: string;
-  }): Observable<ApiResponse<any>> {
-    return this.apiService.Post<any>('sub-workflow-tracking-case-file/status', data);
+    comments?: string;
+  }, file?: File): Observable<ApiResponse<any>> {
+    const formData = new FormData();
+    formData.append('caseFileId', data.caseFileId.toString());
+    formData.append('trackingTableId', data.trackingTableId.toString());
+    formData.append('trackingHeaderId', data.trackingHeaderId.toString());
+    formData.append('headerName', data.headerName);
+    if (data.comments) {
+      formData.append('comments', data.comments);
+    }
+    if (file) {
+      formData.append('file', file);
+    }
+    return this.apiService.Post<any>('sub-workflow-tracking-case-file/status', formData);
   }
 }
 
