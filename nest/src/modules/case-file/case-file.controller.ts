@@ -502,7 +502,7 @@ export class CaseFilesController{
     @ApiParam({
       name: 'id',
       type: 'number',
-      description: 'ID del caso',
+      description: 'ID del expediente',
       example: 1
     })
     async GetCaseFileHistory(@Param('id', ParseIntPipe) id: number, @Req() req: CustomRequest) {
@@ -532,18 +532,18 @@ export class CaseFilesController{
     @UseGuards(AuthGuard)
     @ApiBearerAuth()
     @ApiOperation({ 
-      summary: 'Obtener caso por ID',
-      description: 'Obtiene los detalles de un caso específico por su ID'
+      summary: 'Obtener expediente por ID',
+      description: 'Obtiene los detalles de un expediente específico por su ID'
     })
     @ApiParam({
       name: 'id',
       type: 'number',
-      description: 'ID del caso',
+      description: 'ID del expediente',
       example: 1
     })
     @ApiResponse({
       status: 200,
-      description: 'Caso encontrado exitosamente'
+      description: 'Expediente encontrado exitosamente'
     })
     async GetById(@Param('id', ParseIntPipe) id: number, @Req() req: CustomRequest) {
       try {
@@ -552,13 +552,13 @@ export class CaseFilesController{
         const caseFile = await this.caseFilesService.FindOne(id);
         
         if (!caseFile) {
-          throw new NotFoundException(`Caso con ID ${id} no encontrado`);
+          throw new NotFoundException(`Expediente con ID ${id} no encontrado`);
         }
         
         return {
           success: true,
           statusCode: 200,
-          message: 'Caso encontrado exitosamente',
+          message: 'Expediente encontrado exitosamente',
           data: caseFile,
           timestamp: new Date().toISOString()
         };
@@ -595,7 +595,7 @@ export class CaseFilesController{
             id: { type: 'number', example: 1 },
             caseNumber: { type: 'string', example: 'EXP-2024-001' },
             location: { type: 'string', example: 'Ciudad de México' },
-            observations: { type: 'string', example: 'Observaciones del caso' },
+            observations: { type: 'string', example: 'Observaciones del expediente' },
             caseStatus: { type: 'string', example: 'activo' },
             subject: {
               type: 'object',

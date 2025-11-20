@@ -50,7 +50,7 @@ export class DashboardComponent implements OnInit {
     }
 
     protected OnCaseCreated(caseData: any): void {
-        this.toastService.ShowSuccess('Caso creado exitosamente');
+        this.toastService.ShowSuccess('Expediente creado exitosamente');
         this.RefreshAllDashboardComponents();
 
         if (this.casesCard) {

@@ -34,9 +34,9 @@
                           placeholder="Descripción detallada de la tarea"></textarea>
               </div>
               
-              <!-- Asignar a caso -->
+              <!-- Asignar a expediente -->
               <div class="form-group mb-3">
-                <label class="form-label fw-semibold mb-2">Asignar a caso</label>
+                <label class="form-label fw-semibold mb-2">Asignar a expediente</label>
                 
                 <!-- Searchbar para casos -->
                 <div class="position-relative">
@@ -87,7 +87,7 @@
                 </div>
 
 
-                <!-- Caso seleccionado -->
+                <!-- Expediente seleccionado -->
                 <div *ngIf="selectedCase" class="mt-2 d-flex align-items-center gap-2">
                   <div class="badge bg-success d-flex align-items-center gap-2">
                     <span>{{ selectedCase.caseNumber }}</span>

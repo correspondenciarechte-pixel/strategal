@@ -134,6 +134,9 @@ export class CaseFormsComponent implements OnInit, OnChanges {
     
     if (this.isEditMode && this.caseFileId) {
       await this.LoadCaseFileForEdit(this.caseFileId);
+    } else {
+      // Preseleccionar al usuario actual cuando se crea un caso nuevo
+      this.PreselectCurrentUser();
     }
   }
 
@@ -158,6 +161,33 @@ export class CaseFormsComponent implements OnInit, OnChanges {
     this.cdr.detectChanges();
   }
 }
+
+  private PreselectCurrentUser(): void {
+    const currentUser = this.authService.GetCurrentUser();
+    if (currentUser && !this.isEditMode) {
+      // Convertir el usuario actual al formato esperado por selectedUsers
+      const userForSelection: User = {
+        id: currentUser.id,
+        firstName: currentUser.firstName,
+        lastName: currentUser.lastName,
+        email: currentUser.email,
+        username: currentUser.email // Usar email como username si no está disponible
+      };
+      
+      // Verificar que el usuario no esté ya seleccionado
+      if (!this.selectedUsers.find(u => u.id === userForSelection.id)) {
+        this.selectedUsers.push(userForSelection);
+        const userIdControl = this.caseForm.get('userId');
+        if (userIdControl) {
+          userIdControl.setValue(this.selectedUsers.map(u => u.id));
+          if (userIdControl.hasError('required')) {
+            userIdControl.setErrors(null);
+          }
+        }
+        this.cdr.detectChanges();
+      }
+    }
+  }
 
   private async LoadCaseFileForEdit(caseFileId: number): Promise<void> {
     try {
@@ -307,7 +337,13 @@ export class CaseFormsComponent implements OnInit, OnChanges {
   SelectUser(user: User): void {
     if (!this.selectedUsers.find(u => u.id === user.id)) {
       this.selectedUsers.push(user);
-      this.caseForm.get('userId')?.setValue(this.selectedUsers.map(u => u.id));
+      const userIdControl = this.caseForm.get('userId');
+      if (userIdControl) {
+        userIdControl.setValue(this.selectedUsers.map(u => u.id));
+        if (userIdControl.hasError('required')) {
+          userIdControl.setErrors(null);
+        }
+      }
     }
     this.userSearchQuery = '';
     this.showUserDropdown = false;
@@ -317,7 +353,18 @@ export class CaseFormsComponent implements OnInit, OnChanges {
 
   RemoveSelectedUser(userId: number): void {
     this.selectedUsers = this.selectedUsers.filter(u => u.id !== userId);
-    this.caseForm.get('userId')?.setValue(this.selectedUsers.map(u => u.id));
+    const userIdControl = this.caseForm.get('userId');
+    if (userIdControl) {
+      if (this.selectedUsers.length === 0) {
+        userIdControl.setValue('', { emitEvent: false });
+        userIdControl.setErrors({ required: true });
+      } else {
+        userIdControl.setValue(this.selectedUsers.map(u => u.id));
+        if (userIdControl.hasError('required') && this.selectedUsers.length > 0) {
+          userIdControl.setErrors(null);
+        }
+      }
+    }
     this.cdr.detectChanges();
   }
 
@@ -487,6 +534,16 @@ export class CaseFormsComponent implements OnInit, OnChanges {
 
   protected OnSubmit(): void {
     this.UpdateClientValidators();
+    
+    // Validar que al menos un usuario esté seleccionado
+    if (this.selectedUsers.length === 0) {
+      const userIdControl = this.caseForm.get('userId');
+      if (userIdControl) {
+        userIdControl.setErrors({ required: true });
+        userIdControl.markAsTouched();
+      }
+      this.cdr.detectChanges();
+    }
 
     if (this.caseForm.valid) {
       this.isSubmitting = true;
@@ -508,9 +565,7 @@ export class CaseFormsComponent implements OnInit, OnChanges {
     const formValues = this.caseForm.getRawValue();
     const formData = new FormData();
 
-    const userIds = this.isEditMode 
-      ? this.selectedUsers.map(u => u.id)
-      : this.AddCurrentUserToUserIdList();
+    const userIds = this.selectedUsers.map(u => u.id);
     
     if (userIds.length > 0) formData.append('userId', JSON.stringify(userIds));
     
@@ -643,15 +698,6 @@ export class CaseFormsComponent implements OnInit, OnChanges {
     }
   }
 
-  private AddCurrentUserToUserIdList(): number[] {
-    const currentUser = this.authService.GetCurrentUser();
-    const selectedUserIds = this.caseForm.get('userId')?.value || [];
-    
-    const userIds = selectedUserIds.map((id: any) => parseInt(id, 10)).filter((id: number) => !isNaN(id));    
-    if (currentUser && !userIds.includes(currentUser.id)) userIds.push(currentUser.id);
-    
-    return userIds;
-  }
 
   private async CreateCaseFile(formData: FormData): Promise<void> {
     try {
@@ -661,8 +707,8 @@ export class CaseFormsComponent implements OnInit, OnChanges {
       this.CloseModal();
       this.ResetForm();
     } catch (error) {
-      this.toastService.ShowError('Error al crear el caso');
-      console.error('Error al crear el caso:', error);
+      this.toastService.ShowError('Error al crear el expediente');
+      console.error('Error al crear el expediente:', error);
     } finally {
       this.isSubmitting = false;
       this.cdr.detectChanges();
@@ -711,6 +757,11 @@ export class CaseFormsComponent implements OnInit, OnChanges {
     this.isEditMode = false;
     this.EnableNewClientFields(false); 
     this.locationOptions = ['Presencial', 'En línea'];
+    
+    // Preseleccionar al usuario actual después de resetear (solo si no está en modo edición)
+    if (!this.isEditMode) {
+      this.PreselectCurrentUser();
+    }
     
     if (this.subjects.length === 0) {
       this.LoadInitialData();

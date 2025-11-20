@@ -532,90 +532,123 @@ export class SeedService implements OnModuleInit {
     private async seedSubWorkflowTrackingTablesAndHeaders(): Promise<void> {
         const impi = await this.authorityService.FindByName('IMPI - Instituto Mexicano de la Propiedad Industrial');
         const propiedadIntelectualSubject = await this.subjectService.FindByName('PROPIEDAD INTELECTUAL');
+        const tjajal = await this.authorityService.FindByName('TJAJAL - Tribunal de Justicia Administrativa del Estado de Jalisco');
+        const administrativoSubject = await this.subjectService.FindByName('ADMINISTRATIVO');
 
-        if (!impi || !propiedadIntelectualSubject) {
-            this.logger.warn('   No se encontró la autoridad IMPI o la materia PROPIEDAD INTELECTUAL. Saltando creación de tablas de sub-workflows.');
-            return;
+        const tables = [];
+
+        // Agregar tablas de sub-workflow para materia PROPIEDAD INTELECTUAL
+        if (impi && propiedadIntelectualSubject) {
+            tables.push(
+                {
+                    tableName: 'Monitoreo Declaración de uso',
+                    description: 'Lista de casos activos y su progreso',
+                    authorityId: null,
+                    subjectId: propiedadIntelectualSubject.id,
+                    headers: [
+                        { headerName: 'ID', displayOrder: 1 },
+                        { headerName: 'Nombre del cliente', displayOrder: 2 },
+                        { headerName: 'Expediente', displayOrder: 3 },
+                        { headerName: 'Titular', displayOrder: 4 },
+                        { headerName: 'N° Marca', displayOrder: 5 },
+                        { headerName: 'Signo distintivo', displayOrder: 6 },
+                        { headerName: 'Contacto', displayOrder: 7 },
+                        { headerName: 'Exp. Registro', displayOrder: 8 },
+                        { headerName: 'Fecha de concesión', displayOrder: 9 },
+                        { headerName: 'Fecha de inicio de declaración de uso 3a', displayOrder: 10 },
+                        { headerName: 'Fecha límite de declaración de uso 3m', displayOrder: 11 },
+                        { headerName: 'Sentido', displayOrder: 12 },
+                    ],
+                },
+                {
+                    tableName: 'Monitoreo renovación',
+                    description: 'Lista de casos activos y su progreso',
+                    authorityId: null,
+                    subjectId: propiedadIntelectualSubject.id,
+                    headers: [
+                        { headerName: 'ID', displayOrder: 1 },
+                        { headerName: 'Nombre del cliente', displayOrder: 2 },
+                        { headerName: 'Expediente', displayOrder: 3 },
+                        { headerName: 'Titular', displayOrder: 4 },
+                        { headerName: 'N° Marca', displayOrder: 5 },
+                        { headerName: 'Signo distintivo', displayOrder: 6 },
+                        { headerName: 'Contacto', displayOrder: 7 },
+                        { headerName: 'Fecha de terminación', displayOrder: 8 },
+                        { headerName: 'Fecha de renovación 6m', displayOrder: 9 },
+                        { headerName: 'Fecha límite de renovación 6m', displayOrder: 10 },
+                        { headerName: 'Sentido', displayOrder: 11 },
+                    ],
+                },
+                {
+                    tableName: 'Negativas de desistimientos',
+                    description: 'Lista de casos activos y su progreso',
+                    authorityId: null,
+                    subjectId: propiedadIntelectualSubject.id,
+                    headers: [
+                        { headerName: 'ID', displayOrder: 1 },
+                        { headerName: 'Nombre del cliente', displayOrder: 2 },
+                        { headerName: 'Expediente', displayOrder: 3 },
+                        { headerName: 'Titular', displayOrder: 4 },
+                        { headerName: 'N° Marca', displayOrder: 5 },
+                        { headerName: 'Signo distintivo', displayOrder: 6 },
+                        { headerName: 'Contacto', displayOrder: 7 },
+                        { headerName: 'Exp. Registro', displayOrder: 8 },
+                        { headerName: 'Fecha de resolución', displayOrder: 9 },
+                        { headerName: 'Fecha de notificación', displayOrder: 10 },
+                        { headerName: 'Sentido', displayOrder: 11 },
+                        { headerName: 'Observaciones', displayOrder: 12 },
+                    ],
+                },
+                {
+                    tableName: 'Monitoreo En conflicto',
+                    description: 'Lista de casos activos y su progreso',
+                    authorityId: null,
+                    subjectId: propiedadIntelectualSubject.id,
+                    headers: [
+                        { headerName: 'ID', displayOrder: 1 },
+                        { headerName: 'Nombre del cliente', displayOrder: 2 },
+                        { headerName: 'Expediente', displayOrder: 3 },
+                        { headerName: 'Titular', displayOrder: 4 },
+                        { headerName: 'N° Marca', displayOrder: 5 },
+                        { headerName: 'Estatus', displayOrder: 6 },
+                        { headerName: 'Novedad', displayOrder: 7 },
+                        { headerName: 'En conflicto con', displayOrder: 8 },
+                        { headerName: 'Última revisión', displayOrder: 9 },
+                    ],
+                },
+            );
+        } else {
+            this.logger.warn('   No se encontró la autoridad IMPI o la materia PROPIEDAD INTELECTUAL. Saltando creación de tablas de sub-workflows para PROPIEDAD INTELECTUAL.');
         }
 
-        const tables = [
-            {
-                tableName: 'Monitoreo Declaración de uso',
-                description: 'Lista de casos activos y su progreso',
-                authorityId: null,
-                subjectId: propiedadIntelectualSubject.id,
+        // Agregar tablas de sub-workflow para materia ADMINISTRATIVO
+        if (tjajal && administrativoSubject) {
+            tables.push({
+                tableName: 'Seguimiento TJAJAL',
+                description: 'Lista de casos activos y su progreso en TJAJAL',
+                authorityId: tjajal.id,
+                subjectId: administrativoSubject.id,
                 headers: [
                     { headerName: 'ID', displayOrder: 1 },
-                    { headerName: 'Nombre del cliente', displayOrder: 2 },
-                    { headerName: 'Expediente', displayOrder: 3 },
-                    { headerName: 'Titular', displayOrder: 4 },
-                    { headerName: 'N° Marca', displayOrder: 5 },
-                    { headerName: 'Signo distintivo', displayOrder: 6 },
-                    { headerName: 'Contacto', displayOrder: 7 },
-                    { headerName: 'Exp. Registro', displayOrder: 8 },
-                    { headerName: 'Fecha de concesión', displayOrder: 9 },
-                    { headerName: 'Fecha de inicio de declaración de uso 3a', displayOrder: 10 },
-                    { headerName: 'Fecha límite de declaración de uso 3m', displayOrder: 11 },
-                    { headerName: 'Sentido', displayOrder: 12 },
+                    { headerName: 'Expediente', displayOrder: 2 },
+                    { headerName: 'Nombre del cliente', displayOrder: 3 },
+                    { headerName: 'Ubicación', displayOrder: 4 },
+                    { headerName: 'Observaciones', displayOrder: 5 },
+                    { headerName: 'Promos pendientes', displayOrder: 6 },
+                    { headerName: 'Admisión', displayOrder: 7 },
+                    { headerName: 'Aclaración de Admisión', displayOrder: 8 },
+                    { headerName: 'Contestación', displayOrder: 9 },
+                    { headerName: 'Ampliación', displayOrder: 10 },
+                    { headerName: 'Admisión Contestación', displayOrder: 11 },
+                    { headerName: 'Alegatos', displayOrder: 12 },
+                    { headerName: 'Sentencia', displayOrder: 13 },
+                    { headerName: 'Aclaración de Sentencia', displayOrder: 14 },
+                    { headerName: 'Voluntarios', displayOrder: 15 },
                 ],
-            },
-            {
-                tableName: 'Monitoreo renovación',
-                description: 'Lista de casos activos y su progreso',
-                authorityId: null,
-                subjectId: propiedadIntelectualSubject.id,
-                headers: [
-                    { headerName: 'ID', displayOrder: 1 },
-                    { headerName: 'Nombre del cliente', displayOrder: 2 },
-                    { headerName: 'Expediente', displayOrder: 3 },
-                    { headerName: 'Titular', displayOrder: 4 },
-                    { headerName: 'N° Marca', displayOrder: 5 },
-                    { headerName: 'Signo distintivo', displayOrder: 6 },
-                    { headerName: 'Contacto', displayOrder: 7 },
-                    { headerName: 'Fecha de terminación', displayOrder: 8 },
-                    { headerName: 'Fecha de renovación 6m', displayOrder: 9 },
-                    { headerName: 'Fecha límite de renovación 6m', displayOrder: 10 },
-                    { headerName: 'Sentido', displayOrder: 11 },
-                ],
-            },
-            {
-                tableName: 'Negativas de desistimientos',
-                description: 'Lista de casos activos y su progreso',
-                authorityId: null,
-                subjectId: propiedadIntelectualSubject.id,
-                headers: [
-                    { headerName: 'ID', displayOrder: 1 },
-                    { headerName: 'Nombre del cliente', displayOrder: 2 },
-                    { headerName: 'Expediente', displayOrder: 3 },
-                    { headerName: 'Titular', displayOrder: 4 },
-                    { headerName: 'N° Marca', displayOrder: 5 },
-                    { headerName: 'Signo distintivo', displayOrder: 6 },
-                    { headerName: 'Contacto', displayOrder: 7 },
-                    { headerName: 'Exp. Registro', displayOrder: 8 },
-                    { headerName: 'Fecha de resolución', displayOrder: 9 },
-                    { headerName: 'Fecha de notificación', displayOrder: 10 },
-                    { headerName: 'Sentido', displayOrder: 11 },
-                    { headerName: 'Observaciones', displayOrder: 12 },
-                ],
-            },
-            {
-                tableName: 'Monitoreo En conflicto',
-                description: 'Lista de casos activos y su progreso',
-                authorityId: null,
-                subjectId: propiedadIntelectualSubject.id,
-                headers: [
-                    { headerName: 'ID', displayOrder: 1 },
-                    { headerName: 'Nombre del cliente', displayOrder: 2 },
-                    { headerName: 'Expediente', displayOrder: 3 },
-                    { headerName: 'Titular', displayOrder: 4 },
-                    { headerName: 'N° Marca', displayOrder: 5 },
-                    { headerName: 'Estatus', displayOrder: 6 },
-                    { headerName: 'Novedad', displayOrder: 7 },
-                    { headerName: 'En conflicto con', displayOrder: 8 },
-                    { headerName: 'Última revisión', displayOrder: 9 },
-                ],
-            },
-        ];
+            });
+        } else {
+            this.logger.warn('   No se encontró la autoridad TJAJAL o la materia ADMINISTRATIVO. Saltando creación de tabla de sub-workflow para administrativo.');
+        }
 
         for (const tableData of tables) {
             let table = await this.subWorkflowTableRepository.findOne({

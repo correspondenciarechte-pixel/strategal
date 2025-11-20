@@ -139,16 +139,16 @@ export class TaskcardComponent implements OnInit, AfterViewInit, OnDestroy {
       distinctUntilChanged(),
       switchMap(query => {
         if (query.length >= 2) {
-          // Si hay un caseFileId, buscar solo usuarios asignados al caso
+          // Si hay un caseFileId, buscar solo usuarios asignados al expediente
           if (this.caseFileId) {
             return this.apiService.Get<any[]>(`users/GetUsersByCaseFile/${this.caseFileId}`, { search: query, limit: 20 });
           }
-          // Si hay un caso seleccionado, buscar solo usuarios asignados al caso
+          // Si hay un expediente seleccionado, buscar solo usuarios asignados al expediente
           const caseId = this.selectedCase?.id || this.taskForm.get('caseId')?.value;
           if (caseId) {
             return this.apiService.Get<any[]>(`users/GetUsersByCaseFile/${caseId}`, { search: query, limit: 20 });
           }
-          // Si no hay caso, buscar en todos los usuarios
+          // Si no hay expediente, buscar en todos los usuarios
           return this.apiService.Get<any[]>('users/GetAllUsersBySearch', { search: query, limit: 20 });
         }
         return of({ data: [] });
@@ -436,20 +436,20 @@ async RemoveRequisito(index: number, section: string = 'requisitos'): Promise<vo
       const searchParams = { search: query, limit: 20 };
       let response;
       
-      // Si hay un caseFileId, buscar solo usuarios asignados al caso
+      // Si hay un caseFileId, buscar solo usuarios asignados al expediente
       if (this.caseFileId) {
         response = await firstValueFrom(
           this.apiService.Get<any[]>(`users/GetUsersByCaseFile/${this.caseFileId}`, searchParams)
         );
       } 
-      // Si hay un caso seleccionado, buscar solo usuarios asignados al caso
+      // Si hay un expediente seleccionado, buscar solo usuarios asignados al expediente
       else if (this.selectedCase?.id || this.taskForm.get('caseId')?.value) {
         const caseId = this.selectedCase?.id || this.taskForm.get('caseId')?.value;
         response = await firstValueFrom(
           this.apiService.Get<any[]>(`users/GetUsersByCaseFile/${caseId}`, searchParams)
         );
       } 
-      // Si no hay caso, buscar en todos los usuarios
+      // Si no hay expediente, buscar en todos los usuarios
       else {
         response = await firstValueFrom(
           this.apiService.Get<any[]>('users/GetAllUsersBySearch', searchParams)
@@ -566,8 +566,8 @@ async RemoveRequisito(index: number, section: string = 'requisitos'): Promise<vo
     this.showCaseDropdown = false;
     this.filteredCases = [];
     
-    // Limpiar usuarios seleccionados y filtrados cuando se cambia el caso
-    // para que solo se muestren usuarios del nuevo caso
+    // Limpiar usuarios seleccionados y filtrados cuando se cambia el expediente
+    // para que solo se muestren usuarios del nuevo expediente
     this.selectedUsers = [];
     this.filteredUsers = [];
     this.searchQuery = '';
@@ -707,7 +707,7 @@ private async BuildTaskDataFromForm(formData: any): Promise<any> {
  
   private async CreateTaskFromData(taskData: any, caseId?: number): Promise<void> {
     if (!caseId) {
-      this.HandleSubmissionError('Debes asignar la tarea a un caso');
+      this.HandleSubmissionError('Debes asignar la tarea a un expediente');
       return;
     }
 
@@ -825,9 +825,9 @@ private SaveTaskDataToTemplate(taskData: any): void {
   }
 
   /**
-   *  Resuelve el ID del caso a usar para la tarea
+   *  Resuelve el ID del expediente a usar para la tarea
    * @param formValues - Valores del formulario
-   * @returns number | null - ID del caso o null si no se encuentra
+   * @returns number | null - ID del expediente o null si no se encuentra
    */
     private ResolveCaseId(formValues: any): number | null {
     if (this.caseFileId) return this.caseFileId;
@@ -864,9 +864,9 @@ private SaveTaskDataToTemplate(taskData: any): void {
       error: (err) => {
         this.selectedCase = {
           id: savedData.caseId,
-          caseNumber: `Caso ID: ${savedData.caseId}`
+          caseNumber: `Expediente ID: ${savedData.caseId}`
         };
-        this.caseSearchQuery = `Caso ID: ${savedData.caseId}`;
+        this.caseSearchQuery = `Expediente ID: ${savedData.caseId}`;
         this.cdr.detectChanges();
       }
     });
