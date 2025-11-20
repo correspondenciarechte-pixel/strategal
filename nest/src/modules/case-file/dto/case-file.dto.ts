@@ -1,11 +1,12 @@
-import { IsOptional, IsString, ValidateNested, IsDate, IsNumber, IsArray } from 'class-validator';
-import { Type } from 'class-transformer'; // <-- Importar Type
+import { IsOptional, IsString, ValidateNested, IsDate, IsNumber, IsArray, IsBoolean } from 'class-validator';
+import { Type, Transform } from 'class-transformer';
 import { CreateClientDto } from '../../client/dto/create-client.dto';
 
 export class CreateCaseFileDto {
 
+  @IsOptional()
   @IsString()
-  caseNumber: string;
+  caseNumber?: string;
 
   @IsOptional()
   @IsString()
@@ -26,10 +27,6 @@ export class CreateCaseFileDto {
   @IsOptional()
   @IsString()
   statusColor?: string;
-
-  @IsOptional()
-  @IsString()
-  filingDate?: Date;
 
   @IsOptional()
   @IsString()
@@ -56,8 +53,21 @@ export class CreateCaseFileDto {
   authorityId?: number;
 
   @IsOptional()
+  @IsNumber()
+  roomId?: number;
+
+  @IsOptional()
   @ValidateNested()
   @Type(() => CreateClientDto)
   newClient?: CreateClientDto;
+
+  @IsOptional()
+  @IsBoolean()
+  @Transform(({ value }) => value === 'true' || value === true || value === '1')
+  isDirectAppeal?: boolean | null;
+
+  @IsOptional()
+  @IsString()
+  sourceCaseNumber?: string;
 }
 

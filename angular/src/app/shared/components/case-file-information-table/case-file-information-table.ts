@@ -1,58 +1,102 @@
-﻿import { Component, OnInit, inject, ChangeDetectionStrategy, ChangeDetectorRef } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectionStrategy, ChangeDetectorRef, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
+import { Subject, takeUntil, debounceTime, distinctUntilChanged } from 'rxjs';
 import { CaseFileService, CaseFileInformation, PaginatedCaseFileResponse, CaseFileUser } from '../../../core/services/case-file.service'; // Ajusta la ruta
 import { ApiResponse } from '../../../core/models/api-response.model'; 
-import { BreadcrumbItem, PageHeaderComponent } from '../page-header/page-header.component';
+import { PageHeaderComponent } from '../page-header/page-header.component';
+import { BreadcrumbComponent } from '../breadcrumb/breadcrumb.component';
+import { PageContainerComponent } from '../page-container/page-container.component';
+import { BreadcrumbService } from '@app/core/services/breadcrumb.service';
 
 @Component({
   selector: 'app-case-file-information-table',
   standalone: true,
-  imports: [CommonModule, PageHeaderComponent],
+  imports: [CommonModule, FormsModule, PageHeaderComponent, BreadcrumbComponent, PageContainerComponent],
   templateUrl: './case-file-information-table.html',
   styleUrls: ['./case-file-information-table.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
-export class CaseFileInformationTableComponent implements OnInit {
+export class CaseFileInformationTableComponent implements OnInit, OnDestroy {
 
   private readonly route = inject(ActivatedRoute);
   private readonly caseFileService = inject(CaseFileService);
   private readonly cdr = inject(ChangeDetectorRef);
+  private readonly breadcrumbService = inject(BreadcrumbService);
+  private readonly destroy$ = new Subject<void>();
+  private readonly searchSubject = new Subject<string>();
 
   protected authorityId: number | null = null; 
   protected subjectId: number | null = null;   
   protected authorityName: string = 'Autoridad';
+  protected subjectName: string = 'Materia';
   protected expedientes: CaseFileInformation[] = [];
   protected isLoading: boolean = true;
 
+  protected searchTerm: string = '';
   protected totalResultados: number = 0;
   protected paginaActual: number = 1;
   protected limitePorPagina: number = 10;
   protected totalPages: number = 1;
-  protected breadcrumbs: BreadcrumbItem[] = [];
-  protected headerBreadcrumbs: BreadcrumbItem[] = [];
+  protected pageSizeOptions: number[] = [5, 10, 25, 50, 100];
 
   ngOnInit(): void {
-    this.route.paramMap.subscribe(params => {
-      this.authorityId = Number(params.get('authorityId'));
-      this.subjectId = Number(params.get('subjectId'));
-      const nameFromQuery = this.route.snapshot.queryParamMap.get('authorityName');
-      if (nameFromQuery) {
-        this.authorityName = nameFromQuery;
-      }
-      this.headerBreadcrumbs = [
-        { label: 'Inicio', route: '/' },
-        { label: this.authorityName, route: this.subjectId ? `/subject/${this.subjectId}` : undefined },
-        { label: 'Información de expedientes', isActive: true }
-      ];
-      if (this.authorityId) {
+    this.SetupSearchDebounce();
+
+    this.route.paramMap
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(params => {
+        this.authorityId = Number(params.get('authorityId'));
+        this.subjectId = Number(params.get('subjectId'));
+        
+        const qp = this.route.snapshot.queryParamMap;
+        const authorityNameQP = qp.get('authorityName');
+        const subjectNameQP = qp.get('subjectName');
+        
+        if (authorityNameQP) this.authorityName = authorityNameQP;
+        if (subjectNameQP) this.subjectName = subjectNameQP;
+        
+        // ✅ Actualizar etiquetas de breadcrumbs
+        if (this.subjectId) {
+          this.breadcrumbService.SetCustomLabel(`/subject/${this.subjectId}`, this.subjectName);
+        }
+        if (this.authorityId && this.subjectId) {
+          // Actualizar label para la ruta de tracking
+          const trackingUrl = `/subject/${this.subjectId}/authority/${this.authorityId}/tracking`;
+          this.breadcrumbService.SetCustomLabel(trackingUrl, this.authorityName);
+          
+          // Actualizar label para la ruta actual de información de expedientes
+          const casesUrl = `/subject/${this.subjectId}/authority/${this.authorityId}/cases`;
+          this.breadcrumbService.SetCustomLabel(casesUrl, this.authorityName);
+        }
+        if (this.authorityId) {
+          this.LoadCaseFiles();
+        } else {
+          console.error("Authority ID no encontrado en la ruta.");
+          this.isLoading = false;
+          this.cdr.detectChanges();
+        }
+      });
+  }
+
+  ngOnDestroy(): void {
+    this.destroy$.next();
+    this.destroy$.complete();
+    this.searchSubject.complete();
+  }
+
+  private SetupSearchDebounce(): void {
+    this.searchSubject
+      .pipe(
+        takeUntil(this.destroy$),
+        debounceTime(500),
+        distinctUntilChanged()
+      )
+      .subscribe(() => {
+        this.paginaActual = 1; // Reset a la primera página al buscar
         this.LoadCaseFiles();
-      } else {
-        console.error("Authority ID no encontrado en la ruta.");
-        this.isLoading = false;
-        this.cdr.detectChanges();
-      }
-    });
+      });
   }
 
   private GetSortedUsers(users: CaseFileUser[]): CaseFileUser[] {
@@ -112,28 +156,31 @@ export class CaseFileInformationTableComponent implements OnInit {
       page: this.paginaActual,
       limit: this.limitePorPagina,
       authorityId: this.authorityId,
+      search: this.searchTerm.trim() || undefined,
       sortBy: 'caseNumber',
       sortOrder: 'ASC' as 'ASC' | 'DESC'
     };
 
-    this.caseFileService.GetCaseFilesPaginated(params).subscribe({
-      next: (response: ApiResponse<PaginatedCaseFileResponse>) => {
-        if (response.success && response.data) {
-          this.expedientes = response.data.cases;
-          this.totalResultados = response.data.total;
-          this.totalPages = response.data.totalPages;
-        } else {
-          this.HandleError(response.message || 'No se recibieron datos.');
-        }
-        this.isLoading = false;
-        this.cdr.detectChanges();
-      },
-      error: (err) => {
-        this.HandleError(err.message || 'Error al cargar expedientes.');
-        this.isLoading = false;
-        this.cdr.detectChanges();
-      },
-    });
+    this.caseFileService.GetCaseFilesPaginated(params)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (response: ApiResponse<PaginatedCaseFileResponse>) => {
+          if (response.success && response.data) {
+            this.expedientes = response.data.cases;
+            this.totalResultados = response.data.total;
+            this.totalPages = response.data.totalPages;
+          } else {
+            this.HandleError(response.message || 'No se recibieron datos.');
+          }
+          this.isLoading = false;
+          this.cdr.detectChanges();
+        },
+        error: (err) => {
+          this.HandleError(err.message || 'Error al cargar expedientes.');
+          this.isLoading = false;
+          this.cdr.detectChanges();
+        },
+      });
   }
 
   private HandleError(errorMessage: string): void {
@@ -149,5 +196,28 @@ export class CaseFileInformationTableComponent implements OnInit {
       this.paginaActual = nuevaPagina;
       this.LoadCaseFiles();
     }
+  }
+
+  public OnSearchInput(): void {
+    this.searchSubject.next(this.searchTerm);
+  }
+
+  public OnSearchKeyPress(event: KeyboardEvent): void {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      this.searchSubject.next(this.searchTerm);
+    }
+  }
+
+  public ClearSearch(): void {
+    this.searchTerm = '';
+    this.paginaActual = 1;
+    this.LoadCaseFiles();
+  }
+
+  public OnPageSizeChange(newSize: number): void {
+    this.limitePorPagina = newSize;
+    this.paginaActual = 1;
+    this.LoadCaseFiles();
   }
 }

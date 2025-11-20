@@ -1,79 +1,121 @@
-﻿
+
 <div class="table-page-container">
-  <app-page-header 
-  [title]="authorityName || 'Autoridad'"
-  subtitle="Información de expedientes"
-  [breadcrumbs]="headerBreadcrumbs"
-  [showBreadcrumbs]="true">
+  <app-breadcrumb></app-breadcrumb>
+  <app-page-container>
+    <app-page-header 
+      [title]="authorityName || 'Autoridad'"
+      subtitle="Información de expedientes">
 
-  <div class="results-count" *ngIf="!isLoading">
-    {{ totalResultados }} resultados
-  </div>
+    <section class="content-section">
+      <div class="search-bar">
+        <div class="search-input-wrapper">
+          <input 
+            type="text"
+            class="search-input" 
+            placeholder="Buscar expediente..."
+            [(ngModel)]="searchTerm"
+            (ngModelChange)="OnSearchInput()"
+            (keypress)="OnSearchKeyPress($event)"
+            [disabled]="isLoading"
+          />
+          <i class="bi bi-search search-icon"></i>
+          <button
+            type="button"
+            class="clear-input"
+            *ngIf="searchTerm"
+            (click)="ClearSearch()"
+            [disabled]="isLoading"
+            aria-label="Limpiar búsqueda"
+          >
+            ×
+          </button>
+        </div>
 
-  <div *ngIf="isLoading" class="loading-state">
-    <p>Cargando expedientes...</p>
-  </div>
+        <select 
+          class="page-size-selector"
+          [(ngModel)]="limitePorPagina"
+          (change)="OnPageSizeChange(limitePorPagina)"
+          [disabled]="isLoading || totalResultados === 0">
+          <option *ngFor="let option of pageSizeOptions" [value]="option">
+            {{ option }} por página
+          </option>
+        </select>
 
-  <div class="table-responsive" *ngIf="!isLoading">
-    <table class="table">
-      <thead>
-        <tr>
-          <th>ID</th>
-          <th>Expediente</th>
-          <th>Nombre de cliente</th>
-          <th>Abogado</th>
-          <th>Contacto</th>
-          <th>Correo electrónico</th>
-          <th>Domicilio</th>
-          <th>Datos Identificación</th>
-          <th>Autorizados</th>
-          <th>Honorarios</th>
-          <th>Devolucion Documentos</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr *ngFor="let item of expedientes">
-          <td>{{ item.id || '-' }}</td>
-          <td>{{ item.caseNumber || '-' }}</td>
-          <td>{{ item.client.name || '-' }}</td>
-          <td>{{ GetMainLawyerName(item) }}</td>
-          <td>{{ item.client.phoneNumber || '-' }}</td>
-          <td>{{ item.client.email || '-' }}</td>
-          <td>{{ item.client.address || '-' }}</td> 
-          
-          <td>{{ '-' }}</td>
-          <td>
-            <span>{{ GetAuthorizedUsersString(item) }}</span>
-          </td>
-          <td>-</td>
-          <td>-</td>
-        </tr>
-        <tr *ngIf="expedientes.length === 0">
-          <td [colSpan]="11" class="no-results-row">
-            No se encontraron expedientes para esta autoridad.
-          </td>
-        </tr>
-      </tbody>
-    </table>
-  </div>
+        <div class="results-count" *ngIf="!isLoading && totalResultados > 0">
+          {{ totalResultados }} resultados
+        </div>
+      </div>
 
-  <div class="paginacion-container" *ngIf="!isLoading && totalPages > 1">
-    <button
-      class="pagination-button"
-      (click)="CambiarPagina(paginaActual - 1)"
-      [disabled]="paginaActual === 1">
-      Anterior
-    </button>
-    <span class="pagination-info">
-      Página {{ paginaActual }} de {{ totalPages }}
-    </span>
-    <button
-      class="pagination-button"
-      (click)="CambiarPagina(paginaActual + 1)"
-      [disabled]="paginaActual === totalPages">
-      Siguiente
-    </button>
-  </div>
-  
-  </app-page-header>
+      <div *ngIf="isLoading" class="loading-state">
+        <div class="spinner"></div>
+        <p>Cargando expedientes...</p>
+      </div>
+
+      <div *ngIf="!isLoading && expedientes.length === 0" class="no-results-container">
+        <p>No se encontraron expedientes para esta autoridad.</p>
+      </div>
+
+      <div class="table-responsive" *ngIf="!isLoading && expedientes.length > 0">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Expediente</th>
+              <th>Nombre de cliente</th>
+              <th>Abogado</th>
+              <th>Contacto</th>
+              <th>Correo electrónico</th>
+              <th>Domicilio</th>
+              <th>Datos Identificación</th>
+              <th>Autorizados</th>
+              <th>Honorarios</th>
+              <th>Devolucion Documentos</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let item of expedientes">
+              <td>{{ item.id || '-' }}</td>
+              <td>{{ item.caseNumber || '-' }}</td>
+              <td>{{ item.client?.name || '-' }}</td>
+              <td>{{ GetMainLawyerName(item) }}</td>
+              <td>{{ item.client?.phoneNumber || '-' }}</td>
+              <td>{{ item.client?.email || '-' }}</td>
+              <td>{{ item.client?.address || '-' }}</td> 
+              
+              <td>{{ '-' }}</td>
+              <td>
+                <span>{{ GetAuthorizedUsersString(item) }}</span>
+              </td>
+              <td>-</td>
+              <td>-</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="pagination-container" *ngIf="!isLoading && totalPages > 1">
+        <div class="pagination-info">
+          Página {{ paginaActual }} de {{ totalPages }}
+        </div>
+
+        <div class="pagination">
+          <button
+            class="pagination-button"
+            (click)="CambiarPagina(paginaActual - 1)"
+            [disabled]="paginaActual === 1 || isLoading">
+            <i class="bi bi-chevron-left"></i>
+            Anterior
+          </button>
+          <button
+            class="pagination-button"
+            (click)="CambiarPagina(paginaActual + 1)"
+            [disabled]="paginaActual === totalPages || isLoading">
+            Siguiente
+            <i class="bi bi-chevron-right"></i>
+          </button>
+        </div>
+      </div>
+    </section>
+    </app-page-header>
+  </app-page-container>
 </div>

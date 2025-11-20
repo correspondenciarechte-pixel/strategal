@@ -1,0 +1,111 @@
+<div class="modal-overlay" *ngIf="isVisible" (click)="CloseModal()">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h4 class="modal-title">{{ isEditMode ? 'Editar cliente' : 'Crear nuevo cliente' }}</h4>
+      <button type="button" class="btn-close" (click)="CloseModal()">
+        <span class="material-symbols-outlined">close</span>
+      </button>
+    </div>
+
+    <div class="modal-body">
+      @if (isLoading) {
+        <div class="loading-container">
+          <div class="spinner-border text-primary" role="status">
+            <span class="visually-hidden">Cargando...</span>
+          </div>
+          <span class="ms-2 text-muted">Cargando datos del cliente...</span>
+        </div>
+      } @else {
+      <form [formGroup]="clientForm" (ngSubmit)="OnSubmit()">
+        <div class="row mb-3">
+          <div class="col-md-12">
+            <label for="name" class="form-label">Nombre completo *</label>
+            <input 
+              type="text" 
+              class="form-control" 
+              id="name" 
+              formControlName="name"
+              [class.is-invalid]="GetFieldError('name')"
+              placeholder="Ingrese el nombre completo del cliente"
+              [disabled]="isSubmitting">
+            @if (GetFieldError('name')) {
+              <div class="invalid-feedback">{{ GetFieldError('name') }}</div>
+            }
+          </div>
+        </div>
+
+        <div class="row mb-3">
+          <div class="col-md-12">
+            <label for="email" class="form-label">Correo electrónico *</label>
+            <input 
+              type="email" 
+              class="form-control" 
+              id="email" 
+              formControlName="email"
+              [class.is-invalid]="GetFieldError('email')"
+              placeholder="ejemplo@cliente.com"
+              [disabled]="isSubmitting">
+            @if (GetFieldError('email')) {
+              <div class="invalid-feedback">{{ GetFieldError('email') }}</div>
+            }
+          </div>
+        </div>
+
+        <div class="row mb-3">
+          <div class="col-md-12">
+            <label for="phoneNumber" class="form-label">Teléfono</label>
+            <div class="input-group">
+              <span class="input-group-text">+52</span>
+              <input 
+                type="tel" 
+                class="form-control" 
+                id="phoneNumber" 
+                formControlName="phoneNumber"
+                placeholder="55 1234 5678"
+                (blur)="OnPhoneBlur()"
+                [disabled]="isSubmitting">
+            </div>
+            <small class="form-text text-muted">El prefijo +52 de México se agregará automáticamente</small>
+          </div>
+        </div>
+
+        <div class="row mb-3">
+          <div class="col-md-12">
+            <label for="address" class="form-label">Dirección</label>
+            <textarea 
+              class="form-control" 
+              id="address" 
+              formControlName="address"
+              rows="3"
+              placeholder="Ingrese la dirección completa del cliente"
+              [disabled]="isSubmitting"></textarea>
+          </div>
+        </div>
+      </form>
+      }
+    </div>
+
+    <div class="modal-footer">
+      <button 
+        type="button" 
+        class="btn btn-outline-secondary" 
+        (click)="CloseModal()"
+        [disabled]="isSubmitting">
+        Cancelar
+      </button>
+      <button 
+        type="button" 
+        class="btn btn-primary" 
+        (click)="OnSubmit()"
+        [disabled]="isSubmitting || clientForm.invalid">
+        @if (isSubmitting) {
+          <span class="spinner-border spinner-border-sm me-2" role="status"></span>
+          {{ isEditMode ? 'Actualizando...' : 'Guardando...' }}
+        } @else {
+          {{ isEditMode ? 'Actualizar' : 'Guardar' }}
+        }
+      </button>
+    </div>
+  </div>
+</div>
+

@@ -1,15 +1,19 @@
 import { Injectable, Logger, BadRequestException, UnauthorizedException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { TrackingCaseFile } from './entities/tracking-case-file.entity';
+import { TrackingCaseFile, TrackingValueType } from './entities/tracking-case-file.entity';
 import { TrackingHeader } from './entities/tracking-header.entity';
 import { CaseFile } from '../case-file/case-file.entity';
 import { DocumentsService } from '../document/document.service';
+import { OverdueCasesService } from '../overdue-cases/overdue-cases.service';
 
 interface TrackingRecordInput {
+  trackingRecordId?: number;
   caseFileId: number;
   trackingHeaderId: number;
-  trackingDate: Date | string;
+  trackingDate?: Date | string | null;
+  valueText?: string | null;
+  valueType?: TrackingValueType | `${TrackingValueType}`;
   comments?: string;
   generateTask?: boolean;
   sendToPending?: boolean;
@@ -28,6 +32,7 @@ export class TrackingCaseFilesService {
     @InjectRepository(CaseFile)
     private readonly caseFileRepository: Repository<CaseFile>,
     private readonly documentsService: DocumentsService,
+    private readonly overdueCasesService: OverdueCasesService,
   ) {}
 
  
@@ -46,7 +51,7 @@ export class TrackingCaseFilesService {
     return await this.trackingRepository.find({
       where: { caseFile: { id: caseFileId } },
       relations: ['trackingHeader', 'document', 'updateByUser'],
-      order: { trackingDate: 'DESC' },
+      order: { createdAt: 'DESC', trackingDate: 'DESC' },
     });
   }
 
@@ -69,12 +74,28 @@ export class TrackingCaseFilesService {
           continue;
         }
 
-        let tracking = await this.trackingRepository.findOne({
-          where: {
-            caseFile: { id: record.caseFileId },
-            trackingHeader: { id: record.trackingHeaderId },
-          },
-        });
+        let tracking: TrackingCaseFile | null = null;
+
+        if (record.trackingRecordId) {
+          tracking = await this.trackingRepository.findOne({
+            where: { id: record.trackingRecordId },
+            relations: ['caseFile', 'trackingHeader'],
+          });
+
+          if (!tracking) {
+            this.logger.warn(
+              `Tracking record ${record.trackingRecordId} no encontrado; se creará uno nuevo.`,
+            );
+          } else if (
+            tracking.caseFile?.id !== record.caseFileId ||
+            tracking.trackingHeader?.id !== record.trackingHeaderId
+          ) {
+            this.logger.warn(
+              `Tracking record ${record.trackingRecordId} no coincide con el expediente o header. Se creará uno nuevo.`,
+            );
+            tracking = null;
+          }
+        }
 
         let uploadedDocumentId: number | null = null;
         if (record.fileIndex !== undefined && files[record.fileIndex]) {
@@ -87,7 +108,7 @@ export class TrackingCaseFilesService {
               caseFile: { id: record.caseFileId } as any,
             },
             file,
-            caseFile.caseNumber,
+            record.caseFileId,
             userId
           );
 
@@ -95,14 +116,21 @@ export class TrackingCaseFilesService {
           this.logger.log(` Archivo subido: ${file.originalname}`);
         }
 
-        const trackingDate =
-          typeof record.trackingDate === 'string'
-            ? new Date(record.trackingDate)
-            : record.trackingDate;
+        const resolvedValueType = this.ResolveValueType(record);
+        const normalizedValues = this.NormalizeValueInput(record, resolvedValueType);
+
+        if (!normalizedValues) {
+          this.logger.warn(
+            `Registro inválido para caseFile ${record.caseFileId}, header ${record.trackingHeaderId}.`,
+          );
+          continue;
+        }
 
         if (tracking) {
-          tracking.trackingDate = trackingDate;
-          tracking.comments = record.comments || tracking.comments;
+          tracking.trackingDate = normalizedValues.trackingDate;
+          tracking.valueText = normalizedValues.valueText;
+          tracking.valueType = resolvedValueType;
+          tracking.comments = record.comments ?? tracking.comments;
           tracking.updateByUser = { id: userId } as any;
           if (uploadedDocumentId) tracking.document = { id: uploadedDocumentId } as any;
           tracking = await this.trackingRepository.save(tracking);
@@ -111,7 +139,9 @@ export class TrackingCaseFilesService {
           tracking = this.trackingRepository.create({
             caseFile: { id: record.caseFileId } as any,
             trackingHeader: { id: record.trackingHeaderId } as any,
-            trackingDate,
+            trackingDate: normalizedValues.trackingDate,
+            valueText: normalizedValues.valueText,
+            valueType: resolvedValueType,
             comments: record.comments,
             updateByUser: { id: userId } as any,
             document: uploadedDocumentId ? ({ id: uploadedDocumentId } as any) : null,
@@ -127,7 +157,23 @@ export class TrackingCaseFilesService {
       }
     }
 
+    // Verificar estado de rezago para los casos actualizados (de forma asíncrona, sin bloquear)
+    const uniqueCaseFileIds = [...new Set(records.map(r => r.caseFileId))];
+    this.VerifyOverdueStatusForCases(uniqueCaseFileIds).catch(error => {
+      this.logger.error('Error al verificar estado de rezago después de guardar:', error);
+    });
+
     return savedRecords;
+  }
+
+  private async VerifyOverdueStatusForCases(caseFileIds: number[]): Promise<void> {
+    for (const caseFileId of caseFileIds) {
+      try {
+        await this.overdueCasesService.CheckCaseFileOverdue(caseFileId);
+      } catch (error) {
+        this.logger.error(`Error al verificar rezago para caso ${caseFileId}:`, error);
+      }
+    }
   }
 
 
@@ -168,5 +214,46 @@ export class TrackingCaseFilesService {
     }
     
     throw new BadRequestException(`Error interno del servidor: ${error.message}`);
+  }
+
+  private ResolveValueType(record: TrackingRecordInput): TrackingValueType {
+    if (record.valueType && Object.values(TrackingValueType).includes(record.valueType as TrackingValueType)) {
+      return record.valueType as TrackingValueType;
+    }
+
+    if (record.trackingDate) {
+      return TrackingValueType.DATE;
+    }
+
+    return TrackingValueType.TEXT;
+  }
+
+  private NormalizeValueInput(
+    record: TrackingRecordInput,
+    type: TrackingValueType,
+  ): { trackingDate: Date | null; valueText: string | null } | null {
+    if (type === TrackingValueType.DATE) {
+      if (!record.trackingDate) {
+        return null;
+      }
+
+      const parsed =
+        typeof record.trackingDate === 'string'
+          ? new Date(record.trackingDate)
+          : record.trackingDate;
+
+      if (Number.isNaN(parsed?.getTime?.())) {
+        return null;
+      }
+
+      return { trackingDate: parsed, valueText: null };
+    }
+
+    const valueText = (record.valueText ?? '').trim();
+    if (!valueText) {
+      return null;
+    }
+
+    return { trackingDate: null, valueText };
   }
 }

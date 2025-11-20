@@ -1,4 +1,4 @@
-﻿import { Component, EventEmitter, Input, Output, OnInit, OnChanges, SimpleChanges, ChangeDetectionStrategy, ChangeDetectorRef, inject } from '@angular/core';
+import { Component, EventEmitter, Input, Output, OnInit, OnChanges, SimpleChanges, ChangeDetectionStrategy, ChangeDetectorRef, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
@@ -30,13 +30,20 @@ interface CaseFileForEdit {
   id: number;
   caseNumber: string;
   location: string;
-  filingDate: string | null;
   observations: string;
   caseStatus: string;
   subject?: { id: number; name: string };
   authority?: { id: number; name: string };
+  room?: Room;
   client: { id: number; name: string; email: string; phoneNumber: string };
   assignedUsers: Array<{ id: number; firstName: string; lastName: string; email: string }>;
+  isDirectAppeal?: boolean | null;
+}
+
+interface Room {
+  id: number;
+  roomName: string;
+  roomNumber: number;
 }
 
 @Component({
@@ -77,20 +84,31 @@ export class CaseFormsComponent implements OnInit, OnChanges {
   protected showClientDropdown: boolean = false;
   protected isClientSelected: boolean = false;
   protected isEditMode: boolean = false;
+  protected filteredSourceCases: any[] = [];
+  protected sourceCaseSearchQuery: string = '';
+  protected showSourceCaseDropdown: boolean = false;
+  private sourceCaseSearchTimeout: any;
+  protected rooms: Room[] = [];
+  protected filteredRooms: Room[] = [];
+  protected isLoadingRooms: boolean = false;
+  protected locationOptions: string[] = ['Presencial', 'En línea'];
 
   constructor() {
     this.caseForm = this.fb.group({
-      caseNumber: ['', [Validators.required]],
+      caseNumber: [''], 
       location: [''],
-      filingDate: [''],
       observations: [''],
       subjectId: ['', [Validators.required]],
       authorityId: ['', [Validators.required]],
       userId: ['', [Validators.required]],
+      roomId: [''],
       clientSearch: [''], 
       clientId: [null], 
       newClientEmail: [{ value: '', disabled: true }, [Validators.email]],
       newClientPhone: [{ value: '', disabled: true }],
+      isDirectAppeal: [null],
+      sourceCaseNumber: [''],
+      newClientAddress: [{ value: '', disabled: true }],
     });
   }
 
@@ -116,23 +134,58 @@ export class CaseFormsComponent implements OnInit, OnChanges {
     
     if (this.isEditMode && this.caseFileId) {
       await this.LoadCaseFileForEdit(this.caseFileId);
+    } else {
+      // Preseleccionar al usuario actual cuando se crea un caso nuevo
+      this.PreselectCurrentUser();
     }
   }
 
-  protected async LoadInitialData(): Promise<void> {
-    this.isLoading = true;
+  private async LoadInitialData(): Promise<void> {
+  this.isLoading = true;
 
-    try {
-      await Promise.all([
-        this.LoadSubjects(),
-        this.LoadAuthorities()
-      ]);
-    } catch (error) {
-      console.error('Error al cargar los datos iniciales:', error);
-      this.toastService.ShowError('Error al cargar los datos iniciales');
-    } finally {
-      this.isLoading = false;
-      this.cdr.detectChanges();
+  try {
+    await Promise.all([
+      this.LoadSubjects(),
+      this.LoadAuthorities()
+    ]);
+    
+    const subjectId = this.caseForm.get('subjectId')?.value;
+    if (subjectId) {
+      await this.LoadRooms();
+    }
+  } catch (error) {
+    console.error('Error al cargar los datos iniciales:', error);
+    this.toastService.ShowError('Error al cargar los datos iniciales');
+  } finally {
+    this.isLoading = false;
+    this.cdr.detectChanges();
+  }
+}
+
+  private PreselectCurrentUser(): void {
+    const currentUser = this.authService.GetCurrentUser();
+    if (currentUser && !this.isEditMode) {
+      // Convertir el usuario actual al formato esperado por selectedUsers
+      const userForSelection: User = {
+        id: currentUser.id,
+        firstName: currentUser.firstName,
+        lastName: currentUser.lastName,
+        email: currentUser.email,
+        username: currentUser.email // Usar email como username si no está disponible
+      };
+      
+      // Verificar que el usuario no esté ya seleccionado
+      if (!this.selectedUsers.find(u => u.id === userForSelection.id)) {
+        this.selectedUsers.push(userForSelection);
+        const userIdControl = this.caseForm.get('userId');
+        if (userIdControl) {
+          userIdControl.setValue(this.selectedUsers.map(u => u.id));
+          if (userIdControl.hasError('required')) {
+            userIdControl.setErrors(null);
+          }
+        }
+        this.cdr.detectChanges();
+      }
     }
   }
 
@@ -149,27 +202,43 @@ export class CaseFormsComponent implements OnInit, OnChanges {
         this.toastService.ShowError('No se encontraron datos del expediente');
         return;
       }
+
+      if (caseData.location && !this.locationOptions.includes(caseData.location)) {
+        this.locationOptions = [...this.locationOptions, caseData.location];
+      }
       
       this.caseForm.patchValue({
         caseNumber: caseData.caseNumber,
         location: caseData.location || '',
-        filingDate: caseData.filingDate ? caseData.filingDate.split('T')[0] : '',
         observations: caseData.observations || '',
         subjectId: caseData.subject?.id || '',
         authorityId: caseData.authority?.id || '',
+        isDirectAppeal: caseData.isDirectAppeal ?? null,
+        roomId: caseData.room?.id || '',
       });
 
       if (caseData.subject?.id) {
-        await this.LoadAuthorities();
-      }
+      await Promise.all([
+        this.LoadAuthorities(),
+        this.LoadRooms() 
+      ]);
+    }
 
       if (caseData.client) {
         this.clientSearchQuery = caseData.client.name;
         this.isClientSelected = true;
+        let phoneValue = caseData.client.phoneNumber || '';
+        if (phoneValue.startsWith('+52')) {
+          phoneValue = phoneValue.substring(3);
+        } else if (phoneValue.startsWith('52')) {
+          phoneValue = phoneValue.substring(2);
+        }
+        
         this.caseForm.patchValue({
           clientId: caseData.client.id,
           newClientEmail: caseData.client.email,
-          newClientPhone: caseData.client.phoneNumber
+          newClientPhone: phoneValue,
+          newClientAddress: (caseData.client as any).address || ''
         });
         this.caseForm.get('clientSearch')?.disable();
         this.EnableNewClientFields(false, caseData.client as any);
@@ -268,7 +337,13 @@ export class CaseFormsComponent implements OnInit, OnChanges {
   SelectUser(user: User): void {
     if (!this.selectedUsers.find(u => u.id === user.id)) {
       this.selectedUsers.push(user);
-      this.caseForm.get('userId')?.setValue(this.selectedUsers.map(u => u.id));
+      const userIdControl = this.caseForm.get('userId');
+      if (userIdControl) {
+        userIdControl.setValue(this.selectedUsers.map(u => u.id));
+        if (userIdControl.hasError('required')) {
+          userIdControl.setErrors(null);
+        }
+      }
     }
     this.userSearchQuery = '';
     this.showUserDropdown = false;
@@ -278,7 +353,18 @@ export class CaseFormsComponent implements OnInit, OnChanges {
 
   RemoveSelectedUser(userId: number): void {
     this.selectedUsers = this.selectedUsers.filter(u => u.id !== userId);
-    this.caseForm.get('userId')?.setValue(this.selectedUsers.map(u => u.id));
+    const userIdControl = this.caseForm.get('userId');
+    if (userIdControl) {
+      if (this.selectedUsers.length === 0) {
+        userIdControl.setValue('', { emitEvent: false });
+        userIdControl.setErrors({ required: true });
+      } else {
+        userIdControl.setValue(this.selectedUsers.map(u => u.id));
+        if (userIdControl.hasError('required') && this.selectedUsers.length > 0) {
+          userIdControl.setErrors(null);
+        }
+      }
+    }
     this.cdr.detectChanges();
   }
 
@@ -354,21 +440,33 @@ export class CaseFormsComponent implements OnInit, OnChanges {
   private EnableNewClientFields(enable: boolean, client: Client | null = null): void {
     const emailControl = this.caseForm.get('newClientEmail');
     const phoneControl = this.caseForm.get('newClientPhone');
+    const addressControl = this.caseForm.get('newClientAddress');
 
-    if (emailControl && phoneControl) {
+    if (emailControl && phoneControl && addressControl) {
       if (enable) {
         emailControl.enable();
         phoneControl.enable();
+        addressControl.enable();
         emailControl.reset();
         phoneControl.reset();
+        addressControl.reset();
       } else if (client) {
         emailControl.disable();
         phoneControl.disable();
+        addressControl.disable();
         emailControl.setValue(client.email);
-        phoneControl.setValue(client.phoneNumber);
+        let phoneValue = client.phoneNumber || '';
+        if (phoneValue.startsWith('+52')) {
+          phoneValue = phoneValue.substring(3);
+        } else if (phoneValue.startsWith('52')) {
+          phoneValue = phoneValue.substring(2);
+        }
+        phoneControl.setValue(phoneValue);
+        addressControl.setValue(client.address || '');
       } else {
         emailControl.disable();
         phoneControl.disable();
+        addressControl.disable();
       }
     }
   }
@@ -386,14 +484,66 @@ export class CaseFormsComponent implements OnInit, OnChanges {
     }, 200);
   }
 
-  protected async OnSubjectChange(): Promise<void> {
-    this.caseForm.get('authorityId')?.setValue('');
-    await this.LoadAuthorities();
+  protected OnPhoneBlur(): void {
+    const phoneControl = this.caseForm.get('newClientPhone');
+    if (phoneControl && phoneControl.value && !phoneControl.disabled) {
+      let phoneValue = phoneControl.value.trim().replace(/\s+/g, '');
+      
+      if (phoneValue.startsWith('52')) {
+        phoneValue = phoneValue.substring(2);
+      }
+      
+      if (phoneValue.length > 0) {
+        phoneControl.setValue(phoneValue, { emitEvent: false });
+      }
+    }
     this.cdr.detectChanges();
   }
 
+  private FormatPhoneNumber(phone: string | undefined): string | undefined {
+    if (!phone || !phone.trim()) {
+      return undefined;
+    }
+
+    let phoneValue = phone.trim().replace(/\s+/g, '');
+    
+    phoneValue = phoneValue.replace(/\D/g, '');
+    
+    if (phoneValue.startsWith('52')) {
+      phoneValue = phoneValue.substring(2);
+    }
+    
+    if (phoneValue.length > 0) {
+      return `+52${phoneValue}`;
+    }
+    
+    return undefined;
+  }
+
+  protected async OnSubjectChange(): Promise<void> {
+  this.caseForm.get('authorityId')?.setValue('');
+  this.caseForm.get('roomId')?.setValue('');
+  
+  await Promise.all([
+    this.LoadAuthorities(),
+    this.LoadRooms()
+  ]);
+  
+  this.cdr.detectChanges();
+}
+
   protected OnSubmit(): void {
     this.UpdateClientValidators();
+    
+    // Validar que al menos un usuario esté seleccionado
+    if (this.selectedUsers.length === 0) {
+      const userIdControl = this.caseForm.get('userId');
+      if (userIdControl) {
+        userIdControl.setErrors({ required: true });
+        userIdControl.markAsTouched();
+      }
+      this.cdr.detectChanges();
+    }
 
     if (this.caseForm.valid) {
       this.isSubmitting = true;
@@ -415,17 +565,18 @@ export class CaseFormsComponent implements OnInit, OnChanges {
     const formValues = this.caseForm.getRawValue();
     const formData = new FormData();
 
-    const userIds = this.isEditMode 
-      ? this.selectedUsers.map(u => u.id)
-      : this.AddCurrentUserToUserIdList();
+    const userIds = this.selectedUsers.map(u => u.id);
     
     if (userIds.length > 0) formData.append('userId', JSON.stringify(userIds));
     
     formData.append('caseNumber', formValues.caseNumber);
     if (formValues.location) formData.append('location', formValues.location);
-    if (formValues.filingDate) formData.append('filingDate', formValues.filingDate);
     if (formValues.observations) formData.append('observations', formValues.observations);
     if (formValues.subjectId) formData.append('subjectId', formValues.subjectId.toString());
+
+    if (formValues.roomId) {
+    formData.append('roomId', formValues.roomId.toString());
+  }
   
     if (formValues.authorityId) {
       formData.append('authorityId', formValues.authorityId.toString());
@@ -440,15 +591,82 @@ export class CaseFormsComponent implements OnInit, OnChanges {
       } else if (!this.isClientSelected && this.clientSearchQuery.length > 0) {
         formData.append('newClient[name]', this.clientSearchQuery); 
         formData.append('newClient[email]', formValues.newClientEmail);
-        formData.append('newClient[phoneNumber]', formValues.newClientPhone);
-      
-        if (formValues.location) {
-          formData.append('newClient[address]', formValues.location);
+        const formattedPhone = this.FormatPhoneNumber(formValues.newClientPhone);
+        if (formattedPhone) {
+          formData.append('newClient[phoneNumber]', formattedPhone);
+        }
+        if (formValues.newClientAddress) {
+          formData.append('newClient[address]', formValues.newClientAddress);
         }
       }
     }
 
+    if (this.IsAmparoSelected() && formValues.isDirectAppeal !== null) {
+      formData.append('isDirectAppeal', formValues.isDirectAppeal.toString());
+      
+      if (formValues.isDirectAppeal && formValues.sourceCaseNumber) {
+        formData.append('sourceCaseNumber', formValues.sourceCaseNumber.trim());
+      }
+    }
+
     return formData;
+  }
+
+  protected IsAmparoSelected(): boolean {
+    const subjectId = this.caseForm.get('subjectId')?.value;
+    if (!subjectId) return false;
+    
+    const selectedSubject = this.subjects.find(s => s.id === Number(subjectId));
+    return selectedSubject?.name?.toLowerCase() === 'amparo';
+  }
+
+  protected async OnSourceCaseSearch(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const query = input.value.trim();
+    this.sourceCaseSearchQuery = query;
+
+    if (this.sourceCaseSearchTimeout) {
+      clearTimeout(this.sourceCaseSearchTimeout);
+    }
+
+    const isNumeric = /^\d+$/.test(query);
+    const minLength = isNumeric ? 1 : 2;
+
+    if (query.length < minLength) {
+      this.filteredSourceCases = [];
+      this.showSourceCaseDropdown = false;
+      this.cdr.markForCheck();
+      return;
+    }
+
+    this.sourceCaseSearchTimeout = setTimeout(async () => {
+      try {
+        const response = await firstValueFrom(
+          this.apiService.Get<any[]>('case-files/GetAmparoCaseBySearch', { search: query })
+        );
+        this.filteredSourceCases = response.data || [];
+        this.showSourceCaseDropdown = this.filteredSourceCases.length > 0;
+        this.cdr.markForCheck();
+      } catch (error) {
+        this.filteredSourceCases = [];
+        this.showSourceCaseDropdown = false;
+        this.cdr.markForCheck();
+      }
+    }, 300);
+  }
+
+  protected SelectSourceCase(caseFile: any): void {
+    this.caseForm.patchValue({ sourceCaseNumber: caseFile.caseNumber });
+    this.sourceCaseSearchQuery = caseFile.caseNumber;
+    this.showSourceCaseDropdown = false;
+    this.cdr.markForCheck();
+  }
+
+  protected OnSourceCaseBlur(): void {
+    setTimeout(() => {
+      this.showSourceCaseDropdown = false;
+      this.cdr.markForCheck();
+    }, 200);
   }
 
   private UpdateClientValidators(): void {
@@ -480,15 +698,6 @@ export class CaseFormsComponent implements OnInit, OnChanges {
     }
   }
 
-  private AddCurrentUserToUserIdList(): number[] {
-    const currentUser = this.authService.GetCurrentUser();
-    const selectedUserIds = this.caseForm.get('userId')?.value || [];
-    
-    const userIds = selectedUserIds.map((id: any) => parseInt(id, 10)).filter((id: number) => !isNaN(id));    
-    if (currentUser && !userIds.includes(currentUser.id)) userIds.push(currentUser.id);
-    
-    return userIds;
-  }
 
   private async CreateCaseFile(formData: FormData): Promise<void> {
     try {
@@ -498,8 +707,8 @@ export class CaseFormsComponent implements OnInit, OnChanges {
       this.CloseModal();
       this.ResetForm();
     } catch (error) {
-      this.toastService.ShowError('Error al crear el caso');
-      console.error('Error al crear el caso:', error);
+      this.toastService.ShowError('Error al crear el expediente');
+      console.error('Error al crear el expediente:', error);
     } finally {
       this.isSubmitting = false;
       this.cdr.detectChanges();
@@ -535,6 +744,8 @@ export class CaseFormsComponent implements OnInit, OnChanges {
     this.caseForm.reset();
     this.caseForm.get('clientSearch')?.enable();
     this.filteredAuthorities = [...this.authorities];
+    this.filteredRooms = []; 
+    this.rooms = []; 
     this.selectedUsers = [];
     this.userSearchQuery = '';
     this.showUserDropdown = false;
@@ -545,6 +756,12 @@ export class CaseFormsComponent implements OnInit, OnChanges {
     this.isClientSelected = false;
     this.isEditMode = false;
     this.EnableNewClientFields(false); 
+    this.locationOptions = ['Presencial', 'En línea'];
+    
+    // Preseleccionar al usuario actual después de resetear (solo si no está en modo edición)
+    if (!this.isEditMode) {
+      this.PreselectCurrentUser();
+    }
     
     if (this.subjects.length === 0) {
       this.LoadInitialData();
@@ -566,6 +783,9 @@ export class CaseFormsComponent implements OnInit, OnChanges {
       if (field.errors?.['required']) {
         return 'Este campo es requerido';
       }
+      if (field.errors?.['email']) {
+        return 'Correo electrónico inválido';
+      }
     }
     return null;
   }
@@ -573,4 +793,31 @@ export class CaseFormsComponent implements OnInit, OnChanges {
   PreventInputBlur(event: MouseEvent): void {
     event.preventDefault();
   }
+
+  private async LoadRooms(): Promise<void> {
+  try {
+    const subjectId = this.caseForm.get('subjectId')?.value;
+    
+    if (subjectId) {
+      this.isLoadingRooms = true;
+      const endpoint = `rooms/subject/${subjectId}`;
+      const response = await firstValueFrom(this.apiService.Get<Room[]>(endpoint));
+      this.rooms = response.data || [];
+      this.filteredRooms = [...this.rooms];
+      
+      console.log(`Cargadas ${this.rooms.length} salas para subject ${subjectId}`);
+    } else {
+      this.rooms = [];
+      this.filteredRooms = [];
+    }
+  } catch (error) {
+    console.error('Error loading rooms:', error);
+    this.toastService.ShowWarning('No se pudieron cargar las salas');
+    this.rooms = [];
+    this.filteredRooms = [];
+  } finally {
+    this.isLoadingRooms = false;
+    this.cdr.detectChanges();
+  }
+}
 }

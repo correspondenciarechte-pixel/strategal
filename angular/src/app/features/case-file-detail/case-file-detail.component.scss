@@ -38,6 +38,10 @@
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
+  
+  .d-flex {
+    align-items: center;
+  }
 }
 
 .logo {
@@ -183,8 +187,8 @@
 
 .task-badge {
   color: #333;
-  font-weight: 500;
-  font-size: 0.4;
+  font-weight: 600;
+  font-size: 1rem;
 }
 
 .item-date {

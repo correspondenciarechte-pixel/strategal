@@ -1,0 +1,73 @@
+@use "sass:color";
+
+// Variables para un diseño consistente
+$text-primary: #111827;
+$text-secondary: #374151;
+$text-muted: #6b7280;
+$brand-color: #2563eb;
+$background-light: #f8fafc;
+
+.breadcrumb-nav {
+  margin-bottom: 1rem;
+
+  .breadcrumb {
+    background: none;
+    padding: 0;
+    margin: 0;
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    font-size: 0.875rem;
+    gap: 0;
+
+    .breadcrumb-item {
+      display: inline-flex;
+      align-items: center;
+      color: $text-muted;
+
+      &:not(:last-child)::after {
+        content: '/';
+        margin: 0 0.5rem;
+        color: $text-muted;
+        user-select: none;
+        pointer-events: none;
+      }
+
+      &.active {
+        color: $text-primary;
+        font-weight: 500;
+      }
+
+      .breadcrumb-link {
+        color: $brand-color;
+        text-decoration: none;
+        transition: color 0.2s ease;
+
+        &:hover {
+          color: color.adjust($brand-color, $lightness: -10%);
+          text-decoration: underline;
+        }
+
+        &:focus {
+          outline: 2px solid $brand-color;
+          outline-offset: 2px;
+          border-radius: 2px;
+        }
+      }
+    }
+  }
+
+  @media (max-width: 768px) {
+    .breadcrumb {
+      font-size: 0.75rem;
+
+      .breadcrumb-item {
+        &:not(:last-child)::after {
+          margin: 0 0.25rem;
+        }
+      }
+    }
+  }
+}
+

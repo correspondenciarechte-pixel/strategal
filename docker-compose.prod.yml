@@ -5,7 +5,7 @@ services:
   mysql_db:
     environment:
       MYSQL_DATABASE: strategal
-      MYSQL_ROOT_PASSWORD: ***REMOVED***
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
     volumes:
       - mysql-data-prod:/var/lib/mysql
       - ./mysql-init:/docker-entrypoint-initdb.d
@@ -20,15 +20,27 @@ services:
   backend:
     build:
       target: production
+    ports:
+      - "${BACKEND_PORT:-3000}:3000"
     environment:
       NODE_ENV: production
-      DB_NAME: strategal
-      DB_SYNCHRONIZE: "false"
-      DB_LOGGING: "false"
-      LOG_LEVEL: warn
+      DB_HOST: ${DB_HOST:-mysql_db}
+      DB_PORT: "${DB_PORT:-3306}"
+      DB_USERNAME: ${DB_USERNAME:-root}
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_NAME: ${DB_NAME:-strategal}
+      DB_SYNCHRONIZE: ${DB_SYNCHRONIZE:-false}
+      DB_LOGGING: ${DB_LOGGING:-false}
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-24h}
+      LOG_LEVEL: ${LOG_LEVEL:-warn}
+      CORS_ORIGINS: "${CORS_ORIGINS:-https://strategal.com,https://www.strategal.com,http://96.44.146.190:4205,https://96.44.146.190}"
       SENDGRID_API_KEY: "***REMOVED***"
       SENDGRID_EMAIL_FROM: "esteban.cardenas@jarabesoft.com"
     restart: always
+    volumes:
+      - ./nest/logs:/usr/src/app/logs
+      - ./nest/uploadtemplates:/usr/src/app/uploadtemplates
     deploy:
       resources:
         limits:
@@ -45,11 +57,19 @@ services:
   frontend:
     build:
       target: production
+    # Removed container_name to avoid port binding conflicts (same as dev)
+    # Docker will auto-generate a unique name, avoiding conflicts with failed containers
     environment:
       NODE_ENV: production
+      SERVER_NAME: "${SERVER_NAME:-strategal.com}"
+      API_URL: "${API_URL:-http://96.44.146.190:3000/api}"
     restart: always
     ports:
-      - "${FRONTEND_PORT:-4000}:80"
+      - "${FRONTEND_PORT:-4205}:80"
+    depends_on:
+      - backend
+    networks:
+      - strategal-network
     deploy:
       resources:
         limits:

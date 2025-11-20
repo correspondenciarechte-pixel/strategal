@@ -18,8 +18,8 @@
             <span class="tag tag-blue" *ngIf="record.generarTarea">
               <i class="bi bi-check-circle-fill"></i> {{ record.generarTareaLabel }}
             </span>
-            <span class="tag tag-blue" *ngIf="record.mandarPendientes">
-              <i class="bi bi-check-circle-fill"></i> Mandar a pendientes de cumplimiento
+            <span class="tag tag-green" *ngIf="record.subWorkflowTableId && GetTableName(record.subWorkflowTableId)">
+              <i class="bi bi-check-circle-fill"></i> Mover a {{ GetTableName(record.subWorkflowTableId) }}
             </span>
             <span class="tag tag-blue" *ngIf="record.comentariosTexto">
               <i class="bi bi-check-circle-fill"></i> Comentarios
@@ -36,12 +36,17 @@
                 {{ record.generarTareaLabel || 'Generar tarea' }}
               </label>
             </div>
-            <div class="card-col">
-              <label class="checkbox-label">
-                <input type="checkbox" [(ngModel)]="record.mandarPendientes" [disabled]="checkboxesDisabled">
-                <i class="bi" [class.bi-square]="!record.mandarPendientes" [class.bi-check-square-fill]="record.mandarPendientes"></i>
-                Mandar a pendientes de cumplimiento
-              </label>
+            <div class="card-col subworkflow-col" *ngIf="hasSubWorkflowTables">
+              <select 
+                class="form-select subworkflow-select" 
+                [(ngModel)]="record.subWorkflowTableId"
+                (ngModelChange)="OnSubWorkflowTableChange($event, record)"
+                [disabled]="checkboxesDisabled">
+                <option [value]="null">-- Seleccionar tabla --</option>
+                <option *ngFor="let table of subWorkflowTables" [value]="table.id">
+                  {{ table.tableName }}
+                </option>
+              </select>
             </div>
           </div>
 
@@ -73,9 +78,15 @@
             </div>
           </div>
 
-          <div class="card-info">
-            <span class="info-label">Campo modificado:</span>
-            <span class="info-value">{{ GetCampoLabel(record.campo) }}</span>
+          <div class="card-info card-info-inline">
+            <div class="info-block">
+              <span class="info-label">Campo modificado:</span>
+              <span class="info-value">{{ GetCampoLabel(record.campo) }}</span>
+            </div>
+            <div class="info-block">
+              <span class="info-label">Valor nuevo:</span>
+              <span class="info-value">{{ record.valorNuevo || '-' }}</span>
+            </div>
           </div>
         </div>
       </div>

@@ -2,7 +2,9 @@ import { DatePipe, CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '@app/core/services/api.service';
-import { BreadcrumbItem, PageHeaderComponent } from '../page-header/page-header.component';
+import { PageHeaderComponent } from '../page-header/page-header.component';
+import { BreadcrumbComponent } from '../breadcrumb/breadcrumb.component';
+import { PageContainerComponent } from '../page-container/page-container.component';
 import { TaskcardComponent } from '../taskcard/taskcard.component'; 
 import { ToastService } from '@app/core/services/toast.service';
 
@@ -32,16 +34,12 @@ export interface ApiResponse<T> {
 
 @Component({
   selector: 'app-task-template',
-  imports: [DatePipe, CommonModule, FormsModule, PageHeaderComponent, TaskcardComponent],
+  imports: [DatePipe, CommonModule, FormsModule, PageHeaderComponent, BreadcrumbComponent, PageContainerComponent, TaskcardComponent],
   templateUrl: './task-template.component.html',
   styleUrls: ['./task-template.component.scss'],
   standalone: true,
 })
 export class TaskTemplateComponent implements OnInit {
-  protected breadcrumbs: BreadcrumbItem[] = [
-    { label: 'Inicio', route: '/dashboard', isActive: false },
-    { label: 'Crear Plantillas', isActive: true }
-  ];
 
   showUtilizarModal = false;
   selectedTemplateForUse?: TaskTemplate;

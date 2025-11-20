@@ -54,7 +54,15 @@ export class TaskListComponent implements OnInit {
 }
 
   NavigateToTask(taskId: number): void {
-    this.router.navigate(['../task-detail', taskId]); 
+    const task = this.tasks.find(t => t.id === taskId);
+    const authorityId = task?.caseFile?.authority?.id;
+    const authorityName = task?.caseFile?.authority?.name;
+    
+    const queryParams: any = {};
+    if (authorityId) queryParams.authorityId = authorityId;
+    if (authorityName) queryParams.authorityName = authorityName;
+    
+    this.router.navigate(['../task-detail', taskId], { queryParams }); 
   }
 
   ToggleShowAll(): void {

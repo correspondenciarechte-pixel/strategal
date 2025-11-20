@@ -1,31 +1,13 @@
-<!-- Breadcrumb navigation -->
-<nav aria-label="breadcrumb" class="breadcrumb-nav" *ngIf="showBreadcrumbs && breadcrumbs.length > 0">
-  <ol class="breadcrumb">
-    <li 
-      *ngFor="let item of breadcrumbs" 
-      class="breadcrumb-item" 
-      [class.active]="item.isActive"
-      [attr.aria-current]="item.isActive ? 'page' : null">
-      <a 
-        *ngIf="!item.isActive" 
-        href="#" 
-        (click)="onBreadcrumbClick(item, $event)" 
-        class="breadcrumb-link">
-        {{ item.label }}
-      </a>
-      <span *ngIf="item.isActive">{{ item.label }}</span>
-    </li>
-  </ol>
-</nav>
-
-<!-- Main content card -->
-<div class="main-content-card">
-  <!-- Page header (only show if title exists) -->
-  <div class="page-header" *ngIf="title">
-    <h6 class="page-title">{{ title }}</h6>
-    <p class="page-subtitle" *ngIf="subtitle">{{ subtitle }}</p>
+<!-- Page header (only show if title exists) -->
+<div class="page-header" *ngIf="title">
+  <div class="page-header-content">
+    <div>
+      <h6 class="page-title">{{ title }}</h6>
+      <p class="page-subtitle" *ngIf="subtitle">{{ subtitle }}</p>
+    </div>
+    <ng-content select=".action-buttons-header"></ng-content>
   </div>
-  
-  <!-- Content slot -->
-  <ng-content></ng-content>
 </div>
+
+<!-- Content slot -->
+<ng-content></ng-content>
