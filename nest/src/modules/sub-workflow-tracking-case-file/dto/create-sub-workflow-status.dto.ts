@@ -30,6 +30,13 @@ export class CreateSubWorkflowStatusDto {
   trackingDate?: Date;
 
   @ApiProperty({ description: 'Comentarios opcionales', example: 'Comentario sobre el seguimiento', required: false })
+  @Transform(({ value }) => {
+    if (value === '' || value === null || value === undefined) {
+      return undefined;
+    }
+    return value;
+  })
+  @IsOptional()
   @IsString()
   @MaxLength(255)
   comments?: string;

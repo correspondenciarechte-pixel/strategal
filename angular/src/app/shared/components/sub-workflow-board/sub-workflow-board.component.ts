@@ -10,6 +10,7 @@ import {
   SubWorkflowTableDetail,
   SubWorkflowTableSummary,
 } from '@core/services/sub-workflow.service';
+import { ApiService } from '@core/services/api.service';
 import { PageHeaderComponent, BreadcrumbItem } from '@app/shared/components/page-header/page-header.component';
 import { TrackingModalComponent, EditRecord } from '@app/shared/components/tracking-modal/tracking-modal.component';
 import { Subject, debounceTime, takeUntil, forkJoin, finalize, Observable } from 'rxjs';
@@ -50,6 +51,7 @@ interface SubWorkflowTableState {
 })
 export class SubWorkflowBoardComponent implements OnInit, OnDestroy {
   private readonly subWorkflowService = inject(SubWorkflowService);
+  private readonly apiService = inject(ApiService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly destroy$ = new Subject<void>();
@@ -64,6 +66,9 @@ export class SubWorkflowBoardComponent implements OnInit, OnDestroy {
   protected showRegistroModal = signal<boolean>(false);
   protected subWorkflowTables = signal<SubWorkflowTableSummary[]>([]);
   protected loadingSubWorkflowTables = signal<boolean>(false);
+  protected directFilter: string = 'all';
+  protected rooms: any[] = [];
+  protected selectedRoomId: number | null = null;
 
   protected activeTable = computed<SubWorkflowTableState | null>(() => {
     const states = this.tableStates();
@@ -562,12 +567,24 @@ export class SubWorkflowBoardComponent implements OnInit, OnDestroy {
     this.FetchTableData(table, authorityId, subjectId);
   }
 
-  private GetRouteParams(): { authorityId?: number; subjectId?: number } {
+  protected GetRouteParams(): { authorityId?: number; subjectId?: number } {
     const params = this.route.snapshot.queryParamMap;
     return {
       authorityId: params.get('authorityId') ? Number(params.get('authorityId')) : undefined,
       subjectId: params.get('subjectId') ? Number(params.get('subjectId')) : undefined,
     };
+  }
+
+  protected OnFilterChange(table: SubWorkflowTableState): void {
+    table.page = 1;
+    const { authorityId, subjectId } = this.GetRouteParams();
+    this.FetchTableData(table, authorityId, subjectId);
+  }
+
+  protected OnRoomFilterChange(table: SubWorkflowTableState): void {
+    table.page = 1;
+    const { authorityId, subjectId } = this.GetRouteParams();
+    this.FetchTableData(table, authorityId, subjectId);
   }
 
   protected OnCancelarRegistro(): void {
@@ -671,6 +688,28 @@ export class SubWorkflowBoardComponent implements OnInit, OnDestroy {
       const { authorityId, subjectId } = this.GetRouteParams();
       this.LoadTables(authorityId, subjectId);
       this.LoadSubWorkflowTables(authorityId, subjectId);
+      this.LoadRooms(subjectId);
+    });
+  }
+
+  private LoadRooms(subjectId?: number): void {
+    if (!subjectId) {
+      this.rooms = [];
+      return;
+    }
+
+    this.apiService.Get<any[]>(`rooms/subject/${subjectId}`).subscribe({
+      next: (response) => {
+        if (response.success && response.data) {
+          this.rooms = response.data;
+        } else {
+          this.rooms = [];
+        }
+      },
+      error: (error) => {
+        console.error('Error cargando salas:', error);
+        this.rooms = [];
+      }
     });
   }
 
@@ -776,14 +815,28 @@ export class SubWorkflowBoardComponent implements OnInit, OnDestroy {
     const authId = authorityId ?? routeParams.authorityId;
     const subId = subjectId ?? routeParams.subjectId;
 
+    const params: any = {
+      search: table.searchTerm || undefined,
+      page: table.page,
+      limit: table.pageSize,
+      authorityId: authId,
+      subjectId: subId,
+    };
+
+    if (subId === 7) {
+      if (this.directFilter === 'direct') {
+        params.isDirectAppeal = true;
+      } else if (this.directFilter === 'indirect') {
+        params.isDirectAppeal = false;
+      }
+    }
+
+    if (this.selectedRoomId) {
+      params.roomId = this.selectedRoomId;
+    }
+
     this.subWorkflowService
-      .GetTableData(table.id, {
-        search: table.searchTerm || undefined,
-        page: table.page,
-        limit: table.pageSize,
-        authorityId: authId,
-        subjectId: subId,
-      })
+      .GetTableData(table.id, params)
       .subscribe({
         next: (response: ApiResponse<SubWorkflowTableDetail>) => {
           if (!response.success || !response.data) {

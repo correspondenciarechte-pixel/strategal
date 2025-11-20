@@ -19,6 +19,9 @@ import { TrackingCaseFile } from '../TrackingCaseFile/entities/tracking-case-fil
 import { SubWorkflowTrackingCaseFile } from '../sub-workflow-tracking-case-file/entities/sub-workflow-tracking-case-file.entity';
 import { Document } from '../document/document.entity';
 import { File } from '../file/file.entity';
+import { Instructions } from '../instructions/instructions.entity';
+import { TaskComments } from '../task-comments/task-comments.entity';
+import { Room } from '../rooms/room.entity';
 
 export interface CaseFileFilters {
   page?: number;
@@ -28,6 +31,8 @@ export interface CaseFileFilters {
   sortOrder?: 'ASC' | 'DESC';
   authorityId?: number;
   subjectId?: number;
+  isDirectAppeal?: boolean | null;
+  roomId?: number;
 }
 
 export interface PaginatedCaseFileResponse {
@@ -69,6 +74,12 @@ export class CaseFilesService {
     private documentsRepository: Repository<Document>,
     @InjectRepository(File)
     private filesRepository: Repository<File>,
+    @InjectRepository(Instructions)
+    private instructionsRepository: Repository<Instructions>,
+    @InjectRepository(TaskComments)
+    private taskCommentsRepository: Repository<TaskComments>,
+    @InjectRepository(Room)
+    private roomRepository: Repository<Room>,
 
   ) {}
 
@@ -364,7 +375,7 @@ export class CaseFilesService {
   async FindOne(id: number): Promise<CaseFile> {
   const caseFile = await this.caseFilesRepository.findOne({ 
     where: { id },
-    relations: ['authority', 'client', 'subject'],
+    relations: ['authority', 'client', 'subject', 'room'],
     select: {
       id: true,
       caseNumber: true,
@@ -376,7 +387,8 @@ export class CaseFilesService {
       statusColor: true,
       authority: { id: true, name: true },
       client: { id: true, name: true },
-      subject: { id: true, name: true }
+      subject: { id: true, name: true },
+      room: { id: true, roomName: true, roomNumber: true }
     }
   });
   
@@ -614,6 +626,14 @@ export class CaseFilesService {
         queryBuilder.andWhere('caseFile.authorityId = :authorityId', { authorityId: filters.authorityId });
       }
 
+      if (filters.isDirectAppeal !== undefined && filters.isDirectAppeal !== null) {
+        queryBuilder.andWhere('caseFile.isDirectAppeal = :isDirectAppeal', { isDirectAppeal: filters.isDirectAppeal });
+      }
+
+      if (filters.roomId) {
+        queryBuilder.andWhere('caseFile.roomId = :roomId', { roomId: filters.roomId });
+      }
+
       const total = await queryBuilder.getCount();
 
       const cases = await queryBuilder
@@ -678,6 +698,14 @@ export class CaseFilesService {
         queryBuilder.andWhere('caseFile.authorityId = :authorityId', { 
           authorityId: filters.authorityId 
         });
+      }
+
+      if (filters.isDirectAppeal !== undefined && filters.isDirectAppeal !== null) {
+        queryBuilder.andWhere('caseFile.isDirectAppeal = :isDirectAppeal', { isDirectAppeal: filters.isDirectAppeal });
+      }
+
+      if (filters.roomId) {
+        queryBuilder.andWhere('caseFile.roomId = :roomId', { roomId: filters.roomId });
       }
 
       const total = await queryBuilder.getCount();
@@ -1000,7 +1028,51 @@ export class CaseFilesService {
 }
 
 
-async UpdateCaseFileBasicInfo(
+  async UpdateCaseFileRoom(
+    caseFileId: number,
+    roomId: number | null,
+    userPayload: PayloadDto
+  ): Promise<CaseFile> {
+    const loggedUser = await this.GetUserOrFail(userPayload.id);
+    const userRoleName = loggedUser.role?.name || loggedUser.roleMapping?.principalType;
+    const rolesAutorizados = ['Gerente', 'Socio', 'Abogado', 'SuperAdmin', 'Admin'];
+    
+    if (!rolesAutorizados.includes(userRoleName)) {
+      throw new ForbiddenException('No tienes autorización para cambiar la sala del expediente.');
+    }
+
+    const caseFile = await this.caseFilesRepository.findOne({
+      where: { id: caseFileId },
+      relations: ['subject', 'room']
+    });
+
+    if (!caseFile) {
+      throw new NotFoundException(`Expediente con ID ${caseFileId} no encontrado`);
+    }
+
+    if (roomId !== null) {
+      const room = await this.roomRepository.findOne({
+        where: { id: roomId },
+        relations: ['subject']
+      });
+      
+      if (!room) {
+        throw new NotFoundException(`Sala con ID ${roomId} no encontrada`);
+      }
+      
+      if (room.subject?.id !== caseFile.subject?.id) {
+        throw new BadRequestException('La sala debe pertenecer a la misma materia que el expediente');
+      }
+      
+      caseFile.room = room;
+    } else {
+      caseFile.room = null;
+    }
+
+    return await this.caseFilesRepository.save(caseFile);
+  }
+
+  async UpdateCaseFileBasicInfo(
   caseFileId: number,
   updateData: {
     caseNumber?: string;
@@ -1203,7 +1275,7 @@ async UpdateCaseFileBasicInfo(
   ): Promise<Map<number, Task>> {
     const sourceTasks = await this.taskRepository.find({
       where: { caseFile: { id: sourceCaseFileId } },
-      relations: ['assignedTo', 'assignedBy', 'statusTask', 'priority', 'documents']
+      relations: ['assignedTo', 'assignedBy', 'statusTask', 'priority', 'documents', 'instructions', 'taskComments', 'taskComments.user']
     });
 
     const taskMap = new Map<number, Task>();
@@ -1231,6 +1303,31 @@ async UpdateCaseFileBasicInfo(
               copiedDoc.task = savedTask;
               await this.documentsRepository.save(copiedDoc);
             }
+          }
+        }
+
+        if (task.instructions && task.instructions.length > 0) {
+          for (const instruction of task.instructions) {
+            const newInstruction = this.instructionsRepository.create({
+              title: instruction.title,
+              description: instruction.description,
+              order: instruction.order,
+              isActive: instruction.isActive,
+              task: savedTask
+            });
+            await this.instructionsRepository.save(newInstruction);
+          }
+        }
+
+        if (task.taskComments && task.taskComments.length > 0) {
+          for (const comment of task.taskComments) {
+            const newComment = this.taskCommentsRepository.create({
+              comment: comment.comment,
+              isActive: comment.isActive,
+              task: savedTask,
+              user: comment.user
+            });
+            await this.taskCommentsRepository.save(newComment);
           }
         }
       } catch (error) {

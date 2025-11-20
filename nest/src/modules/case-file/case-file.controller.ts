@@ -163,7 +163,11 @@ export class CaseFilesController{
         sortBy: query.sortBy || 'caseNumber',
         sortOrder: (query.sortOrder as any) || 'DESC',
         subjectId: (query as any).subjectId ? Number((query as any).subjectId) : undefined,
-        authorityId: query.authorityId ? Number(query.authorityId) : undefined
+        authorityId: query.authorityId ? Number(query.authorityId) : undefined,
+        isDirectAppeal: (query as any).isDirectAppeal !== undefined 
+          ? (query as any).isDirectAppeal === 'true' || (query as any).isDirectAppeal === true
+          : undefined,
+        roomId: (query as any).roomId ? Number((query as any).roomId) : undefined
       };
 
       const result = await this.caseFilesService.GetAllCasesPaginated(filters);
@@ -206,7 +210,10 @@ export class CaseFilesController{
           sortBy: query.sortBy || 'caseNumber',
           sortOrder: (query.sortOrder as any) || 'ASC',
           subjectId: (query as any).subjectId ? Number((query as any).subjectId) : undefined,
-          authorityId: query.authorityId ? Number(query.authorityId) : undefined
+          authorityId: query.authorityId ? Number(query.authorityId) : undefined,
+          isDirectAppeal: (query as any).isDirectAppeal !== undefined 
+            ? (query as any).isDirectAppeal === 'true' || (query as any).isDirectAppeal === true
+            : undefined
         };
 
         const result = await this.caseFilesService.SearchCasesPaginated(
@@ -713,6 +720,66 @@ export class CaseFilesController{
     }
   }
 
+  @Patch('UpdateRoom/:id')
+  @UseGuards(AuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ 
+    summary: 'Actualizar sala del expediente',
+    description: 'Actualiza la sala asignada al expediente. Solo disponible para Abogado, Gerente o Socio.'
+  })
+  @ApiParam({
+    name: 'id',
+    type: 'number',
+    description: 'ID del expediente a actualizar',
+    example: 1
+  })
+  @ApiBody({
+    schema: {
+      type: 'object',
+      properties: {
+        roomId: {
+          type: 'number',
+          nullable: true,
+          description: 'ID de la sala. null para quitar la sala asignada.',
+          example: 1
+        }
+      }
+    }
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Sala del expediente actualizada exitosamente'
+  })
+  @ApiResponse({
+    status: 403,
+    description: 'No tienes autorización para cambiar la sala del expediente'
+  })
+  async UpdateCaseFileRoom(
+    @Param('id', ParseIntPipe) id: number,
+    @Body('roomId') roomId: number | null,
+    @Req() req: CustomRequest
+  ) {
+    try {
+      this.caseFilesService.ValidateUser(req.user);
+
+      const updatedCaseFile = await this.caseFilesService.UpdateCaseFileRoom(
+        id,
+        roomId,
+        req.user as unknown as PayloadDto
+      );
+
+      return {
+        success: true,
+        statusCode: 200,
+        message: 'Sala del expediente actualizada exitosamente',
+        data: updatedCaseFile,
+        timestamp: new Date().toISOString()
+      };
+
+    } catch (error) {
+      this.caseFilesService.HandleControllerError(error);
+    }
+  }
 
   @Get('TasksAndCasesCounts/:userId')
   @UseGuards(AuthGuard)

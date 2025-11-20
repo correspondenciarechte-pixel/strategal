@@ -118,16 +118,64 @@
   flex: 1;
   min-width: 250px;
   max-width: 400px;
+
+  .clear-input {
+    position: absolute;
+    right: 40px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: transparent;
+    border: none;
+    font-size: 20px;
+    line-height: 1;
+    color: #999;
+    cursor: pointer;
+    padding: 0;
+    width: 20px;
+    height: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+    z-index: 10;
+    border-radius: 50%;
+    font-weight: 300;
+
+    &:hover:not(:disabled) {
+      color: #333;
+      background-color: rgba(0, 0, 0, 0.05);
+      transform: translateY(-50%) scale(1.1);
+    }
+
+    &:active:not(:disabled) {
+      transform: translateY(-50%) scale(0.95);
+    }
+
+    &:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+  }
 }
 
 .search-input {
   width: 100%;
-  padding: 10px 40px 10px 12px;
+  padding: 10px 70px 10px 12px;
   border: 1px solid #ddd;
   border-radius: 6px;
   font-size: 14px;
   outline: none;
   transition: all 0.2s;
+
+  // Ocultar el botón de limpiar nativo del navegador para inputs type="search"
+  &::-webkit-search-cancel-button {
+    -webkit-appearance: none;
+    display: none;
+  }
+
+  &::-ms-clear {
+    display: none;
+  }
 
   &:focus {
     border-color: #4CAF50;
@@ -152,6 +200,7 @@
   color: #999;
   pointer-events: none;
   font-size: 18px;
+  z-index: 1;
 }
 
 .page-size-selector {
@@ -224,6 +273,11 @@
   margin-bottom: 20px;
   border: 1px solid #e0e0e0;
   border-radius: 8px;
+  position: relative;
+
+  &.is-loading {
+    min-height: 200px;
+  }
 }
 
 .tracking-table {
@@ -240,12 +294,14 @@
   }
 
   th {
-    padding: 12px 10px;
+    padding: 12px;
     text-align: left;
     font-weight: 600;
     border-bottom: 2px solid #e0e0e0;
     white-space: nowrap;
     font-size: 12px;
+    min-height: 44px;
+    vertical-align: middle;
     
     &:nth-child(1) {
       min-width: 140px;
@@ -282,14 +338,18 @@
   }
 
   td {
-    padding: 4px 8px;
+    padding: 8px 12px;
     border-bottom: 1px solid #f0f0f0;
     color: #444;
     vertical-align: middle;
+    min-height: 40px;
+    height: auto;
   }
 
   .table-row {
     transition: background-color 0.15s;
+    height: auto;
+    min-height: 40px;
 
     &:hover {
       background-color: #f8f9fa;

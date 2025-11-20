@@ -19,6 +19,9 @@ import { TrackingCaseFile } from '../TrackingCaseFile/entities/tracking-case-fil
 import { SubWorkflowTrackingCaseFile } from '../sub-workflow-tracking-case-file/entities/sub-workflow-tracking-case-file.entity';
 import { Document } from '../document/document.entity';
 import { File } from '../file/file.entity';
+import { Instructions } from '../instructions/instructions.entity';
+import { TaskComments } from '../task-comments/task-comments.entity';
+import { Room } from '../rooms/room.entity';
 
 @Module({
   imports: [
@@ -31,7 +34,10 @@ import { File } from '../file/file.entity';
       TrackingCaseFile,
       SubWorkflowTrackingCaseFile,
       Document,
-      File
+      File,
+      Instructions,
+      TaskComments,
+      Room
     ]),
     
     UserAccessTokensModule,

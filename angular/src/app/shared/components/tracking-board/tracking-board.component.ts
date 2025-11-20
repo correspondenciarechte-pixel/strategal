@@ -101,6 +101,8 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
   protected loadingSubWorkflowTables = signal<boolean>(false);
   
   protected directFilter: string = 'all';
+  protected rooms: any[] = [];
+  protected selectedRoomId: number | null = null;
 
   ngOnInit(): void {
     this.SetupSearchDebounce();
@@ -124,6 +126,7 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
       this.SetupSearchDebounce();
       this.LoadInitialData();
       this.LoadSubWorkflowTables();
+      this.LoadRooms();
     });
   }
 
@@ -272,6 +275,10 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
       }
     }
 
+    if (this.selectedRoomId) {
+      params.roomId = this.selectedRoomId;
+    }
+
     return this.apiService.Get<PaginatedResponse>(endpoint, params);
   }
 
@@ -300,6 +307,12 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
   }
 
   FilterCases(): void {
+    this.currentPage = 1;
+    this.LoadCases();
+  }
+
+  ClearSearch(): void {
+    this.searchTerm = '';
     this.currentPage = 1;
     this.LoadCases();
   }
@@ -706,6 +719,32 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
       this.CloseRegistroModal();
       this.LoadCases();
     }
+  }
+
+  private LoadRooms(): void {
+    if (!this.subjectId) {
+      this.rooms = [];
+      return;
+    }
+
+    this.apiService.Get<any[]>(`rooms/subject/${this.subjectId}`).subscribe({
+      next: (response) => {
+        if (response.success && response.data) {
+          this.rooms = response.data;
+        } else {
+          this.rooms = [];
+        }
+      },
+      error: (error) => {
+        console.error('Error cargando salas:', error);
+        this.rooms = [];
+      }
+    });
+  }
+
+  protected OnRoomFilterChange(): void {
+    this.currentPage = 1;
+    this.LoadCases();
   }
 
   private LoadSubWorkflowTables(): void {

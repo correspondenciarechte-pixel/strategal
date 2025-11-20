@@ -46,6 +46,8 @@ export interface FetchTableParams {
   limit?: number;
   authorityId?: number;
   subjectId?: number;
+  isDirectAppeal?: boolean;
+  roomId?: number;
 }
 
 @Injectable({
@@ -76,6 +78,8 @@ export class SubWorkflowService {
       ...(params?.limit ? { limit: params.limit } : {}),
       ...(params?.authorityId ? { authorityId: params.authorityId } : {}),
       ...(params?.subjectId ? { subjectId: params.subjectId } : {}),
+      ...(params?.isDirectAppeal !== undefined ? { isDirectAppeal: params.isDirectAppeal } : {}),
+      ...(params?.roomId ? { roomId: params.roomId } : {}),
     };
 
     return this.apiService.Get<SubWorkflowTableDetail>('sub-workflow-tracking-case-file', queryParams);

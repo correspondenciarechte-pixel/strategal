@@ -16,6 +16,8 @@ interface FetchTableDataParams {
   search?: string;
   page?: number;
   limit?: number;
+  isDirectAppeal?: boolean | null;
+  roomId?: number;
 }
 
 interface SubWorkflowTableData {
@@ -63,7 +65,7 @@ export class SubWorkflowTrackingCaseFileService {
   ) {}
 
   async FetchTableData(params: FetchTableDataParams): Promise<SubWorkflowTableData> {
-    const { tableId, tableName, search, page, limit } = params;
+    const { tableId, tableName, search, page, limit, isDirectAppeal, roomId } = params;
 
     const table = await this.FindTableByIdOrName(tableId, tableName);
     if (!table) {
@@ -112,7 +114,7 @@ export class SubWorkflowTrackingCaseFileService {
 
     const rowsMap = this.BuildRowsMap(caseFileIds, trackingMap);
 
-    const caseFiles = await this.caseFileRepository
+    const caseFileQueryBuilder = this.caseFileRepository
       .createQueryBuilder('caseFile')
       .leftJoinAndSelect('caseFile.client', 'client')
       .where('caseFile.id IN (:...caseFileIds)', { caseFileIds })
@@ -121,8 +123,17 @@ export class SubWorkflowTrackingCaseFileService {
         'caseFile.caseNumber',
         'client.id',
         'client.name',
-      ])
-      .getMany();
+      ]);
+
+    if (isDirectAppeal !== undefined && isDirectAppeal !== null) {
+      caseFileQueryBuilder.andWhere('caseFile.isDirectAppeal = :isDirectAppeal', { isDirectAppeal });
+    }
+
+    if (roomId) {
+      caseFileQueryBuilder.andWhere('caseFile.roomId = :roomId', { roomId });
+    }
+
+    const caseFiles = await caseFileQueryBuilder.getMany();
 
     const caseFileInfoMap = new Map<number, { caseNumber: string; clientId?: number; clientName?: string }>();
     caseFiles.forEach(cf => {
