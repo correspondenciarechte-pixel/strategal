@@ -1,11 +1,14 @@
 import { Component, inject, OnInit, signal, ViewChild, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
-import { PageHeaderComponent, BreadcrumbItem } from '@app/shared/components/page-header/page-header.component';
+import { PageHeaderComponent } from '@app/shared/components/page-header/page-header.component';
+import { BreadcrumbComponent } from '@app/shared/components/breadcrumb/breadcrumb.component';
+import { PageContainerComponent } from '@app/shared/components/page-container/page-container.component';
 import { CaseFileService, CaseFileHistory } from '@app/core/services/case-file.service';
 import { ToastService } from '@app/core/services/toast.service';
 import { AuthService } from '@app/core/services/auth.service';
 import { ApiService } from '@app/core/services/api.service';
+import { BreadcrumbService } from '@app/core/services/breadcrumb.service';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '@environments/environment';
 import { FileVersionsComponent } from '@app/shared/components/file-versions/file-versions.component';
@@ -18,7 +21,9 @@ import { FormsModule } from '@angular/forms';
   standalone: true,
   imports: [
     CommonModule, 
-    PageHeaderComponent, 
+    PageHeaderComponent,
+    BreadcrumbComponent,
+    PageContainerComponent,
     FileVersionsComponent,
     HistoryDetailComponent,
     ClientCasesTabComponent,
@@ -35,6 +40,7 @@ export class CaseFileDetailComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly cdr = inject(ChangeDetectorRef);
+  private readonly breadcrumbService = inject(BreadcrumbService);
 
   @ViewChild('versionsModal') versionsModal!: FileVersionsComponent;
 
@@ -67,15 +73,6 @@ export class CaseFileDetailComponent implements OnInit {
   protected canChangeRoom = signal<boolean>(false);
 
   private searchDebounceTimer: any = null;
-
-
-  get breadcrumbs(): BreadcrumbItem[] {
-    return [
-      { label: 'Inicio', route: '/dashboard', isActive: false },
-      { label: this.subjectName() || 'Materia', route: `/subject/${this.subjectId()}`, isActive: false },
-      { label: `${this.authorityName() || 'Autoridad'} - Información de expedientes`, isActive: true }
-    ];
-  }
 
 
    ngOnInit() {
@@ -139,6 +136,18 @@ export class CaseFileDetailComponent implements OnInit {
       if (cf?.caseNumber) this.caseNumber.set(cf.caseNumber);
       if (cf?.room?.id) this.currentRoomId = cf.room.id;
       this.selectedRoomId = cf?.room?.id || null;
+      
+      // ✅ Actualizar etiquetas de breadcrumbs con información del expediente
+      const currentUrl = `/case-file/${caseFileId}`;
+      if (this.caseNumber()) {
+        this.breadcrumbService.SetCustomLabel(currentUrl, `Expediente ${this.caseNumber()}`);
+      }
+      if (this.subjectName() && this.subjectId()) {
+        this.breadcrumbService.SetCustomLabel(`/subject/${this.subjectId()}`, this.subjectName());
+      }
+      if (this.authorityName() && this.authorityId()) {
+        this.breadcrumbService.SetCustomLabel(`/subject/${this.subjectId()}/authority/${this.authorityId()}/tracking`, this.authorityName());
+      }
       
       this.CheckCanChangeRoom();
       if (this.canChangeRoom() && cf?.subject?.id) {

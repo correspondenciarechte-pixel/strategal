@@ -7,13 +7,15 @@ import { TaskService, TaskFilters } from '@app/core/services/task.service';
 import { ToastService } from '@app/core/services/toast.service';
 import { AuthService } from '@app/core/services/auth.service';
 import { ApiService } from '@app/core/services/api.service';
-import { PageHeaderComponent, BreadcrumbItem } from '@app/shared/components/page-header/page-header.component';
+import { PageHeaderComponent } from '@app/shared/components/page-header/page-header.component';
+import { BreadcrumbComponent } from '@app/shared/components/breadcrumb/breadcrumb.component';
+import { PageContainerComponent } from '@app/shared/components/page-container/page-container.component';
 import { TaskcardComponent } from '@app/shared/components/taskcard/taskcard.component';
 import { TaskTemplate } from '@app/shared/components/task-template/task-template.component';
 
 @Component({
   selector: 'app-task-page',
-  imports: [CommonModule, DatePipe, PageHeaderComponent, TaskcardComponent],
+  imports: [CommonModule, DatePipe, PageHeaderComponent, BreadcrumbComponent, TaskcardComponent, PageContainerComponent],
   templateUrl: './task-page.component.html',
   styleUrls: ['./task-page.component.scss']
 })
@@ -68,10 +70,6 @@ export class TaskPageComponent implements OnInit, OnDestroy {
 
   protected pageTitle = 'Tareas';
   protected pageSubtitle = 'Tareas asignadas por el abogado titular';
-  protected breadcrumbs: BreadcrumbItem[] = [
-    { label: 'Inicio', route: '/dashboard', isActive: false },
-    { label: 'Tareas', isActive: true }
-  ];
 
   protected pageSizeOptions: number[] = [5, 10, 25, 50, 100];
   
@@ -353,17 +351,9 @@ private BuildCurrentFilters(): TaskFilters {
     if (this.currentView === 'tareas') {
       this.pageTitle = 'Tareas';
       this.pageSubtitle = 'Tareas asignadas por el abogado titular';
-      this.breadcrumbs = [
-        { label: 'Inicio', route: '/dashboard', isActive: false },
-        { label: 'Tareas', isActive: true }
-      ];
     } else {
       this.pageTitle = 'Plantillas';
       this.pageSubtitle = 'Plantillas creadas para la asignación de tareas';
-      this.breadcrumbs = [
-        { label: 'Inicio', route: '/dashboard', isActive: false },
-        { label: 'Plantillas', isActive: true }
-      ];
     }
   }
 

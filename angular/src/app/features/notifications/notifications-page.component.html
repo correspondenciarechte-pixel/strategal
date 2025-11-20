@@ -1,8 +1,9 @@
 <div class="notifications-page">
-  <app-page-header 
-    [title]="pageTitle"
-    [subtitle]="pageSubtitle"
-    [breadcrumbs]="breadcrumbs">
+  <app-breadcrumb></app-breadcrumb>
+  <app-page-container>
+    <app-page-header 
+      [title]="pageTitle"
+      [subtitle]="pageSubtitle">
 
     <div class="notifications-container">
       <div class="notifications-content">
@@ -46,5 +47,6 @@
         </div>
       </div>
     </div>
-  </app-page-header>
+    </app-page-header>
+  </app-page-container>
 </div>

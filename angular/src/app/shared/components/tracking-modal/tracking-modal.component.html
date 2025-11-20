@@ -78,9 +78,15 @@
             </div>
           </div>
 
-          <div class="card-info">
-            <span class="info-label">Campo modificado:</span>
-            <span class="info-value">{{ GetCampoLabel(record.campo) }}</span>
+          <div class="card-info card-info-inline">
+            <div class="info-block">
+              <span class="info-label">Campo modificado:</span>
+              <span class="info-value">{{ GetCampoLabel(record.campo) }}</span>
+            </div>
+            <div class="info-block">
+              <span class="info-label">Valor nuevo:</span>
+              <span class="info-value">{{ record.valorNuevo || '-' }}</span>
+            </div>
           </div>
         </div>
       </div>

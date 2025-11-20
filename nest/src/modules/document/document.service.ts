@@ -27,13 +27,13 @@ export class DocumentsService {
    * Crear documento con tipo opcional y archivo opcional
    * @param data - Datos del documento
    * @param file - Archivo opcional a subir
-   * @param caseNumber - Número del expediente para organizar archivos 
+   * @param caseFileId - Identificador del expediente para organizar archivos 
    * @returns Promise<Document> - Documento creado
    */
   async CreateWithType(
     data: Partial<Document> & { documentTypeName?: string },
     file?: Express.Multer.File,
-    caseNumber?: string,
+    caseFileId?: number,
     userId?: number
   ): Promise<Document> {
     let documentType: DocumentType | null = null;
@@ -86,15 +86,18 @@ export class DocumentsService {
 
     const savedDocument = await this.documentsRepository.save(newDocument);
     
-    if (file && caseNumber) {
-      const caseFileId = savedDocument.caseFile?.id || null;
-      const uploadResult = await this.filesService.UploadFile(file, caseNumber, caseFileId, userId);
+    if (file) {
+      const resolvedCaseFileId = caseFileId ?? savedDocument.caseFile?.id ?? null;
       
-      if (uploadResult.file) {
-        uploadResult.file.document = savedDocument;
-        const savedFile = await this.filesService.create(uploadResult.file);
-        savedDocument.file = savedFile;
-        await this.documentsRepository.save(savedDocument);
+      if (resolvedCaseFileId) {
+        const uploadResult = await this.filesService.UploadFile(file, resolvedCaseFileId, userId);
+        
+        if (uploadResult.file) {
+          uploadResult.file.document = savedDocument;
+          const savedFile = await this.filesService.create(uploadResult.file);
+          savedDocument.file = savedFile;
+          await this.documentsRepository.save(savedDocument);
+        }
       }
     }
     

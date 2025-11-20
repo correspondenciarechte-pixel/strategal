@@ -281,10 +281,11 @@
 }
 
 .tracking-table {
-  width: 100%;
+  width: auto;
   border-collapse: collapse;
   font-size: 13px;
   min-width: 1600px;
+  table-layout: fixed;
 
   thead {
     background-color: #f8f9fa;
@@ -338,18 +339,18 @@
   }
 
   td {
-    padding: 8px 12px;
+    padding: 6px 10px;
     border-bottom: 1px solid #f0f0f0;
     color: #444;
     vertical-align: middle;
-    min-height: 40px;
+    min-height: 32px;
     height: auto;
   }
 
   .table-row {
     transition: background-color 0.15s;
     height: auto;
-    min-height: 40px;
+    min-height: 32px;
 
     &:hover {
       background-color: #f8f9fa;
@@ -374,6 +375,63 @@
 
     &:active {
       color: #0d47a1;
+    }
+  }
+
+  .case-number-cell {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 160px;
+
+    &.edit-mode {
+      .case-file-link {
+        pointer-events: none;
+      }
+    }
+  }
+
+  .case-number-input {
+    flex: 1;
+    min-width: 0;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    padding: 4px 8px;
+    font-size: 12px;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+
+    &:focus {
+      border-color: #2196F3;
+      box-shadow: 0 0 0 2px rgba(33, 150, 243, 0.15);
+      outline: none;
+    }
+
+    &.changed {
+      border-color: #4CAF50;
+      box-shadow: 0 0 0 2px rgba(76, 175, 80, 0.15);
+    }
+  }
+
+  .case-number-reset {
+    border: none;
+    background: transparent;
+    color: #666;
+    cursor: pointer;
+    padding: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 4px;
+    transition: background-color 0.2s ease, color 0.2s ease;
+
+    &:hover:not(:disabled) {
+      color: #2196F3;
+      background-color: rgba(33, 150, 243, 0.1);
+    }
+
+    &:disabled {
+      cursor: not-allowed;
+      opacity: 0.4;
     }
   }
 
@@ -452,9 +510,114 @@
     border: 2px solid #ffeb3b;
   }
 
+  .cell-multi-wrapper {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+
+    &.edit-mode {
+      .cell-input {
+        border: 1px solid #e0e0e0;
+        background-color: #fff;
+      }
+    }
+  }
+
+  .cell-entry {
+    padding: 2px 0;
+  }
+
+  .entry-input-wrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+
+    &.has-toggle .cell-input {
+      padding-left: 36px;
+    }
+  }
+
+  .type-toggle,
+  .type-icon {
+    position: absolute;
+    left: 8px;
+    background: transparent;
+    border: none;
+    color: #4b5563;
+    font-size: 16px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    padding: 0;
+
+    &.type-icon {
+      cursor: default;
+    }
+
+    &:hover {
+      color: #111827;
+    }
+  }
+
+  .entry-display-simple {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    color: #333;
+
+    i {
+      color: #9ca3af;
+    }
+  }
+
+  .entry-value {
+    font-weight: 500;
+    color: #333;
+  }
+
+  .cell-empty {
+    color: #aaa;
+    font-style: italic;
+    font-size: 12px;
+  }
+
+  .cell-add-btn {
+    margin-top: 4px;
+    align-self: flex-start;
+    padding: 2px 6px;
+    border: 1px solid #c9e7cc;
+    border-radius: 999px;
+    background-color: transparent;
+    color: #2e7d32;
+    font-size: 11px;
+    cursor: pointer;
+    line-height: 1;
+    transition: all 0.2s ease;
+
+    i {
+      font-size: 13px;
+      pointer-events: none;
+    }
+
+    &:hover {
+      background-color: rgba(46, 125, 50, 0.08);
+      border-color: #8fce94;
+    }
+
+    &:focus-visible {
+      outline: 2px solid #2e7d32;
+      outline-offset: 2px;
+    }
+  }
+
   .cell-input {
     width: 100%;
-    padding: 6px 8px;
+    padding: 4px 6px;
     border: 1px solid transparent;
     background-color: transparent;
     font-size: 13px;
@@ -464,7 +627,7 @@
     outline: none;
     font-family: inherit;
     text-align: left;
-    min-height: 30px;
+    min-height: 26px;
 
     &:disabled {
       cursor: default;
@@ -505,6 +668,17 @@
       outline-offset: 2px;
       }
     }
+  }
+
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    border: 0;
   }
 }
 
@@ -584,6 +758,27 @@
     &:hover {
       background-color: #f5f5f5;
       color: #1a1a1a;
+    }
+  }
+
+  .column-resize-handle {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 6px;
+    height: 100%;
+    cursor: col-resize;
+    user-select: none;
+    background: transparent;
+    z-index: 1000;
+    transition: background-color 0.2s ease;
+
+    &:hover {
+      background: rgba(33, 150, 243, 0.3);
+    }
+
+    &:active {
+      background: rgba(33, 150, 243, 0.5);
     }
   }
 }

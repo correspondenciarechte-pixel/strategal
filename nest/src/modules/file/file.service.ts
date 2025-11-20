@@ -33,15 +33,16 @@ export class FilesService {
 
  
 
-  private EnsureCaseFolderExists(caseNumber: string): string {
-    const caseFolder = path.join('./uploads', caseNumber);
+  private EnsureCaseFolderExists(caseIdentifier: string | number): string {
+    const folderName = String(caseIdentifier);
+    const caseFolder = path.join('./uploads', folderName);
     if (!fs.existsSync(caseFolder)) {
       fs.mkdirSync(caseFolder, { recursive: true });
     }
     return caseFolder;
   }
 
-  async UploadFile(file: Express.Multer.File, caseNumber?: string, caseFileId?: number, userId?: number): Promise<{ message: string; file: File }> {
+  async UploadFile(file: Express.Multer.File, caseFileId?: number, userId?: number): Promise<{ message: string; file: File }> {
     if (!file) {
       throw new HttpException('No se ha subido ningún archivo', HttpStatus.BAD_REQUEST);
     }
@@ -70,8 +71,8 @@ export class FilesService {
       fs.mkdirSync(uploadsDir, { recursive: true });
     }
     
-    if (caseNumber) {
-      const caseFolder = this.EnsureCaseFolderExists(caseNumber);
+    if (caseFileId) {
+      const caseFolder = this.EnsureCaseFolderExists(caseFileId);
       const fileName = file.originalname || generatedFileName;
       const newFilePath = path.join(caseFolder, fileName);
       
@@ -138,8 +139,7 @@ export class FilesService {
       throw new NotFoundException(`Archivo físico no encontrado: ${sourcePath}`);
     }
 
-    const targetCaseNumber = (targetCaseFile as any).caseNumber;
-    const targetFolder = this.EnsureCaseFolderExists(targetCaseNumber);
+    const targetFolder = this.EnsureCaseFolderExists(targetCaseFileId);
     const fileName = path.basename(sourceFile.url);
     const targetPath = path.join(targetFolder, fileName);
 

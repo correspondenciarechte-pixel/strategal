@@ -1,6 +1,7 @@
 <div class="task-container">
-  <app-page-header 
-  [breadcrumbs]="breadcrumbs">
+  <app-breadcrumb></app-breadcrumb>
+  <app-page-container>
+    <app-page-header>
 
   @if (isLoading()) {
     <div class="loading-container">
@@ -294,5 +295,6 @@
       </div>
     }
   }
-  </app-page-header>
+    </app-page-header>
+  </app-page-container>
 </div>

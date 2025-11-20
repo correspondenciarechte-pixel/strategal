@@ -624,7 +624,7 @@ export class SeedService implements OnModuleInit {
         // Agregar tablas de sub-workflow para materia ADMINISTRATIVO
         if (tjajal && administrativoSubject) {
             tables.push({
-                tableName: 'Seguimiento TJAJAL',
+                tableName: 'Pendientes de cumplimiento',
                 description: 'Lista de casos activos y su progreso en TJAJAL',
                 authorityId: tjajal.id,
                 subjectId: administrativoSubject.id,

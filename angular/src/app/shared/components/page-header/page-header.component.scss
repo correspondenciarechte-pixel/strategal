@@ -5,59 +5,19 @@ $text-muted: #6b7280;
 $brand-color: #2563eb;
 $background-light: #f8fafc;
 
-.breadcrumb-nav {
-  margin-bottom: 1rem;
-
-  .breadcrumb {
-    background: none;
-    padding: 0;
-    margin: 0;
-    font-size: 0.875rem;
-
-    .breadcrumb-item {
-      color: $text-muted;
-
-      &.active {
-        color: $text-primary;
-        font-weight: 500;
-      }
-
-      .breadcrumb-link {
-        color: $brand-color;
-        text-decoration: none;
-
-        &:hover {
-          text-decoration: underline;
-        }
-      }
-    }
-  }
-}
-
-.main-content-card {
-  background: rgba(255, 255, 255, 0.459);
-  border-radius: 0.75rem;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-  padding: 1.5rem;
-
-  @media (max-width: 768px) {
-    padding: 1rem;
-    border-radius: 0.5rem;
-  }
-
-  &:has(> .page-header:not(:first-child)) {
-    padding-top: 1rem;
-  }
-
-  > :first-child:not(.page-header) {
-    margin-top: 0;
-  }
-}
-
 .page-header {
   margin-bottom: 2rem;
   padding-bottom: 1.5rem;
   border-bottom: 1px solid #f3f4f6;
+
+  &:first-child {
+    margin-top: 0;
+  }
+
+  &:not(:has(.page-title)) {
+    margin-bottom: 1.5rem;
+    padding-bottom: 1rem;
+  }
 
   .page-header-content {
     display: flex;

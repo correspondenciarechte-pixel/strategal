@@ -1,6 +1,12 @@
-import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateColumn, ManyToOne, JoinColumn, } from 'typeorm';
+import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateColumn, ManyToOne, JoinColumn } from 'typeorm';
 import { Authority } from '../../authority/authority.entity';
 import { Subject } from '../../subject/subject.entity';
+
+export enum TrackingHeaderValueMode {
+  DATE = 'DATE',
+  TEXT = 'TEXT',
+  BOTH = 'BOTH',
+}
 
 @Entity('TrackingHeaders')
 export class TrackingHeader {
@@ -15,6 +21,14 @@ export class TrackingHeader {
 
   @Column({ name: 'displayOrder', type: 'int', nullable: true, default: 0 })
   displayOrder: number;
+
+  @Column({
+    name: 'valueMode',
+    type: 'enum',
+    enum: TrackingHeaderValueMode,
+    default: TrackingHeaderValueMode.BOTH,
+  })
+  valueMode: TrackingHeaderValueMode;
 
   @CreateDateColumn({ name: 'createdAt' })
   createdAt: Date;

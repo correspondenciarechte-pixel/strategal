@@ -9,19 +9,35 @@ import {
   SubWorkflowService,
   SubWorkflowTableDetail,
   SubWorkflowTableSummary,
+  SubWorkflowCellEntry,
+  SubWorkflowValueType,
 } from '@core/services/sub-workflow.service';
 import { ApiService } from '@core/services/api.service';
-import { PageHeaderComponent, BreadcrumbItem } from '@app/shared/components/page-header/page-header.component';
+import { CaseFileService } from '@core/services/case-file.service';
+import { PageHeaderComponent } from '@app/shared/components/page-header/page-header.component';
+import { BreadcrumbComponent } from '@app/shared/components/breadcrumb/breadcrumb.component';
+import { PageContainerComponent } from '@app/shared/components/page-container/page-container.component';
+import { BreadcrumbService } from '@app/core/services/breadcrumb.service';
 import { TrackingModalComponent, EditRecord } from '@app/shared/components/tracking-modal/tracking-modal.component';
-import { Subject, debounceTime, takeUntil, forkJoin, finalize, Observable } from 'rxjs';
+import { ColumnResizeDirective } from '@app/shared/directives/column-resize.directive';
+import { Subject, debounceTime, takeUntil, forkJoin, finalize, Observable, of } from 'rxjs';
+import { TrackingValueType } from '@app/core/services/tracking.service';
+
+interface SubWorkflowCellView extends SubWorkflowCellEntry {
+  valueInput: string;
+  isNew?: boolean;
+}
 
 interface SubWorkflowRowView {
   caseFileId: number;
   expediente?: string;
   nombreCliente?: string;
   clientId?: number;
-  values: Record<string, string | null>;
-  _originalValues?: Record<string, string | null>;
+  values: Record<string, SubWorkflowCellEntry[]>;
+  _cellEntries: Record<string, SubWorkflowCellView[]>;
+  _originalEntries?: Record<string, SubWorkflowCellView[]>;
+  _caseNumberInput?: string;
+  _originalCaseNumber?: string | null;
 }
 
 interface SubWorkflowTableState {
@@ -42,26 +58,34 @@ interface SubWorkflowTableState {
   pageSizeOptions: number[];
 }
 
+interface CaseNumberUpdate {
+  caseFileId: number;
+  originalValue: string | null;
+  newValue: string;
+}
+
 @Component({
   selector: 'app-sub-workflow-board',
   standalone: true,
-  imports: [CommonModule, FormsModule, PageHeaderComponent, TrackingModalComponent],
+  imports: [CommonModule, FormsModule, PageHeaderComponent, BreadcrumbComponent, PageContainerComponent, TrackingModalComponent, ColumnResizeDirective],
   templateUrl: './sub-workflow-board.component.html',
   styleUrls: ['./sub-workflow-board.component.scss'],
 })
 export class SubWorkflowBoardComponent implements OnInit, OnDestroy {
   private readonly subWorkflowService = inject(SubWorkflowService);
   private readonly apiService = inject(ApiService);
+  private readonly caseFileService = inject(CaseFileService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly destroy$ = new Subject<void>();
   private readonly searchSubject = new Subject<{ tableId: number; term: string }>();
 
+  private readonly breadcrumbService = inject(BreadcrumbService);
+  
   protected readonly Number = Number;
   protected loadingTables = signal<boolean>(false);
   protected tableStates = signal<SubWorkflowTableState[]>([]);
   protected selectedTableId = signal<number | null>(null);
-  protected breadcrumbs = signal<BreadcrumbItem[]>([]);
   protected editedCases: EditRecord[] = [];
   protected showRegistroModal = signal<boolean>(false);
   protected subWorkflowTables = signal<SubWorkflowTableSummary[]>([]);
@@ -69,6 +93,144 @@ export class SubWorkflowBoardComponent implements OnInit, OnDestroy {
   protected directFilter: string = 'all';
   protected rooms: any[] = [];
   protected selectedRoomId: number | null = null;
+  private caseNumberUpdates: CaseNumberUpdate[] = [];
+
+  protected TrackCellEntry = (_: number, entry: SubWorkflowCellView) =>
+    entry.id ?? entry.createdAt ?? `${entry.valueType}-${Math.random()}`;
+
+  private CreateCellView(entry: SubWorkflowCellEntry): SubWorkflowCellView {
+    const valueInput =
+      entry.valueType === 'TEXT'
+        ? entry.valueText || ''
+        : entry.displayValue && entry.displayValue !== '-'
+          ? entry.displayValue
+          : '';
+
+    return {
+      ...entry,
+      valueInput,
+    };
+  }
+
+  private CloneCellEntries(
+    source?: Record<string, SubWorkflowCellView[]>,
+  ): Record<string, SubWorkflowCellView[]> {
+    const clone: Record<string, SubWorkflowCellView[]> = {};
+    if (!source) {
+      return clone;
+    }
+
+    Object.keys(source).forEach(key => {
+      clone[key] = source[key].map(entry => ({
+        ...entry,
+        valueInput: entry.valueInput,
+        isNew: entry.isNew,
+      }));
+    });
+
+    return clone;
+  }
+
+  protected GetCellEntries(row: SubWorkflowRowView, headerName: string): SubWorkflowCellView[] {
+    if (!row._cellEntries) {
+      row._cellEntries = {};
+    }
+    if (!row._cellEntries[headerName]) {
+      row._cellEntries[headerName] = [];
+    }
+    return row._cellEntries[headerName];
+  }
+
+  protected AddEntry(row: SubWorkflowRowView, header: SubWorkflowHeader): void {
+    const allowedTypes = this.GetAllowedValueTypes(header);
+    const defaultType = allowedTypes[0] || 'DATE';
+    const newEntry: SubWorkflowCellView = {
+      valueType: defaultType,
+      valueInput: '',
+      displayValue: '',
+      valueText: defaultType === 'TEXT' ? '' : null,
+      rawDate: null,
+      createdAt: new Date().toISOString(),
+      isNew: true,
+    };
+
+    const entries = this.GetCellEntries(row, header.headerName);
+    entries.push(newEntry);
+  }
+
+  protected ToggleEntryType(entry: SubWorkflowCellView, header: SubWorkflowHeader): void {
+    const allowedTypes = this.GetAllowedValueTypes(header);
+    if (allowedTypes.length <= 1) {
+      return;
+    }
+
+    const currentIndex = allowedTypes.indexOf(entry.valueType);
+    const nextIndex = currentIndex === -1 || currentIndex === allowedTypes.length - 1 ? 0 : currentIndex + 1;
+    entry.valueType = allowedTypes[nextIndex];
+    entry.valueInput = '';
+    entry.displayValue = '';
+    entry.valueText = entry.valueType === 'TEXT' ? '' : null;
+    entry.rawDate = entry.valueType === 'DATE' ? null : entry.rawDate;
+  }
+
+  protected OnEntryValueChange(entry: SubWorkflowCellView): void {
+    if (entry.valueType === 'TEXT') {
+      entry.valueText = entry.valueInput;
+      entry.displayValue = entry.valueInput;
+    } else {
+      entry.displayValue = entry.valueInput;
+    }
+  }
+
+  protected GetAllowedValueTypes(_header: SubWorkflowHeader): TrackingValueType[] {
+    return ['DATE', 'TEXT'];
+  }
+
+  protected CanChangeValueType(header: SubWorkflowHeader): boolean {
+    return this.GetAllowedValueTypes(header).length > 1;
+  }
+
+  private NormalizeEntryValue(entry: SubWorkflowCellView): string {
+    const value = entry.valueInput || '';
+    return value.trim();
+  }
+
+  private HasEntryValue(entry: SubWorkflowCellView): boolean {
+    return this.NormalizeEntryValue(entry).length > 0;
+  }
+
+  private HasEntryChanged(current: SubWorkflowCellView, original: SubWorkflowCellView): boolean {
+    if (current.valueType !== original.valueType) {
+      return true;
+    }
+
+    return this.NormalizeEntryValue(current) !== this.NormalizeEntryValue(original);
+  }
+
+  private BuildEditRecord(
+    row: SubWorkflowRowView,
+    headerName: string,
+    entry: SubWorkflowCellView,
+    originalEntry?: SubWorkflowCellView,
+  ): EditRecord {
+    return {
+      expediente: row.expediente || `EXP-${row.caseFileId}`,
+      caseFileId: row.caseFileId,
+      campo: headerName,
+      valorAnterior: originalEntry ? this.NormalizeEntryValue(originalEntry) : '',
+      valorNuevo: this.NormalizeEntryValue(entry),
+      timestamp: new Date(),
+      generarTarea: false,
+      generarTareaLabel: 'Genera tarea',
+      mandarPendientes: false,
+      subWorkflowTableId: null,
+      comentarios: false,
+      comentariosTexto: '',
+      archivo: null,
+      trackingRecordId: entry.id,
+      valueType: entry.valueType,
+    };
+  }
 
   protected activeTable = computed<SubWorkflowTableState | null>(() => {
     const states = this.tableStates();
@@ -266,8 +428,6 @@ export class SubWorkflowBoardComponent implements OnInit, OnDestroy {
     const subjectId = params.get('subjectId') ? Number(params.get('subjectId')) : undefined;
     if (!target.initialized) {
       this.FetchTableData(target, authorityId, subjectId);
-    } else {
-      this.UpdateBreadcrumbs();
     }
   }
 
@@ -292,9 +452,14 @@ export class SubWorkflowBoardComponent implements OnInit, OnDestroy {
   private StartEditMode(table: SubWorkflowTableState): void {
     table.isEditMode = true;
     this.UpdateTableState(table);
+    this.caseNumberUpdates = [];
     
     table.rows.forEach(row => {
-      row._originalValues = { ...row.values };
+      row._cellEntries = row._cellEntries ?? {};
+      row._originalEntries = this.CloneCellEntries(row._cellEntries);
+      const currentCaseNumber = row.expediente && row.expediente !== 'N/A' ? row.expediente : '';
+      row._originalCaseNumber = row._originalCaseNumber ?? (currentCaseNumber || null);
+      row._caseNumberInput = currentCaseNumber;
     });
   }
 
@@ -304,9 +469,15 @@ export class SubWorkflowBoardComponent implements OnInit, OnDestroy {
     }
 
     this.CaptureAllChanges(table);
+    this.CaptureCaseNumberChanges(table);
 
-    if (this.editedCases.length > 0) {
+    const hasStatusChanges = this.editedCases.length > 0;
+    const hasCaseNumberChanges = this.caseNumberUpdates.length > 0;
+
+    if (hasStatusChanges) {
       this.showRegistroModal.set(true);
+    } else if (hasCaseNumberChanges) {
+      this.SaveOnlyCaseNumberChanges(table);
     } else {
       alert('No se detectaron cambios.');
       table.isEditMode = false;
@@ -315,36 +486,42 @@ export class SubWorkflowBoardComponent implements OnInit, OnDestroy {
   }
 
   private ValidateAllDates(table: SubWorkflowTableState): boolean {
-    const invalidDates = this.FindInvalidDates(table);
-    
-    if (invalidDates.length > 0) {
-      alert('Por favor, corrige los formatos de fecha inválidos. Use el formato: dd/mm/aa');
-      return false;
-    }
-
-    return true;
-  }
-
-  private FindInvalidDates(table: SubWorkflowTableState): string[] {
     const invalidDates: string[] = [];
-    
+
     table.rows.forEach(row => {
       table.headers.forEach(header => {
         if (this.IsNonEditableHeader(header.headerName)) {
           return;
         }
 
-        const value = row.values[header.headerName];
-        if (value && value !== '-' && !this.IsValidDateFormat(value)) {
-          invalidDates.push(value);
-        }
+        const entries = this.GetCellEntries(row, header.headerName);
+        entries.forEach(entry => {
+          if (entry.valueType !== 'DATE') {
+            return;
+          }
+
+          const value = entry.valueInput || '';
+          if (value && value !== '-' && !this.IsValidDateFormat(value)) {
+            invalidDates.push(`${row.expediente || row.caseFileId} - ${header.headerName}: "${value}"`);
+          }
+        });
       });
     });
 
-    return invalidDates;
+    if (invalidDates.length > 0) {
+      alert(
+        'Fechas inválidas detectadas:\n\n' +
+          invalidDates.slice(0, 5).join('\n') +
+          (invalidDates.length > 5 ? `\n... y ${invalidDates.length - 5} más` : '') +
+          '\n\nFormato correcto: dd/mm/aa (ejemplo: 23/10/24)',
+      );
+      return false;
+    }
+
+    return true;
   }
 
-  private IsNonEditableHeader(headerName: string): boolean {
+  protected IsNonEditableHeader(headerName: string): boolean {
     return headerName === 'ID' || headerName === 'Expediente' || headerName === 'Nombre del cliente';
   }
 
@@ -380,50 +557,73 @@ export class SubWorkflowBoardComponent implements OnInit, OnDestroy {
           return;
         }
 
-        const change = this.DetectFieldChange(row, header.headerName);
-        if (change) {
-          this.editedCases.push(change);
-        }
+        const currentEntries = this.GetCellEntries(row, header.headerName);
+        const originalEntries = row._originalEntries?.[header.headerName] ?? [];
+
+        const originalMap = new Map<number, SubWorkflowCellView>();
+        originalEntries.forEach(entry => {
+          if (entry.id) {
+            originalMap.set(entry.id, entry);
+          }
+        });
+
+        currentEntries.forEach(entry => {
+          if (!this.HasEntryValue(entry)) {
+            return;
+          }
+
+          if (entry.id && originalMap.has(entry.id)) {
+            const original = originalMap.get(entry.id)!;
+            if (this.HasEntryChanged(entry, original)) {
+              this.editedCases.push(this.BuildEditRecord(row, header.headerName, entry, original));
+            }
+          } else if (entry.isNew) {
+            this.editedCases.push(this.BuildEditRecord(row, header.headerName, entry));
+          }
+        });
       });
     });
   }
 
-  private DetectFieldChange(row: SubWorkflowRowView, headerName: string): EditRecord | null {
-    const original = this.NormalizeValue(row._originalValues?.[headerName]);
-    const current = this.NormalizeValue(row.values[headerName]);
+  private CaptureCaseNumberChanges(table: SubWorkflowTableState): void {
+    const updatesMap = new Map<number, CaseNumberUpdate>();
 
-    if (original === current) {
-      return null;
-    }
+    table.rows.forEach(row => {
+      const original = (row._originalCaseNumber ?? '').trim();
+      const current = (row._caseNumberInput ?? '').trim();
 
-    return this.CreateEditRecord(row, headerName, original, current);
+      if (original === current) {
+        return;
+      }
+
+      updatesMap.set(row.caseFileId, {
+        caseFileId: row.caseFileId,
+        originalValue: original || null,
+        newValue: current,
+      });
+    });
+
+    this.caseNumberUpdates = Array.from(updatesMap.values());
   }
 
-  private NormalizeValue(value: string | null | undefined): string {
-    return value === '-' || value === null || value === undefined ? '' : value;
+  protected HasCaseNumberChange(row: SubWorkflowRowView): boolean {
+    const original = (row._originalCaseNumber ?? '').trim();
+    const current = (row._caseNumberInput ?? '').trim();
+    return original !== current;
   }
 
-  private CreateEditRecord(
-    row: SubWorkflowRowView,
-    headerName: string,
-    original: string,
-    current: string,
-  ): EditRecord {
-    return {
-      expediente: row.expediente || `EXP-${row.caseFileId}`,
-      caseFileId: row.caseFileId,
-      campo: headerName,
-      valorAnterior: original,
-      valorNuevo: current,
-      timestamp: new Date(),
-      generarTarea: false,
-      mandarPendientes: false,
-      subWorkflowTableId: null,
-      comentarios: false,
-      comentariosTexto: '',
-      archivo: null,
-    };
+  protected OnCaseNumberInputChange(row: SubWorkflowRowView, value: string): void {
+    row._caseNumberInput = value;
   }
+
+  protected ResetCaseNumberInput(row: SubWorkflowRowView): void {
+    row._caseNumberInput = row._originalCaseNumber ?? '';
+  }
+
+  protected GetPendingChangesCount(): number {
+    return this.editedCases.length + this.caseNumberUpdates.length;
+  }
+
 
   protected OnFinalizarRegistro(): void {
     if (this.editedCases.length === 0) {
@@ -437,14 +637,16 @@ export class SubWorkflowBoardComponent implements OnInit, OnDestroy {
     }
 
     this.ExitEditMode(table);
-    const requests = this.BuildStatusRequests(table);
+    const statusRequests = this.BuildStatusRequests(table);
+    const caseNumberRequests = this.caseNumberUpdates.length > 0 ? [this.PersistCaseNumberUpdates()] : [];
+    const allRequests = [...statusRequests, ...caseNumberRequests];
 
-    if (requests.length === 0) {
+    if (allRequests.length === 0) {
       alert('No se pudo procesar ningún registro.');
       return;
     }
 
-    this.SaveStatuses(requests, table);
+    this.SaveStatuses(allRequests, table);
   }
 
   private ExitEditMode(table: SubWorkflowTableState): void {
@@ -454,10 +656,9 @@ export class SubWorkflowBoardComponent implements OnInit, OnDestroy {
 
   private BuildStatusRequests(table: SubWorkflowTableState) {
     const processedRecords = this.ProcessRecordsWithDefaultTable(table);
-    const statusMap = this.GroupRecordsByCaseFileAndTable(processedRecords, table);
 
-    return Array.from(statusMap.entries())
-      .map(([, records]) => this.CreateStatusRequest(records[0], table))
+    return processedRecords
+      .map(record => this.CreateStatusRequest(record, table))
       .filter((req): req is Observable<any> => req !== null);
   }
 
@@ -466,22 +667,6 @@ export class SubWorkflowBoardComponent implements OnInit, OnDestroy {
       ...record,
       subWorkflowTableId: record.subWorkflowTableId ?? table.id,
     }));
-  }
-
-  private GroupRecordsByCaseFileAndTable(
-    records: EditRecord[],
-    table: SubWorkflowTableState,
-  ): Map<string, EditRecord[]> {
-    const statusMap = new Map<string, EditRecord[]>();
-    records.forEach(record => {
-      const trackingTableId = record.subWorkflowTableId ?? table.id;
-      const key = `${record.caseFileId}-${trackingTableId}`;
-      if (!statusMap.has(key)) {
-        statusMap.set(key, []);
-      }
-      statusMap.get(key)!.push(record);
-    });
-    return statusMap;
   }
 
   private CreateStatusRequest(
@@ -494,19 +679,36 @@ export class SubWorkflowBoardComponent implements OnInit, OnDestroy {
     }
 
     const trackingTableId = record.subWorkflowTableId ?? table.id;
-    let trackingDate: Date | undefined;
-    if (record.valorNuevo) {
-      const parsedDate = this.ParseDateString(record.valorNuevo);
-      if (parsedDate) {
-        trackingDate = parsedDate;
+
+    if (record.valueType === 'DATE') {
+      const parsedDate = record.valorNuevo ? this.ParseDateString(record.valorNuevo) : null;
+      if (!parsedDate) {
+        return null;
       }
+
+      return this.subWorkflowService.CreateOrUpdateStatus({
+        caseFileId: record.caseFileId,
+        trackingTableId,
+        trackingHeaderId: header.id,
+        trackingDate: parsedDate,
+        valueType: 'DATE',
+        trackingRecordId: record.trackingRecordId,
+        comments: record.comentariosTexto || undefined,
+      }, record.archivo || undefined);
     }
-    
+
+    const textValue = record.valorNuevo?.trim();
+    if (!textValue) {
+      return null;
+    }
+
     return this.subWorkflowService.CreateOrUpdateStatus({
       caseFileId: record.caseFileId,
       trackingTableId,
       trackingHeaderId: header.id,
-      trackingDate: trackingDate,
+      valueType: 'TEXT',
+      valueText: textValue,
+      trackingRecordId: record.trackingRecordId,
       comments: record.comentariosTexto || undefined,
     }, record.archivo || undefined);
   }
@@ -547,6 +749,7 @@ export class SubWorkflowBoardComponent implements OnInit, OnDestroy {
         finalize(() => {
           this.showRegistroModal.set(false);
           this.editedCases = [];
+          this.caseNumberUpdates = [];
           this.ReloadTableData(table);
         }),
       )
@@ -554,9 +757,46 @@ export class SubWorkflowBoardComponent implements OnInit, OnDestroy {
         next: () => {
           alert('Registros guardados correctamente.');
         },
-        error: (error) => {
+        error: (error: unknown) => {
           console.error('Error guardando registros', error);
           alert('Error al guardar los registros. Por favor, intenta de nuevo.');
+        },
+      });
+  }
+
+  private PersistCaseNumberUpdates(): Observable<unknown> {
+    if (!this.caseNumberUpdates || this.caseNumberUpdates.length === 0) {
+      return of(null);
+    }
+
+    const requests = this.caseNumberUpdates.map(update =>
+      this.caseFileService.UpdateCaseNumber(update.caseFileId, update.newValue || null),
+    );
+
+    return forkJoin(requests);
+  }
+
+  private SaveOnlyCaseNumberChanges(table: SubWorkflowTableState): void {
+    table.loading = true;
+    this.UpdateTableState(table);
+
+    this.PersistCaseNumberUpdates()
+      .pipe(
+        finalize(() => {
+          table.loading = false;
+          table.isEditMode = false;
+          this.UpdateTableState(table);
+        }),
+      )
+      .subscribe({
+        next: (_value: unknown) => {
+          alert('Números de expediente actualizados correctamente.');
+          this.caseNumberUpdates = [];
+          this.ReloadTableData(table);
+        },
+        error: (error: unknown) => {
+          console.error('Error actualizando números de expediente', error);
+          alert('Error al actualizar los números de expediente. Intenta nuevamente.');
         },
       });
   }
@@ -591,20 +831,14 @@ export class SubWorkflowBoardComponent implements OnInit, OnDestroy {
     const table = this.activeTable();
     if (table) {
       table.isEditMode = false;
+      table.rows.forEach(row => {
+        row._caseNumberInput = row._originalCaseNumber ?? '';
+      });
       this.UpdateTableState(table);
     }
     this.showRegistroModal.set(false);
     this.editedCases = [];
-  }
-
-  protected GetCellValue(row: SubWorkflowRowView, header: SubWorkflowHeader): string {
-    const specialFieldValue = this.GetSpecialFieldValue(row, header.headerName);
-    if (specialFieldValue !== null) {
-      return specialFieldValue;
-    }
-
-    const value = row.values?.[header.headerName];
-    return value === null || value === undefined || value === '' ? '-' : value;
+    this.caseNumberUpdates = [];
   }
 
   protected IsLinkableHeader(headerName: string): boolean {
@@ -626,7 +860,7 @@ export class SubWorkflowBoardComponent implements OnInit, OnDestroy {
     return [];
   }
 
-  private GetSpecialFieldValue(row: SubWorkflowRowView, headerName: string): string | null {
+  protected GetSpecialFieldValue(row: SubWorkflowRowView, headerName: string): string | null {
     switch (headerName) {
       case 'Nombre del cliente':
         return row.nombreCliente || 'Sin cliente';
@@ -791,16 +1025,16 @@ export class SubWorkflowBoardComponent implements OnInit, OnDestroy {
 
         if (activeState) {
           this.selectedTableId.set(activeState.id);
-          this.UpdateBreadcrumbs(states);
+          const currentUrl = this.router.url.split('?')[0];
+          if (activeState.tableName) {
+            this.breadcrumbService.SetCustomLabel(currentUrl, activeState.tableName);
+          }
           this.FetchTableData(activeState, authorityId, subjectId);
-        } else {
-          this.UpdateBreadcrumbs([]);
         }
       },
       error: (error) => {
         console.error('Error cargando tablas de sub-workflows:', error);
         this.tableStates.set([]);
-        this.UpdateBreadcrumbs([]);
         this.loadingTables.set(false);
       },
       complete: () => this.loadingTables.set(false),
@@ -879,49 +1113,37 @@ export class SubWorkflowBoardComponent implements OnInit, OnDestroy {
   }
 
   private TransformRows(rows: SubWorkflowRow[]): SubWorkflowRowView[] {
-    return rows.map<SubWorkflowRowView>((row) => ({
-      caseFileId: row.caseFileId,
-      expediente: row.expediente,
-      nombreCliente: row.nombreCliente,
-      clientId: row.clientId,
-      values: row.values ?? {},
-    }));
+    return rows.map<SubWorkflowRowView>((row) => {
+      const values = row.values ?? {};
+      const cellEntries: Record<string, SubWorkflowCellView[]> = {};
+      const normalizedCaseNumber = row.expediente?.trim() || '';
+
+      Object.entries(values).forEach(([headerName, entries]) => {
+        cellEntries[headerName] = (entries ?? []).map(entry => this.CreateCellView(entry));
+      });
+
+      return {
+        caseFileId: row.caseFileId,
+        expediente: row.expediente,
+        nombreCliente: row.nombreCliente,
+        clientId: row.clientId,
+        values,
+        _cellEntries: cellEntries,
+        _caseNumberInput: normalizedCaseNumber,
+        _originalCaseNumber: normalizedCaseNumber || null,
+      };
+    });
   }
 
   private UpdateTableState(table: SubWorkflowTableState): void {
     this.tableStates.update((current) =>
       current.map((state) => (state.id === table.id ? { ...table } : state)),
     );
-    this.UpdateBreadcrumbs();
-  }
-
-  private UpdateBreadcrumbs(states?: SubWorkflowTableState[]): void {
-    const currentStates = states ?? this.tableStates();
+    
     const selectedId = this.selectedTableId();
-    let activeLabel: string | undefined;
-
-    if (selectedId !== null) {
-      const activeState =
-        currentStates.find(state => state.id === selectedId) ??
-        this.tableStates().find(state => state.id === selectedId);
-      activeLabel = activeState?.tableName;
+    if (selectedId !== null && table.id === selectedId && table.tableName) {
+      const currentUrl = this.router.url.split('?')[0];
+      this.breadcrumbService.SetCustomLabel(currentUrl, table.tableName);
     }
-
-    const params = this.route.snapshot.queryParamMap;
-    const subjectName = params.get('subjectName') || 'Materia';
-    const subjectIdParam = params.get('subjectId');
-    const subjectRoute = subjectIdParam ? `/subject/${subjectIdParam}` : '/dashboard';
-
-    const crumbs: BreadcrumbItem[] = [
-      { label: 'Inicio', route: '/dashboard', isActive: false },
-      { label: subjectName, route: subjectRoute, isActive: false },
-      {
-        label: activeLabel ?? 'Tablas de Sub-workflows',
-        isActive: true,
-      },
-    ];
-
-    this.breadcrumbs.set(crumbs);
   }
 }
-
