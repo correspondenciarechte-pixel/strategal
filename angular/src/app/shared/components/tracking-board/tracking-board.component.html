@@ -83,6 +83,16 @@
               </select>
             </ng-container>
 
+            <select
+              class="page-size-selector"
+              [(ngModel)]="overdueFilter"
+              (change)="OnOverdueFilterChange()"
+              [disabled]="loading">
+              <option value="all">Todos</option>
+              <option value="overdue">Rezagados</option>
+              <option value="not-overdue">No rezagados</option>
+            </select>
+
         <div class="results-count">
           Mostrando {{ GetStartIndex() }}-{{ GetEndIndex() }} de {{ totalResults }} resultados
         </div>
@@ -110,7 +120,9 @@
           </tr>
         </thead>
         <tbody>
-          <tr *ngFor="let item of GetPaginatedData(); trackBy: TrackByExpediente" class="table-row">
+          <tr *ngFor="let item of GetPaginatedData(); trackBy: TrackByExpediente" 
+              class="table-row" 
+              [class.overdue-case]="item.isOverdue">
             <td *ngFor="let header of trackingHeaders">
               @if (header.headerName === 'Expediente') {
                 <div class="case-number-cell" [class.edit-mode]="isEditMode">

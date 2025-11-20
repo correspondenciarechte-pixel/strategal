@@ -6,6 +6,7 @@ import { ApiResponse } from '../models/api-response.model';
 export interface DashboardCounts {
   totalCases: number;
   pendingTasks: number;
+  overdueCases: number;
 }
 
 export interface AuthoritySummary {
@@ -14,6 +15,7 @@ export interface AuthoritySummary {
   type: string;
   casesCount: number;
   pendingTasksCount: number;
+  overdueCases?: number;
 }
 
 export interface SubjectSummary {
@@ -21,6 +23,7 @@ export interface SubjectSummary {
   name: string;
   totalCases: number;
   pendingTasksCount: number;
+  overdueCases?: number;
   authorities: AuthoritySummary[];
 }
 

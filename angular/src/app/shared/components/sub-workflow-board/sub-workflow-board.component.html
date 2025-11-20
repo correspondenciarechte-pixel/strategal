@@ -87,6 +87,16 @@
               </select>
             </ng-container>
 
+            <select
+              class="page-size-selector"
+              [(ngModel)]="overdueFilter"
+              (ngModelChange)="OnOverdueFilterChange(table)"
+              [disabled]="table.loading">
+              <option value="all">Todos</option>
+              <option value="overdue">Rezagados</option>
+              <option value="not-overdue">No rezagados</option>
+            </select>
+
             <div class="results-count">
               Mostrando {{ GetStartIndex(table) }}-{{ GetEndIndex(table) }} de {{ table.totalResults }} resultados
             </div>
@@ -114,7 +124,9 @@
                 </tr>
               </thead>
               <tbody>
-                <tr *ngFor="let row of table.rows; trackBy: TrackByRow" class="table-row">
+                <tr *ngFor="let row of table.rows; trackBy: TrackByRow" 
+                    class="table-row" 
+                    [class.overdue-case]="row.isOverdue">
                   <td *ngFor="let header of table.headers; trackBy: TrackByHeader">
                     @if (IsNonEditableHeader(header.headerName)) {
                       @if (header.headerName === 'Expediente') {

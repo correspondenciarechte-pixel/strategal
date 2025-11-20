@@ -25,6 +25,7 @@ export class SubWorkflowTrackingCaseFileController {
     @Query('limit') limit?: string,
     @Query('isDirectAppeal') isDirectAppeal?: string,
     @Query('roomId') roomId?: string,
+    @Query('isOverdue') isOverdue?: string,
   ): Promise<{
     success: boolean;
     statusCode: number;
@@ -39,6 +40,13 @@ export class SubWorkflowTrackingCaseFileController {
       ? (isDirectAppeal === 'true' || isDirectAppeal === '1')
       : undefined;
     const parsedRoomId = roomId !== undefined ? Number(roomId) : undefined;
+    const parsedIsOverdue = isOverdue !== undefined
+      ? (isOverdue === 'true' || isOverdue === '1')
+        ? true
+        : (isOverdue === 'false' || isOverdue === '0')
+          ? false
+          : undefined
+      : undefined;
 
     const data = await this.subWorkflowTrackingCaseFileService.FetchTableData({
       tableId: parsedTableId && !Number.isNaN(parsedTableId) ? parsedTableId : undefined,
@@ -48,6 +56,7 @@ export class SubWorkflowTrackingCaseFileController {
       limit: parsedLimit && !Number.isNaN(parsedLimit) ? parsedLimit : undefined,
       isDirectAppeal: parsedIsDirectAppeal,
       roomId: parsedRoomId && !Number.isNaN(parsedRoomId) ? parsedRoomId : undefined,
+      isOverdue: parsedIsOverdue,
     });
     return {
       success: true,
