@@ -1,7 +1,9 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterModule } from '@angular/router';
-import { PageHeaderComponent, BreadcrumbItem } from '@app/shared/components/page-header/page-header.component';
+import { PageHeaderComponent } from '@app/shared/components/page-header/page-header.component';
+import { BreadcrumbComponent } from '@app/shared/components/breadcrumb/breadcrumb.component';
+import { PageContainerComponent } from '@app/shared/components/page-container/page-container.component';
 import { ClientFormComponent } from '@app/shared/components/client-form/client-form.component';
 import { Client } from '@app/core/models/client.interface';
 import { ClientService } from '@app/core/services/client.service';
@@ -10,7 +12,7 @@ import { AuthService } from '@app/core/services/auth.service';
 @Component({
   selector: 'app-clients-page',
   standalone: true,
-  imports: [CommonModule, RouterModule, PageHeaderComponent, ClientFormComponent],
+  imports: [CommonModule, RouterModule, PageHeaderComponent, BreadcrumbComponent, ClientFormComponent, PageContainerComponent],
   templateUrl: './clients-page.component.html',
   styleUrls: ['./clients-page.component.scss']
 })
@@ -35,13 +37,6 @@ export class ClientsPageComponent implements OnInit {
   protected pageSubtitle = 'Gestiona todos tus clientes';
   protected showClientForm: boolean = false;
   protected editingClientId?: number;
-
-  get breadcrumbs(): BreadcrumbItem[] {
-    return [
-      { label: 'Inicio', route: '/dashboard', isActive: false },
-      { label: 'Clientes', isActive: true }
-    ];
-  }
 
   ngOnInit(): void {
     this.LoadClients();

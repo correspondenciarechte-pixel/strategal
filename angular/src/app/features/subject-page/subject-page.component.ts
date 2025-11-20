@@ -6,7 +6,10 @@ import { SubjectHeaderComponent } from './components/subject-header/subject-head
 import { CaseFileService, SubjectSummary } from '@app/core/services/case-file.service';
 import { AuthService } from '@app/core/services/auth.service';
 import { ToastService } from '@app/core/services/toast.service';
-import { PageHeaderComponent, BreadcrumbItem } from '@app/shared/components/page-header/page-header.component';
+import { PageHeaderComponent } from '@app/shared/components/page-header/page-header.component';
+import { BreadcrumbComponent } from '@app/shared/components/breadcrumb/breadcrumb.component';
+import { PageContainerComponent } from '@app/shared/components/page-container/page-container.component';
+import { BreadcrumbService } from '@app/core/services/breadcrumb.service';
 import { SubWorkflowService, SubWorkflowTableSummary } from '@app/core/services/sub-workflow.service';
 import { RoomStatsComponent } from '../../shared/components/room-stats/room-stats.component';
 import { AuthorityStatsCardComponent } from './components/authority-stats-card/authority-stats-card.component';
@@ -26,6 +29,8 @@ interface DashboardCard {
     SubjectHeaderComponent, 
     RouterLink,
     PageHeaderComponent,
+    BreadcrumbComponent,
+    PageContainerComponent,
     RoomStatsComponent,
     AuthorityStatsCardComponent
   ],
@@ -40,6 +45,7 @@ export class SubjectPageComponent implements OnInit {
   private readonly toastService = inject(ToastService); 
   private readonly router = inject(Router);
   private readonly subWorkflowService = inject(SubWorkflowService);
+  private readonly breadcrumbService = inject(BreadcrumbService);
 
   protected readonly subjectData = signal<SubjectSummary>({
     id: 0,
@@ -53,14 +59,6 @@ export class SubjectPageComponent implements OnInit {
   protected readonly loadingSubWorkflowTables = signal<boolean>(false);
   protected subjectId!: number;
   protected currentUser: any;
-
-  get breadcrumbItems(): BreadcrumbItem[] {
-    const crumbs: BreadcrumbItem[] = [
-      { label: 'Inicio', route: '/dashboard', isActive: false },
-      { label: this.subjectData().name || 'Materia', isActive: true },
-    ];
-    return crumbs;
-  }
 
   protected dashboardCards: DashboardCard[] = [];
 
@@ -96,6 +94,9 @@ export class SubjectPageComponent implements OnInit {
           
           if (current) {
             this.subjectData.set(current);
+            // ✅ Actualizar etiqueta del breadcrumb con el nombre de la materia
+            const currentUrl = `/subject/${this.subjectId}`;
+            this.breadcrumbService.SetCustomLabel(currentUrl, current.name);
             // Cargar tablas de sub-workflows para todas las materias
             this.LoadSubWorkflowTables();
           } else {

@@ -6,7 +6,10 @@ import { Subject, takeUntil, debounceTime, distinctUntilChanged, forkJoin, final
 import { ApiService } from '../../../core/services/api.service';
 import { TrackingService, TrackingHeader, TrackingCaseFile, TrackingRecordPayload } from '../../../core/services/tracking.service';
 import { SubWorkflowService, SubWorkflowTableSummary } from '../../../core/services/sub-workflow.service';
-import { BreadcrumbItem, PageHeaderComponent } from '../page-header/page-header.component';
+import { PageHeaderComponent } from '../page-header/page-header.component';
+import { BreadcrumbComponent } from '../breadcrumb/breadcrumb.component';
+import { PageContainerComponent } from '../page-container/page-container.component';
+import { BreadcrumbService } from '@app/core/services/breadcrumb.service';
 import { TrackingModalComponent, EditRecord } from '../tracking-modal/tracking-modal.component';
 
 interface CaseFile {
@@ -52,7 +55,7 @@ interface SubWorkflowStatusPayload {
 @Component({
   selector: 'app-tracking-board',
   standalone: true,
-  imports: [CommonModule, FormsModule, PageHeaderComponent, TrackingModalComponent],
+  imports: [CommonModule, FormsModule, PageHeaderComponent, BreadcrumbComponent, PageContainerComponent, TrackingModalComponent],
   templateUrl: './tracking-board.component.html',
   styleUrls: ['./tracking-board.component.scss'],
 })
@@ -64,6 +67,7 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly cdr = inject(ChangeDetectorRef);
+  private readonly breadcrumbService = inject(BreadcrumbService);
   private readonly destroy$ = new Subject<void>();
   private readonly searchSubject = new Subject<string>();
 
@@ -71,14 +75,6 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
   protected authorityId: number | null = null;
   protected authorityName = signal<string>('Autoridad');
   protected subjectName = signal<string>('Materia');
-
-  get breadcrumbs(): BreadcrumbItem[] {
-    return [
-      { label: 'Inicio', route: '/dashboard', isActive: false },
-      { label: this.subjectName() || 'Materia', route: `/subject/${this.subjectId}`, isActive: false },
-      { label: `${this.authorityName() || 'Autoridad'} - Seguimiento`, isActive: true }
-    ];
-  }
 
 
   protected trackingData: TrackingData[] = [];
@@ -122,18 +118,33 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
         if (authorityNameQP) this.authorityName.set(authorityNameQP);
         if (subjectNameQP) this.subjectName.set(subjectNameQP);
 
+        this.UpdateBreadcrumbLabels();
+
         this.LoadInitialData();
-      this.SetupSearchDebounce();
-      this.LoadInitialData();
-      this.LoadSubWorkflowTables();
-      this.LoadRooms();
-    });
+        this.LoadSubWorkflowTables();
+        this.LoadRooms();
+      });
   }
 
   ngOnDestroy(): void {
     this.destroy$.next();
     this.destroy$.complete();
     this.searchSubject.complete();
+  }
+
+
+  private UpdateBreadcrumbLabels(): void {
+    if (this.subjectId) {
+      this.breadcrumbService.SetCustomLabel(`/subject/${this.subjectId}`, this.subjectName());
+    }
+    
+    if (this.authorityId && this.subjectId) {
+      const trackingUrl = `/subject/${this.subjectId}/authority/${this.authorityId}/tracking`;
+      this.breadcrumbService.SetCustomLabel(trackingUrl, this.authorityName());
+      
+      const casesUrl = `/subject/${this.subjectId}/authority/${this.authorityId}/cases`;
+      this.breadcrumbService.SetCustomLabel(casesUrl, this.authorityName());
+    }
   }
 
   private LoadInitialData(): void {

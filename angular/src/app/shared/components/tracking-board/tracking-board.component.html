@@ -1,5 +1,7 @@
 <div class="tracking-board-container">
-  <app-page-header [breadcrumbs]="breadcrumbs">
+  <app-breadcrumb></app-breadcrumb>
+  <app-page-container>
+    <app-page-header>
     <div class="section-header">
       <div>
         <h2 class="section-title">Seguimiento de Expedientes</h2>
@@ -203,7 +205,8 @@
       (onCancelar)="OnCancelarRegistro()">
     </app-tracking-modal>
 
-  </app-page-header>
+    </app-page-header>
+  </app-page-container>
 </div>
 
 <ng-template #emptyRowsState>

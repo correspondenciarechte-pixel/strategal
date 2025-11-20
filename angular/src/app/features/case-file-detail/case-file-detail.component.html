@@ -1,5 +1,7 @@
 <div class="case-file-container">
-<app-page-header [breadcrumbs]="breadcrumbs">
+<app-breadcrumb></app-breadcrumb>
+<app-page-container>
+  <app-page-header>
 
     @if (isLoading()) {
       <div class="loading-container">
@@ -133,7 +135,8 @@
         <app-client-cases-tab [clientId]="clientId() ?? 0" [clientName]="clientName()"></app-client-cases-tab>
       }
     }
-  </app-page-header>
+    </app-page-header>
+</app-page-container>
 </div>
 
 <!-- Modal de versiones -->

@@ -1,5 +1,7 @@
 <div class="tracking-board-container">
-  <app-page-header [breadcrumbs]="breadcrumbs()">
+  <app-breadcrumb></app-breadcrumb>
+  <app-page-container>
+    <app-page-header>
     <ng-container *ngIf="activeTable() as table; else noActiveTable">
       <div class="section-header">
         <div>
@@ -209,7 +211,8 @@
         </ng-container>
       </section>
     </ng-template>
-  </app-page-header>
+    </app-page-header>
+  </app-page-container>
 </div>
 
 <ng-template #loadingTablesState>

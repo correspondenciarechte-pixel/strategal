@@ -3,12 +3,15 @@ import { CommonModule } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
 import { CaseFileService, CaseFileInformation, PaginatedCaseFileResponse, CaseFileUser } from '../../../core/services/case-file.service'; // Ajusta la ruta
 import { ApiResponse } from '../../../core/models/api-response.model'; 
-import { BreadcrumbItem, PageHeaderComponent } from '../page-header/page-header.component';
+import { PageHeaderComponent } from '../page-header/page-header.component';
+import { BreadcrumbComponent } from '../breadcrumb/breadcrumb.component';
+import { PageContainerComponent } from '../page-container/page-container.component';
+import { BreadcrumbService } from '@app/core/services/breadcrumb.service';
 
 @Component({
   selector: 'app-case-file-information-table',
   standalone: true,
-  imports: [CommonModule, PageHeaderComponent],
+  imports: [CommonModule, PageHeaderComponent, BreadcrumbComponent, PageContainerComponent],
   templateUrl: './case-file-information-table.html',
   styleUrls: ['./case-file-information-table.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -18,6 +21,7 @@ export class CaseFileInformationTableComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly caseFileService = inject(CaseFileService);
   private readonly cdr = inject(ChangeDetectorRef);
+  private readonly breadcrumbService = inject(BreadcrumbService);
 
   protected authorityId: number | null = null; 
   protected subjectId: number | null = null;   
@@ -30,8 +34,6 @@ export class CaseFileInformationTableComponent implements OnInit {
   protected paginaActual: number = 1;
   protected limitePorPagina: number = 10;
   protected totalPages: number = 1;
-  protected breadcrumbs: BreadcrumbItem[] = [];
-  protected headerBreadcrumbs: BreadcrumbItem[] = [];
 
   ngOnInit(): void {
     this.route.paramMap.subscribe(params => {
@@ -45,11 +47,19 @@ export class CaseFileInformationTableComponent implements OnInit {
       if (authorityNameQP) this.authorityName = authorityNameQP;
       if (subjectNameQP) this.subjectName = subjectNameQP;
       
-      this.headerBreadcrumbs = [
-        { label: 'Inicio', route: '/dashboard' },
-        { label: this.subjectName, route: this.subjectId ? `/subject/${this.subjectId}` : undefined },
-        { label: `${this.authorityName} - Información de expedientes`, isActive: true }
-      ];
+      // ✅ Actualizar etiquetas de breadcrumbs
+      if (this.subjectId) {
+        this.breadcrumbService.SetCustomLabel(`/subject/${this.subjectId}`, this.subjectName);
+      }
+      if (this.authorityId && this.subjectId) {
+        // Actualizar label para la ruta de tracking
+        const trackingUrl = `/subject/${this.subjectId}/authority/${this.authorityId}/tracking`;
+        this.breadcrumbService.SetCustomLabel(trackingUrl, this.authorityName);
+        
+        // Actualizar label para la ruta actual de información de expedientes
+        const casesUrl = `/subject/${this.subjectId}/authority/${this.authorityId}/cases`;
+        this.breadcrumbService.SetCustomLabel(casesUrl, this.authorityName);
+      }
       if (this.authorityId) {
         this.LoadCaseFiles();
       } else {

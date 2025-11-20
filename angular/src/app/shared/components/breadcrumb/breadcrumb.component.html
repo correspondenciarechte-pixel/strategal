@@ -1,0 +1,19 @@
+<nav aria-label="breadcrumb" class="breadcrumb-nav" *ngIf="GetValidBreadcrumbs().length > 0">
+  <ol class="breadcrumb">
+    <li 
+      *ngFor="let item of GetValidBreadcrumbs(); trackBy: TrackByRoute" 
+      class="breadcrumb-item" 
+      [class.active]="item.isActive"
+      [attr.aria-current]="item.isActive ? 'page' : null">
+      <a 
+        *ngIf="!item.isActive && item.label" 
+        href="#" 
+        (click)="OnBreadcrumbClick(item, $event)" 
+        class="breadcrumb-link">
+        {{ item.label }}
+      </a>
+      <span *ngIf="item.isActive && item.label">{{ item.label }}</span>
+    </li>
+  </ol>
+</nav>
+

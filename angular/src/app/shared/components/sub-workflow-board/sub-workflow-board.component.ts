@@ -11,7 +11,10 @@ import {
   SubWorkflowTableSummary,
 } from '@core/services/sub-workflow.service';
 import { ApiService } from '@core/services/api.service';
-import { PageHeaderComponent, BreadcrumbItem } from '@app/shared/components/page-header/page-header.component';
+import { PageHeaderComponent } from '@app/shared/components/page-header/page-header.component';
+import { BreadcrumbComponent } from '@app/shared/components/breadcrumb/breadcrumb.component';
+import { PageContainerComponent } from '@app/shared/components/page-container/page-container.component';
+import { BreadcrumbService } from '@app/core/services/breadcrumb.service';
 import { TrackingModalComponent, EditRecord } from '@app/shared/components/tracking-modal/tracking-modal.component';
 import { Subject, debounceTime, takeUntil, forkJoin, finalize, Observable } from 'rxjs';
 
@@ -45,7 +48,7 @@ interface SubWorkflowTableState {
 @Component({
   selector: 'app-sub-workflow-board',
   standalone: true,
-  imports: [CommonModule, FormsModule, PageHeaderComponent, TrackingModalComponent],
+  imports: [CommonModule, FormsModule, PageHeaderComponent, BreadcrumbComponent, PageContainerComponent, TrackingModalComponent],
   templateUrl: './sub-workflow-board.component.html',
   styleUrls: ['./sub-workflow-board.component.scss'],
 })
@@ -57,11 +60,12 @@ export class SubWorkflowBoardComponent implements OnInit, OnDestroy {
   private readonly destroy$ = new Subject<void>();
   private readonly searchSubject = new Subject<{ tableId: number; term: string }>();
 
+  private readonly breadcrumbService = inject(BreadcrumbService);
+  
   protected readonly Number = Number;
   protected loadingTables = signal<boolean>(false);
   protected tableStates = signal<SubWorkflowTableState[]>([]);
   protected selectedTableId = signal<number | null>(null);
-  protected breadcrumbs = signal<BreadcrumbItem[]>([]);
   protected editedCases: EditRecord[] = [];
   protected showRegistroModal = signal<boolean>(false);
   protected subWorkflowTables = signal<SubWorkflowTableSummary[]>([]);
@@ -266,8 +270,6 @@ export class SubWorkflowBoardComponent implements OnInit, OnDestroy {
     const subjectId = params.get('subjectId') ? Number(params.get('subjectId')) : undefined;
     if (!target.initialized) {
       this.FetchTableData(target, authorityId, subjectId);
-    } else {
-      this.UpdateBreadcrumbs();
     }
   }
 
@@ -791,16 +793,16 @@ export class SubWorkflowBoardComponent implements OnInit, OnDestroy {
 
         if (activeState) {
           this.selectedTableId.set(activeState.id);
-          this.UpdateBreadcrumbs(states);
+          const currentUrl = this.router.url.split('?')[0];
+          if (activeState.tableName) {
+            this.breadcrumbService.SetCustomLabel(currentUrl, activeState.tableName);
+          }
           this.FetchTableData(activeState, authorityId, subjectId);
-        } else {
-          this.UpdateBreadcrumbs([]);
         }
       },
       error: (error) => {
         console.error('Error cargando tablas de sub-workflows:', error);
         this.tableStates.set([]);
-        this.UpdateBreadcrumbs([]);
         this.loadingTables.set(false);
       },
       complete: () => this.loadingTables.set(false),
@@ -892,36 +894,11 @@ export class SubWorkflowBoardComponent implements OnInit, OnDestroy {
     this.tableStates.update((current) =>
       current.map((state) => (state.id === table.id ? { ...table } : state)),
     );
-    this.UpdateBreadcrumbs();
-  }
-
-  private UpdateBreadcrumbs(states?: SubWorkflowTableState[]): void {
-    const currentStates = states ?? this.tableStates();
+    
     const selectedId = this.selectedTableId();
-    let activeLabel: string | undefined;
-
-    if (selectedId !== null) {
-      const activeState =
-        currentStates.find(state => state.id === selectedId) ??
-        this.tableStates().find(state => state.id === selectedId);
-      activeLabel = activeState?.tableName;
+    if (selectedId !== null && table.id === selectedId && table.tableName) {
+      const currentUrl = this.router.url.split('?')[0];
+      this.breadcrumbService.SetCustomLabel(currentUrl, table.tableName);
     }
-
-    const params = this.route.snapshot.queryParamMap;
-    const subjectName = params.get('subjectName') || 'Materia';
-    const subjectIdParam = params.get('subjectId');
-    const subjectRoute = subjectIdParam ? `/subject/${subjectIdParam}` : '/dashboard';
-
-    const crumbs: BreadcrumbItem[] = [
-      { label: 'Inicio', route: '/dashboard', isActive: false },
-      { label: subjectName, route: subjectRoute, isActive: false },
-      {
-        label: activeLabel ?? 'Tablas de Sub-workflows',
-        isActive: true,
-      },
-    ];
-
-    this.breadcrumbs.set(crumbs);
   }
 }
-
