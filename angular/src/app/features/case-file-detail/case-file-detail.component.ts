@@ -4,11 +4,14 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { PageHeaderComponent, BreadcrumbItem } from '@app/shared/components/page-header/page-header.component';
 import { CaseFileService, CaseFileHistory } from '@app/core/services/case-file.service';
 import { ToastService } from '@app/core/services/toast.service';
+import { AuthService } from '@app/core/services/auth.service';
+import { ApiService } from '@app/core/services/api.service';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '@environments/environment';
 import { FileVersionsComponent } from '@app/shared/components/file-versions/file-versions.component';
 import { ClientCasesTabComponent } from '@app/shared/components/client-cases-tab/client-cases-tab.component';
 import { HistoryDetailComponent, HistoryDetailData } from '@app/shared/components/history-detail/history-detail.component';
+import { FormsModule } from '@angular/forms';
 
 @Component({
   selector: 'app-case-file-detail',
@@ -18,7 +21,8 @@ import { HistoryDetailComponent, HistoryDetailData } from '@app/shared/component
     PageHeaderComponent, 
     FileVersionsComponent,
     HistoryDetailComponent,
-    ClientCasesTabComponent
+    ClientCasesTabComponent,
+    FormsModule
   ],
   templateUrl: './case-file-detail.component.html',
   styleUrls: ['./case-file-detail.component.scss']
@@ -26,6 +30,8 @@ import { HistoryDetailComponent, HistoryDetailData } from '@app/shared/component
 export class CaseFileDetailComponent implements OnInit {
   private readonly caseFileService = inject(CaseFileService);
   private readonly toastService = inject(ToastService);
+  private readonly authService = inject(AuthService);
+  private readonly apiService = inject(ApiService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly cdr = inject(ChangeDetectorRef);
@@ -55,6 +61,10 @@ export class CaseFileDetailComponent implements OnInit {
   protected readonly showHistoryDetailModal = signal<boolean>(false);
   protected selectedFileName: string = '';
   protected selectedCaseFileId: number = 0;
+  protected rooms: any[] = [];
+  protected selectedRoomId: number | null = null;
+  protected currentRoomId: number | null = null;
+  protected canChangeRoom = signal<boolean>(false);
 
   private searchDebounceTimer: any = null;
 
@@ -127,6 +137,14 @@ export class CaseFileDetailComponent implements OnInit {
       if (cf?.subject?.id) this.subjectId.set(cf.subject.id);
       if (cf?.subject?.name) this.subjectName.set(cf.subject.name);
       if (cf?.caseNumber) this.caseNumber.set(cf.caseNumber);
+      if (cf?.room?.id) this.currentRoomId = cf.room.id;
+      this.selectedRoomId = cf?.room?.id || null;
+      
+      this.CheckCanChangeRoom();
+      if (this.canChangeRoom() && cf?.subject?.id) {
+        this.LoadRooms(cf.subject.id);
+      }
+      
       this.cdr.detectChanges();
     } catch (error) {
       this.toastService.ShowError('Error al cargar el historial del expediente');
@@ -317,6 +335,57 @@ export class CaseFileDetailComponent implements OnInit {
     } catch {
       return name;
     }
+  }
+
+  private CheckCanChangeRoom(): void {
+    const userRole = this.authService.userRole();
+    const allowedRoles = ['Abogado', 'Gerente', 'Socio'];
+    const canChange = allowedRoles.includes(userRole);
+    this.canChangeRoom.set(canChange);
+  }
+
+  private LoadRooms(subjectId: number): void {
+    this.apiService.Get<any[]>(`rooms/subject/${subjectId}`).subscribe({
+      next: (response) => {
+        this.rooms = Array.isArray(response.data) ? response.data : [];
+        this.cdr.detectChanges();
+      },
+      error: (error) => {
+        console.error('Error cargando salas:', error);
+        this.rooms = [];
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  protected OnRoomChange(): void {
+    const caseFileId = this.route.snapshot.paramMap.get('id');
+    if (!caseFileId) {
+      this.toastService.ShowError('ID de expediente no válido');
+      return;
+    }
+
+    if (this.selectedRoomId === this.currentRoomId) {
+      return;
+    }
+
+    this.apiService.Patch<any>(`case-files/UpdateRoom/${caseFileId}`, { roomId: this.selectedRoomId }).subscribe({
+      next: (response) => {
+        if (response.success) {
+          this.currentRoomId = this.selectedRoomId;
+          this.toastService.ShowSuccess('Sala actualizada correctamente');
+          this.LoadCaseFileHistory();
+        } else {
+          this.toastService.ShowError('Error al actualizar la sala');
+          this.selectedRoomId = this.currentRoomId;
+        }
+      },
+      error: (error) => {
+        console.error('Error actualizando sala:', error);
+        this.toastService.ShowError('Error al actualizar la sala');
+        this.selectedRoomId = this.currentRoomId;
+      }
+    });
   }
 
 }

@@ -15,7 +15,13 @@ import { TasksModule } from '../task/task.module';
 import { UsersModule } from '../users/users.module';
 import { ClientsModule } from '../client/client.module';
 import { Client } from '../client/client.entity';
+import { TrackingCaseFile } from '../TrackingCaseFile/entities/tracking-case-file.entity';
 import { SubWorkflowTrackingCaseFile } from '../sub-workflow-tracking-case-file/entities/sub-workflow-tracking-case-file.entity';
+import { Document } from '../document/document.entity';
+import { File } from '../file/file.entity';
+import { Instructions } from '../instructions/instructions.entity';
+import { TaskComments } from '../task-comments/task-comments.entity';
+import { Room } from '../rooms/room.entity';
 
 @Module({
   imports: [
@@ -25,7 +31,13 @@ import { SubWorkflowTrackingCaseFile } from '../sub-workflow-tracking-case-file/
       Subject,
       Authority,
       Client,
-      SubWorkflowTrackingCaseFile
+      TrackingCaseFile,
+      SubWorkflowTrackingCaseFile,
+      Document,
+      File,
+      Instructions,
+      TaskComments,
+      Room
     ]),
     
     UserAccessTokensModule,

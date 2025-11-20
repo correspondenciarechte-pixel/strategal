@@ -3,14 +3,13 @@ import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { NonWorkingCalendarComponent } from '../../shared/components/non-working-calendar/non-working-calendar.component';
 import { SubjectHeaderComponent } from './components/subject-header/subject-header.component';
-import { AuthorityStatsCardComponent } from './components/authority-stats-card/authority-stats-card.component';
 import { CaseFileService, SubjectSummary } from '@app/core/services/case-file.service';
 import { AuthService } from '@app/core/services/auth.service';
 import { ToastService } from '@app/core/services/toast.service';
 import { PageHeaderComponent, BreadcrumbItem } from '@app/shared/components/page-header/page-header.component';
 import { SubWorkflowService, SubWorkflowTableSummary } from '@app/core/services/sub-workflow.service';
 import { RoomStatsComponent } from '../../shared/components/room-stats/room-stats.component';
-
+import { AuthorityStatsCardComponent } from './components/authority-stats-card/authority-stats-card.component';
 
 interface DashboardCard {
   title: string;
@@ -25,10 +24,10 @@ interface DashboardCard {
     CommonModule,
     NonWorkingCalendarComponent,
     SubjectHeaderComponent, 
-    AuthorityStatsCardComponent, 
     RouterLink,
     PageHeaderComponent,
-    RoomStatsComponent
+    RoomStatsComponent,
+    AuthorityStatsCardComponent
   ],
   templateUrl: './subject-page.component.html',
   styleUrls: ['./subject-page.component.scss'],

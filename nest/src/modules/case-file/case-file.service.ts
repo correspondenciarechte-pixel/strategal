@@ -15,7 +15,13 @@ import { Subject } from '../subject/subject.entity';
 import { Authority } from '../authority/authority.entity';
 import { CreateCaseFileRequestDto } from './dto/create-case-file-request.dto';
 import { Client } from '../client/client.entity';
+import { TrackingCaseFile } from '../TrackingCaseFile/entities/tracking-case-file.entity';
 import { SubWorkflowTrackingCaseFile } from '../sub-workflow-tracking-case-file/entities/sub-workflow-tracking-case-file.entity';
+import { Document } from '../document/document.entity';
+import { File } from '../file/file.entity';
+import { Instructions } from '../instructions/instructions.entity';
+import { TaskComments } from '../task-comments/task-comments.entity';
+import { Room } from '../rooms/room.entity';
 
 export interface CaseFileFilters {
   page?: number;
@@ -25,6 +31,8 @@ export interface CaseFileFilters {
   sortOrder?: 'ASC' | 'DESC';
   authorityId?: number;
   subjectId?: number;
+  isDirectAppeal?: boolean | null;
+  roomId?: number;
 }
 
 export interface PaginatedCaseFileResponse {
@@ -58,8 +66,20 @@ export class CaseFilesService {
     private authorityRepository: Repository<Authority>,
     @InjectRepository(Client)
     private clientRepository: Repository<Client>,
+    @InjectRepository(TrackingCaseFile)
+    private trackingRepository: Repository<TrackingCaseFile>,
     @InjectRepository(SubWorkflowTrackingCaseFile)
     private subWorkflowTrackingCaseFileRepository: Repository<SubWorkflowTrackingCaseFile>,
+    @InjectRepository(Document)
+    private documentsRepository: Repository<Document>,
+    @InjectRepository(File)
+    private filesRepository: Repository<File>,
+    @InjectRepository(Instructions)
+    private instructionsRepository: Repository<Instructions>,
+    @InjectRepository(TaskComments)
+    private taskCommentsRepository: Repository<TaskComments>,
+    @InjectRepository(Room)
+    private roomRepository: Repository<Room>,
 
   ) {}
 
@@ -128,11 +148,14 @@ export class CaseFilesService {
       if (!authority) throw new NotFoundException(`Authority con ID ${caseFileData.authorityId} no encontrada`);
     }
 
+    const isAmparo = subject?.name?.toLowerCase() === 'amparo';
+    
     const newCaseFile = this.caseFilesRepository.create({
       ...caseFileData,
       subject: subject,
       authority: authority,
       client: clientToAssign,
+      isDirectAppeal: isAmparo ? (caseFileData.isDirectAppeal ?? null) : null,
     });
 
     let usersToAssign: User[] = [];
@@ -154,6 +177,14 @@ export class CaseFilesService {
     }
 
     const savedCaseFile = await this.caseFilesRepository.save(newCaseFile);
+
+    if (isAmparo && caseFileData.isDirectAppeal && caseFileData.sourceCaseNumber) {
+      try {
+        await this.CopyDocumentsFromSourceCase(caseFileData.sourceCaseNumber, savedCaseFile.id);
+      } catch (error) {
+        throw new BadRequestException(`No se pudieron copiar los documentos: ${error.message}`);
+      }
+    }
 
 
     for (const user of usersToAssign) {
@@ -244,6 +275,44 @@ export class CaseFilesService {
     }
   }
 
+  async GetAmparoCaseBySearch(searchTerm: string): Promise<CaseFile[]> {
+    try {
+      const queryBuilder = this.caseFilesRepository
+        .createQueryBuilder('caseFile')
+        .leftJoinAndSelect('caseFile.subject', 'subject')
+        .select([
+          'caseFile.id',
+          'caseFile.caseNumber',
+          'caseFile.currentStage',
+          'caseFile.location',
+          'caseFile.caseStatus',
+          'caseFile.lastUpdateDate',
+          'caseFile.statusColor',
+          'caseFile.observations'
+        ])
+        .where('LOWER(subject.name) = LOWER(:amparoName)', { amparoName: 'AMPARO' });
+
+      const isNumeric = /^\d+$/.test(searchTerm.trim());
+      
+      if (isNumeric) {
+        queryBuilder.andWhere('caseFile.id = :id', { id: parseInt(searchTerm.trim(), 10) });
+      } else {
+        queryBuilder.andWhere('LOWER(caseFile.caseNumber) LIKE LOWER(:searchTerm)', { 
+          searchTerm: `%${searchTerm.trim()}%` 
+        });
+      }
+
+      const cases = await queryBuilder
+        .orderBy('caseFile.caseNumber', 'ASC')
+        .limit(10)
+        .getMany();
+      
+      return cases;
+    } catch (error) {
+      throw new Error(`Error al buscar casos de amparo: ${error.message}`);
+    }
+  }
+
    ValidateUser(user: any): void {
     if (!user?.id) {
       throw new UnauthorizedException('Usuario no autenticado');
@@ -260,7 +329,9 @@ export class CaseFilesService {
       roomId: request.roomId,
       userId: request.userId,
       clientId: request.clientId,
-      newClient: request.newClient
+      newClient: request.newClient,
+      isDirectAppeal: request.isDirectAppeal,
+      sourceCaseNumber: request.sourceCaseNumber
     };
   }
 
@@ -304,7 +375,7 @@ export class CaseFilesService {
   async FindOne(id: number): Promise<CaseFile> {
   const caseFile = await this.caseFilesRepository.findOne({ 
     where: { id },
-    relations: ['authority', 'client', 'subject'],
+    relations: ['authority', 'client', 'subject', 'room'],
     select: {
       id: true,
       caseNumber: true,
@@ -316,7 +387,8 @@ export class CaseFilesService {
       statusColor: true,
       authority: { id: true, name: true },
       client: { id: true, name: true },
-      subject: { id: true, name: true }
+      subject: { id: true, name: true },
+      room: { id: true, roomName: true, roomNumber: true }
     }
   });
   
@@ -554,6 +626,14 @@ export class CaseFilesService {
         queryBuilder.andWhere('caseFile.authorityId = :authorityId', { authorityId: filters.authorityId });
       }
 
+      if (filters.isDirectAppeal !== undefined && filters.isDirectAppeal !== null) {
+        queryBuilder.andWhere('caseFile.isDirectAppeal = :isDirectAppeal', { isDirectAppeal: filters.isDirectAppeal });
+      }
+
+      if (filters.roomId) {
+        queryBuilder.andWhere('caseFile.roomId = :roomId', { roomId: filters.roomId });
+      }
+
       const total = await queryBuilder.getCount();
 
       const cases = await queryBuilder
@@ -620,6 +700,14 @@ export class CaseFilesService {
         });
       }
 
+      if (filters.isDirectAppeal !== undefined && filters.isDirectAppeal !== null) {
+        queryBuilder.andWhere('caseFile.isDirectAppeal = :isDirectAppeal', { isDirectAppeal: filters.isDirectAppeal });
+      }
+
+      if (filters.roomId) {
+        queryBuilder.andWhere('caseFile.roomId = :roomId', { roomId: filters.roomId });
+      }
+
       const total = await queryBuilder.getCount();
 
       const cases = await queryBuilder
@@ -668,7 +756,6 @@ export class CaseFilesService {
       relations: [
         'trackingTable',
         'trackingHeader',
-        'createdByUser',
         'updatedByUser',
         'document',
         'document.file',
@@ -736,9 +823,7 @@ export class CaseFilesService {
       const key = `subworkflow-${subWorkflow.id}`;
       const assignedByName = subWorkflow.updatedByUser 
         ? `${subWorkflow.updatedByUser.firstName} ${subWorkflow.updatedByUser.lastName}` 
-        : (subWorkflow.createdByUser 
-          ? `${subWorkflow.createdByUser.firstName} ${subWorkflow.createdByUser.lastName}` 
-          : 'Sistema');
+        : 'Sistema';
       const tableName = subWorkflow.trackingTable?.tableName || 'Workflow';
       const headerName = subWorkflow.trackingHeader?.headerName || 'Workflow';
       const title = `${tableName} - ${headerName}`;
@@ -943,7 +1028,51 @@ export class CaseFilesService {
 }
 
 
-async UpdateCaseFileBasicInfo(
+  async UpdateCaseFileRoom(
+    caseFileId: number,
+    roomId: number | null,
+    userPayload: PayloadDto
+  ): Promise<CaseFile> {
+    const loggedUser = await this.GetUserOrFail(userPayload.id);
+    const userRoleName = loggedUser.role?.name || loggedUser.roleMapping?.principalType;
+    const rolesAutorizados = ['Gerente', 'Socio', 'Abogado', 'SuperAdmin', 'Admin'];
+    
+    if (!rolesAutorizados.includes(userRoleName)) {
+      throw new ForbiddenException('No tienes autorización para cambiar la sala del expediente.');
+    }
+
+    const caseFile = await this.caseFilesRepository.findOne({
+      where: { id: caseFileId },
+      relations: ['subject', 'room']
+    });
+
+    if (!caseFile) {
+      throw new NotFoundException(`Expediente con ID ${caseFileId} no encontrado`);
+    }
+
+    if (roomId !== null) {
+      const room = await this.roomRepository.findOne({
+        where: { id: roomId },
+        relations: ['subject']
+      });
+      
+      if (!room) {
+        throw new NotFoundException(`Sala con ID ${roomId} no encontrada`);
+      }
+      
+      if (room.subject?.id !== caseFile.subject?.id) {
+        throw new BadRequestException('La sala debe pertenecer a la misma materia que el expediente');
+      }
+      
+      caseFile.room = room;
+    } else {
+      caseFile.room = null;
+    }
+
+    return await this.caseFilesRepository.save(caseFile);
+  }
+
+  async UpdateCaseFileBasicInfo(
   caseFileId: number,
   updateData: {
     caseNumber?: string;
@@ -1068,4 +1197,215 @@ async UpdateCaseFileBasicInfo(
     };
   }
 
+  private async CopyDocumentsFromSourceCase(sourceCaseNumber: string, targetCaseFileId: number): Promise<void> {
+    const trimmedCaseNumber = sourceCaseNumber.trim();
+    
+    const sourceCase = await this.caseFilesRepository.findOne({
+      where: { caseNumber: trimmedCaseNumber },
+      select: ['id']
+    });
+
+    if (!sourceCase) {
+      throw new NotFoundException(`El expediente "${trimmedCaseNumber}" no existe`);
+    }
+
+    const sourceCaseFileId = sourceCase.id;
+
+    const targetCase = await this.caseFilesRepository.findOne({
+      where: { id: targetCaseFileId },
+      select: ['caseNumber']
+    });
+
+    if (!targetCase) {
+      throw new NotFoundException(`Expediente destino con ID ${targetCaseFileId} no encontrado`);
+    }
+
+    const documentMap = await this.CopyAllDocuments(sourceCaseFileId, targetCaseFileId);
+
+    const taskMap = await this.CopyTasks(sourceCaseFileId, targetCaseFileId, documentMap);
+
+    await this.CopyTrackingCaseFiles(sourceCaseFileId, targetCaseFileId, targetCase.caseNumber, documentMap);
+
+    await this.CopySubWorkflows(sourceCaseFileId, targetCaseFileId, targetCase.caseNumber, documentMap);
+  }
+
+  private async CopyAllDocuments(
+    sourceCaseFileId: number, 
+    targetCaseFileId: number
+  ): Promise<Map<number, Document>> {
+    const sourceDocuments = await this.documentsRepository.find({
+      where: { caseFile: { id: sourceCaseFileId } },
+      relations: ['file', 'documentType', 'uploadedBy', 'task']
+    });
+
+    const documentMap = new Map<number, Document>();
+
+    for (const doc of sourceDocuments) {
+      try {
+        let copiedFile: File | null = null;
+        if (doc.file) {
+          copiedFile = await this.filesService.CopyFile(doc.file.id, targetCaseFileId);
+        }
+
+        const newDocument = this.documentsRepository.create({
+          observations: doc.observations,
+          documentType: doc.documentType,
+          file: copiedFile,
+          uploadedBy: doc.uploadedBy,
+          caseFile: { id: targetCaseFileId } as any,
+          task: null,
+          version: doc.version,
+          documentFather: null
+        });
+
+        const savedDocument = await this.documentsRepository.save(newDocument);
+        documentMap.set(doc.id, savedDocument);
+      } catch (error) {
+        console.error(`Error copiando documento ${doc.id}:`, error);
+      }
+    }
+
+    return documentMap;
+  }
+
+  private async CopyTasks(
+    sourceCaseFileId: number, 
+    targetCaseFileId: number,
+    documentMap: Map<number, Document>
+  ): Promise<Map<number, Task>> {
+    const sourceTasks = await this.taskRepository.find({
+      where: { caseFile: { id: sourceCaseFileId } },
+      relations: ['assignedTo', 'assignedBy', 'statusTask', 'priority', 'documents', 'instructions', 'taskComments', 'taskComments.user']
+    });
+
+    const taskMap = new Map<number, Task>();
+
+    for (const task of sourceTasks) {
+      try {
+        const newTask = this.taskRepository.create({
+          title: task.title,
+          description: task.description,
+          policiesAndProcedures: task.policiesAndProcedures,
+          dueDate: task.dueDate,
+          priority: task.priority,
+          statusTask: task.statusTask,
+          caseFile: { id: targetCaseFileId } as any,
+          assignedTo: task.assignedTo,
+          assignedBy: task.assignedBy
+        });
+        const savedTask = await this.taskRepository.save(newTask);
+        taskMap.set(task.id, savedTask);
+
+        if (task.documents && task.documents.length > 0) {
+          for (const taskDoc of task.documents) {
+            if (documentMap.has(taskDoc.id)) {
+              const copiedDoc = documentMap.get(taskDoc.id)!;
+              copiedDoc.task = savedTask;
+              await this.documentsRepository.save(copiedDoc);
+            }
+          }
+        }
+
+        if (task.instructions && task.instructions.length > 0) {
+          for (const instruction of task.instructions) {
+            const newInstruction = this.instructionsRepository.create({
+              title: instruction.title,
+              description: instruction.description,
+              order: instruction.order,
+              isActive: instruction.isActive,
+              task: savedTask
+            });
+            await this.instructionsRepository.save(newInstruction);
+          }
+        }
+
+        if (task.taskComments && task.taskComments.length > 0) {
+          for (const comment of task.taskComments) {
+            const newComment = this.taskCommentsRepository.create({
+              comment: comment.comment,
+              isActive: comment.isActive,
+              task: savedTask,
+              user: comment.user
+            });
+            await this.taskCommentsRepository.save(newComment);
+          }
+        }
+      } catch (error) {
+        console.error(`Error copiando tarea ${task.id}:`, error);
+      }
+    }
+
+    return taskMap;
+  }
+
+
+  private async CopyTrackingCaseFiles(
+    sourceCaseFileId: number, 
+    targetCaseFileId: number,
+    targetCaseNumber: string,
+    documentMap: Map<number, Document>
+  ): Promise<void> {
+    const sourceTrackings = await this.trackingRepository.find({
+      where: { caseFile: { id: sourceCaseFileId } },
+      relations: ['trackingHeader', 'updateByUser', 'document']
+    });
+
+    for (const tracking of sourceTrackings) {
+      try {
+        // Usar el documento ya copiado del mapeo
+        let copiedDocument: Document | null = null;
+        if (tracking.document && documentMap.has(tracking.document.id)) {
+          copiedDocument = documentMap.get(tracking.document.id)!;
+        }
+
+        const newTracking = this.trackingRepository.create({
+          trackingDate: tracking.trackingDate,
+          comments: tracking.comments,
+          caseFile: { id: targetCaseFileId } as any,
+          trackingHeader: tracking.trackingHeader,
+          updateByUser: tracking.updateByUser,
+          document: copiedDocument
+        });
+
+        await this.trackingRepository.save(newTracking);
+      } catch (error) {
+        console.error(`Error copiando seguimiento ${tracking.id}:`, error);
+      }
+    }
+  }
+
+  private async CopySubWorkflows(
+    sourceCaseFileId: number, 
+    targetCaseFileId: number,
+    targetCaseNumber: string,
+    documentMap: Map<number, Document>
+  ): Promise<void> {
+    const sourceWorkflows = await this.subWorkflowTrackingCaseFileRepository.find({
+      where: { caseFile: { id: sourceCaseFileId } },
+      relations: ['trackingTable', 'trackingHeader', 'updatedByUser', 'document']
+    });
+
+    for (const workflow of sourceWorkflows) {
+      try {
+        let copiedDocument: Document | null = null;
+        if (workflow.document && documentMap.has(workflow.document.id)) {
+          copiedDocument = documentMap.get(workflow.document.id)!;
+        }
+
+        const newWorkflow = this.subWorkflowTrackingCaseFileRepository.create({
+          trackingDate: workflow.trackingDate,
+          comments: workflow.comments,
+          caseFile: { id: targetCaseFileId } as any,
+          trackingTable: workflow.trackingTable,
+          trackingHeader: workflow.trackingHeader,
+          updatedByUser: workflow.updatedByUser,
+          document: copiedDocument
+        });
+
+        await this.subWorkflowTrackingCaseFileRepository.save(newWorkflow);
+      } catch (error) {
+        console.error(`Error copiando workflow ${workflow.id}:`, error);
+      }
+    }
+  }
 }

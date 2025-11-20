@@ -23,6 +23,8 @@ export class SubWorkflowTrackingCaseFileController {
     @Query('search') search?: string,
     @Query('page') page?: string,
     @Query('limit') limit?: string,
+    @Query('isDirectAppeal') isDirectAppeal?: string,
+    @Query('roomId') roomId?: string,
   ): Promise<{
     success: boolean;
     statusCode: number;
@@ -33,6 +35,10 @@ export class SubWorkflowTrackingCaseFileController {
     const parsedTableId = tableId !== undefined ? Number(tableId) : undefined;
     const parsedPage = page !== undefined ? Number(page) : undefined;
     const parsedLimit = limit !== undefined ? Number(limit) : undefined;
+    const parsedIsDirectAppeal = isDirectAppeal !== undefined 
+      ? (isDirectAppeal === 'true' || isDirectAppeal === '1')
+      : undefined;
+    const parsedRoomId = roomId !== undefined ? Number(roomId) : undefined;
 
     const data = await this.subWorkflowTrackingCaseFileService.FetchTableData({
       tableId: parsedTableId && !Number.isNaN(parsedTableId) ? parsedTableId : undefined,
@@ -40,6 +46,8 @@ export class SubWorkflowTrackingCaseFileController {
       search,
       page: parsedPage && !Number.isNaN(parsedPage) ? parsedPage : undefined,
       limit: parsedLimit && !Number.isNaN(parsedLimit) ? parsedLimit : undefined,
+      isDirectAppeal: parsedIsDirectAppeal,
+      roomId: parsedRoomId && !Number.isNaN(parsedRoomId) ? parsedRoomId : undefined,
     });
     return {
       success: true,

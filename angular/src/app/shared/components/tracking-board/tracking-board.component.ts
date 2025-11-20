@@ -46,7 +46,7 @@ interface SubWorkflowStatusPayload {
   caseFileId: number;
   trackingTableId: number;
   trackingHeaderId: number;
-  headerName: string;
+  trackingDate?: Date | string;
 }
 
 @Component({
@@ -99,24 +99,34 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
   protected showRegistroModal: boolean = false;
   protected subWorkflowTables = signal<SubWorkflowTableSummary[]>([]);
   protected loadingSubWorkflowTables = signal<boolean>(false);
+  
+  protected directFilter: string = 'all';
+  protected rooms: any[] = [];
+  protected selectedRoomId: number | null = null;
 
   ngOnInit(): void {
-    this.route.paramMap.subscribe(params => {
-      this.authorityId = params.get('authorityId') ? Number(params.get('authorityId')) : null;
-      this.subjectId = params.get('subjectId') ? Number(params.get('subjectId')) : null;
-      
-      const qp = this.route.snapshot.queryParamMap;
-      const authorityIdQP = qp.get('authorityId');
-      const authorityNameQP = qp.get('authorityName');
-      const subjectNameQP = qp.get('subjectName');
-      
-      if (authorityIdQP) this.authorityId = Number(authorityIdQP);
-      if (authorityNameQP) this.authorityName.set(authorityNameQP);
-      if (subjectNameQP) this.subjectName.set(subjectNameQP);
+    this.SetupSearchDebounce();
+    
+    this.route.paramMap
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(params => {
+        this.authorityId = params.get('authorityId') ? Number(params.get('authorityId')) : null;
+        this.subjectId = params.get('subjectId') ? Number(params.get('subjectId')) : null;
+        
+        const qp = this.route.snapshot.queryParamMap;
+        const authorityIdQP = qp.get('authorityId');
+        const authorityNameQP = qp.get('authorityName');
+        const subjectNameQP = qp.get('subjectName');
+        
+        if (authorityIdQP) this.authorityId = Number(authorityIdQP);
+        if (authorityNameQP) this.authorityName.set(authorityNameQP);
+        if (subjectNameQP) this.subjectName.set(subjectNameQP);
 
+        this.LoadInitialData();
       this.SetupSearchDebounce();
       this.LoadInitialData();
       this.LoadSubWorkflowTables();
+      this.LoadRooms();
     });
   }
 
@@ -150,9 +160,12 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
     )
     .subscribe({
       next: (result) => {
-        if (result.headers.success && result.headers.data) {
+        if (result.headers.success && result.headers.data && result.headers.data.length > 0) {
           this.trackingHeaders = result.headers.data;
           this.headerMap = this.trackingService.BuildHeaderMap(this.trackingHeaders);
+        } else {
+          this.trackingHeaders = [];
+          this.headerMap = new Map();
         }
 
         if (result.cases.success && result.cases.data) {
@@ -254,6 +267,18 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
       ...(this.searchTerm.trim() && { search: this.searchTerm.trim() })
     };
 
+    if (this.subjectId === 7) {
+      if (this.directFilter === 'direct') {
+        params.isDirectAppeal = true;
+      } else if (this.directFilter === 'indirect') {
+        params.isDirectAppeal = false;
+      }
+    }
+
+    if (this.selectedRoomId) {
+      params.roomId = this.selectedRoomId;
+    }
+
     return this.apiService.Get<PaginatedResponse>(endpoint, params);
   }
 
@@ -282,6 +307,12 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
   }
 
   FilterCases(): void {
+    this.currentPage = 1;
+    this.LoadCases();
+  }
+
+  ClearSearch(): void {
+    this.searchTerm = '';
     this.currentPage = 1;
     this.LoadCases();
   }
@@ -529,11 +560,14 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
         if (edit.subWorkflowTableId) {
           const key = `${edit.caseFileId}-${edit.subWorkflowTableId}-${trackingHeaderId}`;
           if (!subWorkflowStatusMap.has(key)) {
+            const trackingDate = edit.valorNuevo 
+              ? this.trackingService.ParseDateToISO(edit.valorNuevo)
+              : undefined;
             subWorkflowStatusMap.set(key, {
               caseFileId: edit.caseFileId,
               trackingTableId: edit.subWorkflowTableId,
               trackingHeaderId,
-              headerName: edit.campo
+              trackingDate: trackingDate
             });
           }
         }
@@ -685,6 +719,32 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
       this.CloseRegistroModal();
       this.LoadCases();
     }
+  }
+
+  private LoadRooms(): void {
+    if (!this.subjectId) {
+      this.rooms = [];
+      return;
+    }
+
+    this.apiService.Get<any[]>(`rooms/subject/${this.subjectId}`).subscribe({
+      next: (response) => {
+        if (response.success && response.data) {
+          this.rooms = response.data;
+        } else {
+          this.rooms = [];
+        }
+      },
+      error: (error) => {
+        console.error('Error cargando salas:', error);
+        this.rooms = [];
+      }
+    });
+  }
+
+  protected OnRoomFilterChange(): void {
+    this.currentPage = 1;
+    this.LoadCases();
   }
 
   private LoadSubWorkflowTables(): void {

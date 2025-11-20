@@ -28,7 +28,7 @@
           <div class="search-bar">
             <div class="search-input-wrapper">
               <input
-                type="search"
+                type="text"
                 class="search-input"
                 placeholder="Buscar expediente..."
                 [(ngModel)]="table.searchTerm"
@@ -59,6 +59,31 @@
                 {{ option }} por página
               </option>
             </select>
+
+            <ng-container *ngIf="GetRouteParams().subjectId === 7">
+              <select
+                class="page-size-selector"
+                [(ngModel)]="directFilter"
+                (change)="OnFilterChange(table)"
+                [disabled]="table.loading">
+                <option value="all">Todos</option>
+                <option value="direct">Directo</option>
+                <option value="indirect">Indirecto</option>
+              </select>
+            </ng-container>
+
+            <ng-container *ngIf="rooms.length > 0">
+              <select
+                class="page-size-selector"
+                [(ngModel)]="selectedRoomId"
+                (change)="OnRoomFilterChange(table)"
+                [disabled]="table.loading">
+                <option [ngValue]="null">Todas las salas</option>
+                <option *ngFor="let room of rooms" [value]="room.id">
+                  {{ room.roomName }}
+                </option>
+              </select>
+            </ng-container>
 
             <div class="results-count">
               Mostrando {{ GetStartIndex(table) }}-{{ GetEndIndex(table) }} de {{ table.totalResults }} resultados

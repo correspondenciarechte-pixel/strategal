@@ -21,19 +21,30 @@
       </div>
     </div>
 
-    <div class="search-bar">
-      <div class="search-input-wrapper">
-        <input 
-          type="text" 
-          class="search-input" 
-          placeholder="Buscar expediente..."
-          [(ngModel)]="searchTerm"
-          (input)="OnSearchInput()"
-          (keypress)="OnSearchKeyPress($event)"
-          [disabled]="loading"
-        />
-        <i class="bi bi-search search-icon"></i>
-      </div>
+    <section class="content-section">
+      <div class="search-bar">
+        <div class="search-input-wrapper">
+          <input 
+            type="text"
+            class="search-input" 
+            placeholder="Buscar expediente..."
+            [(ngModel)]="searchTerm"
+            (ngModelChange)="OnSearchInput()"
+            (keypress)="OnSearchKeyPress($event)"
+            [disabled]="loading"
+          />
+          <i class="bi bi-search search-icon"></i>
+          <button
+            type="button"
+            class="clear-input"
+            *ngIf="searchTerm"
+            (click)="ClearSearch()"
+            [disabled]="loading"
+            aria-label="Limpiar búsqueda"
+          >
+            ×
+          </button>
+        </div>
 
       <select 
         class="page-size-selector"
@@ -45,18 +56,46 @@
         </option>
       </select>
 
-      <div class="results-count">
-        Mostrando {{ GetStartIndex() }}-{{ GetEndIndex() }} de {{ totalResults }} resultados {{ authorityName() ? '(' + authorityName() + ')' : '' }}
+            <ng-container *ngIf="subjectId === 7">
+              <select
+                class="page-size-selector"
+                [(ngModel)]="directFilter"
+                (change)="FilterCases()"
+                [disabled]="loading">
+                <option value="all">Todos</option>
+                <option value="direct">Directo</option>
+                <option value="indirect">Indirecto</option>
+              </select>
+            </ng-container>
+
+            <ng-container *ngIf="rooms.length > 0">
+              <select
+                class="page-size-selector"
+                [(ngModel)]="selectedRoomId"
+                (change)="OnRoomFilterChange()"
+                [disabled]="loading">
+                <option [ngValue]="null">Todas las salas</option>
+                <option *ngFor="let room of rooms" [value]="room.id">
+                  {{ room.roomName }}
+                </option>
+              </select>
+            </ng-container>
+
+        <div class="results-count">
+          Mostrando {{ GetStartIndex() }}-{{ GetEndIndex() }} de {{ totalResults }} resultados
+        </div>
       </div>
-    </div>
 
-    <div *ngIf="loading && !showRegistroModal" class="loading-indicator">
-      <div class="spinner"></div>
-      <span><i class="bi bi-hourglass-split"></i> Cargando datos...</span>
-    </div>
+      <div class="table-container" [class.is-loading]="loading">
+        <div *ngIf="loading" class="loading-indicator">
+          <div class="spinner"></div>
+          <span><i class="bi bi-hourglass-split"></i> Cargando datos...</span>
+        </div>
 
-    <div class="table-container" *ngIf="!loading && trackingData.length > 0">
-      <table class="tracking-table">
+        <table
+          class="tracking-table"
+          *ngIf="!loading && trackingData.length > 0; else emptyRowsState"
+        >
         <thead>
           <tr>
             <th *ngFor="let header of trackingHeaders">{{ header.headerName }}</th>
@@ -102,13 +141,8 @@
             </td>
           </tr>
         </tbody>
-      </table>
-    </div>
-
-    <div *ngIf="!loading && trackingData.length === 0" class="empty-state">
-      <i class="bi bi-folder2-open empty-icon"></i>
-      <p>No se encontraron expedientes con los criterios de búsqueda.</p>
-    </div>
+        </table>
+      </div>
 
     <div class="pagination-container" *ngIf="!loading && trackingData.length > 0">
       <div class="pagination-info">
@@ -159,6 +193,8 @@
       </div>
     </div>
 
+    </section>
+
     <app-tracking-modal
       *ngIf="showRegistroModal"
       [editedCases]="editedCases"
@@ -169,3 +205,10 @@
 
   </app-page-header>
 </div>
+
+<ng-template #emptyRowsState>
+  <div class="empty-state">
+    <i class="bi bi-inboxes empty-icon"></i>
+    <p>No se encontraron registros para los criterios seleccionados.</p>
+  </div>
+</ng-template>
