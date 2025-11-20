@@ -1,4 +1,4 @@
-﻿import { Component, EventEmitter, Input, Output, OnInit, OnChanges, SimpleChanges, ChangeDetectionStrategy, ChangeDetectorRef, inject } from '@angular/core';
+import { Component, EventEmitter, Input, Output, OnInit, OnChanges, SimpleChanges, ChangeDetectionStrategy, ChangeDetectorRef, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
@@ -37,6 +37,7 @@ interface CaseFileForEdit {
   room?: Room;
   client: { id: number; name: string; email: string; phoneNumber: string };
   assignedUsers: Array<{ id: number; firstName: string; lastName: string; email: string }>;
+  isDirectAppeal?: boolean | null;
 }
 
 interface Room {
@@ -83,6 +84,10 @@ export class CaseFormsComponent implements OnInit, OnChanges {
   protected showClientDropdown: boolean = false;
   protected isClientSelected: boolean = false;
   protected isEditMode: boolean = false;
+  protected filteredSourceCases: any[] = [];
+  protected sourceCaseSearchQuery: string = '';
+  protected showSourceCaseDropdown: boolean = false;
+  private sourceCaseSearchTimeout: any;
   protected rooms: Room[] = [];
   protected filteredRooms: Room[] = [];
   protected isLoadingRooms: boolean = false;
@@ -101,6 +106,8 @@ export class CaseFormsComponent implements OnInit, OnChanges {
       clientId: [null], 
       newClientEmail: [{ value: '', disabled: true }, [Validators.email]],
       newClientPhone: [{ value: '', disabled: true }],
+      isDirectAppeal: [null],
+      sourceCaseNumber: [''],
       newClientAddress: [{ value: '', disabled: true }],
     });
   }
@@ -176,6 +183,7 @@ export class CaseFormsComponent implements OnInit, OnChanges {
         observations: caseData.observations || '',
         subjectId: caseData.subject?.id || '',
         authorityId: caseData.authority?.id || '',
+        isDirectAppeal: caseData.isDirectAppeal ?? null,
         roomId: caseData.room?.id || '',
       });
 
@@ -538,7 +546,72 @@ export class CaseFormsComponent implements OnInit, OnChanges {
       }
     }
 
+    if (this.IsAmparoSelected() && formValues.isDirectAppeal !== null) {
+      formData.append('isDirectAppeal', formValues.isDirectAppeal.toString());
+      
+      if (formValues.isDirectAppeal && formValues.sourceCaseNumber) {
+        formData.append('sourceCaseNumber', formValues.sourceCaseNumber.trim());
+      }
+    }
+
     return formData;
+  }
+
+  protected IsAmparoSelected(): boolean {
+    const subjectId = this.caseForm.get('subjectId')?.value;
+    if (!subjectId) return false;
+    
+    const selectedSubject = this.subjects.find(s => s.id === Number(subjectId));
+    return selectedSubject?.name?.toLowerCase() === 'amparo';
+  }
+
+  protected async OnSourceCaseSearch(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const query = input.value.trim();
+    this.sourceCaseSearchQuery = query;
+
+    if (this.sourceCaseSearchTimeout) {
+      clearTimeout(this.sourceCaseSearchTimeout);
+    }
+
+    const isNumeric = /^\d+$/.test(query);
+    const minLength = isNumeric ? 1 : 2;
+
+    if (query.length < minLength) {
+      this.filteredSourceCases = [];
+      this.showSourceCaseDropdown = false;
+      this.cdr.markForCheck();
+      return;
+    }
+
+    this.sourceCaseSearchTimeout = setTimeout(async () => {
+      try {
+        const response = await firstValueFrom(
+          this.apiService.Get<any[]>('case-files/GetAmparoCaseBySearch', { search: query })
+        );
+        this.filteredSourceCases = response.data || [];
+        this.showSourceCaseDropdown = this.filteredSourceCases.length > 0;
+        this.cdr.markForCheck();
+      } catch (error) {
+        this.filteredSourceCases = [];
+        this.showSourceCaseDropdown = false;
+        this.cdr.markForCheck();
+      }
+    }, 300);
+  }
+
+  protected SelectSourceCase(caseFile: any): void {
+    this.caseForm.patchValue({ sourceCaseNumber: caseFile.caseNumber });
+    this.sourceCaseSearchQuery = caseFile.caseNumber;
+    this.showSourceCaseDropdown = false;
+    this.cdr.markForCheck();
+  }
+
+  protected OnSourceCaseBlur(): void {
+    setTimeout(() => {
+      this.showSourceCaseDropdown = false;
+      this.cdr.markForCheck();
+    }, 200);
   }
 
   private UpdateClientValidators(): void {

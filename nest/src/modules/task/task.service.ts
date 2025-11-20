@@ -133,7 +133,6 @@ export class TasksService {
         'documents.file',
         'documents.documentType',
         'instructions',
-        'requirements', 
         'taskComments',       
         'taskComments.user' 
       ] 

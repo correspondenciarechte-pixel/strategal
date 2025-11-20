@@ -46,6 +46,8 @@ export interface FetchTableParams {
   limit?: number;
   authorityId?: number;
   subjectId?: number;
+  isDirectAppeal?: boolean;
+  roomId?: number;
 }
 
 @Injectable({
@@ -76,6 +78,8 @@ export class SubWorkflowService {
       ...(params?.limit ? { limit: params.limit } : {}),
       ...(params?.authorityId ? { authorityId: params.authorityId } : {}),
       ...(params?.subjectId ? { subjectId: params.subjectId } : {}),
+      ...(params?.isDirectAppeal !== undefined ? { isDirectAppeal: params.isDirectAppeal } : {}),
+      ...(params?.roomId ? { roomId: params.roomId } : {}),
     };
 
     return this.apiService.Get<SubWorkflowTableDetail>('sub-workflow-tracking-case-file', queryParams);
@@ -85,14 +89,19 @@ export class SubWorkflowService {
     caseFileId: number;
     trackingTableId: number;
     trackingHeaderId: number;
-    headerName: string;
+    trackingDate?: Date | string;
     comments?: string;
   }, file?: File): Observable<ApiResponse<any>> {
     const formData = new FormData();
     formData.append('caseFileId', data.caseFileId.toString());
     formData.append('trackingTableId', data.trackingTableId.toString());
     formData.append('trackingHeaderId', data.trackingHeaderId.toString());
-    formData.append('headerName', data.headerName);
+    if (data.trackingDate) {
+      const dateValue = data.trackingDate instanceof Date 
+        ? data.trackingDate.toISOString() 
+        : data.trackingDate;
+      formData.append('trackingDate', dateValue);
+    }
     if (data.comments) {
       formData.append('comments', data.comments);
     }
