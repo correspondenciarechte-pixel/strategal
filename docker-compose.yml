@@ -68,8 +68,6 @@ services:
       SEED_LOG_LEVEL: ${SEED_LOG_LEVEL:-info}
       SENDGRID_API_KEY: ${SENDGRID_API_KEY}
       SENDGRID_EMAIL_FROM: ${SENDGRID_EMAIL_FROM}
-      SENDGRID_API_KEY_BACKEND: ${SENDGRID_API_KEY_BACKEND}
-      SENDGRID_EMAIL_FROM_BACKEND: ${SENDGRID_EMAIL_FROM_BACKEND}
     depends_on:
       mysql_db:
         condition: service_healthy

@@ -100,8 +100,8 @@
               </div>
               <div class="form-group">
                 <label for="authId">Autoridad *</label>
-                <select id="subjectId" formControlName="subjectId" class="form-control" required>
-                  <option [ngValue]="null" disabled >Selecciona una autoridad</option>
+                <select id="authId" formControlName="authId" class="form-control" required>  
+                <option [ngValue]="null" disabled >Selecciona una autoridad</option>
                   <option *ngFor="let auth of Authorities" [ngValue]="auth.Id">
                       {{ auth.Name }}
                   </option>

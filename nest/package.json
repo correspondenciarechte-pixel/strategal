@@ -37,6 +37,7 @@
         "class-transformer": "^0.5.1",
         "class-validator": "^0.14.1",
         "cron": "^4.3.4",
+        "cron-parser": "^5.4.0",
         "dotenv": "^16.0.3",
         "moment-timezone": "^0.5.48",
         "multer": "^2.0.2",

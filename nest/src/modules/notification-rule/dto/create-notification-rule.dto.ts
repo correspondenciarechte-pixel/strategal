@@ -1,56 +1,39 @@
-import { ApiProperty } from '@nestjs/swagger';
-import {
-  IsBoolean,
-  IsIn,
-  IsInt,
-  IsOptional,
-  IsString,
-  Min,
-} from 'class-validator';
+import { IsArray, IsBoolean, IsNumber, IsOptional, IsString, IsIn } from 'class-validator';
 
 export class CreateNotificationRuleDto {
-  @ApiProperty()
-  @IsString()
-  subjectId: string;
+  @IsNumber()
+  SubjectId: number;
 
-  @ApiProperty()
-  @IsString()
-  AuthId: string; 
+  @IsNumber()
+  AuthId: number;
 
-  @ApiProperty()
-  @IsBoolean()
-  isSendToUsers: boolean;
-
-  @ApiProperty()
-  @IsBoolean()
-  isSendToClients: boolean;
-
-  @ApiProperty({ example: 1 })
-  @IsInt()
-  @IsIn([1, 2]) 
-  triggerType: number;
-
-  @ApiProperty({ required: false, example: '0 9 * * 1-5' })
-  @IsOptional()
-  @IsString()
-  frequency?: string;
-
-  @ApiProperty({ required: false, example: 'expediente.admision' })
-  @IsOptional()
-  @IsString()
-  eventKey?: string;
-
-  @ApiProperty({ example: 'mail' })
-  @IsString()
-  @IsIn(['mail', 'platform', 'both'])
-  channel: string;
-
-  @ApiProperty()
-  @IsString()
-  template: string;
-
-  @ApiProperty({ required: false, default: true })
   @IsOptional()
   @IsBoolean()
-  isActive?: boolean;
+  IsSendToUsers?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  IsSendToClients?: boolean;
+
+  @IsNumber()
+  @IsIn([1, 2])
+  TriggerType: number;
+
+  @IsOptional()
+  @IsString()
+  Frequency?: string;
+
+  @IsOptional()
+  @IsString()
+  EventKey?: string;
+
+  @IsArray()
+  @IsString({ each: true })
+  Channel: string[];
+  @IsString()
+  Template: string;
+
+  @IsOptional()
+  @IsBoolean()
+  IsActive?: boolean;
 }

@@ -7,6 +7,7 @@ import { UpdateNotificationRuleDto } from './dto/update-notification-rule.dto';
 import { MailService } from '../mail/mail.service';
 import { Cron, CronExpression } from '@nestjs/schedule'; 
 import { OnEvent } from '@nestjs/event-emitter'; 
+const cronParser = require('cron-parser');
 
 interface TrackingUpdatedPayload {
   eventKey: string; 
@@ -17,37 +18,25 @@ interface TrackingUpdatedPayload {
 
 @Injectable()
 export class NotificationRulesService {
-    private readonly logger = new Logger(NotificationRulesService.name);
-
+  private readonly logger = new Logger(NotificationRulesService.name);
+  private IsProcessing = false;
+  
   constructor(
     @InjectRepository(NotificationRule)
     private readonly ruleRepository: Repository<NotificationRule>,
     private readonly mailService: MailService,
-  ) {
-    this.logger.error('!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!');
-    this.logger.error('  PRUEBA DE CONSTRUCTOR: ');
-    this.logger.error('  NotificationRulesService SÍ SE ESTÁ CARGANDO');
-    this.logger.error('!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!');
-  }
+  ) {}
 
   async CreateRule(createDto: CreateNotificationRuleDto) {
-    if (createDto.triggerType === 1 && !createDto.eventKey) {
-      throw new Error('eventKey es requerido para triggerType 1');
+    if (createDto.TriggerType === 1 && !createDto.EventKey) {
+      throw new Error('EventKey es requerido para TriggerType 1');
     }
-    if (createDto.triggerType === 2 && !createDto.frequency) {
-      throw new Error('frequency es requerido para triggerType 2');
+    if (createDto.TriggerType === 2 && !createDto.Frequency) {
+      throw new Error('Frequency es requerido para TriggerType 2');
     }
 
     const newRule = this.ruleRepository.create(createDto);
     return this.ruleRepository.save(newRule);
-  }
-
-  async FindAll() {
-    return this.ruleRepository.find();
-  }
-
-  async FindOne(id: string) {
-    return this.ruleRepository.findOneBy({ id });
   }
 
   async UpdateRule(id: string, updateDto: UpdateNotificationRuleDto) {
@@ -55,90 +44,102 @@ export class NotificationRulesService {
     return this.FindOne(id);
   }
 
+
+  async FindAll() {
+    return this.ruleRepository.find();
+  }
+
+  async FindOne(id: string) {
+    return this.ruleRepository.findOneBy({ Id: Number(id) });
+  }
+
   async DeleteRule(id: string) {
     return this.ruleRepository.delete(id);
   }
 
-    @OnEvent('tracking.updated')
-     public async HandleTrackingEvent(payload: TrackingUpdatedPayload) {
-    
+  @OnEvent('tracking.updated')
+  public async HandleTrackingEvent(payload: TrackingUpdatedPayload) {
     const eventKey = payload.eventKey;
-
-    this.logger.warn(
-      `[DEBUG-LISTENER] ¡Evento 'tracking.updated' RECIBIDO! Buscando reglas para eventKey (headerName): '${eventKey}'`,
-    );
-
-    if (!eventKey) {
-      this.logger.error(
-        `[DEBUG-LISTENER] El evento 'tracking.updated' se recibió, pero no contenía un 'eventKey' (headerName) en el payload.`,
-      );
-      return;
-    }
+    
+    if (!eventKey) return;
 
     const rulesToRun = await this.ruleRepository.find({
       where: {
-        triggerType: 1, 
-        eventKey: eventKey, 
-        isActive: true,
+        TriggerType: 1,  
+        EventKey: eventKey,
+        IsActive: true 
       },
     });
-    this.logger.warn(`[DEBUG-LISTENER] Reglas encontradas para '${eventKey}': ${rulesToRun.length}`);
-
+    
     for (const rule of rulesToRun) {
-        this.logger.log(
-        `[DEBUG-LISTENER] Ejecutando regla ID: ${rule.id} para canal ${rule.channel}`,
-      );
       await this.ExecuteNotification(rule, payload);
     }
   }
 
-    @Cron(CronExpression.EVERY_MINUTE) 
-     async HandlePeriodicRules() {
-    this.logger.log('[CRON] Buscando reglas periódicas (triggerType: 2)...');
-
-    const rulesToRun = await this.ruleRepository.find({
-      where: {
-        triggerType: 2,
-        isActive: true,
-      },
-    });
-
-    if (rulesToRun.length > 0) {
-      this.logger.log(`[CRON] Se encontraron ${rulesToRun.length} reglas periódicas para ejecutar.`);
+@Cron(CronExpression.EVERY_MINUTE)
+  async HandlePeriodicRules() {
+    if (this.IsProcessing) {
+      return;
     }
 
-    for (const rule of rulesToRun) {
-      try {
-        this.logger.log(`[CRON] Ejecutando regla periódica ID: ${rule.id}`);
-        await this.ExecuteNotification(rule, { source: 'Cron Job' }); 
-        await this.ruleRepository.update(rule.id, { lastTriggerAt: new Date() });
-      } catch (error) {
-        this.logger.error(`[CRON] Error al ejecutar regla periódica ${rule.id}: ${error.message}`, error.stack);
+    this.IsProcessing = true;
+
+    try {
+      const rulesToCheck = await this.ruleRepository.find({
+        where: {
+          TriggerType: 2,
+          IsActive: true,
+        },
+      });
+
+      const now = new Date();
+
+      for (const rule of rulesToCheck) {
+        try {
+          if (!rule.Frequency) continue;
+          const interval = cronParser.parseExpression(rule.Frequency);
+          const prevDate = interval.prev().toDate(); 
+          const lastRun = rule.LastTriggerAt || new Date(0); 
+          const diffMs = now.getTime() - prevDate.getTime();
+          const oneMinuteMs = 60000;
+
+          if (prevDate > lastRun && diffMs < oneMinuteMs) {
+            
+            await this.ExecuteNotification(rule, { source: 'Cron Job' });
+            await this.ruleRepository.update(rule.Id, { LastTriggerAt: new Date() });
+          
+          } else {
+          }
+        } catch (innerError) {
+          this.logger.error(`Error al evaluar regla ${rule.Id}:`, innerError);
+        }
       }
+
+    } catch (error) {
+      this.logger.error('Error crítico en el Cron Job', error);
+    } finally {
+      this.IsProcessing = false;
     }
   }
 
-
   private async ExecuteNotification(rule: NotificationRule, payload: any) {
-    const { channel, template } = rule;
+    const { Channel, Template } = rule; 
 
-    const recipients = []; 
-    const testRecipients = ['test@example.com'];
-    const messageBody = rule.template; 
-    const subject = 'Notificación Automática'; 
+    const recipients = ['test@example.com']; 
+    const messageBody = Template; 
 
     try {
-      if (channel === 'mail' || channel === 'both') {
+      if (Channel.includes('mail')) { 
         await this.mailService.SendEmail(
-          testRecipients, 
-          subject,
+          recipients, 
+          'Notificación Automática',
           messageBody,
         );
       }
-      if (channel === 'platform' || channel === 'both') {
+      if (Channel.includes('platform')) {
       }
     } catch (error) {
-      console.error(`Error al ejecutar regla ${rule.id}:`, error);
+      this.logger.error(`Error ejecutando regla ${rule.Id}:`, error);
     }
   }
 }

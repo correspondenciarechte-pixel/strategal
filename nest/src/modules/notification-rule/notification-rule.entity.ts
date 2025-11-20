@@ -1,46 +1,40 @@
-import { Column, CreateDateColumn, Entity, PrimaryGeneratedColumn, UpdateDateColumn, } from 'typeorm';
+import { Entity, PrimaryGeneratedColumn, Column } from 'typeorm';
 
 @Entity()
 export class NotificationRule {
-  @PrimaryGeneratedColumn('uuid')
-  id: string;
+  @PrimaryGeneratedColumn()
+  Id: number;
 
-  @Column()
-  subjectId: string; 
+  @Column({ type: 'int' }) 
+  SubjectId: number;
 
-  @Column()
-  AuthId: string;
+  @Column({ type: 'int' })
+  AuthId: number;
 
-  @Column({ default: false })
-  isSendToUsers: boolean;
+  @Column({ type: 'boolean', default: false, nullable: true })
+  IsSendToUsers: boolean;
 
-  @Column({ default: false })
-  isSendToClients: boolean;
+  @Column({ type: 'boolean', default: false, nullable: true })
+  IsSendToClients: boolean;
 
-  @Column()
-  triggerType: number; 
+  @Column({ type: 'int' })
+  TriggerType: number;
 
-  @Column({ nullable: true })
-  frequency: string; 
+  @Column({ type: 'varchar', nullable: true })
+  Frequency: string;
 
-  @Column({ nullable: true })
-  eventKey: string; 
+  @Column({ type: 'varchar', nullable: true })
+  EventKey: string;
 
-  @Column()
-  channel: string; 
+  @Column('simple-array') 
+  Channel: string[]; 
 
   @Column({ type: 'text' })
-  template: string; 
+  Template: string;
 
-  @Column({ type: 'timestamp', nullable: true })
-  lastTriggerAt: Date;
+  @Column({ type: 'boolean', default: true })
+  IsActive: boolean;
 
-  @Column({ default: true })
-  isActive: boolean;
-
-  @CreateDateColumn()
-  createdAt: Date;
-
-  @UpdateDateColumn()
-  updatedAt: Date;
+  @Column({ type: 'datetime', nullable: true })
+  LastTriggerAt: Date;
 }
