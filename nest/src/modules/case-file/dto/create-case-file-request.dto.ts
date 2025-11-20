@@ -3,8 +3,9 @@ import { Transform, Type } from 'class-transformer';
 import { CreateClientDto } from '../../client/dto/create-client.dto';
 
 export class CreateCaseFileRequestDto {
+  @IsOptional()
   @IsString()
-  caseNumber: string;
+  caseNumber?: string;
 
   @IsOptional()
   @IsString()

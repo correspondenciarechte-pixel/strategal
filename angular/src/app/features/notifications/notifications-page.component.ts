@@ -4,14 +4,16 @@ import { Router } from '@angular/router';
 import { AuthService } from '@app/core/services/auth.service';
 import { ToastService } from '@app/core/services/toast.service';
 import { ApiService } from '@app/core/services/api.service';
-import { PageHeaderComponent, BreadcrumbItem } from '@app/shared/components/page-header/page-header.component';
+import { PageHeaderComponent } from '@app/shared/components/page-header/page-header.component';
+import { BreadcrumbComponent } from '@app/shared/components/breadcrumb/breadcrumb.component';
+import { PageContainerComponent } from '@app/shared/components/page-container/page-container.component';
 
 
 
 @Component({
   selector: 'app-notifications-page',
   standalone: true,
-  imports: [CommonModule, PageHeaderComponent],
+  imports: [CommonModule, PageHeaderComponent, BreadcrumbComponent, PageContainerComponent],
   templateUrl: './notifications-page.component.html',
   styleUrls: ['./notifications-page.component.scss']
 })
@@ -25,10 +27,6 @@ export class NotificationsPageComponent implements OnInit {
   
   protected pageTitle = 'Notificaciones';
   protected pageSubtitle = 'Gestiona todas tus notificaciones';
-  protected breadcrumbs: BreadcrumbItem[] = [
-    { label: 'Inicio', route: '/dashboard' },
-    { label: 'Avisos', isActive: true }
-  ];
 
 
   ngOnInit(): void {

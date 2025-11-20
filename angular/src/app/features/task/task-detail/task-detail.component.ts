@@ -6,7 +6,10 @@ import { TaskService } from '@app/core/services/task.service';
 import { ToastService } from '@app/core/services/toast.service';
 import { Task, TaskDocument, TaskFile } from '@app/core/models/task.model';
 import { User } from '@app/core/models/user.model';
-import { PageHeaderComponent, BreadcrumbItem } from '@app/shared/components/page-header/page-header.component';
+import { PageHeaderComponent } from '@app/shared/components/page-header/page-header.component';
+import { BreadcrumbComponent } from '@app/shared/components/breadcrumb/breadcrumb.component';
+import { PageContainerComponent } from '@app/shared/components/page-container/page-container.component';
+import { BreadcrumbService } from '@app/core/services/breadcrumb.service';
 import { finalize } from 'rxjs'
 import { environment } from '@environments/environment';
 import { MatDialog } from '@angular/material/dialog';
@@ -17,7 +20,7 @@ import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 @Component({
   selector: 'app-task-detail',
   standalone: true,
-  imports: [CommonModule, RouterModule, PageHeaderComponent, FormsModule],
+  imports: [CommonModule, RouterModule, PageHeaderComponent, BreadcrumbComponent, FormsModule, PageContainerComponent],
   templateUrl: './task-detail.component.html',
   styleUrls: ['./task-detail.component.scss']
 })
@@ -30,6 +33,7 @@ export class TaskDetailComponent implements OnInit {
   private readonly authService = inject(AuthService);
   private readonly dialog = inject(MatDialog);
   private readonly sanitizer = inject(DomSanitizer);
+  private readonly breadcrumbService = inject(BreadcrumbService);
 
   protected readonly task = signal<Task | null>(null);
   protected readonly isLoading = signal<boolean>(true);
@@ -50,14 +54,6 @@ export class TaskDetailComponent implements OnInit {
     CON_COMENTARIOS: 'Con Comentarios',
     COMPLETADA: 'Completada'
   } as const;
-
-  get breadcrumbs(): BreadcrumbItem[] {
-    return [
-      { label: 'Inicio', route: '/dashboard', isActive: false },
-      { label: this.authorityName() || 'Autoridad', isActive: false },
-      { label: this.task()?.title || 'Tarea', isActive: true }
-    ];
-  }
   protected readonly timerTime = signal<string>('00:00');
   protected readonly documents = signal<TaskDocument[]>([]);
   protected readonly expandedInstructions = signal<Set<string>>(new Set(['requisitos']));

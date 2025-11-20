@@ -1,8 +1,9 @@
 <div class="task-page-container">
-  <app-page-header 
-    [title]="pageTitle"
-    [subtitle]="pageSubtitle"
-    [breadcrumbs]="breadcrumbs">
+  <app-breadcrumb></app-breadcrumb>
+  <app-page-container>
+    <app-page-header 
+      [title]="pageTitle"
+      [subtitle]="pageSubtitle">
     
     <!-- Action buttons aligned with page title -->
     <ng-container ngProjectAs=".action-buttons-header">
@@ -416,5 +417,6 @@
       (taskCreated)="OnTaskCreatedFromTemplate($event)"
       (taskCancelled)="CloseUtilizarModal()">
     </app-taskcard>
-  </app-page-header>
+    </app-page-header>
+  </app-page-container>
 </div>

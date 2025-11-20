@@ -225,7 +225,7 @@ async CreateTaskForCaseFile(caseFileId: number, taskData: CreateTaskDto, creator
                 task: savedTask,
                 documentTypeName: 'Documentos de Apoyo',
                 observations: observation,
-            }, file, caseFile.caseNumber, creatorId);
+            }, file, caseFile.id, creatorId);
         }
     }
 
@@ -565,7 +565,7 @@ async CreateMultipleTasksForCaseFile(caseFileId: number, tasksData: CreateTaskDt
         documentTypeName: 'Tareas',
       },
       file,
-      task.caseFile.caseNumber,
+      task.caseFile.id,
       userPayload.id
     );
 
@@ -615,7 +615,7 @@ async CreateMultipleTasksForCaseFile(caseFileId: number, tasksData: CreateTaskDt
         observations: observation || null,
       },
       file,
-      task.caseFile.caseNumber,
+      task.caseFile.id,
       userPayload.id
     );
 

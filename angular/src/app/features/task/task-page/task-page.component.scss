@@ -16,12 +16,6 @@ $background-light: #f8fafc;
   height: 100%;
   position: relative;
   overflow: hidden;
-  
-  ::ng-deep .main-content-card {
-    background: transparent !important;
-    box-shadow: none !important;
-    padding: 0 !important;
-  }
 }
 
 .task-page-container {

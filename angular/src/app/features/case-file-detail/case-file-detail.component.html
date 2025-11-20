@@ -1,5 +1,7 @@
 <div class="case-file-container">
-<app-page-header [breadcrumbs]="breadcrumbs">
+<app-breadcrumb></app-breadcrumb>
+<app-page-container>
+  <app-page-header>
 
     @if (isLoading()) {
       <div class="loading-container">
@@ -78,10 +80,17 @@
                             {{ GetDisplayFileName(file) }}
                           </a>
                         }
-                      } @else if (item.kind === 'subworkflow') {
-                        <span class="text-muted small">
-                          <i class="bi bi-diagram-3 me-1"></i>
-                          Seguimiento de boletines
+                      }                     
+                      @if ((item.kind === 'tracking' || item.kind === 'subworkflow') && item.trackingValueType === 'TEXT' && item.trackingValueDisplay) {
+                        <span class="text-muted small" [class.ms-2]="GetAllFilesFromItem(item).length > 0 || item.kind === 'subworkflow'">
+                          <i class="bi bi-flag me-1"></i>
+                          {{ item.trackingValueDisplay }}
+                        </span>
+                      }
+                      @if ((item.kind === 'tracking' || item.kind === 'subworkflow') && item.comments) {
+                        <span class="text-muted small" [class.ms-2]="GetAllFilesFromItem(item).length > 0 || (item.kind === 'subworkflow' && !item.trackingValueDisplay)">
+                          <i class="bi bi-chat-right-text me-1"></i>
+                          {{ item.comments }}
                         </span>
                       }
                     </div>
@@ -133,7 +142,8 @@
         <app-client-cases-tab [clientId]="clientId() ?? 0" [clientName]="clientName()"></app-client-cases-tab>
       }
     }
-  </app-page-header>
+    </app-page-header>
+</app-page-container>
 </div>
 
 <!-- Modal de versiones -->

@@ -2,12 +2,17 @@ import { Component, OnInit, OnDestroy, inject, ChangeDetectorRef, signal } from 
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { Subject, takeUntil, debounceTime, distinctUntilChanged, forkJoin, finalize, of, switchMap, throwError } from 'rxjs';
+import { Subject, takeUntil, debounceTime, distinctUntilChanged, forkJoin, finalize, of, switchMap, throwError, Observable } from 'rxjs';
 import { ApiService } from '../../../core/services/api.service';
-import { TrackingService, TrackingHeader, TrackingCaseFile, TrackingRecordPayload } from '../../../core/services/tracking.service';
+import { CaseFileService } from '../../../core/services/case-file.service';
+import { TrackingService, TrackingHeader, TrackingCaseFile, TrackingRecordPayload, TrackingCellEntry, TrackingValueType, TrackingHeaderValueMode } from '../../../core/services/tracking.service';
 import { SubWorkflowService, SubWorkflowTableSummary } from '../../../core/services/sub-workflow.service';
-import { BreadcrumbItem, PageHeaderComponent } from '../page-header/page-header.component';
+import { PageHeaderComponent } from '../page-header/page-header.component';
+import { BreadcrumbComponent } from '../breadcrumb/breadcrumb.component';
+import { PageContainerComponent } from '../page-container/page-container.component';
+import { BreadcrumbService } from '@app/core/services/breadcrumb.service';
 import { TrackingModalComponent, EditRecord } from '../tracking-modal/tracking-modal.component';
+import { ColumnResizeDirective } from '@app/shared/directives/column-resize.directive';
 
 interface CaseFile {
   id: number;
@@ -22,6 +27,11 @@ interface CaseFile {
   client?: { id: number; name: string };
 }
 
+type TrackingCellView = TrackingCellEntry & {
+  valueInput: string;
+  isNew?: boolean;
+};
+
 interface TrackingData {
   caseFileId: number;
   expediente: string;
@@ -29,9 +39,10 @@ interface TrackingData {
   ubicacion: string;
   observaciones: string;
   _clientId?: number;
-  _headerValues: { [headerName: string]: string }; 
-  _originalValues?: { [headerName: string]: string }; 
-  _trackingData?: { [key: string]: TrackingCaseFile };
+  _cellEntries: Record<string, TrackingCellView[]>;
+  _originalEntries?: Record<string, TrackingCellView[]>;
+  _caseNumberInput?: string;
+  _originalCaseNumber?: string | null;
 }
 
 interface PaginatedResponse {
@@ -46,24 +57,34 @@ interface SubWorkflowStatusPayload {
   caseFileId: number;
   trackingTableId: number;
   trackingHeaderId: number;
+  valueType: TrackingValueType;
   trackingDate?: Date | string;
+  valueText?: string;
+}
+
+interface CaseNumberUpdate {
+  caseFileId: number;
+  originalValue: string | null;
+  newValue: string;
 }
 
 @Component({
   selector: 'app-tracking-board',
   standalone: true,
-  imports: [CommonModule, FormsModule, PageHeaderComponent, TrackingModalComponent],
+  imports: [CommonModule, FormsModule, PageHeaderComponent, BreadcrumbComponent, PageContainerComponent, TrackingModalComponent, ColumnResizeDirective],
   templateUrl: './tracking-board.component.html',
   styleUrls: ['./tracking-board.component.scss'],
 })
 export class TrackingBoardComponent implements OnInit, OnDestroy {
   
   private readonly apiService = inject(ApiService);
+  private readonly caseFileService = inject(CaseFileService);
   private readonly trackingService = inject(TrackingService);
   private readonly subWorkflowService = inject(SubWorkflowService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly cdr = inject(ChangeDetectorRef);
+  private readonly breadcrumbService = inject(BreadcrumbService);
   private readonly destroy$ = new Subject<void>();
   private readonly searchSubject = new Subject<string>();
 
@@ -71,14 +92,6 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
   protected authorityId: number | null = null;
   protected authorityName = signal<string>('Autoridad');
   protected subjectName = signal<string>('Materia');
-
-  get breadcrumbs(): BreadcrumbItem[] {
-    return [
-      { label: 'Inicio', route: '/dashboard', isActive: false },
-      { label: this.subjectName() || 'Materia', route: `/subject/${this.subjectId}`, isActive: false },
-      { label: `${this.authorityName() || 'Autoridad'} - Seguimiento`, isActive: true }
-    ];
-  }
 
 
   protected trackingData: TrackingData[] = [];
@@ -103,6 +116,7 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
   protected directFilter: string = 'all';
   protected rooms: any[] = [];
   protected selectedRoomId: number | null = null;
+  private caseNumberUpdates: CaseNumberUpdate[] = [];
 
   ngOnInit(): void {
     this.SetupSearchDebounce();
@@ -122,18 +136,33 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
         if (authorityNameQP) this.authorityName.set(authorityNameQP);
         if (subjectNameQP) this.subjectName.set(subjectNameQP);
 
+        this.UpdateBreadcrumbLabels();
+
         this.LoadInitialData();
-      this.SetupSearchDebounce();
-      this.LoadInitialData();
-      this.LoadSubWorkflowTables();
-      this.LoadRooms();
-    });
+        this.LoadSubWorkflowTables();
+        this.LoadRooms();
+      });
   }
 
   ngOnDestroy(): void {
     this.destroy$.next();
     this.destroy$.complete();
     this.searchSubject.complete();
+  }
+
+
+  private UpdateBreadcrumbLabels(): void {
+    if (this.subjectId) {
+      this.breadcrumbService.SetCustomLabel(`/subject/${this.subjectId}`, this.subjectName());
+    }
+    
+    if (this.authorityId && this.subjectId) {
+      const trackingUrl = `/subject/${this.subjectId}/authority/${this.authorityId}/tracking`;
+      this.breadcrumbService.SetCustomLabel(trackingUrl, this.authorityName());
+      
+      const casesUrl = `/subject/${this.subjectId}/authority/${this.authorityId}/cases`;
+      this.breadcrumbService.SetCustomLabel(casesUrl, this.authorityName());
+    }
   }
 
   private LoadInitialData(): void {
@@ -215,25 +244,25 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
   }
 
   private MapCaseToTrackingData(caseFile: CaseFile, records: TrackingCaseFile[]): TrackingData {
-    const trackingMap = this.trackingService.BuildTrackingMap(records);
-    
-    const headerValues: { [headerName: string]: string } = {};
+    const trackingMap = this.trackingService.BuildTrackingEntryMap(records);
+    const cellEntries: Record<string, TrackingCellView[]> = {};
+    const normalizedCaseNumber = caseFile.caseNumber?.trim() || '';
+
     this.trackingHeaders.forEach(header => {
-      headerValues[header.headerName] = this.trackingService.ExtractFormattedDate(
-        trackingMap, 
-        header.headerName
-      );
+      const entries = trackingMap[header.headerName] || [];
+      cellEntries[header.headerName] = entries.map(entry => this.CreateCellView(entry));
     });
 
     return {
       caseFileId: caseFile.id,
-      expediente: caseFile.caseNumber || 'N/A',
+      expediente: normalizedCaseNumber || 'N/A',
       ubicacion: caseFile.location || 'Sin ubicación',
       observaciones: caseFile.observations || 'Sin observaciones',
       _clientId: caseFile.client?.id,
       nombreCliente: caseFile.client?.name || 'Cliente',
-      _headerValues: headerValues,
-      _trackingData: trackingMap
+      _cellEntries: cellEntries,
+      _caseNumberInput: normalizedCaseNumber,
+      _originalCaseNumber: normalizedCaseNumber || null,
     };
   }
 
@@ -241,6 +270,78 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
     this.trackingData = [];
     this.totalResults = 0;
     this.totalPages = 0;
+  }
+
+  private CreateCellView(entry: TrackingCellEntry): TrackingCellView {
+    const valueInput =
+      entry.valueType === 'TEXT'
+        ? entry.valueText || ''
+        : entry.displayValue && entry.displayValue !== '-'
+          ? entry.displayValue
+          : '';
+
+    return {
+      ...entry,
+      valueInput,
+    };
+  }
+
+  private CloneCellEntries(source?: Record<string, TrackingCellView[]>): Record<string, TrackingCellView[]> {
+    const clone: Record<string, TrackingCellView[]> = {};
+    if (!source) {
+      return clone;
+    }
+
+    Object.keys(source).forEach(key => {
+      clone[key] = source[key].map(entry => ({
+        ...entry,
+        valueInput: entry.valueInput,
+        isNew: entry.isNew,
+      }));
+    });
+
+    return clone;
+  }
+
+  private NormalizeEntryValue(entry: TrackingCellView): string {
+    const value = entry.valueInput || '';
+    return entry.valueType === 'TEXT' ? value.trim() : value.trim();
+  }
+
+  private HasEntryValue(entry: TrackingCellView): boolean {
+    return this.NormalizeEntryValue(entry).length > 0;
+  }
+
+  private HasEntryChanged(current: TrackingCellView, original: TrackingCellView): boolean {
+    if (current.valueType !== original.valueType) {
+      return true;
+    }
+
+    return this.NormalizeEntryValue(current) !== this.NormalizeEntryValue(original);
+  }
+
+  private BuildEditRecord(
+    item: TrackingData,
+    headerName: string,
+    entry: TrackingCellView,
+    previousValue?: string,
+  ): EditRecord {
+    return {
+      expediente: item.expediente,
+      caseFileId: item.caseFileId,
+      campo: headerName,
+      valorAnterior: previousValue ?? '',
+      valorNuevo: this.NormalizeEntryValue(entry),
+      timestamp: new Date(),
+      generarTarea: false,
+      generarTareaLabel: 'Genera tarea',
+      mandarPendientes: false,
+      comentarios: false,
+      comentariosTexto: '',
+      archivo: null,
+      trackingRecordId: entry.id,
+      valueType: entry.valueType,
+    };
   }
 
   private SetupSearchDebounce(): void {
@@ -413,7 +514,12 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
   }
 
   TrackByExpediente(index: number, item: TrackingData): string {
-    return `${index}-${item.expediente}`;
+    return `${item.caseFileId}`;
+  }
+
+  protected IsEditableHeader(headerName: string): boolean {
+    const nonEditable = ['ID', 'Expediente', 'Nombre del cliente', 'Ubicación', 'Observaciones'];
+    return !nonEditable.includes(headerName);
   }
 
   AddNewRecord(event?: Event): void {
@@ -430,9 +536,12 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
 
   private StartEditMode(): void {
     this.isEditMode = true;
-    
+    this.caseNumberUpdates = [];
     this.trackingData.forEach(item => {
-      item._originalValues = { ...item._headerValues };
+      item._originalEntries = this.CloneCellEntries(item._cellEntries);
+      const currentCaseNumber = item._caseNumberInput ?? (item.expediente !== 'N/A' ? item.expediente : '');
+      item._originalCaseNumber = item._originalCaseNumber ?? (item.expediente !== 'N/A' ? item.expediente : null);
+      item._caseNumberInput = currentCaseNumber;
     });
   }
 
@@ -442,12 +551,17 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
   }
 
   this.CaptureAllChanges();
+  this.CaptureCaseNumberChanges();
+  const hasTrackingChanges = this.editedCases.length > 0;
+  const hasCaseNumberChanges = this.caseNumberUpdates.length > 0;
  
-  if (this.editedCases.length > 0) {
+  if (hasTrackingChanges) {
     this.OpenRegistroModal();
+  } else if (hasCaseNumberChanges) {
+    this.SaveChanges();
   } else {
     alert('No se detectaron cambios.');
-    this.isEditMode = false;
+    this.ResetEditMode();
   }
 }
 
@@ -455,38 +569,86 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
     this.editedCases = [];
 
     this.trackingData.forEach(item => {
-      // Comparar todos los headers dinámicamente
       this.trackingHeaders.forEach(header => {
-        const headerName = header.headerName;
-        const original = item._originalValues?.[headerName] || '';
-        const current = item._headerValues[headerName] || '';
-
-        if (original !== current) {
-          this.editedCases.push({
-            expediente: item.expediente,
-            caseFileId: item.caseFileId,
-            campo: headerName,
-            valorAnterior: original,
-            valorNuevo: current,
-            timestamp: new Date(),
-            generarTarea: false,
-            generarTareaLabel: 'Genera tarea',
-            mandarPendientes: false,
-            comentarios: false,
-            comentariosTexto: '',
-            archivo: null
-          });
+        if (!this.IsEditableHeader(header.headerName)) {
+          return;
         }
+
+        const currentEntries = this.GetCellEntries(item, header.headerName);
+        const originalEntries = item._originalEntries?.[header.headerName] ?? [];
+
+        const originalMap = new Map<number, TrackingCellView>();
+        originalEntries.forEach(entry => {
+          if (entry.id) {
+            originalMap.set(entry.id, entry);
+          }
+        });
+
+        currentEntries.forEach(entry => {
+          if (!this.HasEntryValue(entry)) {
+            return;
+          }
+
+          if (entry.id && originalMap.has(entry.id)) {
+            const original = originalMap.get(entry.id)!;
+            if (this.HasEntryChanged(entry, original)) {
+              this.editedCases.push(this.BuildEditRecord(item, header.headerName, entry, this.NormalizeEntryValue(original)));
+            }
+          } else if (entry.isNew) {
+            this.editedCases.push(this.BuildEditRecord(item, header.headerName, entry));
+          }
+        });
       });
     });
   }
 
-  GetEditCount(): number {
-    return this.editedCases.length;
+  private CaptureCaseNumberChanges(): void {
+    const updatesMap = new Map<number, CaseNumberUpdate>();
+
+    this.trackingData.forEach(item => {
+      const original = (item._originalCaseNumber ?? '').trim();
+      const current = (item._caseNumberInput ?? '').trim();
+
+      if (original === current) {
+        return;
+      }
+
+      updatesMap.set(item.caseFileId, {
+        caseFileId: item.caseFileId,
+        originalValue: original || null,
+        newValue: current,
+      });
+    });
+
+    this.caseNumberUpdates = Array.from(updatesMap.values());
+  }
+
+  protected HasCaseNumberChange(item: TrackingData): boolean {
+    const original = (item._originalCaseNumber ?? '').trim();
+    const current = (item._caseNumberInput ?? '').trim();
+    return original !== current;
+  }
+
+  protected OnCaseNumberInputChange(item: TrackingData, value: string): void {
+    item._caseNumberInput = value;
+  }
+
+  protected ResetCaseNumberInput(item: TrackingData): void {
+    item._caseNumberInput = item._originalCaseNumber ?? '';
+  }
+
+  protected GetPendingChangesCount(): number {
+    return this.editedCases.length + this.caseNumberUpdates.length;
   }
 
   private SaveChanges(): void {
-    if (this.editedCases.length === 0) {
+    this.CaptureCaseNumberChanges();
+
+    const { records, files, subWorkflowStatuses } = this.BuildPayload();
+    const hasTrackingChanges = records.length > 0;
+    const hasCaseNumberChanges = this.caseNumberUpdates.length > 0;
+
+    if (!hasTrackingChanges && !hasCaseNumberChanges) {
       alert('No hay cambios para guardar.');
       return;
     }
@@ -494,23 +656,27 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
     this.loading = true;
     this.cdr.detectChanges();
 
-    const { records, files, subWorkflowStatuses } = this.BuildPayload();
+    const saveCaseNumbers$: Observable<unknown> = hasCaseNumberChanges
+      ? this.PersistCaseNumberUpdates()
+      : of(null);
 
-    if (records.length === 0) {
-      alert('Error: No se pudieron procesar los cambios.');
-      this.loading = false;
-      return;
-    }
-
-    this.trackingService.BulkSaveTrackingRecords(records, files)
+    saveCaseNumbers$
       .pipe(
         takeUntil(this.destroy$),
-        switchMap(response => {
-          if (!response.success) {
-            return throwError(() => new Error(response.message || 'Error guardando cambios'));
+        switchMap(() => {
+          if (!hasTrackingChanges) {
+            return of(null);
           }
 
-          return this.PersistSubWorkflowStatuses(subWorkflowStatuses);
+          return this.trackingService.BulkSaveTrackingRecords(records, files).pipe(
+            switchMap(response => {
+              if (!response.success) {
+                return throwError(() => new Error(response.message || 'Error guardando cambios'));
+              }
+
+              return this.PersistSubWorkflowStatuses(subWorkflowStatuses);
+            })
+          );
         }),
         finalize(() => {
           this.loading = false;
@@ -518,15 +684,17 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
         })
       )
       .subscribe({
-        next: () => {
+        next: (_value: unknown) => {
           const filesMsg = files.length > 0 ? ` con ${files.length} archivo(s)` : '';
-          alert(`¡Éxito! Se guardaron ${records.length} cambio(s)${filesMsg}.`);
+          const totalChanges = records.length + this.caseNumberUpdates.length;
+          alert(`¡Éxito! Se guardaron ${totalChanges} cambio(s)${filesMsg}.`);
           this.ResetEditMode();
           this.LoadCases();
         },
-        error: (error) => {
+        error: (error: unknown) => {
           console.error('Error guardando:', error);
-          alert(error?.message ? `Error: ${error.message}` : 'Error de red. Revisa la consola.');
+          const message = error instanceof Error ? error.message : null;
+          alert(message ? `Error: ${message}` : 'Error de red. Revisa la consola.');
         }
       });
   }
@@ -543,14 +711,24 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
           return null;
         }
 
+        const parsedDate = edit.valueType === 'DATE' ? this.trackingService.ParseDateToISO(edit.valorNuevo) : null;
+        const textValue = edit.valueType === 'TEXT' ? (edit.valorNuevo?.trim() || null) : null;
+
         const payload: TrackingRecordPayload = {
+          trackingRecordId: edit.trackingRecordId,
           caseFileId: edit.caseFileId,
           trackingHeaderId,
-          trackingDate: this.trackingService.ParseDateToISO(edit.valorNuevo),
+          valueType: edit.valueType,
+          trackingDate: parsedDate,
+          valueText: textValue,
           comments: edit.comentariosTexto || undefined,
           generateTask: edit.generarTarea,
           sendToPending: edit.mandarPendientes
         };
+
+        if ((edit.valueType === 'DATE' && !parsedDate) || (edit.valueType === 'TEXT' && !textValue)) {
+          return null;
+        }
 
         if (edit.archivo) {
           payload.fileIndex = files.length;
@@ -560,15 +738,26 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
         if (edit.subWorkflowTableId) {
           const key = `${edit.caseFileId}-${edit.subWorkflowTableId}-${trackingHeaderId}`;
           if (!subWorkflowStatusMap.has(key)) {
-            const trackingDate = edit.valorNuevo 
-              ? this.trackingService.ParseDateToISO(edit.valorNuevo)
-              : undefined;
-            subWorkflowStatusMap.set(key, {
-              caseFileId: edit.caseFileId,
-              trackingTableId: edit.subWorkflowTableId,
-              trackingHeaderId,
-              trackingDate: trackingDate
-            });
+            if (edit.valueType === 'DATE') {
+              const trackingDate = parsedDate || undefined;
+              if (trackingDate) {
+                subWorkflowStatusMap.set(key, {
+                  caseFileId: edit.caseFileId,
+                  trackingTableId: edit.subWorkflowTableId,
+                  trackingHeaderId,
+                  valueType: 'DATE',
+                  trackingDate,
+                });
+              }
+            } else if (textValue) {
+              subWorkflowStatusMap.set(key, {
+                caseFileId: edit.caseFileId,
+                trackingTableId: edit.subWorkflowTableId,
+                trackingHeaderId,
+                valueType: 'TEXT',
+                valueText: textValue,
+              });
+            }
           }
         }
 
@@ -592,17 +781,34 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
     return forkJoin(requests);
   }
 
+  private PersistCaseNumberUpdates(): Observable<unknown> {
+    if (!this.caseNumberUpdates || this.caseNumberUpdates.length === 0) {
+      return of(null);
+    }
+
+    const requests = this.caseNumberUpdates.map(update =>
+      this.caseFileService.UpdateCaseNumber(update.caseFileId, update.newValue || null)
+    );
+
+    return forkJoin(requests);
+  }
+
  
   private ValidateAllDates(): boolean {
     const invalidDates: string[] = [];
 
     this.trackingData.forEach(item => {
       this.trackingHeaders.forEach(header => {
-        const headerName = header.headerName;
-        const value = item._headerValues[headerName] || '';
-        if (value && value !== '-' && !this.trackingService.IsValidDateFormat(value)) {
-          invalidDates.push(`${item.expediente} - ${headerName}: "${value}"`);
-        }
+        const entries = this.GetCellEntries(item, header.headerName);
+        entries.forEach(entry => {
+          if (entry.valueType !== 'DATE') {
+            return;
+          }
+          const value = entry.valueInput || '';
+          if (value && value !== '-' && !this.trackingService.IsValidDateFormat(value)) {
+            invalidDates.push(`${item.expediente} - ${header.headerName}: "${value}"`);
+          }
+        });
       });
     });
 
@@ -622,6 +828,88 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
 
   IsValidDateFormat(value: string): boolean {
     return this.trackingService.IsValidDateFormat(value);
+  }
+
+  protected GetCellEntries(item: TrackingData, headerName: string): TrackingCellView[] {
+    return item._cellEntries?.[headerName] ?? [];
+  }
+
+  protected TrackEntry = (_: number, entry: TrackingCellView) =>
+    entry.id ?? `${entry.caseFileId}-${entry.trackingHeaderId}-${entry.createdAt ?? 'tmp'}-${entry.valueType}`;
+
+  protected GetAllowedValueTypes(header: TrackingHeader): TrackingValueType[] {
+    const mode = header.valueMode || 'BOTH';
+    if (mode === 'DATE') {
+      return ['DATE'];
+    }
+    if (mode === 'TEXT') {
+      return ['TEXT'];
+    }
+    return ['DATE', 'TEXT'];
+  }
+
+  protected CanChangeValueType(header: TrackingHeader): boolean {
+    return this.GetAllowedValueTypes(header).length > 1;
+  }
+
+  protected AddEntry(item: TrackingData, header: TrackingHeader): void {
+    if (!this.isEditMode || !this.IsEditableHeader(header.headerName)) {
+      return;
+    }
+
+    const allowedTypes = this.GetAllowedValueTypes(header);
+    const defaultType = allowedTypes[0];
+    const trackingHeaderId = this.headerMap.get(header.headerName) ?? header.id;
+
+    const newEntry: TrackingCellView = {
+      caseFileId: item.caseFileId,
+      trackingHeaderId,
+      valueType: defaultType,
+      valueInput: '',
+      displayValue: '',
+      createdAt: new Date().toISOString(),
+      isNew: true,
+    };
+
+    if (!item._cellEntries[header.headerName]) {
+      item._cellEntries[header.headerName] = [];
+    }
+
+    item._cellEntries[header.headerName] = [...item._cellEntries[header.headerName], newEntry];
+    this.cdr.detectChanges();
+  }
+
+  protected OnEntryTypeChange(entry: TrackingCellView, header: TrackingHeader): void {
+    const allowed = this.GetAllowedValueTypes(header);
+    if (!allowed.includes(entry.valueType)) {
+      entry.valueType = allowed[0];
+    }
+    entry.valueInput = '';
+    entry.displayValue = '';
+    entry.valueText = entry.valueType === 'TEXT' ? '' : null;
+    entry.rawDate = entry.valueType === 'DATE' ? null : entry.rawDate;
+  }
+
+  protected OnEntryValueChange(entry: TrackingCellView): void {
+    if (entry.valueType === 'TEXT') {
+      entry.displayValue = entry.valueInput;
+      entry.valueText = entry.valueInput;
+    } else {
+      entry.displayValue = entry.valueInput;
+      entry.valueText = null;
+    }
+  }
+
+  protected ToggleEntryType(entry: TrackingCellView, header: TrackingHeader): void {
+    const allowed = this.GetAllowedValueTypes(header);
+    if (allowed.length <= 1) {
+      return;
+    }
+
+    const currentIndex = allowed.indexOf(entry.valueType);
+    const nextIndex = currentIndex === -1 || currentIndex === allowed.length - 1 ? 0 : currentIndex + 1;
+    entry.valueType = allowed[nextIndex];
+    this.OnEntryTypeChange(entry, header);
   }
 
   protected NavigateToRoute(headerName: string, item: TrackingData, event: Event): void {
@@ -693,6 +981,11 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
   private ResetEditMode(): void {
     this.editedCases = [];
     this.isEditMode = false;
+    this.caseNumberUpdates = [];
+    this.trackingData.forEach(item => {
+      delete item._originalEntries;
+      item._caseNumberInput = item._originalCaseNumber ?? '';
+    });
   }
 
   OpenRegistroModal(): void {

@@ -95,7 +95,7 @@ export class CaseFormsComponent implements OnInit, OnChanges {
 
   constructor() {
     this.caseForm = this.fb.group({
-      caseNumber: ['', [Validators.required]],
+      caseNumber: [''], 
       location: [''],
       observations: [''],
       subjectId: ['', [Validators.required]],

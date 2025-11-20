@@ -1,0 +1,34 @@
+// Variables para un diseño consistente
+$text-primary: #111827;
+$text-secondary: #374151;
+$text-muted: #6b7280;
+$brand-color: #2563eb;
+$background-light: #f8fafc;
+
+.main-content-card {
+  background: rgba(255, 255, 255, 0.459);
+  border-radius: 0.75rem;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  padding: 1.5rem;
+
+  @media (max-width: 768px) {
+    padding: 1rem;
+    border-radius: 0.5rem;
+  }
+
+  // Si el primer hijo es page-header, no necesitamos padding-top especial
+  > .page-header:first-child {
+    margin-top: 0;
+  }
+
+  // Si hay page-header que no es el primer hijo, ajustar padding
+  &:has(> .page-header:not(:first-child)) {
+    padding-top: 1rem;
+  }
+
+  // El primer hijo siempre debe estar pegado arriba
+  > :first-child:not(.page-header) {
+    margin-top: 0;
+  }
+}
+

@@ -5,7 +5,9 @@
   </div>
 } @else {
   <div class="subject-page-wrapper">
-    <app-page-header [breadcrumbs]="breadcrumbItems">
+    <app-breadcrumb></app-breadcrumb>
+    <app-page-container>
+      <app-page-header>
       <section class="subject-section">
 
         <app-subject-header
@@ -51,6 +53,7 @@
           </div>
         </div>
       </section>
-    </app-page-header>
+      </app-page-header>
+    </app-page-container>
   </div>
 }

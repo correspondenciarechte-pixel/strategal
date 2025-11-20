@@ -322,6 +322,21 @@
     color: #1a1a1a;
     font-weight: 500;
   }
+
+  &.card-info-inline {
+    display: flex;
+    justify-content: space-between;
+    gap: 24px;
+    flex-wrap: wrap;
+
+    .info-block {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex: 1;
+      min-width: 200px;
+    }
+  }
 }
 
 .registro-modal-footer {

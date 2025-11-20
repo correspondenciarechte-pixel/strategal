@@ -1,7 +1,7 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { Transform } from 'class-transformer';
-import { IsInt, IsNotEmpty, IsString, MaxLength, Min, IsDate, IsOptional } from 'class-validator';
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
+import { IsInt, IsString, MaxLength, Min, IsDate, IsOptional, IsEnum } from 'class-validator';
+import { SubWorkflowValueType } from '../entities/sub-workflow-tracking-case-file.entity';
 
 export class CreateSubWorkflowStatusDto {
   @ApiProperty({ description: 'ID del expediente (CaseFile)', example: 1 })
@@ -40,6 +40,28 @@ export class CreateSubWorkflowStatusDto {
   @IsString()
   @MaxLength(255)
   comments?: string;
+
+  @ApiProperty({ description: 'Tipo de valor (fecha o texto)', enum: SubWorkflowValueType, required: false })
+  @IsOptional()
+  @IsEnum(SubWorkflowValueType)
+  valueType?: SubWorkflowValueType;
+
+  @ApiProperty({ description: 'Valor textual cuando valueType = TEXT', required: false })
+  @Transform(({ value }) => {
+    if (value === '' || value === null || value === undefined) {
+      return undefined;
+    }
+    return value;
+  })
+  @IsOptional()
+  @IsString()
+  valueText?: string;
+
+  @ApiProperty({ description: 'Id del registro a actualizar (opcional)', required: false })
+  @Transform(({ value }) => value ? parseInt(value, 10) : undefined)
+  @IsOptional()
+  @IsInt()
+  trackingRecordId?: number;
 }
 
 

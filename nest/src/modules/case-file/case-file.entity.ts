@@ -42,8 +42,8 @@ export class CaseFile {
   users: User[];
 
 
-  @Column({ type: 'varchar' })
-  caseNumber: string;
+  @Column({ type: 'varchar', nullable: true })
+  caseNumber: string | null;
 
   @Column({ type: 'varchar', nullable: true })
   courtroom: string;

@@ -10,12 +10,23 @@ export interface SubWorkflowHeader {
   color?: string | null;
 }
 
+export type SubWorkflowValueType = 'DATE' | 'TEXT';
+
+export interface SubWorkflowCellEntry {
+  id?: number;
+  valueType: SubWorkflowValueType;
+  valueText?: string | null;
+  rawDate?: string | null;
+  displayValue: string;
+  createdAt?: string | null;
+}
+
 export interface SubWorkflowRow {
   caseFileId: number;
   expediente?: string;
   nombreCliente?: string;
   clientId?: number;
-  values: Record<string, string | null>;
+  values: Record<string, SubWorkflowCellEntry[]>;
 }
 
 export interface SubWorkflowTableSummary {
@@ -90,20 +101,30 @@ export class SubWorkflowService {
     trackingTableId: number;
     trackingHeaderId: number;
     trackingDate?: Date | string;
+    valueType: SubWorkflowValueType;
+    valueText?: string;
+    trackingRecordId?: number;
     comments?: string;
   }, file?: File): Observable<ApiResponse<any>> {
     const formData = new FormData();
     formData.append('caseFileId', data.caseFileId.toString());
     formData.append('trackingTableId', data.trackingTableId.toString());
     formData.append('trackingHeaderId', data.trackingHeaderId.toString());
-    if (data.trackingDate) {
+    formData.append('valueType', data.valueType);
+    if (data.valueType === 'DATE' && data.trackingDate) {
       const dateValue = data.trackingDate instanceof Date 
         ? data.trackingDate.toISOString() 
         : data.trackingDate;
       formData.append('trackingDate', dateValue);
     }
+    if (data.valueType === 'TEXT' && data.valueText) {
+      formData.append('valueText', data.valueText);
+    }
     if (data.comments) {
       formData.append('comments', data.comments);
+    }
+    if (data.trackingRecordId) {
+      formData.append('trackingRecordId', data.trackingRecordId.toString());
     }
     if (file) {
       formData.append('file', file);

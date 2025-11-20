@@ -2,6 +2,7 @@ import { Component, EventEmitter, Input, Output, ChangeDetectorRef, inject, OnCh
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { SubWorkflowTableSummary } from '@app/core/services/sub-workflow.service';
+import { TrackingValueType } from '@app/core/services/tracking.service';
 
 export interface EditRecord {
   expediente: string;
@@ -17,6 +18,8 @@ export interface EditRecord {
   comentarios: boolean;
   comentariosTexto: string;
   archivo: File | null;
+  trackingRecordId?: number;
+  valueType: TrackingValueType;
 }
 
 @Component({
