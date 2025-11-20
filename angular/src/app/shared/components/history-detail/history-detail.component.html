@@ -36,7 +36,12 @@
       <p class="mb-0">{{ historyItem.createdAt | date:'dd/MM/yyyy HH:mm' }}</p>
     </div>
 
-    @if (historyItem.trackingDate) {
+    @if (historyItem.trackingValueType === 'TEXT') {
+      <div class="detail-section" style="flex:1;">
+        <h6 class="text-muted small mb-1">Seguimiento</h6>
+        <p class="mb-0">{{ historyItem.trackingValueDisplay || '-' }}</p>
+      </div>
+    } @else if (historyItem.trackingDate) {
       <div class="detail-section" style="flex:1;">
         <h6 class="text-muted small mb-1">Fecha de seguimiento</h6>
         <p class="mb-0">{{ historyItem.trackingDate | date:'dd/MM/yyyy' }}</p>
@@ -49,6 +54,14 @@
     }
   </div>
   <div style="width: 100%; border-bottom: 1px solid #dee2e6; margin-bottom: 1rem;"></div>
+
+  @if ((historyItem.kind === 'tracking' || historyItem.kind === 'subworkflow') && historyItem.comments) {
+    <div class="detail-section mb-3">
+      <h6 class="text-muted small mb-1">Detalle del seguimiento</h6>
+      <p class="mb-0">{{ historyItem.comments }}</p>
+    </div>
+    <div style="width: 100%; border-bottom: 1px solid #dee2e6; margin-bottom: 1rem;"></div>
+  }
 
   <div class="detail-section">
     <h6 class="text-muted small mb-2">Archivos adjuntos (última versión)</h6>

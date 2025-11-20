@@ -1,8 +1,13 @@
-import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateColumn, ManyToOne, JoinColumn, Index } from 'typeorm';
+import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, ManyToOne, JoinColumn, Index } from 'typeorm';
 import { User } from '../../users/users.entity';
 import { CaseFile } from '../../case-file/case-file.entity';
 import { TrackingHeader } from './tracking-header.entity';
 import { Document } from '../../document/document.entity';
+
+export enum TrackingValueType {
+  DATE = 'DATE',
+  TEXT = 'TEXT',
+}
 
 @Entity('TrackingCaseFile')
 export class TrackingCaseFile {
@@ -12,8 +17,19 @@ export class TrackingCaseFile {
   @CreateDateColumn({ name: 'createdAt' })
   createdAt: Date;
 
-  @Column({ name: 'trackingDate', type: 'timestamp' })
-  trackingDate: Date;
+  @Column({ name: 'trackingDate', type: 'timestamp', nullable: true })
+  trackingDate: Date | null;
+
+  @Column({ name: 'valueText', type: 'text', nullable: true })
+  valueText: string | null;
+
+  @Column({
+    name: 'valueType',
+    type: 'enum',
+    enum: TrackingValueType,
+    default: TrackingValueType.DATE,
+  })
+  valueType: TrackingValueType;
 
   @Column({ type: 'text', nullable: true })
   comments: string;

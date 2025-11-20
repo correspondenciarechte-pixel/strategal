@@ -1,7 +1,7 @@
 import { Injectable, BadRequestException, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { SubWorkflowTrackingCaseFile } from './entities/sub-workflow-tracking-case-file.entity';
+import { SubWorkflowTrackingCaseFile, SubWorkflowValueType } from './entities/sub-workflow-tracking-case-file.entity';
 import { SubWorkflowTable } from '../sub-workflow-tables/entities/sub-workflow-table.entity';
 import { SubWorkflowHeader } from '../sub-workflow-tables/entities/sub-workflow-header.entity';
 import { SubWorkflowTableChange } from './entities/sub-workflow-table-change.entity';
@@ -20,6 +20,15 @@ interface FetchTableDataParams {
   roomId?: number;
 }
 
+interface SubWorkflowCellEntryDto {
+  id: number;
+  valueType: SubWorkflowValueType;
+  valueText?: string | null;
+  rawDate?: string | null;
+  displayValue: string;
+  createdAt?: string | null;
+}
+
 interface SubWorkflowTableData {
   tableId: number;
   tableName: string;
@@ -30,7 +39,7 @@ interface SubWorkflowTableData {
     expediente?: string;
     nombreCliente?: string;
     clientId?: number;
-    values: Record<string, string | null>;
+    values: Record<string, SubWorkflowCellEntryDto[]>;
   }>;
   totalResults: number;
   page: number;
@@ -322,7 +331,11 @@ export class SubWorkflowTrackingCaseFileService {
       .where('tracking.caseFileId IN (:...caseFileIds)', { caseFileIds })
       .andWhere('tracking.trackingTableId = :tableId', { tableId })
       .andWhere(
-        '(LOWER(tracking.trackingHeader.headerName) LIKE :search OR LOWER(tracking.comments) LIKE :search)',
+        '(' +
+          'LOWER(tracking.trackingHeader.headerName) LIKE :search OR ' +
+          'LOWER(tracking.comments) LIKE :search OR ' +
+          'LOWER(tracking.valueText) LIKE :search' +
+        ')',
         { search: `%${searchTerm}%` },
       )
       .getMany();
@@ -353,28 +366,58 @@ export class SubWorkflowTrackingCaseFileService {
   private BuildRowsMap(
     caseFileIds: number[],
     trackingMap: Map<number, SubWorkflowTrackingCaseFile[]>,
-  ): Map<number, Record<string, string | null>> {
-    const rowsMap = new Map<number, Record<string, string | null>>();
+  ): Map<number, Record<string, SubWorkflowCellEntryDto[]>> {
+    const rowsMap = new Map<number, Record<string, SubWorkflowCellEntryDto[]>>();
 
     caseFileIds.forEach(caseFileId => {
-        rowsMap.set(caseFileId, {});
+      rowsMap.set(caseFileId, {});
     });
 
     trackingMap.forEach((trackingRecords, caseFileId) => {
       const values = rowsMap.get(caseFileId) || {};
       trackingRecords.forEach(tracking => {
-        if (tracking.trackingHeader?.headerName) {
-          // Formatear la fecha si existe, sino usar comments como fallback
-          const displayValue = tracking.trackingDate 
-            ? new Date(tracking.trackingDate).toLocaleDateString('es-ES')
-            : tracking.comments || null;
-          values[tracking.trackingHeader.headerName] = displayValue;
+        const headerName = tracking.trackingHeader?.headerName;
+        if (!headerName) {
+          return;
         }
+
+        if (!values[headerName]) {
+          values[headerName] = [];
+        }
+
+        values[headerName].push(this.MapTrackingToCellEntry(tracking));
       });
+
+      Object.keys(values).forEach(header => {
+        values[header].sort((a, b) => {
+          const dateA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+          const dateB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+          return dateB - dateA;
+        });
+      });
+
       rowsMap.set(caseFileId, values);
     });
 
     return rowsMap;
+  }
+
+  private MapTrackingToCellEntry(tracking: SubWorkflowTrackingCaseFile): SubWorkflowCellEntryDto {
+    const valueType = tracking.valueType || SubWorkflowValueType.DATE;
+    const rawDate = tracking.trackingDate ? tracking.trackingDate.toISOString() : null;
+    const displayValue =
+      valueType === SubWorkflowValueType.TEXT
+        ? tracking.valueText || tracking.comments || '-'
+        : this.FormatDateToDisplay(tracking.trackingDate) || '-';
+
+    return {
+      id: tracking.id,
+      valueType,
+      valueText: tracking.valueText || null,
+      rawDate,
+      displayValue,
+      createdAt: tracking.createdAt ? tracking.createdAt.toISOString() : null,
+    };
   }
 
   private ExtractCaseFileIdFromChange(change: SubWorkflowTableChange): number | null {
@@ -404,7 +447,33 @@ export class SubWorkflowTrackingCaseFileService {
     file?: Express.Multer.File
   ): Promise<SubWorkflowTrackingCaseFile> {
     const { caseFile, trackingTable, trackingHeader } = await this.ValidateStatusEntities(dto);
-    const { lastChange, previousTracking, existingTracking } = await this.GetTrackingContext(dto);
+    const { lastChange, previousTracking } = await this.GetTrackingContext(dto);
+
+    let existingTracking: SubWorkflowTrackingCaseFile | null = null;
+    if (dto.trackingRecordId) {
+      existingTracking = await this.subWorkflowTrackingCaseFileRepository.findOne({
+        where: { id: dto.trackingRecordId },
+        relations: ['caseFile', 'trackingTable', 'trackingHeader'],
+      });
+
+      if (!existingTracking) {
+        throw new NotFoundException(`Registro de sub-workflow con ID ${dto.trackingRecordId} no encontrado`);
+      }
+
+      if (
+        existingTracking.caseFile?.id !== dto.caseFileId ||
+        existingTracking.trackingTable?.id !== dto.trackingTableId ||
+        existingTracking.trackingHeader?.id !== dto.trackingHeaderId
+      ) {
+        throw new BadRequestException('El registro no pertenece al expediente/header especificado.');
+      }
+    }
+
+    const resolvedValueType =
+      dto.valueType ||
+      (dto.trackingDate ? SubWorkflowValueType.DATE : SubWorkflowValueType.TEXT);
+
+    const normalizedValues = this.NormalizeValueInput(dto, resolvedValueType);
 
     let uploadedDocumentId: number | null = null;
     if (file) {
@@ -415,7 +484,7 @@ export class SubWorkflowTrackingCaseFileService {
           caseFile: { id: dto.caseFileId } as any,
         },
         file,
-        caseFile.caseNumber,
+        dto.caseFileId,
         userId
       );
       uploadedDocumentId = uploadedDoc.id;
@@ -426,9 +495,12 @@ export class SubWorkflowTrackingCaseFileService {
       caseFile,
       trackingTable,
       trackingHeader,
-      dto.trackingDate,
+      normalizedValues.trackingDate,
+      normalizedValues.valueText,
+      resolvedValueType,
       userId,
       uploadedDocumentId,
+      dto.comments,
     );
 
     await this.CreateTableChangeIfNeeded(
@@ -465,21 +537,11 @@ export class SubWorkflowTrackingCaseFileService {
   }
 
   private async GetTrackingContext(dto: CreateSubWorkflowStatusDto) {
-    const [lastChange, existingTracking] = await Promise.all([
-      this.subWorkflowTableChangeRepository.findOne({
-        where: { caseFile: { id: dto.caseFileId } },
-        order: { createdAt: 'DESC' },
-        relations: ['fromTrackingTable', 'toTrackingTable', 'fromTrackingHeader', 'toTrackingHeader'],
-      }),
-      this.subWorkflowTrackingCaseFileRepository.findOne({
-        where: {
-          caseFile: { id: dto.caseFileId },
-          trackingTable: { id: dto.trackingTableId },
-          trackingHeader: { id: dto.trackingHeaderId },
-        },
-        relations: ['caseFile', 'trackingTable', 'trackingHeader'],
-      }),
-    ]);
+    const lastChange = await this.subWorkflowTableChangeRepository.findOne({
+      where: { caseFile: { id: dto.caseFileId } },
+      order: { createdAt: 'DESC' },
+      relations: ['fromTrackingTable', 'toTrackingTable', 'fromTrackingHeader', 'toTrackingHeader'],
+    });
 
     const previousTracking = lastChange
       ? await this.subWorkflowTrackingCaseFileRepository.findOne({
@@ -491,7 +553,33 @@ export class SubWorkflowTrackingCaseFileService {
         })
       : null;
 
-    return { lastChange, previousTracking, existingTracking };
+    return { lastChange, previousTracking };
+  }
+
+  private NormalizeValueInput(
+    dto: CreateSubWorkflowStatusDto,
+    valueType: SubWorkflowValueType,
+  ): { trackingDate: Date | null; valueText: string | null } {
+    if (valueType === SubWorkflowValueType.DATE) {
+      const trackingDate = dto.trackingDate
+        ? dto.trackingDate instanceof Date
+          ? dto.trackingDate
+          : new Date(dto.trackingDate)
+        : new Date();
+
+      if (Number.isNaN(trackingDate.getTime())) {
+        throw new BadRequestException('trackingDate inválido');
+      }
+
+      return { trackingDate, valueText: null };
+    }
+
+    const valueText = dto.valueText ?? dto.comments ?? null;
+    if (!valueText || !valueText.trim()) {
+      throw new BadRequestException('valueText es requerido para registros de texto');
+    }
+
+    return { trackingDate: null, valueText: valueText.trim() };
   }
 
   private async SaveOrUpdateTracking(
@@ -499,17 +587,21 @@ export class SubWorkflowTrackingCaseFileService {
     caseFile: CaseFile,
     trackingTable: SubWorkflowTable,
     trackingHeader: SubWorkflowHeader,
-    trackingDate?: Date,
+    trackingDate: Date | null,
+    valueText: string | null,
+    valueType: SubWorkflowValueType,
     userId?: number,
     documentId?: number | null,
+    comments?: string,
   ): Promise<SubWorkflowTrackingCaseFile> {
     if (existingTracking) {
-      if (trackingDate) {
-        existingTracking.trackingDate = trackingDate instanceof Date ? trackingDate : new Date(trackingDate);
-      }
-      existingTracking.updatedByUser = userId ? { id: userId } as any : undefined;
-      if (documentId !== null && documentId !== undefined) {
-        existingTracking.document = documentId ? { id: documentId } as any : undefined;
+      existingTracking.trackingDate = trackingDate || null;
+      existingTracking.valueText = valueType === SubWorkflowValueType.TEXT ? valueText : null;
+      existingTracking.valueType = valueType;
+      existingTracking.updatedByUser = userId ? ({ id: userId } as any) : undefined;
+      existingTracking.comments = comments ?? existingTracking.comments;
+      if (documentId !== undefined) {
+        existingTracking.document = documentId ? ({ id: documentId } as any) : undefined;
       }
       return this.subWorkflowTrackingCaseFileRepository.save(existingTracking);
     }
@@ -518,12 +610,17 @@ export class SubWorkflowTrackingCaseFileService {
       caseFile,
       trackingTable,
       trackingHeader,
-      trackingDate: trackingDate ? (trackingDate instanceof Date ? trackingDate : new Date(trackingDate)) : undefined,
-      updatedByUser: userId ? { id: userId } as any : undefined,
-      document: documentId ? { id: documentId } as any : undefined,
+      trackingDate: trackingDate || undefined,
+      valueText: valueType === SubWorkflowValueType.TEXT ? valueText : null,
+      valueType,
+      updatedByUser: userId ? ({ id: userId } as any) : undefined,
+      document: documentId ? ({ id: documentId } as any) : undefined,
+      comments,
     });
+
     return this.subWorkflowTrackingCaseFileRepository.save(newTracking);
   }
+
 
   private async CreateTableChangeIfNeeded(
     lastChange: SubWorkflowTableChange | null,
@@ -692,6 +789,8 @@ export class SubWorkflowTrackingCaseFileService {
         existingTracking.trackingDate = trackingDate instanceof Date ? trackingDate : new Date(trackingDate);
       }
       existingTracking.updatedByUser = userId ? { id: userId } as any : undefined;
+      existingTracking.valueType = SubWorkflowValueType.DATE;
+      existingTracking.valueText = null;
       await this.subWorkflowTrackingCaseFileRepository.save(existingTracking);
     } else {
       const newTracking = this.subWorkflowTrackingCaseFileRepository.create({
@@ -700,6 +799,8 @@ export class SubWorkflowTrackingCaseFileService {
         trackingHeader: toTrackingHeader,
         trackingDate: trackingDate instanceof Date ? trackingDate : new Date(trackingDate),
         updatedByUser: userId ? { id: userId } as any : undefined,
+        valueType: SubWorkflowValueType.DATE,
+        valueText: null,
       });
       await this.subWorkflowTrackingCaseFileRepository.save(newTracking);
     }
@@ -749,6 +850,22 @@ export class SubWorkflowTrackingCaseFileService {
     }
 
     return await queryBuilder.getMany();
+  }
+
+  private FormatDateToDisplay(date?: Date | string | null): string | null {
+    if (!date) {
+      return null;
+    }
+
+    const parsed = date instanceof Date ? date : new Date(date);
+    if (Number.isNaN(parsed.getTime())) {
+      return null;
+    }
+
+    const day = parsed.getUTCDate().toString().padStart(2, '0');
+    const month = (parsed.getUTCMonth() + 1).toString().padStart(2, '0');
+    const year = parsed.getUTCFullYear().toString();
+    return `${day}/${month}/${year}`;
   }
 }
 

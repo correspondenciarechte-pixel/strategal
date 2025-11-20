@@ -19,8 +19,8 @@
             [disabled]="table.loading"
           >
             <span *ngIf="!table.isEditMode">Comenzar registro</span>
-            <span *ngIf="table.isEditMode && editedCases.length === 0">Guardar cambios</span>
-            <span *ngIf="table.isEditMode && editedCases.length > 0">Guardar cambios ({{ editedCases.length }})</span>
+            <span *ngIf="table.isEditMode && GetPendingChangesCount() === 0">Guardar cambios</span>
+            <span *ngIf="table.isEditMode && GetPendingChangesCount() > 0">Guardar cambios ({{ GetPendingChangesCount() }})</span>
           </button>
         </div>
       </div>
@@ -104,35 +104,107 @@
             >
               <thead>
                 <tr>
-                  <th *ngFor="let header of table.headers; trackBy: TrackByHeader">{{ header.headerName }}</th>
+                  <th
+                    *ngFor="let header of table.headers; trackBy: TrackByHeader"
+                    [appColumnResize]="header.headerName"
+                    appColumnResizeTableKey="sub-workflow-board"
+                  >
+                    {{ header.headerName }}
+                  </th>
                 </tr>
               </thead>
               <tbody>
                 <tr *ngFor="let row of table.rows; trackBy: TrackByRow" class="table-row">
                   <td *ngFor="let header of table.headers; trackBy: TrackByHeader">
-                    @if (IsLinkableHeader(header.headerName) && GetLinkableRoute(header.headerName, row).length > 0 && !table.isEditMode) {
-                      <a 
-                        class="case-file-link"
-                        (click)="NavigateToRoute(header.headerName, row, $event)">
-                        {{ GetLinkableValue(row, header.headerName) }}
-                      </a>
-                    }
-                    @else if (table.isEditMode && header.headerName !== 'ID' && header.headerName !== 'Expediente' && header.headerName !== 'Nombre del cliente') {
-                      <div [class.editable-cell]="table.isEditMode">
-                        <input 
-                          type="text" 
-                          class="cell-input"
-                          [class.active]="table.isEditMode"
-                          [class.invalid-date]="table.isEditMode && !IsValidDateFormat(row.values[header.headerName] || '')"
-                          [(ngModel)]="row.values[header.headerName]"
-                          [disabled]="!table.isEditMode"
-                          placeholder="dd/mm/aa"
-                          [title]="table.isEditMode && !IsValidDateFormat(row.values[header.headerName] || '') ? 'Formato inválido. Use: dd/mm/aa' : ''"
-                        />
+                    @if (IsNonEditableHeader(header.headerName)) {
+                      @if (header.headerName === 'Expediente') {
+                        <div class="case-number-cell" [class.edit-mode]="table.isEditMode">
+                          <ng-container *ngIf="table.isEditMode; else expedienteReadonly">
+                            <input
+                              type="text"
+                              class="case-number-input"
+                              [class.changed]="HasCaseNumberChange(row)"
+                              [(ngModel)]="row._caseNumberInput"
+                              (ngModelChange)="OnCaseNumberInputChange(row, $event)"
+                              placeholder="Sin número asignado"
+                            />
+                            <button
+                              type="button"
+                              class="case-number-reset"
+                              (click)="ResetCaseNumberInput(row)"
+                              [disabled]="!HasCaseNumberChange(row)">
+                              <i class="bi bi-arrow-counterclockwise"></i>
+                              <span class="visually-hidden">Revertir</span>
+                            </button>
+                          </ng-container>
+                          <ng-template #expedienteReadonly>
+                            <a 
+                              class="case-file-link"
+                              (click)="NavigateToRoute(header.headerName, row, $event)">
+                              {{ GetLinkableValue(row, header.headerName) }}
+                            </a>
+                          </ng-template>
+                        </div>
+                      } @else if (IsLinkableHeader(header.headerName) && GetLinkableRoute(header.headerName, row).length > 0) {
+                        <a 
+                          class="case-file-link"
+                          (click)="NavigateToRoute(header.headerName, row, $event)">
+                          {{ GetLinkableValue(row, header.headerName) }}
+                        </a>
+                      } @else {
+                        {{ GetSpecialFieldValue(row, header.headerName) || '-' }}
+                      }
+                    } @else {
+                      <div class="cell-multi-wrapper" [class.edit-mode]="table.isEditMode">
+                        <ng-container *ngIf="GetCellEntries(row, header.headerName).length > 0; else emptyCell">
+                          <div
+                            class="cell-entry"
+                            *ngFor="let entry of GetCellEntries(row, header.headerName); trackBy: TrackCellEntry"
+                            [class.text-entry]="entry.valueType === 'TEXT'">
+                            <ng-container *ngIf="table.isEditMode && !IsNonEditableHeader(header.headerName); else entryReadOnly">
+                              <div class="entry-input-wrapper" [class.has-toggle]="CanChangeValueType(header)">
+                                <button
+                                  *ngIf="CanChangeValueType(header)"
+                                  type="button"
+                                  class="type-toggle"
+                                  (click)="ToggleEntryType(entry, header)"
+                                  [title]="entry.valueType === 'DATE' ? 'Cambiar a texto' : 'Cambiar a fecha'">
+                                  <i class="bi" [ngClass]="entry.valueType === 'DATE' ? 'bi-calendar-event' : 'bi-type'"></i>
+                                </button>
+                                <span
+                                  *ngIf="!CanChangeValueType(header)"
+                                  class="type-icon">
+                                  <i class="bi" [ngClass]="entry.valueType === 'DATE' ? 'bi-calendar-event' : 'bi-type'"></i>
+                                </span>
+                                <input
+                                  type="text"
+                                  class="cell-input"
+                                  [class.invalid-date]="entry.valueType === 'DATE' && entry.valueInput && !IsValidDateFormat(entry.valueInput)"
+                                  [(ngModel)]="entry.valueInput"
+                                  (ngModelChange)="OnEntryValueChange(entry)"
+                                  [placeholder]="entry.valueType === 'DATE' ? 'dd/mm/aa' : 'Escribe un texto'"
+                                />
+                              </div>
+                            </ng-container>
+                            <ng-template #entryReadOnly>
+                              <div class="entry-display-simple">
+                                <span class="entry-value">{{ entry.displayValue || '-' }}</span>
+                              </div>
+                            </ng-template>
+                          </div>
+                        </ng-container>
+                        <ng-template #emptyCell>
+                          <span class="cell-empty">-</span>
+                        </ng-template>
+                        <button
+                          *ngIf="table.isEditMode && !IsNonEditableHeader(header.headerName)"
+                          type="button"
+                          class="cell-add-btn"
+                          (click)="AddEntry(row, header)">
+                          <i class="bi bi-plus-lg" aria-hidden="true"></i>
+                          <span class="visually-hidden">Añadir registro</span>
+                        </button>
                       </div>
-                    }
-                    @else {
-                      {{ GetCellValue(row, header) }}
                     }
                   </td>
                 </tr>

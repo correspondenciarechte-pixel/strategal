@@ -2,6 +2,7 @@ import { BadRequestException, ForbiddenException, Injectable, NotFoundException,
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository } from 'typeorm';
 import { CaseFile } from './case-file.entity';
+import { TrackingValueType } from '../TrackingCaseFile/entities/tracking-case-file.entity';
 import { CreateCaseFileDto } from './dto/case-file.dto';
 import { User } from '../users/users.entity';
 import { PayloadDto } from '../user-access-tokens/dto/payload.dto';
@@ -112,12 +113,19 @@ export class CaseFilesService {
     const loggedUser = await this.GetUserOrFail(userPayload.id);
     this.CheckUserRoles(loggedUser);
 
-  const existingCaseFile = await this.caseFilesRepository.findOne({
-    where: { caseNumber: caseFileData.caseNumber },
-  });
+    const normalizedCaseNumber = caseFileData.caseNumber?.trim() || undefined;
 
-    if (existingCaseFile) {
-      return { caseFile: existingCaseFile, created: false };
+    if (normalizedCaseNumber) {
+      const existingCaseFile = await this.caseFilesRepository.findOne({
+        where: { caseNumber: normalizedCaseNumber },
+      });
+
+      if (existingCaseFile) {
+        return { caseFile: existingCaseFile, created: false };
+      }
+      caseFileData.caseNumber = normalizedCaseNumber;
+    } else {
+      caseFileData.caseNumber = undefined;
     }
 
     const { clientId, newClient } = caseFileData;
@@ -195,7 +203,7 @@ export class CaseFilesService {
       const alert = this.alertRepository.create({
         userId: user.id,
         caseFileId: savedCaseFile.id,
-        reason: `Se te ha asignado el expediente ${savedCaseFile.caseNumber}`,
+        reason: `Se te ha asignado el expediente ${savedCaseFile.caseNumber || savedCaseFile.id}`,
         generationDate: new Date(),
         isHandled: false,
       });
@@ -323,9 +331,9 @@ export class CaseFilesService {
     }
   }
 
-   MapToCreateCaseFileDto(request: CreateCaseFileRequestDto): CreateCaseFileDto {
+  MapToCreateCaseFileDto(request: CreateCaseFileRequestDto): CreateCaseFileDto {
     return {
-      caseNumber: request.caseNumber,
+      caseNumber: request.caseNumber?.trim() || undefined,
       location: request.location || '',
       observations: request.observations || '',
       subjectId: request.subjectId,
@@ -749,7 +757,8 @@ export class CaseFilesService {
         'trackingCaseFiles.document.file',
         'trackingCaseFiles.document.documentType',
         'trackingCaseFiles.updateByUser',
-        'trackingCaseFiles.trackingHeader'
+        'trackingCaseFiles.trackingHeader',
+        'trackingCaseFiles.trackingHeader.authority'
       ]
     });
 
@@ -782,9 +791,30 @@ export class CaseFilesService {
       return { id: null, title: fallbackTitle, assignedBy: fallbackAssignedBy, assignedTo: null };
     };
 
-    const pushDoc = (key: string | number, doc: any, taskInfo: any, createdAt: Date, displayDate?: Date, extra?: Partial<{ kind: string; trackingDate: Date; dueDate: Date }>) => {
+    const pushDoc = (
+      key: string | number,
+      doc: any,
+      taskInfo: any,
+      createdAt: Date,
+      displayDate?: Date,
+      extra?: Partial<{
+        kind: string;
+        trackingDate: Date;
+        dueDate: Date;
+        trackingValue: string | null;
+        trackingValueDisplay: string | null;
+        trackingValueType: TrackingValueType;
+        comments: string | null;
+      }>,
+    ) => {
       if (!historyByTask.has(key)) {
-        historyByTask.set(key, { task: taskInfo, documents: [], createdAt, displayDate: displayDate || createdAt, kind: extra?.kind });
+        historyByTask.set(key, {
+          task: taskInfo,
+          documents: [],
+          createdAt,
+          displayDate: displayDate || createdAt,
+          kind: extra?.kind,
+        });
       }
       const entry = historyByTask.get(key);
       if (doc && doc.file) {
@@ -799,6 +829,10 @@ export class CaseFilesService {
       if (extra?.trackingDate) entry.trackingDate = extra.trackingDate;
       if (extra?.dueDate) entry.dueDate = extra.dueDate;
       if (extra?.kind) entry.kind = extra.kind;
+      if (extra?.trackingValue !== undefined) entry.trackingValue = extra.trackingValue;
+      if (extra?.trackingValueDisplay !== undefined) entry.trackingValueDisplay = extra.trackingValueDisplay;
+      if (extra?.trackingValueType !== undefined) entry.trackingValueType = extra.trackingValueType;
+      if (extra?.comments !== undefined) entry.comments = extra.comments;
     };
 
     // Documentos (apoyo o con tarea)
@@ -814,12 +848,40 @@ export class CaseFilesService {
 
     // Seguimientos
     for (const tracking of caseFile.trackingCaseFiles || []) {
-      if (!tracking?.document?.file) continue;
       const key = `tracking-${tracking.id}`;
       const assignedByName = tracking.updateByUser ? `${tracking.updateByUser.firstName} ${tracking.updateByUser.lastName}` : 'Sistema';
-      const title = tracking.trackingHeader?.headerName || 'Seguimiento';
+      const tableName = tracking.trackingHeader?.authority?.name || 'Seguimiento de expedientes';
+      const headerName = tracking.trackingHeader?.headerName || 'Seguimiento';
+      const title = `${tableName} - ${headerName}`;
       const taskInfo = buildTaskInfoFromTask(null, title, assignedByName);
-      pushDoc(key, tracking.document, taskInfo, tracking.trackingDate || tracking.createdAt, tracking.trackingDate || tracking.createdAt, { kind: 'tracking', trackingDate: tracking.trackingDate || tracking.createdAt });
+      const trackingBaseDate = tracking.trackingDate || tracking.createdAt;
+      const valueType = tracking.valueType || TrackingValueType.DATE;
+      const trackingValue =
+        valueType === TrackingValueType.TEXT
+          ? tracking.valueText || null
+          : trackingBaseDate
+            ? trackingBaseDate.toISOString()
+            : null;
+      const trackingValueDisplay =
+        valueType === TrackingValueType.TEXT
+          ? tracking.valueText || null
+          : this.FormatDateForDisplay(trackingBaseDate) || null;
+
+      pushDoc(
+        key,
+        tracking.document,
+        taskInfo,
+        trackingBaseDate || tracking.createdAt,
+        trackingBaseDate,
+        {
+          kind: 'tracking',
+          trackingDate: trackingBaseDate,
+          trackingValue,
+          trackingValueDisplay,
+          trackingValueType: valueType,
+          comments: tracking.comments || null,
+        },
+      );
     }
 
     // Subworkflows
@@ -833,18 +895,38 @@ export class CaseFilesService {
       const title = `${tableName} - ${headerName}`;
       const taskInfo = buildTaskInfoFromTask(null, title, assignedByName);
       const displayDate = subWorkflow.trackingDate || subWorkflow.updatedAt || subWorkflow.createdAt;
+      // Mapear SubWorkflowValueType a TrackingValueType para consistencia (ambos enums tienen los mismos valores)
+      const valueType = (subWorkflow.valueType === 'TEXT' ? TrackingValueType.TEXT : TrackingValueType.DATE) as TrackingValueType;
+      const trackingValue =
+        valueType === TrackingValueType.TEXT
+          ? subWorkflow.valueText || null
+          : displayDate
+            ? displayDate.toISOString()
+            : null;
+      const trackingValueDisplay =
+        valueType === TrackingValueType.TEXT
+          ? subWorkflow.valueText || null
+          : this.FormatDateForDisplay(displayDate) || null;
       
       // Si tiene documento, incluirlo en el historial
       if (subWorkflow.document && subWorkflow.document.file) {
         pushDoc(key, subWorkflow.document, taskInfo, subWorkflow.createdAt, displayDate, { 
           kind: 'subworkflow', 
-          trackingDate: displayDate 
+          trackingDate: displayDate,
+          trackingValue,
+          trackingValueDisplay,
+          trackingValueType: valueType,
+          comments: subWorkflow.comments || null,
         });
       } else {
         // Si no tiene documento, crear entrada sin documento
         pushDoc(key, null, taskInfo, subWorkflow.createdAt, displayDate, { 
           kind: 'subworkflow', 
-          trackingDate: displayDate 
+          trackingDate: displayDate,
+          trackingValue,
+          trackingValueDisplay,
+          trackingValueType: valueType,
+          comments: subWorkflow.comments || null,
         });
       }
     }
@@ -856,7 +938,8 @@ export class CaseFilesService {
         const taskTitle = item.task?.title?.toLowerCase() || '';
         const assignedBy = item.task?.assignedBy?.toLowerCase() || '';
         const anyFileMatch = (item.documents || []).some(d => d.file && (d.file.originalFileName || d.file.name || '').toLowerCase().includes(q));
-        return taskTitle.includes(q) || assignedBy.includes(q) || anyFileMatch;
+        const trackingValue = (item.trackingValueDisplay || '').toLowerCase();
+        return taskTitle.includes(q) || assignedBy.includes(q) || anyFileMatch || trackingValue.includes(q);
       });
     }
 
@@ -897,6 +980,22 @@ export class CaseFilesService {
     } catch (error) {
       throw new Error(`Error al obtener materias: ${error.message}`);
     }
+  }
+
+  private FormatDateForDisplay(date?: Date | string | null): string | null {
+    if (!date) {
+      return null;
+    }
+
+    const parsed = new Date(date);
+    if (Number.isNaN(parsed.getTime())) {
+      return null;
+    }
+
+    const day = parsed.getUTCDate().toString().padStart(2, '0');
+    const month = (parsed.getUTCMonth() + 1).toString().padStart(2, '0');
+    const year = parsed.getUTCFullYear().toString();
+    return `${day}/${month}/${year}`;
   }
 
 
@@ -1079,7 +1178,7 @@ export class CaseFilesService {
   async UpdateCaseFileBasicInfo(
   caseFileId: number,
   updateData: {
-    caseNumber?: string;
+    caseNumber?: string | null;
     location?: string;
     observations?: string;
     subjectId?: number;
@@ -1089,7 +1188,7 @@ export class CaseFilesService {
   userPayload: PayloadDto
 ): Promise<{
   id: number;
-  caseNumber: string;
+  caseNumber: string | null;
   location: string;
   observations: string;
   lastUpdateDate: Date;
@@ -1115,16 +1214,22 @@ export class CaseFilesService {
     throw new NotFoundException(`Expediente con ID ${caseFileId} no encontrado`);
   }
 
-  if (updateData.caseNumber !== undefined && updateData.caseNumber !== caseFile.caseNumber) {
-    const existingCase = await this.caseFilesRepository.findOne({
-      where: { caseNumber: updateData.caseNumber }
-    });
-    
-    if (existingCase && existingCase.id !== caseFileId) {
-      throw new BadRequestException(`Ya existe un expediente con el número ${updateData.caseNumber}`);
+  if (updateData.caseNumber !== undefined) {
+    const normalizedCaseNumber = updateData.caseNumber?.trim() || undefined;
+
+    if (normalizedCaseNumber && normalizedCaseNumber !== caseFile.caseNumber) {
+      const existingCase = await this.caseFilesRepository.findOne({
+        where: { caseNumber: normalizedCaseNumber }
+      });
+      
+      if (existingCase && existingCase.id !== caseFileId) {
+        throw new BadRequestException(`Ya existe un expediente con el número ${normalizedCaseNumber}`);
+      }
+      
+      caseFile.caseNumber = normalizedCaseNumber;
+    } else if (!normalizedCaseNumber) {
+      caseFile.caseNumber = null;
     }
-    
-    caseFile.caseNumber = updateData.caseNumber;
   }
 
   if (updateData.location !== undefined) {
@@ -1198,6 +1303,45 @@ export class CaseFilesService {
       id: u.id,
       name: `${u.firstName} ${u.lastName}`.trim()
       }))
+    };
+  }
+
+  async UpdateCaseNumber(
+    caseFileId: number,
+    caseNumber: string | null | undefined,
+    userPayload: PayloadDto,
+  ): Promise<{ id: number; caseNumber: string | null }> {
+    await this.GetUserOrFail(userPayload.id);
+
+    const caseFile = await this.caseFilesRepository.findOne({
+      where: { id: caseFileId },
+    });
+
+    if (!caseFile) {
+      throw new NotFoundException(`Expediente con ID ${caseFileId} no encontrado`);
+    }
+
+    const normalizedCaseNumber = caseNumber?.trim() || undefined;
+
+    if (normalizedCaseNumber) {
+      const existingCase = await this.caseFilesRepository.findOne({
+        where: { caseNumber: normalizedCaseNumber },
+      });
+
+      if (existingCase && existingCase.id !== caseFileId) {
+        throw new BadRequestException(`Ya existe un expediente con el número ${normalizedCaseNumber}`);
+      }
+
+      caseFile.caseNumber = normalizedCaseNumber;
+    } else {
+      caseFile.caseNumber = null;
+    }
+
+    const saved = await this.caseFilesRepository.save(caseFile);
+
+    return {
+      id: saved.id,
+      caseNumber: saved.caseNumber,
     };
   }
 

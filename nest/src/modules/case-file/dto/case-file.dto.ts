@@ -4,8 +4,9 @@ import { CreateClientDto } from '../../client/dto/create-client.dto';
 
 export class CreateCaseFileDto {
 
+  @IsOptional()
   @IsString()
-  caseNumber: string;
+  caseNumber?: string;
 
   @IsOptional()
   @IsString()

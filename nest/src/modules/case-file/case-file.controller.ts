@@ -781,6 +781,59 @@ export class CaseFilesController{
     }
   }
 
+  @Patch(':id/update-case-number')
+  @UseGuards(AuthGuard)
+  @UsePipes(new ValidationPipe({ transform: true, whitelist: true }))
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'Actualizar solo el número de expediente',
+    description: 'Permite actualizar el caseNumber de un expediente sin requerir privilegios especiales',
+  })
+  @ApiParam({
+    name: 'id',
+    type: 'number',
+    description: 'ID del expediente a actualizar',
+    example: 1,
+  })
+  @ApiBody({
+    schema: {
+      type: 'object',
+      properties: {
+        caseNumber: {
+          type: 'string',
+          nullable: true,
+          description: 'Nuevo número de expediente. Dejar vacío o null para limpiarlo.',
+          example: 'EXP-2025-001',
+        },
+      },
+    },
+  })
+  async UpdateCaseNumber(
+    @Param('id', ParseIntPipe) id: number,
+    @Body('caseNumber') caseNumber: string | null,
+    @Req() req: CustomRequest,
+  ) {
+    try {
+      this.caseFilesService.ValidateUser(req.user);
+
+      const updated = await this.caseFilesService.UpdateCaseNumber(
+        id,
+        caseNumber,
+        req.user as unknown as PayloadDto,
+      );
+
+      return {
+        success: true,
+        statusCode: 200,
+        message: 'Número de expediente actualizado exitosamente',
+        data: updated,
+        timestamp: new Date().toISOString(),
+      };
+    } catch (error) {
+      this.caseFilesService.HandleControllerError(error);
+    }
+  }
+
   @Get('TasksAndCasesCounts/:userId')
   @UseGuards(AuthGuard)
   @ApiBearerAuth()

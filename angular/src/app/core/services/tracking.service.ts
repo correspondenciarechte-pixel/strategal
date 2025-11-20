@@ -3,26 +3,36 @@ import { Observable, forkJoin, map } from 'rxjs';
 import { ApiService } from './api.service';
 import { ApiResponse } from '../models/api-response.model';
 
+export type TrackingValueType = 'DATE' | 'TEXT';
+export type TrackingHeaderValueMode = 'DATE' | 'TEXT' | 'BOTH';
+
 export interface TrackingHeader {
   id: number;
   headerName: string;
   authorityId: number;
   subjectId: number;
+  valueMode?: TrackingHeaderValueMode;
 }
 
 export interface TrackingCaseFile {
   id: number;
   caseFileId: number;
   trackingHeaderId: number;
-  trackingDate: Date;
+  trackingDate?: Date | string | null;
+  valueText?: string | null;
+  valueType?: TrackingValueType;
   comments?: string;
   trackingHeader?: TrackingHeader;
+  createdAt?: string;
 }
 
 export interface TrackingRecordPayload {
+  trackingRecordId?: number;
   caseFileId: number;
   trackingHeaderId: number;
-  trackingDate: string;
+  valueType: TrackingValueType;
+  trackingDate?: string | null;
+  valueText?: string | null;
   comments?: string;
   generateTask?: boolean;
   sendToPending?: boolean;
@@ -32,6 +42,17 @@ export interface TrackingRecordPayload {
 export interface BulkTrackingRequest {
   records: TrackingRecordPayload[];
   files: File[];
+}
+
+export interface TrackingCellEntry {
+  id?: number;
+  caseFileId: number;
+  trackingHeaderId: number;
+  valueType: TrackingValueType;
+  rawDate?: string | null;
+  valueText?: string | null;
+  displayValue: string;
+  createdAt?: string;
 }
 
 @Injectable({
@@ -100,7 +121,6 @@ export class TrackingService {
 
   // ==================== RECORDS ====================
 
-
   GetTrackingByCaseFile(caseFileId: number): Observable<ApiResponse<TrackingCaseFile[]>> {
     return this.apiService.Get<TrackingCaseFile[]>(
       `TrackingCaseFile/case/${caseFileId}`
@@ -141,11 +161,58 @@ export class TrackingService {
 
   // ==================== UTILIDADES DE FORMATO ====================
 
-  FormatDateToDisplay(date: Date | string | undefined): string {
-    if (!date) return '-';
+  BuildTrackingEntryMap(records: TrackingCaseFile[]): { [key: string]: TrackingCellEntry[] } {
+    const trackingMap: { [key: string]: TrackingCellEntry[] } = {};
+    
+    records.forEach(record => {
+      if (!record.trackingHeader?.headerName) {
+        return;
+      }
+
+      const entry = this.MapRecordToCellEntry(record);
+      if (!trackingMap[record.trackingHeader.headerName]) {
+        trackingMap[record.trackingHeader.headerName] = [];
+      }
+
+      trackingMap[record.trackingHeader.headerName].push(entry);
+    });
+
+    Object.keys(trackingMap).forEach(key => {
+      trackingMap[key].sort((a, b) => {
+        const dateA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+        const dateB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+        return dateB - dateA;
+      });
+    });
+
+    return trackingMap;
+  }
+
+  private MapRecordToCellEntry(record: TrackingCaseFile): TrackingCellEntry {
+    const valueType: TrackingValueType = record.valueType || 'DATE';
+    const rawDate = record.trackingDate ? new Date(record.trackingDate).toISOString() : null;
+    const displayValue =
+      valueType === 'TEXT'
+        ? (record.valueText || '-')
+        : this.FormatDateToDisplay(record.trackingDate) || '-';
+
+    return {
+      id: record.id,
+      caseFileId: record.caseFileId,
+      trackingHeaderId: record.trackingHeaderId,
+      valueType,
+      rawDate,
+      valueText: record.valueText || null,
+      displayValue,
+      createdAt: record.createdAt || rawDate || undefined,
+    };
+  }
+
+  FormatDateToDisplay(date: Date | string | undefined | null): string | null {
+    if (!date) return null;
     
     const d = new Date(date);
-    if (isNaN(d.getTime())) return '-';
+    if (isNaN(d.getTime())) return null;
     
     const day = d.getUTCDate().toString().padStart(2, '0');
     const month = (d.getUTCMonth() + 1).toString().padStart(2, '0');
@@ -154,16 +221,14 @@ export class TrackingService {
     return `${day}/${month}/${year}`;
   }
 
-  ParseDateToISO(dateStr: string): string {
+  ParseDateToISO(dateStr: string | null | undefined): string | null {
     if (!dateStr || dateStr === '-') {
-      const today = new Date();
-      return `${today.getUTCFullYear()}-${(today.getUTCMonth() + 1).toString().padStart(2, '0')}-${today.getUTCDate().toString().padStart(2, '0')}`;
+      return null;
     }
 
     const parts = dateStr.split('/');
     if (parts.length !== 3) {
-      const today = new Date();
-      return `${today.getUTCFullYear()}-${(today.getUTCMonth() + 1).toString().padStart(2, '0')}-${today.getUTCDate().toString().padStart(2, '0')}`;
+      return null;
     }
 
     const day = parts[0].padStart(2, '0');
@@ -173,30 +238,10 @@ export class TrackingService {
     if (year.length === 2) {
       const currentYear = new Date().getUTCFullYear();
       const century = Math.floor(currentYear / 100) * 100;
-      year = (century + parseInt(year)).toString();
+      year = (century + parseInt(year, 10)).toString();
     }
 
     return `${year}-${month}-${day}`;
-  }
-
-  ExtractFormattedDate(
-    trackingMap: { [key: string]: TrackingCaseFile },
-    headerName: string
-  ): string {
-    const record = trackingMap[headerName];
-    return record ? this.FormatDateToDisplay(record.trackingDate) : '-';
-  }
-
-  BuildTrackingMap(records: TrackingCaseFile[]): { [key: string]: TrackingCaseFile } {
-    const trackingMap: { [key: string]: TrackingCaseFile } = {};
-    
-    records.forEach(record => {
-      if (record.trackingHeader) {
-        trackingMap[record.trackingHeader.headerName] = record;
-      }
-    });
-
-    return trackingMap;
   }
 
   // ==================== VALIDACIONES ====================
@@ -220,7 +265,10 @@ export class TrackingService {
     return !!(
       payload.caseFileId &&
       payload.trackingHeaderId &&
-      payload.trackingDate
+      (
+        (payload.valueType === 'DATE' && payload.trackingDate) ||
+        (payload.valueType === 'TEXT' && payload.valueText && payload.valueText.trim().length > 0)
+      )
     );
   }
 }
