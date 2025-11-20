@@ -3,7 +3,7 @@
     <div class="modal-header">
       <h4 class="modal-title">
         <i class="bi bi-plus-circle me-2"></i>
-        Crear Nueva Tarea
+        {{ mode === 'save-to-template' ? 'Crear Plantilla de Tarea' : (mode === 'use-template' ? 'Crear Tarea desde Plantilla' : 'Crear Nueva Tarea') }}
       </h4>
       <button type="button" class="btn-close" (click)="taskCreated.emit(null)">
         <span class="material-symbols-outlined">close</span>
@@ -16,35 +16,136 @@
         <!-- Stepper -->
         <nav class="stepper-nav mb-4">
           <ol class="stepper-list">
+            <li *ngIf="mode === 'save-to-template'" 
+                class="stepper-item" 
+                [class.active]="currentStep === 0" 
+                [class.completed]="currentStep > 0"
+                (click)="GoToStep(0)">
+              <span class="stepper-number">{{ currentStep > 0 ? '✓' : '0' }}</span>
+              <span class="stepper-label">Datos Plantilla</span>
+            </li>
             <li class="stepper-item" 
                 [class.active]="currentStep === 1" 
                 [class.completed]="currentStep > 1"
                 (click)="GoToStep(1)">
-              <span class="stepper-number">{{ currentStep > 1 ? '✓' : '1' }}</span>
+              <span class="stepper-number">{{ currentStep > 1 ? '✓' : (mode === 'save-to-template' ? '1' : '1') }}</span>
               <span class="stepper-label">Detalles</span>
             </li>
             <li class="stepper-item" 
                 [class.active]="currentStep === 2" 
                 [class.completed]="currentStep > 2"
                 (click)="GoToStep(2)">
-              <span class="stepper-number">{{ currentStep > 2 ? '✓' : '2' }}</span>
+              <span class="stepper-number">{{ currentStep > 2 ? '✓' : (mode === 'save-to-template' ? '2' : '2') }}</span>
               <span class="stepper-label">Documentos</span>
             </li>
             <li class="stepper-item" 
                 [class.active]="currentStep === 3" 
                 [class.completed]="currentStep > 3"
                 (click)="GoToStep(3)">
-              <span class="stepper-number">{{ currentStep > 3 ? '✓' : '3' }}</span>
+              <span class="stepper-number">{{ currentStep > 3 ? '✓' : (mode === 'save-to-template' ? '3' : '3') }}</span>
               <span class="stepper-label">Políticas</span>
             </li>
             <li class="stepper-item" 
                 [class.active]="currentStep === 4"
                 (click)="GoToStep(4)">
-              <span class="stepper-number">4</span>
+              <span class="stepper-number">{{ mode === 'save-to-template' ? '4' : '4' }}</span>
               <span class="stepper-label">Instrucciones</span>
             </li>
           </ol>
         </nav>
+
+        <!-- Step 0: Datos de Plantilla (solo para save-to-template) -->
+        <div class="step-content" *ngIf="currentStep === 0 && mode === 'save-to-template'">
+          <div class="mb-4">
+            <h6 class="mb-3">
+              <i class="bi bi-file-earmark-text me-2"></i>
+              Datos de la Plantilla
+            </h6>
+            
+            <form [formGroup]="templateForm">
+              <div class="row mb-3">
+                <div class="col-md-12">
+                  <label for="template-name" class="form-label">
+                    Nombre de la plantilla <span class="text-danger">*</span>
+                  </label>
+                  <input 
+                    type="text" 
+                    id="template-name"
+                    class="form-control" 
+                    formControlName="name"
+                    placeholder="Ej: TJAJAL - Seguimiento de expedientes"
+                    (input)="OnTemplateFormChange()"
+                    [class.is-invalid]="templateForm.get('name')?.invalid && templateForm.get('name')?.touched">
+                  <div class="invalid-feedback" *ngIf="templateForm.get('name')?.invalid && templateForm.get('name')?.touched">
+                    El nombre de la plantilla es requerido
+                  </div>
+                </div>
+              </div>
+
+              <div class="row mb-3">
+                <div class="col-md-6">
+                  <label for="template-subject" class="form-label">
+                    Materia <span class="text-danger">*</span>
+                  </label>
+                  <select 
+                    id="template-subject"
+                    class="form-select" 
+                    [(ngModel)]="selectedSubjectId"
+                    (change)="OnSubjectChange()"
+                    [ngModelOptions]="{standalone: true}"
+                    [class.is-invalid]="templateForm.get('subject')?.invalid && templateForm.get('subject')?.touched">
+                    <option value="">Selecciona una materia</option>
+                    <option *ngFor="let subject of subjects" [value]="subject.id">
+                      {{ subject.name }}
+                    </option>
+                  </select>
+                  <div class="invalid-feedback" *ngIf="templateForm.get('subject')?.invalid && templateForm.get('subject')?.touched">
+                    La materia es requerida
+                  </div>
+                </div>
+                <div class="col-md-6">
+                  <label for="template-authority" class="form-label">
+                    Autoridad <span class="text-danger">*</span>
+                  </label>
+                  <select 
+                    id="template-authority"
+                    class="form-select" 
+                    [(ngModel)]="selectedAuthorityId"
+                    (change)="OnAuthorityChange($any($event.target).value)"
+                    [ngModelOptions]="{standalone: true}"
+                    [disabled]="!selectedSubjectId || authorities.length === 0"
+                    [class.is-invalid]="templateForm.get('authority')?.invalid && templateForm.get('authority')?.touched">
+                    <option value="">Selecciona una autoridad</option>
+                    <option *ngFor="let authority of authorities" [value]="authority.id">
+                      {{ authority.name }}
+                    </option>
+                  </select>
+                  <div class="invalid-feedback" *ngIf="templateForm.get('authority')?.invalid && templateForm.get('authority')?.touched">
+                    La autoridad es requerida
+                  </div>
+                  <small class="form-text text-muted" *ngIf="!selectedSubjectId">
+                    Primero selecciona una materia
+                  </small>
+                </div>
+              </div>
+
+              <div class="row mb-3">
+                <div class="col-md-12">
+                  <label for="template-description" class="form-label">
+                    Descripción
+                  </label>
+                  <textarea 
+                    id="template-description"
+                    class="form-control" 
+                    formControlName="description"
+                    rows="3"
+                    placeholder="Describe brevemente el propósito de esta plantilla..."
+                    (input)="OnTemplateFormChange()"></textarea>
+                </div>
+              </div>
+            </form>
+          </div>
+        </div>
 
         <!-- Step 1: Detalles de la tarea -->
         <div class="step-content" *ngIf="currentStep === 1">
@@ -476,20 +577,20 @@
     <div class="modal-footer">
       <button type="button" 
               class="btn btn-outline-secondary" 
-              (click)="currentStep > 1 ? PreviousStep() : taskCreated.emit(null)"
+              (click)="GetMinStep() < currentStep ? PreviousStep() : taskCreated.emit(null)"
               [disabled]="submitting">
-        {{ currentStep > 1 ? 'Anterior' : 'Cancelar' }}
+        {{ GetMinStep() < currentStep ? 'Anterior' : 'Cancelar' }}
       </button>
       <div class="d-flex gap-2">
         <button *ngIf="currentStep < totalSteps"
                 type="button" 
                 class="btn btn-outline-primary" 
-                (click)="NextStep()"
-                [disabled]="!CanGoToNextStep()">
+                (click)="OnSubmit()"
+                [disabled]="!CanGoToNextStep() || submitting">
           Siguiente
           <i class="bi bi-arrow-right ms-1"></i>
         </button>
-        <button *ngIf="currentStep === totalSteps"
+        <button *ngIf="currentStep === 4"
                 type="button" 
                 class="btn btn-primary" 
                 (click)="OnSubmit()"

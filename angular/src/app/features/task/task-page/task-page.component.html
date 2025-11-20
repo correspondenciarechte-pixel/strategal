@@ -4,21 +4,37 @@
     [subtitle]="pageSubtitle"
     [breadcrumbs]="breadcrumbs">
     
+    <!-- Action buttons aligned with page title -->
+    <ng-container ngProjectAs=".action-buttons-header">
+      <div class="action-buttons-header">
+        <button *ngIf="currentView === 'plantillas' && canViewTemplates" 
+                class="btn btn-outline-primary" 
+                (click)="OnCreateTemplate()">
+          <i class="bi bi-plus-lg me-1"></i>
+          Crear plantilla de tarea
+        </button>
+        <button class="btn btn-primary" (click)="OnCreateTask()">
+          <i class="bi bi-file-text me-1"></i>
+          Crear nueva tarea
+        </button>
+      </div>
+    </ng-container>
+
     <!-- Filters section -->
     <div class="filters-section">
       <div class="row align-items-center">
         <div class="col-md-4">
           <div class="search-container">
-            <i class="fas fa-search search-icon"></i>
+            <i class="bi bi-search search-icon"></i>
             <input 
               type="text" 
               class="form-control search-input" 
-              placeholder="Buscar casos"
-              [value]="searchTerm"
-              (input)="OnSearchChange($event)">
+              [placeholder]="currentView === 'tareas' ? 'Buscar casos' : 'Buscar por nombre de plantilla'"
+              [value]="currentView === 'tareas' ? searchTerm : templateSearchTerm"
+              (input)="currentView === 'tareas' ? OnSearchChange($event) : OnTemplateSearchChange($event)">
           </div>
         </div>
-        <div class="col-md-3">
+        <div class="col-md-3" *ngIf="currentView === 'tareas'">
           <select class="form-select filter-select" [value]="selectedPriority" (change)="OnPriorityChange($event)">
             <option value="all">Todas las prioridades</option>
             <option value="Alta">Alta</option>
@@ -26,183 +42,379 @@
             <option value="Baja">Baja</option>
           </select>
         </div>
-        <div class="col-md-3">
-          <select class="form-select filter-select" [value]="selectedStatus" (change)="OnStatusChange($event)">
-            <option value="all">Últimos 15 días</option>
-            <option value="week">Última semana</option>
-            <option value="month">Último mes</option>
-            <option value="all_time">Todo el tiempo</option>
+        <div class="col-md-3" *ngIf="currentView === 'plantillas'">
+          <select class="form-select filter-select" [value]="selectedFilter" (change)="OnTemplateFilterChange()" disabled>
+            <option value="Prediseñados">Prediseñados</option>
+            <option value="Todos">Todos</option>
+          </select>
+        </div>
+        <div class="col-md-2">
+          <select class="form-select filter-select" 
+                  [value]="currentView === 'tareas' ? selectedStatus : selectedDays" 
+                  (change)="currentView === 'tareas' ? OnStatusChange($event) : OnTemplateFilterChange()">
+            <option *ngIf="currentView === 'tareas'" value="all">Últimos 15 días</option>
+            <option *ngIf="currentView === 'tareas'" value="week">Última semana</option>
+            <option *ngIf="currentView === 'tareas'" value="month">Último mes</option>
+            <option *ngIf="currentView === 'tareas'" value="all_time">Todo el tiempo</option>
+            <option *ngIf="currentView === 'plantillas'" value="Todos">Todos</option>
+            <option *ngIf="currentView === 'plantillas'" value="Últimos 7 días">Últimos 7 días</option>
+            <option *ngIf="currentView === 'plantillas'" value="Últimos 15 días">Últimos 15 días</option>
+            <option *ngIf="currentView === 'plantillas'" value="Últimos 30 días">Últimos 30 días</option>
           </select>
         </div>
         <div class="col-md-2 text-end">
-          <span class="results-count">{{ totalTasks }} resultados</span>
+          <span class="results-count">{{ ResultCount }} resultados</span>
+        </div>
+        <div class="col-md-1 text-end">
+          <select class="form-select filter-select view-selector" [value]="currentView" (change)="OnViewChange($any($event.target).value)">
+            <option value="tareas">Tareas</option>
+            <option value="plantillas" *ngIf="canViewTemplates">Plantillas</option>
+          </select>
         </div>
       </div>
     </div>
 
     <!-- Table content -->
     <div class="table-container">
-    @if (isLoading) {
-      <div class="loading-state">
-        <div class="d-flex justify-content-center align-items-center py-5">
-          <div class="spinner-border text-primary" role="status">
-            <span class="visually-hidden">Cargando...</span>
+    <!-- Vista de Tareas -->
+    @if (currentView === 'tareas') {
+      @if (isLoading) {
+        <div class="loading-state">
+          <div class="d-flex justify-content-center align-items-center py-5">
+            <div class="spinner-border text-primary" role="status">
+              <span class="visually-hidden">Cargando...</span>
+            </div>
+            <span class="ms-3 text-muted">Cargando tareas...</span>
           </div>
-          <span class="ms-3 text-muted">Cargando tareas...</span>
         </div>
-      </div>
-    } @else if (filteredTasks.length === 0) {
-      <div class="empty-state">
-        <div class="text-center py-5">
-          <i class="fas fa-tasks fa-3x text-muted mb-3"></i>
-          <h4 class="text-muted">No se encontraron tareas</h4>
-          <p class="text-muted">No hay tareas que coincidan con los filtros seleccionados.</p>
+      } @else if (filteredTasks.length === 0) {
+        <div class="empty-state">
+          <div class="text-center py-5">
+            <i class="bi bi-list-check" style="font-size: 3rem;"></i>
+            <h4 class="text-muted">No se encontraron tareas</h4>
+            <p class="text-muted">No hay tareas que coincidan con los filtros seleccionados.</p>
+          </div>
         </div>
-      </div>
-    } @else {
-      <div class="table-responsive">
-        <table class="table tasks-table">
-          <thead>
-            <tr>
-              <th scope="col">Creación</th>
-              <th scope="col">Prioridad</th>
-              <th scope="col">Expediente</th>
-              <th scope="col">Autoridad</th>
-              <th scope="col">Descripción</th>
-              <th scope="col">Asignada por</th>
-              <th scope="col">Vencimiento</th>
-              <th scope="col">Estado</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (task of filteredTasks; track task.id) {
-              <tr class="task-row" 
-                  [class.task-row-completed]="IsTaskCompleted(task)"
-                  (click)="NavigateToTask(task.id)">
-                <td class="creation-date">
-                  {{ task.createdAt | date:'EEEE dd/MM/yyyy' }}
-                </td>
-                <td class="priority-cell">
-                  <span class="priority-badge" [class]="GetPriorityClass(task.priority?.name)">
-                    {{ task.priority?.name || 'Sin prioridad' }}
-                  </span>
-                </td>
-                <td class="case-name">
-                  {{ task.caseFile?.caseNumber || 'GENERAL' }}
-                </td>
-                <td class="description">
-                  {{ task.caseFile?.authority?.name || 'GENERAL' }}
-                </td>
-                <td class="description">
-                  {{ task.title || 'Sin descripción' }}
-                </td>
-                <td class="assigned-by" [class]="GetAssignedByClass(task)">
-                  {{ task.assignedBy?.firstName }} {{ task.assignedBy?.lastName || 'Sin información' }}
-                </td>
-                <td class="due-date">
-                  {{ task.dueDate | date:'dd/MM/yyyy' }}
-                </td>
-                <td class="status"> 
-                  {{ task.statusTask?.name || 'Sin estado' }}
-                </td>
+      } @else {
+        <div class="table-responsive">
+          <table class="table tasks-table">
+            <thead>
+              <tr>
+                <th scope="col">Creación</th>
+                <th scope="col">Prioridad</th>
+                <th scope="col">Expediente</th>
+                <th scope="col">Autoridad</th>
+                <th scope="col">Descripción</th>
+                <th scope="col">Asignada por</th>
+                <th scope="col">Vencimiento</th>
+                <th scope="col">Estado</th>
               </tr>
-            }
-          </tbody>
-        </table>
-      </div>
+            </thead>
+            <tbody>
+              @for (task of filteredTasks; track task.id) {
+                <tr class="task-row" 
+                    [class.task-row-completed]="IsTaskCompleted(task)"
+                    (click)="NavigateToTask(task.id)">
+                  <td class="creation-date">
+                    {{ task.createdAt | date:'EEEE dd/MM/yyyy' }}
+                  </td>
+                  <td class="priority-cell">
+                    <span class="priority-badge" [class]="GetPriorityClass(task.priority?.name)">
+                      {{ task.priority?.name || 'Sin prioridad' }}
+                    </span>
+                  </td>
+                  <td class="case-name">
+                    {{ task.caseFile?.caseNumber || 'GENERAL' }}
+                  </td>
+                  <td class="description">
+                    {{ task.caseFile?.authority?.name || 'GENERAL' }}
+                  </td>
+                  <td class="description">
+                    {{ task.title || 'Sin descripción' }}
+                  </td>
+                  <td class="assigned-by" [class]="GetAssignedByClass(task)">
+                    {{ task.assignedBy?.firstName }} {{ task.assignedBy?.lastName || 'Sin información' }}
+                  </td>
+                  <td class="due-date">
+                    {{ task.dueDate | date:'dd/MM/yyyy' }}
+                  </td>
+                  <td class="status"> 
+                    {{ task.statusTask?.name || 'Sin estado' }}
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
 
-      <!-- Pagination Section -->
-      @if (totalTasks > 0) {
-        <div class="pagination-section">
-          <div class="row align-items-center">
-            <!-- Items per page selector -->
-            <div class="col-md-3">
-              <div class="page-size-selector">
-                <label for="pageSize" class="form-label mb-0">Items por página:</label>
-                <select 
-                  id="pageSize"
-                  class="form-select form-select-sm" 
-                  (change)="OnPageSizeChange($event)">
-                  @for (size of pageSizeOptions; track size) {
-                    <option [value]="size" [selected]="size === tasksPerPage">{{ size }}</option>
-                  }
-                </select>
+        <!-- Pagination Section -->
+        @if (totalTasks > 0) {
+          <div class="pagination-section">
+            <div class="row align-items-center">
+              <!-- Items per page selector -->
+              <div class="col-md-3">
+                <div class="page-size-selector">
+                  <label for="pageSize" class="form-label mb-0">Items por página:</label>
+                  <select 
+                    id="pageSize"
+                    class="form-select form-select-sm" 
+                    (change)="OnPageSizeChange($event)">
+                    @for (size of pageSizeOptions; track size) {
+                      <option [value]="size" [selected]="size === tasksPerPage">{{ size }}</option>
+                    }
+                  </select>
+                </div>
               </div>
-            </div>
 
-            <!-- Page info -->
-            <div class="col-md-3">
-              <div class="page-info">
-                Mostrando <strong>{{ GetStartIndex() }}</strong> - <strong>{{ GetEndIndex() }}</strong> de <strong>{{ totalTasks }}</strong>
+              <!-- Page info -->
+              <div class="col-md-3">
+                <div class="page-info">
+                  Mostrando <strong>{{ GetStartIndex() }}</strong> - <strong>{{ GetEndIndex() }}</strong> de <strong>{{ totalTasks }}</strong>
+                </div>
               </div>
-            </div>
 
-            <!-- Pagination controls -->
-            <div class="col-md-6">
-              <nav aria-label="Paginación de tareas">
-                <ul class="pagination justify-content-end mb-0">
-                  <!-- First page button -->
-                  <li class="page-item" [class.disabled]="currentPage === 1 || isLoading">
-                    <button 
-                      class="page-link" 
-                      (click)="GoToFirstPage()"
-                      [disabled]="currentPage === 1 || isLoading"
-                      aria-label="Primera página">
-                      <i class="fas fa-angle-double-left"></i>
-                    </button>
-                  </li>
-
-                  <!-- Previous page button -->
-                  <li class="page-item" [class.disabled]="currentPage === 1 || isLoading">
-                    <button 
-                      class="page-link" 
-                      (click)="GoToPreviousPage()"
-                      [disabled]="currentPage === 1 || isLoading"
-                      aria-label="Página anterior">
-                      <i class="fas fa-angle-left"></i>
-                    </button>
-                  </li>
-
-                  <!-- Page numbers -->
-                  @for (page of GetPageNumbers(); track page) {
-                    <li class="page-item" [class.active]="page === currentPage" [class.disabled]="isLoading">
+              <!-- Pagination controls -->
+              <div class="col-md-6">
+                <nav aria-label="Paginación de tareas">
+                  <ul class="pagination justify-content-end mb-0">
+                    <!-- First page button -->
+                    <li class="page-item" [class.disabled]="currentPage === 1 || isLoading">
                       <button 
                         class="page-link" 
-                        (click)="GoToPage(page)"
-                        [disabled]="isLoading">
-                        {{ page }}
+                        (click)="GoToFirstPage()"
+                        [disabled]="currentPage === 1 || isLoading"
+                        aria-label="Primera página">
+                        <i class="fas fa-angle-double-left"></i>
                       </button>
                     </li>
-                  }
 
-                  <!-- Next page button -->
-                  <li class="page-item" [class.disabled]="currentPage === totalPages || isLoading">
-                    <button 
-                      class="page-link" 
-                      (click)="GoToNextPage()"
-                      [disabled]="currentPage === totalPages || isLoading"
-                      aria-label="Página siguiente">
-                      <i class="fas fa-angle-right"></i>
-                    </button>
-                  </li>
+                    <!-- Previous page button -->
+                    <li class="page-item" [class.disabled]="currentPage === 1 || isLoading">
+                      <button 
+                        class="page-link" 
+                        (click)="GoToPreviousPage()"
+                        [disabled]="currentPage === 1 || isLoading"
+                        aria-label="Página anterior">
+                        <i class="fas fa-angle-left"></i>
+                      </button>
+                    </li>
 
-                  <!-- Last page button -->
-                  <li class="page-item" [class.disabled]="currentPage === totalPages || isLoading">
-                    <button 
-                      class="page-link" 
-                      (click)="GoToLastPage()"
-                      [disabled]="currentPage === totalPages || isLoading"
-                      aria-label="Última página">
-                      <i class="fas fa-angle-double-right"></i>
-                    </button>
-                  </li>
-                </ul>
-              </nav>
+                    <!-- Page numbers -->
+                    @for (page of GetPageNumbers(); track page) {
+                      <li class="page-item" [class.active]="page === currentPage" [class.disabled]="isLoading">
+                        <button 
+                          class="page-link" 
+                          (click)="GoToPage(page)"
+                          [disabled]="isLoading">
+                          {{ page }}
+                        </button>
+                      </li>
+                    }
+
+                    <!-- Next page button -->
+                    <li class="page-item" [class.disabled]="currentPage === totalPages || isLoading">
+                      <button 
+                        class="page-link" 
+                        (click)="GoToNextPage()"
+                        [disabled]="currentPage === totalPages || isLoading"
+                        aria-label="Página siguiente">
+                        <i class="fas fa-angle-right"></i>
+                      </button>
+                    </li>
+
+                    <!-- Last page button -->
+                    <li class="page-item" [class.disabled]="currentPage === totalPages || isLoading">
+                      <button 
+                        class="page-link" 
+                        (click)="GoToLastPage()"
+                        [disabled]="currentPage === totalPages || isLoading"
+                        aria-label="Última página">
+                        <i class="fas fa-angle-double-right"></i>
+                      </button>
+                    </li>
+                  </ul>
+                </nav>
+              </div>
             </div>
           </div>
+        }
+      }
+    }
+
+    <!-- Vista de Plantillas -->
+    @if (currentView === 'plantillas' && canViewTemplates) {
+      @if (isLoadingTemplates) {
+        <div class="loading-state">
+          <div class="d-flex justify-content-center align-items-center py-5">
+            <div class="spinner-border text-primary" role="status">
+              <span class="visually-hidden">Cargando...</span>
+            </div>
+            <span class="ms-3 text-muted">Cargando plantillas...</span>
+          </div>
         </div>
+      } @else if (totalTemplates === 0) {
+        <div class="empty-state">
+          <div class="text-center py-5">
+            <i class="bi bi-file-earmark-text" style="font-size: 3rem;"></i>
+            <h4 class="text-muted">No se encontraron plantillas</h4>
+            <p class="text-muted" *ngIf="templates.length > 0">No hay plantillas que coincidan con tu búsqueda.</p>
+            <p class="text-muted" *ngIf="templates.length === 0">No hay plantillas disponibles.</p>
+            <button *ngIf="templates.length === 0" class="btn btn-primary mt-3" (click)="OnCreateTemplate()">
+              <i class="bi bi-plus-lg me-1"></i>
+              Crear primera plantilla
+            </button>
+          </div>
+        </div>
+      } @else {
+        <div class="table-responsive">
+          <table class="table tasks-table">
+            <thead>
+              <tr>
+                <th scope="col">Nombre de plantilla</th>
+                <th scope="col">Autoridad</th>
+                <th scope="col">Materia</th>
+                <th scope="col">Fecha de creación</th>
+                <th scope="col">Descripción</th>
+                <th scope="col">Acción</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (template of paginatedTemplates; track template.id) {
+                <tr class="task-row">
+                  <td class="template-name"><strong>{{ template.name }}</strong></td>
+                  <td>{{ template.authority }}</td>
+                  <td><span class="subject-badge">{{ template.subject }}</span></td>
+                  <td>{{ template.createdAt | date:'dd/MM/yy' }}</td>
+                  <td class="description">{{ template.description || '-' }}</td>
+                  <td class="actions">
+                    <button class="btn btn-sm btn-outline-primary me-1" (click)="EditTemplate(template.id)">Editar</button>
+                    <button class="btn btn-sm btn-primary" (click)="UseTemplate(template)">
+                      <i class="bi bi-check-circle me-1"></i>
+                      Utilizar
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Pagination Section -->
+        @if (totalTemplates > 0) {
+          <div class="pagination-section">
+            <div class="row align-items-center">
+              <!-- Items per page selector -->
+              <div class="col-md-3">
+                <div class="page-size-selector">
+                  <label for="templatePageSize" class="form-label mb-0">Items por página:</label>
+                  <select 
+                    id="templatePageSize"
+                    class="form-select form-select-sm" 
+                    (change)="OnTemplatePageSizeChange($event)">
+                    @for (size of pageSizeOptions; track size) {
+                      <option [value]="size" [selected]="size === templatesPerPage">{{ size }}</option>
+                    }
+                  </select>
+                </div>
+              </div>
+
+              <!-- Page info -->
+              <div class="col-md-3">
+                <div class="page-info">
+                  Mostrando <strong>{{ GetTemplateStartIndex() }}</strong> - <strong>{{ GetTemplateEndIndex() }}</strong> de <strong>{{ totalTemplates }}</strong>
+                </div>
+              </div>
+
+              <!-- Pagination controls -->
+              <div class="col-md-6">
+                <nav aria-label="Paginación de plantillas">
+                  <ul class="pagination justify-content-end mb-0">
+                    <!-- First page button -->
+                    <li class="page-item" [class.disabled]="currentPageTemplates === 1 || isLoadingTemplates">
+                      <button 
+                        class="page-link" 
+                        (click)="GoToFirstPageTemplates()"
+                        [disabled]="currentPageTemplates === 1 || isLoadingTemplates"
+                        aria-label="Primera página">
+                        <i class="fas fa-angle-double-left"></i>
+                      </button>
+                    </li>
+
+                    <!-- Previous page button -->
+                    <li class="page-item" [class.disabled]="currentPageTemplates === 1 || isLoadingTemplates">
+                      <button 
+                        class="page-link" 
+                        (click)="GoToPreviousPageTemplates()"
+                        [disabled]="currentPageTemplates === 1 || isLoadingTemplates"
+                        aria-label="Página anterior">
+                        <i class="fas fa-angle-left"></i>
+                      </button>
+                    </li>
+
+                    <!-- Page numbers -->
+                    @for (page of GetTemplatePageNumbers(); track page) {
+                      <li class="page-item" [class.active]="page === currentPageTemplates" [class.disabled]="isLoadingTemplates">
+                        <button 
+                          class="page-link" 
+                          (click)="GoToPageTemplates(page)"
+                          [disabled]="isLoadingTemplates">
+                          {{ page }}
+                        </button>
+                      </li>
+                    }
+
+                    <!-- Next page button -->
+                    <li class="page-item" [class.disabled]="currentPageTemplates === totalPagesTemplates || isLoadingTemplates">
+                      <button 
+                        class="page-link" 
+                        (click)="GoToNextPageTemplates()"
+                        [disabled]="currentPageTemplates === totalPagesTemplates || isLoadingTemplates"
+                        aria-label="Página siguiente">
+                        <i class="fas fa-angle-right"></i>
+                      </button>
+                    </li>
+
+                    <!-- Last page button -->
+                    <li class="page-item" [class.disabled]="currentPageTemplates === totalPagesTemplates || isLoadingTemplates">
+                      <button 
+                        class="page-link" 
+                        (click)="GoToLastPageTemplates()"
+                        [disabled]="currentPageTemplates === totalPagesTemplates || isLoadingTemplates"
+                        aria-label="Última página">
+                        <i class="fas fa-angle-double-right"></i>
+                      </button>
+                    </li>
+                  </ul>
+                </nav>
+              </div>
+            </div>
+          </div>
+        }
       }
     }
     </div>
+
+    <!-- Modales -->
+    <app-taskcard 
+      *ngIf="showCreateTaskModal"
+      (taskCreated)="OnTaskCreated($event)"
+      (taskCancelled)="OnTaskCancelled()">
+    </app-taskcard>
+
+    <app-taskcard 
+      *ngIf="showCreateTemplateModal"
+      [mode]="'save-to-template'"
+      [templateData]="templateData"
+      (taskCreated)="OnTemplateCreated($event)"
+      (taskCancelled)="OnTemplateCancelled()">
+    </app-taskcard>
+
+    <app-taskcard 
+      *ngIf="showUtilizarModal && selectedTemplateForUse"
+      [templateData]="selectedTemplateForUse"
+      [mode]="'use-template'"
+      (taskCreated)="OnTaskCreatedFromTemplate($event)"
+      (taskCancelled)="CloseUtilizarModal()">
+    </app-taskcard>
   </app-page-header>
 </div>

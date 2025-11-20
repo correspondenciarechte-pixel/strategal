@@ -10,7 +10,6 @@ import { TaskService } from '@app/core/services/task.service';
 import { Task } from '@app/core/models/task.model';
 import { TaskListComponent } from '../task/task-list/task-list.component';
 import { TaskcardComponent } from '@app/shared/components/taskcard/taskcard.component';
-import { TaskTemplatePageComponent } from '../task/task-template-page/task-template-page.component';
 
 @Component({
     selector: 'app-dashboard',

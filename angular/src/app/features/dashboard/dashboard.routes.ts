@@ -10,8 +10,4 @@ export const DASHBOARD_ROUTES: Routes = [
         path: 'overview',
         loadComponent: () => import('./overview/overview.component').then(m => m.OverviewComponent)
     },
-    {
-        path: 'task-template',
-        loadComponent: () => import('../task/task-template-page/task-template-page.component').then(m => m.TaskTemplatePageComponent)
-    },
 ];
