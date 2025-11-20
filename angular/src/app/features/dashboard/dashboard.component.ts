@@ -44,9 +44,11 @@ export class DashboardComponent implements OnInit {
     }
 
     protected OnTaskCreated(taskData: any): void {
-        this.toastService.ShowSuccess('Tarea creada exitosamente');
+        if (taskData) {
+            this.toastService.ShowSuccess('Tarea creada exitosamente');
+            this.RefreshAllDashboardComponents();
+        }
         this.showCreateTaskModal = false;
-        this.RefreshAllDashboardComponents();
     }
 
     protected OnCaseCreated(caseData: any): void {

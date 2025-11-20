@@ -75,6 +75,10 @@ export class TaskcardComponent implements OnInit, AfterViewInit, OnDestroy {
   instrucciones: Instruccion[] = [];
   politicasProcedimientos: PoliticasProcedimientos | null = null;
   
+  // Stepper properties
+  currentStep: number = 1;
+  totalSteps: number = 4;
+  
   private userSearchSubject = new Subject<string>();
   private caseSearchSubject = new Subject<string>();
   
@@ -366,25 +370,34 @@ async RemoveRequisito(index: number, section: string = 'requisitos'): Promise<vo
   }
 
   async OnPoliticasFileSelected(event: any): Promise<void> {
-    const file = event.target.files[0];
-    if (file) {
-      if (!this.fileContentService.ValidateFileType(file)) {
-        return;
-      }
-
-      if (!this.fileContentService.ValidateFileSize(file, 10)) {
-        return;
-      }
-
-      await this.ReadFileContent(file);
+    const file = event.target.files?.[0];
+    if (!file) {
+      return;
     }
+
+    // Validar tipo de archivo
+    if (!this.fileContentService.ValidateFileType(file)) {
+      this.toastService.ShowError('Formato de archivo no válido. Solo se permiten TXT, DOC, DOCX');
+      this.ResetPoliticasFileInput(event.target);
+      return;
+    }
+
+    // Validar tamaño
+    if (!this.fileContentService.ValidateFileSize(file, 10)) {
+      this.toastService.ShowError('El archivo es demasiado grande. Máximo 10MB');
+      this.ResetPoliticasFileInput(event.target);
+      return;
+    }
+
+    await this.ReadFileContent(file, event.target);
   }
 
-  private async ReadFileContent(file: File): Promise<void> {
+  private async ReadFileContent(file: File, inputElement?: HTMLInputElement): Promise<void> {
     try {
       const parsedContent = await this.fileContentService.ReadFileContent(file);
       const fileInfo = this.fileContentService.GetFileInfo(file);
 
+      // Crear nuevo objeto para forzar la detección de cambios (nueva referencia)
       this.politicasProcedimientos = {
         fileName: fileInfo.name,
         content: this.NormalizeHtml(parsedContent.html),
@@ -392,9 +405,43 @@ async RemoveRequisito(index: number, section: string = 'requisitos'): Promise<vo
         contentLength: parsedContent.text.length
       };
 
+      // Limpiar el input file después de asignar para permitir volver a seleccionar el mismo archivo
+      setTimeout(() => {
+        if (inputElement) {
+          inputElement.value = '';
+        } else {
+          const fileInput = document.getElementById('politicas-file') as HTMLInputElement;
+          if (fileInput) {
+            fileInput.value = '';
+          }
+        }
+      }, 0);
+
+      // Forzar detección de cambios con OnPush
+      this.cdr.markForCheck();
       this.cdr.detectChanges();
+      
+      this.toastService.ShowSuccess('Archivo cargado correctamente');
+      
     } catch (error) {
+      console.error('Error al leer el archivo:', error);
+      this.toastService.ShowError('Error al leer el contenido del archivo');
+      this.ResetPoliticasFileInput(inputElement as HTMLInputElement);
+      this.cdr.markForCheck();
+      this.cdr.detectChanges();
     }
+  }
+
+  private ResetPoliticasFileInput(inputElement?: HTMLInputElement): void {
+    if (inputElement) {
+      inputElement.value = '';
+    } else {
+      const fileInput = document.getElementById('politicas-file') as HTMLInputElement;
+      if (fileInput) {
+        fileInput.value = '';
+      }
+    }
+    this.cdr.markForCheck();
   }
 
 
@@ -407,6 +454,8 @@ async RemoveRequisito(index: number, section: string = 'requisitos'): Promise<vo
       fileInput.value = '';
     }
     
+    // Forzar detección de cambios con OnPush
+    this.cdr.markForCheck();
     this.cdr.detectChanges();
   }
 
@@ -992,6 +1041,28 @@ GetPoliticasPreview(): string {
   return preview + (this.politicasProcedimientos.plainText.length > 100 ? '...' : '');
 }
 
+GetPoliticasPreviewHTML(): string {
+  if (!this.politicasProcedimientos?.content) return '';
+  
+  const plainText = this.politicasProcedimientos.plainText || '';
+  const previewText = plainText.substring(0, 500);
+  
+  // Si el contenido es HTML, usarlo, si no, convertirlo
+  if (this.politicasProcedimientos.content.includes('<')) {
+    return this.politicasProcedimientos.content.substring(0, 2000) + (this.politicasProcedimientos.content.length > 2000 ? '...' : '');
+  }
+  
+  // Convertir texto plano a HTML básico
+  const lines = previewText.split('\n').slice(0, 10); // Máximo 10 líneas
+  const html = lines.map(line => {
+    const trimmed = line.trim();
+    if (!trimmed) return '<br>';
+    return '<p>' + this.EscapeHtml(trimmed) + '</p>';
+  }).join('');
+  
+  return html + (plainText.length > 500 ? '<p class="text-muted">...</p>' : '');
+}
+
 private CreatePoliticasProcedimientos(
   fileName: string,
   content: string,
@@ -1040,6 +1111,63 @@ private EscapeHtml(text: string): string {
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
 }
+
+  // Stepper methods
+  NextStep(): void {
+    if (this.CanGoToNextStep()) {
+      this.currentStep++;
+      this.cdr.detectChanges();
+    }
+  }
+
+  PreviousStep(): void {
+    if (this.currentStep > 1) {
+      this.currentStep--;
+      this.cdr.detectChanges();
+    }
+  }
+
+  GoToStep(step: number): void {
+    if (step >= 1 && step <= this.totalSteps && this.CanGoToStep(step)) {
+      this.currentStep = step;
+      this.cdr.detectChanges();
+    }
+  }
+
+  CanGoToNextStep(): boolean {
+    switch (this.currentStep) {
+      case 1:
+        // Validar que título y prioridad estén completos
+        return !!(this.taskForm.get('title')?.valid && this.taskForm.get('priority')?.valid);
+      case 2:
+      case 3:
+        return true; // Documentos y políticas son opcionales
+      case 4:
+        return true; // Instrucciones son opcionales
+      default:
+        return false;
+    }
+  }
+
+  CanGoToStep(step: number): boolean {
+    // Solo puedes ir a pasos anteriores o al siguiente si está validado
+    if (step < this.currentStep) {
+      return true;
+    }
+    if (step === this.currentStep + 1) {
+      return this.CanGoToNextStep();
+    }
+    return false;
+  }
+
+  IsStepValid(step: number): boolean {
+    switch (step) {
+      case 1:
+        return !!(this.taskForm.get('title')?.valid && this.taskForm.get('priority')?.valid);
+      default:
+        return true;
+    }
+  }
 
 private ExtractPlainText(html: string): string {
   if (typeof window === 'undefined') {

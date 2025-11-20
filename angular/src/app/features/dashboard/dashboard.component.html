@@ -15,9 +15,9 @@
             </div>
             
             <!-- Columna 3: Stats y Notifications -->
-            <div class="col-12 col-md-4 col-lg-4">
-                <app-cases-stats-card></app-cases-stats-card>
-                <app-notification-card></app-notification-card>
+            <div class="col-12 col-md-4 col-lg-4 d-flex flex-column">
+                <app-cases-stats-card class="mb-3"></app-cases-stats-card>
+                <app-notification-card class="flex-grow-1"></app-notification-card>
             </div>
         </div>
     </div>
@@ -30,25 +30,8 @@
     </app-case-forms>
 
     <!-- Modal para crear tarea -->
-    <div class="modal fade" [class.show]="showCreateTaskModal" [style.display]="showCreateTaskModal ? 'block' : 'none'" tabindex="-1" role="dialog">
-        <div class="modal-dialog modal-xl" role="document">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title">
-                        <i class="bi bi-plus-circle me-2"></i>
-                        Crear Nueva Tarea
-                    </h5>
-                    <button type="button" class="btn-close" (click)="showCreateTaskModal = false" aria-label="Close"></button>
-                </div>
-                <div class="modal-body p-0">
-                    <app-taskcard 
-                        (taskCreated)="OnTaskCreated($event)">
-                    </app-taskcard>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Backdrop para modal de tarea -->
-    <div class="modal-backdrop fade" [class.show]="showCreateTaskModal" *ngIf="showCreateTaskModal"></div>
+    <app-taskcard 
+        *ngIf="showCreateTaskModal"
+        (taskCreated)="OnTaskCreated($event)">
+    </app-taskcard>
 </div>
