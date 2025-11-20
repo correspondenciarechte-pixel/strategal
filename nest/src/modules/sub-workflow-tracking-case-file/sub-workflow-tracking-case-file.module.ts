@@ -11,6 +11,7 @@ import { User } from '../users/users.entity';
 import { UserAccessTokensModule } from '../user-access-tokens/user-access-tokens.module';
 import { DocumentsModule } from '../document/document.module';
 import { FilesModule } from '../file/file.module';
+import { OverdueCasesModule } from '../overdue-cases/overdue-cases.module';
 
 @Module({
   imports: [
@@ -25,6 +26,7 @@ import { FilesModule } from '../file/file.module';
     UserAccessTokensModule,
     DocumentsModule,
     FilesModule,
+    OverdueCasesModule,
   ],
   controllers: [SubWorkflowTrackingCaseFileController],
   providers: [SubWorkflowTrackingCaseFileService],

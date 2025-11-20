@@ -59,6 +59,27 @@ export class OverdueCasesService {
   }
 
 
+  async CheckCaseFileOverdue(caseFileId: number): Promise<boolean> {
+    try {
+      const caseFile = await this.caseFileRepository.findOne({
+        where: { id: caseFileId },
+        relations: ['authority'],
+      });
+
+      if (!caseFile) {
+        this.logger.warn(`Caso ${caseFileId} no encontrado para verificación de rezago`);
+        return false;
+      }
+
+      const today = this.GetTodayDate();
+      return await this.ProcessCaseFileOverdue(caseFile, today);
+    } catch (error) {
+      this.logger.error(`Error al verificar caso ${caseFileId}:`, error);
+      return false;
+    }
+  }
+
+
   private async ExecuteOverdueCasesCheck(): Promise<{ checked: number; overdue: number; duration: number }> {
     const startTime = Date.now();
     const today = this.GetTodayDate();

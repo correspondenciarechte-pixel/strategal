@@ -23,6 +23,7 @@ interface CaseFile {
   caseStatus?: string;
   lastUpdateDate?: Date;
   statusColor?: string;
+  isOverdue?: boolean;
   subject?: { id: number; name: string };
   client?: { id: number; name: string };
 }
@@ -38,6 +39,7 @@ interface TrackingData {
   nombreCliente: string;
   ubicacion: string;
   observaciones: string;
+  isOverdue?: boolean;
   _clientId?: number;
   _cellEntries: Record<string, TrackingCellView[]>;
   _originalEntries?: Record<string, TrackingCellView[]>;
@@ -114,6 +116,7 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
   protected loadingSubWorkflowTables = signal<boolean>(false);
   
   protected directFilter: string = 'all';
+  protected overdueFilter: string = 'all';
   protected rooms: any[] = [];
   protected selectedRoomId: number | null = null;
   private caseNumberUpdates: CaseNumberUpdate[] = [];
@@ -258,6 +261,7 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
       expediente: normalizedCaseNumber || 'N/A',
       ubicacion: caseFile.location || 'Sin ubicación',
       observaciones: caseFile.observations || 'Sin observaciones',
+      isOverdue: caseFile.isOverdue || false,
       _clientId: caseFile.client?.id,
       nombreCliente: caseFile.client?.name || 'Cliente',
       _cellEntries: cellEntries,
@@ -365,7 +369,9 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
       sortBy: 'caseNumber',
       sortOrder: 'DESC' as 'ASC' | 'DESC',
       authorityId: this.authorityId?.toString(),
-      ...(this.searchTerm.trim() && { search: this.searchTerm.trim() })
+      ...(this.searchTerm.trim() && { search: this.searchTerm.trim() }),
+      ...(this.overdueFilter === 'overdue' && { isOverdue: 'true' }),
+      ...(this.overdueFilter === 'not-overdue' && { isOverdue: 'false' })
     };
 
     if (this.subjectId === 7) {
@@ -408,6 +414,11 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
   }
 
   FilterCases(): void {
+    this.currentPage = 1;
+    this.LoadCases();
+  }
+
+  OnOverdueFilterChange(): void {
     this.currentPage = 1;
     this.LoadCases();
   }

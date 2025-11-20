@@ -5,6 +5,7 @@ import { TrackingCaseFile, TrackingValueType } from './entities/tracking-case-fi
 import { TrackingHeader } from './entities/tracking-header.entity';
 import { CaseFile } from '../case-file/case-file.entity';
 import { DocumentsService } from '../document/document.service';
+import { OverdueCasesService } from '../overdue-cases/overdue-cases.service';
 
 interface TrackingRecordInput {
   trackingRecordId?: number;
@@ -31,6 +32,7 @@ export class TrackingCaseFilesService {
     @InjectRepository(CaseFile)
     private readonly caseFileRepository: Repository<CaseFile>,
     private readonly documentsService: DocumentsService,
+    private readonly overdueCasesService: OverdueCasesService,
   ) {}
 
  
@@ -155,7 +157,23 @@ export class TrackingCaseFilesService {
       }
     }
 
+    // Verificar estado de rezago para los casos actualizados (de forma asíncrona, sin bloquear)
+    const uniqueCaseFileIds = [...new Set(records.map(r => r.caseFileId))];
+    this.VerifyOverdueStatusForCases(uniqueCaseFileIds).catch(error => {
+      this.logger.error('Error al verificar estado de rezago después de guardar:', error);
+    });
+
     return savedRecords;
+  }
+
+  private async VerifyOverdueStatusForCases(caseFileIds: number[]): Promise<void> {
+    for (const caseFileId of caseFileIds) {
+      try {
+        await this.overdueCasesService.CheckCaseFileOverdue(caseFileId);
+      } catch (error) {
+        this.logger.error(`Error al verificar rezago para caso ${caseFileId}:`, error);
+      }
+    }
   }
 
 

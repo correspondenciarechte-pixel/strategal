@@ -26,6 +26,7 @@ export interface SubWorkflowRow {
   expediente?: string;
   nombreCliente?: string;
   clientId?: number;
+  isOverdue?: boolean;
   values: Record<string, SubWorkflowCellEntry[]>;
 }
 
@@ -59,6 +60,7 @@ export interface FetchTableParams {
   subjectId?: number;
   isDirectAppeal?: boolean;
   roomId?: number;
+  isOverdue?: boolean;
 }
 
 @Injectable({
@@ -91,6 +93,7 @@ export class SubWorkflowService {
       ...(params?.subjectId ? { subjectId: params.subjectId } : {}),
       ...(params?.isDirectAppeal !== undefined ? { isDirectAppeal: params.isDirectAppeal } : {}),
       ...(params?.roomId ? { roomId: params.roomId } : {}),
+      ...(params?.isOverdue !== undefined ? { isOverdue: params.isOverdue } : {}),
     };
 
     return this.apiService.Get<SubWorkflowTableDetail>('sub-workflow-tracking-case-file', queryParams);

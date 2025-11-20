@@ -167,7 +167,8 @@ export class CaseFilesController{
         isDirectAppeal: (query as any).isDirectAppeal !== undefined 
           ? (query as any).isDirectAppeal === 'true' || (query as any).isDirectAppeal === true
           : undefined,
-        roomId: (query as any).roomId ? Number((query as any).roomId) : undefined
+        roomId: (query as any).roomId ? Number((query as any).roomId) : undefined,
+        isOverdue: query.isOverdue 
       };
 
       const result = await this.caseFilesService.GetAllCasesPaginated(filters);
@@ -213,7 +214,9 @@ export class CaseFilesController{
           authorityId: query.authorityId ? Number(query.authorityId) : undefined,
           isDirectAppeal: (query as any).isDirectAppeal !== undefined 
             ? (query as any).isDirectAppeal === 'true' || (query as any).isDirectAppeal === true
-            : undefined
+            : undefined,
+          roomId: (query as any).roomId ? Number((query as any).roomId) : undefined,
+          isOverdue: query.isOverdue
         };
 
         const result = await this.caseFilesService.SearchCasesPaginated(
