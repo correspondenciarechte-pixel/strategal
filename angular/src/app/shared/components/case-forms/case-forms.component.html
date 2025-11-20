@@ -1,7 +1,7 @@
 <div class="modal-overlay" *ngIf="isVisible" (click)="CloseModal()">
   <div class="modal-content" (click)="$event.stopPropagation()">
     <div class="modal-header">
-      <h4 class="modal-title">{{ isEditMode ? 'Editar expediente' : 'Crear caso nuevo' }}</h4>
+      <h4 class="modal-title">{{ isEditMode ? 'Editar expediente' : 'Crear expediente nuevo' }}</h4>
       <button type="button" class="btn-close" (click)="CloseModal()">
         <span class="material-symbols-outlined">close</span>
       </button>
@@ -56,36 +56,88 @@
           </div>
         </div>
 
-        <div class="row mb-3">
-          <div class="col-md-6">
-            <label for="roomId" class="form-label">
-              Sala
-              @if (!caseForm.get('subjectId')?.value) {
-                <span class="text-muted small">(Seleccione primero una materia)</span>
+          @if (IsAmparoSelected()) {
+            <div class="row mb-3">
+              <div class="col-md-6">
+                <div class="form-check">
+                  <input 
+                    class="form-check-input" 
+                    type="checkbox" 
+                    id="isDirectAppeal" 
+                    formControlName="isDirectAppeal"
+                    [disabled]="isLoading">
+                  <label class="form-check-label" for="isDirectAppeal">
+                    <strong>Directo</strong>
+                    <small class="text-muted d-block">
+                      Marca esta casilla si el amparo es directo. Déjala sin marcar si es indirecto.
+                    </small>
+                  </label>
+                </div>
+              </div>
+              @if (caseForm.get('isDirectAppeal')?.value) {
+                <div class="col-md-6 position-relative">
+                  <label for="sourceCaseNumber" class="form-label">N° de Expediente a copiar</label>
+                  <input 
+                    type="text" 
+                    class="form-control" 
+                    id="sourceCaseNumber" 
+                    formControlName="sourceCaseNumber"
+                    placeholder="Buscar expediente..."
+                    (input)="OnSourceCaseSearch($event)"
+                    (blur)="OnSourceCaseBlur()"
+                    [disabled]="isLoading"
+                    autocomplete="off">
+                  
+                  @if (showSourceCaseDropdown && filteredSourceCases.length > 0) {
+                    <div class="dropdown-menu show w-100 mt-1" style="max-height: 200px; overflow-y: auto;">
+                      @for (caseFile of filteredSourceCases; track caseFile.id) {
+                        <button 
+                          type="button"
+                          class="dropdown-item d-flex justify-content-between align-items-center"
+                          (mousedown)="SelectSourceCase(caseFile)">
+                          <span>
+                            <strong>{{ caseFile.caseNumber }}</strong>
+                            @if (caseFile.location) {
+                              <small class="text-muted d-block">{{ caseFile.location }}</small>
+                            }
+                          </span>
+                          <span class="badge" [class]="'bg-' + (caseFile.statusColor || 'secondary')">{{ caseFile.caseStatus }}</span>
+                        </button>
+                      }
+                    </div>
+                  }
+                </div>
               }
-            </label>
-            <select 
-              class="form-select" 
-              id="roomId" 
-              formControlName="roomId"
-              [class.is-invalid]="GetFieldError('roomId')"
-              [disabled]="isLoading || !caseForm.get('subjectId')?.value || isLoadingRooms">
-              <option value="">-- Seleccionar sala --</option>
-              @if (isLoadingRooms) {
-                <option value="" disabled>Cargando salas...</option>
-              } @else if (filteredRooms.length === 0 && caseForm.get('subjectId')?.value) {
-                <option value="" disabled>No hay salas disponibles para esta materia</option>
-              } @else {
-                @for (room of filteredRooms; track room.id) {
-                  <option [value]="room.id">{{ room.roomName }} (Sala {{ room.roomNumber }})</option>
+            </div>
+          }
+
+        @if (caseForm.get('subjectId')?.value && (isLoadingRooms || filteredRooms.length > 0)) {
+          <div class="row mb-3">
+            <div class="col-md-6">
+              <label for="roomId" class="form-label">
+                Sala
+              </label>
+              <select 
+                class="form-select" 
+                id="roomId" 
+                formControlName="roomId"
+                [class.is-invalid]="GetFieldError('roomId')"
+                [disabled]="isLoading || !caseForm.get('subjectId')?.value || isLoadingRooms">
+                <option value="">-- Seleccionar sala --</option>
+                @if (isLoadingRooms) {
+                  <option value="" disabled>Cargando salas...</option>
+                } @else {
+                  @for (room of filteredRooms; track room.id) {
+                    <option [value]="room.id">{{ room.roomName }} (Sala {{ room.roomNumber }})</option>
+                  }
                 }
+              </select>
+              @if (GetFieldError('roomId')) {
+                <div class="invalid-feedback">{{ GetFieldError('roomId') }}</div>
               }
-            </select>
-            @if (GetFieldError('roomId')) {
-              <div class="invalid-feedback">{{ GetFieldError('roomId') }}</div>
-            }
+            </div>
           </div>
-        </div>
+        }
 
         <div class="row mb-3">
           <div class="col-md-12">
@@ -161,30 +213,48 @@
           </div>
           <div class="col-md-6">
             <label for="newClientPhone" class="form-label">Teléfono de cliente</label>
-            <input 
-              type="tel" 
-              class="form-control" 
-              id="newClientPhone" 
-              formControlName="newClientPhone"
-              [class.is-invalid]="GetFieldError('newClientPhone')"
-              placeholder="Ej. 55 1234 5678"
-              [readonly]="isEditMode">
+            <div class="input-group">
+              <span class="input-group-text">+52</span>
+              <input 
+                type="tel" 
+                class="form-control" 
+                id="newClientPhone" 
+                formControlName="newClientPhone"
+                [class.is-invalid]="GetFieldError('newClientPhone')"
+                placeholder="55 1234 5678"
+                (blur)="OnPhoneBlur()"
+                [readonly]="isEditMode">
+            </div>
             @if (GetFieldError('newClientPhone')) {
               <div class="invalid-feedback">{{ GetFieldError('newClientPhone') }}</div>
             }
+            <small class="form-text text-muted">El prefijo +52 de México se agregará automáticamente</small>
+          </div>
+        </div>
+
+        <div class="row mb-3">
+          <div class="col-md-12">
+            <label for="newClientAddress" class="form-label">Dirección de cliente</label>
+            <textarea 
+              class="form-control" 
+              id="newClientAddress" 
+              formControlName="newClientAddress"
+              rows="3"
+              placeholder="Ingrese la dirección completa del cliente"
+              [readonly]="isEditMode"></textarea>
           </div>
         </div>
 
         <div class="row mb-3">
           <div class="col-md-6">
-            <label for="caseNumber" class="form-label">Número de caso *</label>
+            <label for="caseNumber" class="form-label">Número de expediente</label>
             <input 
               type="text" 
               class="form-control" 
               id="caseNumber" 
               formControlName="caseNumber"
               [class.is-invalid]="GetFieldError('caseNumber')"
-              placeholder="Ingrese el número de caso">
+              placeholder="Ingrese el número de expediente">
             @if (GetFieldError('caseNumber')) {
               <div class="invalid-feedback">{{ GetFieldError('caseNumber') }}</div>
             }
@@ -204,17 +274,6 @@
         </div>
 
         <div class="row mb-3">
-          <div class="col-md-6">
-            <label for="filingDate" class="form-label">Fecha de presentación</label>
-            <input 
-              type="date" 
-              class="form-control" 
-              id="filingDate" 
-              formControlName="filingDate">
-          </div>
-        </div>
-
-        <div class="row mb-3">
           <div class="col-md-12">
             <label for="observations" class="form-label">Descripción</label>
             <textarea 
@@ -222,7 +281,7 @@
               id="observations" 
               formControlName="observations"
               rows="4"
-              placeholder="Ingrese una descripción del caso"></textarea>
+              placeholder="Ingrese una descripción del expediente"></textarea>
           </div>
         </div>
 

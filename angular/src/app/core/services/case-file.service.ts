@@ -6,6 +6,7 @@ import { ApiResponse } from '../models/api-response.model';
 export interface DashboardCounts {
   totalCases: number;
   pendingTasks: number;
+  overdueCases: number;
 }
 
 export interface AuthoritySummary {
@@ -14,6 +15,7 @@ export interface AuthoritySummary {
   type: string;
   casesCount: number;
   pendingTasksCount: number;
+  overdueCases?: number;
 }
 
 export interface SubjectSummary {
@@ -21,6 +23,7 @@ export interface SubjectSummary {
   name: string;
   totalCases: number;
   pendingTasksCount: number;
+  overdueCases?: number;
   authorities: AuthoritySummary[];
 }
 
@@ -123,7 +126,11 @@ export interface HistoryItem {
   createdAt: string;
   displayDate?: string;
   trackingDate?: string;
-  kind?: 'tracking' | 'task' | 'support';
+  kind?: 'tracking' | 'task' | 'support' | 'subworkflow';
+  trackingValue?: string | null;
+  trackingValueDisplay?: string | null;
+  trackingValueType?: 'DATE' | 'TEXT';
+  comments?: string | null;
 }
 
 export interface CaseFileHistory {
@@ -256,6 +263,13 @@ GetCaseFilesPaginated(
 
   GetFileVersionsById(caseFileId: number, documentId: number): Observable<ApiResponse<DocumentVersion[]>> {
     return this.apiService.Get<DocumentVersion[]>(`documents/casefile/${caseFileId}/versions/by-id/${documentId}`);
+  }
+
+  UpdateCaseNumber(caseFileId: number, caseNumber?: string | null): Observable<ApiResponse<any>> {
+    const normalized = caseNumber ? caseNumber.trim() : '';
+    return this.apiService.Patch<any>(`case-files/${caseFileId}/update-case-number`, {
+      caseNumber: normalized || null,
+    });
   }
 
 }

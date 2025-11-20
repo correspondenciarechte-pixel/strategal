@@ -1,11 +1,11 @@
 // ✅ Jarabesoft Standard: PascalCase file naming, English comments
 export const environment = {
   production: true,
-  apiUrl: 'https://your-api-domain.com/api',
-  appName: 'Auth Template',
+  apiUrl: '${API_URL:-https://strategal.com/api}',
+  appName: 'Strategal',
   version: '1.0.0',
-  appDescription: 'Secure authentication template built with Angular 19',
-  supportEmail: 'support@authtemplate.com',
+  appDescription: 'Strategal - Sistema de gestión legal',
+  supportEmail: 'support@strategal.com',
   privacyPolicyUrl: '/privacy-policy',
   termsOfServiceUrl: '/terms',
   features: {

@@ -10,7 +10,6 @@ import { TaskService } from '@app/core/services/task.service';
 import { Task } from '@app/core/models/task.model';
 import { TaskListComponent } from '../task/task-list/task-list.component';
 import { TaskcardComponent } from '@app/shared/components/taskcard/taskcard.component';
-import { TaskTemplatePageComponent } from '../task/task-template-page/task-template-page.component';
 
 @Component({
     selector: 'app-dashboard',
@@ -44,13 +43,15 @@ export class DashboardComponent implements OnInit {
     }
 
     protected OnTaskCreated(taskData: any): void {
-        this.toastService.ShowSuccess('Tarea creada exitosamente');
+        if (taskData) {
+            this.toastService.ShowSuccess('Tarea creada exitosamente');
+            this.RefreshAllDashboardComponents();
+        }
         this.showCreateTaskModal = false;
-        this.RefreshAllDashboardComponents();
     }
 
     protected OnCaseCreated(caseData: any): void {
-        this.toastService.ShowSuccess('Caso creado exitosamente');
+        this.toastService.ShowSuccess('Expediente creado exitosamente');
         this.RefreshAllDashboardComponents();
 
         if (this.casesCard) {

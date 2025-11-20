@@ -7,6 +7,7 @@ import { TrackingHeader } from './entities/tracking-header.entity';
 import { CaseFile } from '../case-file/case-file.entity';
 import { DocumentsModule } from '../document/document.module';
 import { UserAccessTokensModule } from '../user-access-tokens/user-access-tokens.module';
+import { OverdueCasesModule } from '../overdue-cases/overdue-cases.module';
 import { EventEmitterModule } from '@nestjs/event-emitter';
 import { TrackingCaseFileSubscriber } from './tracking-case-file.subscriber';
 
@@ -16,6 +17,7 @@ import { TrackingCaseFileSubscriber } from './tracking-case-file.subscriber';
     DocumentsModule,
     UserAccessTokensModule,
     EventEmitterModule,
+    OverdueCasesModule,
   ],
   controllers: [TrackingCaseFilesController],
   providers: [TrackingCaseFilesService, TrackingCaseFileSubscriber,],

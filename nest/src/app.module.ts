@@ -28,11 +28,15 @@ import { TrackingCaseFilesModule } from './modules/TrackingCaseFile/tracking-cas
 import { ScheduleModule } from '@nestjs/schedule';
 import { EventEmitterModule } from '@nestjs/event-emitter';
 import { NotificationRulesModule } from './modules/notification-rule/notification-rule.module';
+import { SubWorkflowTrackingCaseFileModule } from './modules/sub-workflow-tracking-case-file/sub-workflow-tracking-case-file.module';
+import { SubWorkflowTablesModule } from './modules/sub-workflow-tables/sub-workflow-table.module';
 import { RoomModule } from './modules/rooms/room.module';
+import { OverdueCasesModule } from './modules/overdue-cases/overdue-cases.module';
 
 
 @Module({
   imports: [
+    ScheduleModule.forRoot(),
     ConfigModule.forRoot({
       isGlobal: true,
       ignoreEnvFile: false,
@@ -85,7 +89,10 @@ import { RoomModule } from './modules/rooms/room.module';
     NonWorkingDayModule,
     TrackingCaseFilesModule,
     NotificationRulesModule,
+    SubWorkflowTrackingCaseFileModule,
+    SubWorkflowTablesModule,
     RoomModule,
+    OverdueCasesModule,
   
   ],
   controllers: [AppController],

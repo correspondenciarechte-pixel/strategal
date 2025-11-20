@@ -1,5 +1,7 @@
 <div class="client-cases">
-  <app-page-header [breadcrumbs]="breadcrumbs" [title]="clientName() || 'Cliente'">
+  <app-breadcrumb></app-breadcrumb>
+  <app-page-container>
+    <app-page-header [title]="clientName() || 'Cliente'">
     <div class="row g-3 mb-3">
       <div class="col-12">
         <div class="card shadow-sm">
@@ -37,7 +39,8 @@
     </div>
 
     <app-client-cases-tab [clientId]="clientId()" [clientName]="clientName()"></app-client-cases-tab>
-  </app-page-header>
+    </app-page-header>
+  </app-page-container>
 </div>
 
 

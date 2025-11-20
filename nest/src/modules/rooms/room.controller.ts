@@ -10,13 +10,13 @@ export class RoomController {
     return await this.roomService.FindAll();
   }
 
-  @Get('subject/:subjectId')
-  async findBySubject(@Param('subjectId', ParseIntPipe) subjectId: number) {
-    return await this.roomService.FindBySubject(subjectId);
-  }
-
   @Get('subject/:subjectId/stats')
   async findBySubjectWithStats(@Param('subjectId', ParseIntPipe) subjectId: number) {
     return await this.roomService.FindBySubjectWithCaseCount(subjectId);
+  }
+
+  @Get('subject/:subjectId')
+  async findBySubject(@Param('subjectId', ParseIntPipe) subjectId: number) {
+    return await this.roomService.FindBySubject(subjectId);
   }
 }

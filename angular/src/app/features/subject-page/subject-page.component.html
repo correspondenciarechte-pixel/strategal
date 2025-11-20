@@ -5,13 +5,15 @@
   </div>
 } @else {
   <div class="subject-page-wrapper">
-    <app-page-header [breadcrumbs]="breadcrumbItems">
+    <app-breadcrumb></app-breadcrumb>
+    <app-page-container>
+      <app-page-header>
       <section class="subject-section">
 
         <app-subject-header
           [subjectName]="subjectData().name"
           [totalCases]="subjectData().totalCases"
-          [delayedCases]="subjectData().pendingTasksCount">
+          [delayedCases]="subjectData().overdueCases || 0">
         </app-subject-header>
 
 
@@ -22,7 +24,7 @@
                 [authorityName]="authority.name"
                 [authorityType]="authority.type"
                 [casesCount]="authority.casesCount"
-                [delayedCount]="authority.pendingTasksCount"
+                [delayedCount]="authority.overdueCases || 0"
                 (cardClicked)="OnSelectAuthority(authority.id, authority.name)">
               </app-authority-stats-card>
             } @else {
@@ -51,6 +53,7 @@
           </div>
         </div>
       </section>
-    </app-page-header>
+      </app-page-header>
+    </app-page-container>
   </div>
 }

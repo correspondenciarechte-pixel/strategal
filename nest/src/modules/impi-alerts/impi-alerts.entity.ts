@@ -1,14 +1,12 @@
-import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, JoinColumn, CreateDateColumn } from 'typeorm';
-import { ImpiCaseFile } from '../impi-case-file/impi-case-file.entity';
+import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn } from 'typeorm';
 
 @Entity('ImpiAlerts')
 export class ImpiAlert {
   @PrimaryGeneratedColumn()
   id: number;
 
-  @ManyToOne(() => ImpiCaseFile, caseFile => caseFile.impiAlerts)
-  @JoinColumn({ name: 'impiCaseFileId' })
-  impiCaseFile: ImpiCaseFile;
+  @Column({ type: 'int', nullable: true })
+  impiCaseFileId: number;
 
   @Column({ type: 'varchar', nullable: true })
   type: string;

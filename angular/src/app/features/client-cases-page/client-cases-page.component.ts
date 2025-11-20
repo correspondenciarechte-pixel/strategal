@@ -1,20 +1,24 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
-import { PageHeaderComponent, BreadcrumbItem } from '@app/shared/components/page-header/page-header.component';
+import { PageHeaderComponent } from '@app/shared/components/page-header/page-header.component';
+import { BreadcrumbComponent } from '@app/shared/components/breadcrumb/breadcrumb.component';
+import { PageContainerComponent } from '@app/shared/components/page-container/page-container.component';
 import { ClientCasesTabComponent } from '@app/shared/components/client-cases-tab/client-cases-tab.component';
 import { CaseFileService, ClientDetail } from '@app/core/services/case-file.service';
+import { BreadcrumbService } from '@app/core/services/breadcrumb.service';
 
 @Component({
   selector: 'app-client-cases-page',
   standalone: true,
-  imports: [CommonModule, PageHeaderComponent, ClientCasesTabComponent],
+  imports: [CommonModule, PageHeaderComponent, BreadcrumbComponent, ClientCasesTabComponent, PageContainerComponent],
   templateUrl: './client-cases-page.component.html',
   styleUrls: ['./client-cases-page.component.scss']
 })
 export class ClientCasesPageComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly caseFileService = inject(CaseFileService);
+  private readonly breadcrumbService = inject(BreadcrumbService);
 
   protected clientId = signal<number>(0);
   protected clientName = signal<string>('Cliente');
@@ -23,27 +27,6 @@ export class ClientCasesPageComponent implements OnInit {
   protected subjectName = signal<string>('');
   protected authorityId = signal<number | null>(null);
   protected authorityName = signal<string>('');
-
-  get breadcrumbs(): BreadcrumbItem[] {
-    const breadcrumbs: BreadcrumbItem[] = [
-      { label: this.authorityName() || 'Autoridad', route: `/subject/${this.subjectId()}`, isActive: false }
-    ];
-
-    if (this.authorityId()) {
-      breadcrumbs.push({
-        label: 'Seguimiento',
-        route: `/subject/${this.subjectId()}/authority/${this.authorityId()}/tracking`,
-        isActive: false
-      });
-    }
-
-    breadcrumbs.push({
-      label: this.clientName() || 'Cliente',
-      isActive: true
-    });
-
-    return breadcrumbs;
-  }
 
 
   ngOnInit(): void {
@@ -68,11 +51,27 @@ export class ClientCasesPageComponent implements OnInit {
     if (!isNaN(id)) {
       this.caseFileService.GetClientById(id).subscribe({
         next: (resp) => {
-          if (resp?.data) {
-            this.clientDetail.set(resp.data);
-            if (resp.data.name) {
-              this.clientName.set(resp.data.name);
+          let clientDetail: ClientDetail | null = null;
+          if (resp?.success && resp.data) {
+            const data = resp.data as any;
+            if (data.data && typeof data.data === 'object' && data.data.id) {
+              clientDetail = data.data as ClientDetail;
+            } else if (data.id) {
+              clientDetail = data as ClientDetail;
             }
+          }
+          
+          if (clientDetail) {
+            console.log('Cliente extraído:', clientDetail);
+            this.clientDetail.set(clientDetail);
+            if (clientDetail.name) {
+              this.clientName.set(clientDetail.name);
+              // Actualizar etiqueta del breadcrumb con el nombre del cliente
+              const currentUrl = `/case-client/${id}`;
+              this.breadcrumbService.SetCustomLabel(currentUrl, clientDetail.name);
+            }
+          } else {
+            console.error('No se pudo extraer el cliente de la respuesta:', resp);
           }
         },
         error: (error) => {

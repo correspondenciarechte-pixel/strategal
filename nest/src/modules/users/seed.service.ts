@@ -13,6 +13,8 @@ import { AuthoritiesService } from '../authority/authority.service';
 import { PriorityService } from '../priority/priority.service';
 import { DocumentTypeService } from '../document-type/document-type.service';
 import { TrackingHeader } from '../TrackingCaseFile/entities/tracking-header.entity';
+import { SubWorkflowTable } from '../sub-workflow-tables/entities/sub-workflow-table.entity';
+import { SubWorkflowHeader } from '../sub-workflow-tables/entities/sub-workflow-header.entity';
 import { RoomService } from '../rooms/room.service';
 import { Room } from '../rooms/room.entity';
 
@@ -36,6 +38,10 @@ export class SeedService implements OnModuleInit {
         private readonly documentTypeService: DocumentTypeService,
         @InjectRepository(TrackingHeader)
         private readonly trackingHeaderRepository: Repository<TrackingHeader>,
+        @InjectRepository(SubWorkflowTable)
+        private readonly subWorkflowTableRepository: Repository<SubWorkflowTable>,
+        @InjectRepository(SubWorkflowHeader)
+        private readonly subWorkflowHeaderRepository: Repository<SubWorkflowHeader>,
         @InjectRepository(Room)
         private readonly roomRepository: Repository<Room>,
         private readonly roomService: RoomService,
@@ -254,6 +260,9 @@ export class SeedService implements OnModuleInit {
             this.logger.log('Creando tracking headers...');
             await this.seedTrackingHeaders();
 
+            this.logger.log('Creando tablas de sub-workflows y headers configurables...');
+            await this.seedSubWorkflowTrackingTablesAndHeaders();
+
             this.logger.log('Creando salas...');
             await this.seedRooms();
 
@@ -402,66 +411,91 @@ export class SeedService implements OnModuleInit {
         const tjajal = await this.authorityService.FindByName('TJAJAL - Tribunal de Justicia Administrativa del Estado de Jalisco');
         const tfja = await this.authorityService.FindByName('TFJA - Tribunal Federal de Justicia Administrativa');
          const impi = await this.authorityService.FindByName('IMPI - Instituto Mexicano de la Propiedad Industrial');
+        const cdJudicialFederal = await this.authorityService.FindByName('CD Judicial Federal');
+        const scjn = await this.authorityService.FindByName('Suprema Corte de Justicia de la Nación');
         
         const administrativoSubjectId = 8;
         const propiedadIntelectualSubjectId = 1;
+        const amparoSubjectId = 7;
 
 
 
         const tjajalHeaders = [
-            { headerName: 'ID', authorityId: tjajal?.id || 13, subjectId: administrativoSubjectId, color: null, displayOrder: 1 },
-            { headerName: 'Expediente', authorityId: tjajal?.id || 13, subjectId: administrativoSubjectId, color: null, displayOrder: 2 },
-            { headerName: 'Nombre del cliente', authorityId: tjajal?.id || 13, subjectId: administrativoSubjectId, color: null, displayOrder: 3 },
-            { headerName: 'Ubicación', authorityId: tjajal?.id || 13, subjectId: administrativoSubjectId, color: null, displayOrder: 4 },
-            { headerName: 'Observaciones', authorityId: tjajal?.id || 13, subjectId: administrativoSubjectId, color: null, displayOrder: 5 },
-            { headerName: 'Promos pendientes', authorityId: tjajal?.id || 13, subjectId: administrativoSubjectId, color: '#FF6B6B', displayOrder: 6 },
-            { headerName: 'Admisión', authorityId: tjajal?.id || 13, subjectId: administrativoSubjectId, color: '#4ECDC4', displayOrder: 7 },
-            { headerName: 'Aclaración de Admisión', authorityId: tjajal?.id || 13, subjectId: administrativoSubjectId, color: '#45B7D1', displayOrder: 8 },
-            { headerName: 'Contestación', authorityId: tjajal?.id || 13, subjectId: administrativoSubjectId, color: '#FFA07A', displayOrder: 9 },
-            { headerName: 'Ampliación', authorityId: tjajal?.id || 13, subjectId: administrativoSubjectId, color: '#98D8C8', displayOrder: 10 },
-            { headerName: 'Admisión Contestación', authorityId: tjajal?.id || 13, subjectId: administrativoSubjectId, color: '#F7DC6F', displayOrder: 11 },
-            { headerName: 'Alegatos', authorityId: tjajal?.id || 13, subjectId: administrativoSubjectId, color: '#BB8FCE', displayOrder: 12 },
-            { headerName: 'Sentencia', authorityId: tjajal?.id || 13, subjectId: administrativoSubjectId, color: '#85C1E2', displayOrder: 13 },
-            { headerName: 'Aclaración de Sentencia', authorityId: tjajal?.id || 13, subjectId: administrativoSubjectId, color: '#F8B739', displayOrder: 14 },
-            { headerName: 'Voluntarios', authorityId: tjajal?.id || 13, subjectId: administrativoSubjectId, color: '#52BE80', displayOrder: 15 },
+            { headerName: 'ID', authorityId: tjajal?.id || 13, subjectId: administrativoSubjectId, color: null, displayOrder: 1, lagDays: null },
+            { headerName: 'Expediente', authorityId: tjajal?.id || 13, subjectId: administrativoSubjectId, color: null, displayOrder: 2, lagDays: null },
+            { headerName: 'Nombre del cliente', authorityId: tjajal?.id || 13, subjectId: administrativoSubjectId, color: null, displayOrder: 3, lagDays: null },
+            { headerName: 'Ubicación', authorityId: tjajal?.id || 13, subjectId: administrativoSubjectId, color: null, displayOrder: 4, lagDays: null },
+            { headerName: 'Observaciones', authorityId: tjajal?.id || 13, subjectId: administrativoSubjectId, color: null, displayOrder: 5, lagDays: null },
+            { headerName: 'Promos pendientes', authorityId: tjajal?.id || 13, subjectId: administrativoSubjectId, color: '#FF6B6B', displayOrder: 6, lagDays: 5 },
+            { headerName: 'Admisión', authorityId: tjajal?.id || 13, subjectId: administrativoSubjectId, color: '#4ECDC4', displayOrder: 7, lagDays: 15 },
+            { headerName: 'Aclaración de Admisión', authorityId: tjajal?.id || 13, subjectId: administrativoSubjectId, color: '#45B7D1', displayOrder: 8, lagDays: 10 },
+            { headerName: 'Contestación', authorityId: tjajal?.id || 13, subjectId: administrativoSubjectId, color: '#FFA07A', displayOrder: 9, lagDays: 20 },
+            { headerName: 'Ampliación', authorityId: tjajal?.id || 13, subjectId: administrativoSubjectId, color: '#98D8C8', displayOrder: 10, lagDays: 10 },
+            { headerName: 'Admisión Contestación', authorityId: tjajal?.id || 13, subjectId: administrativoSubjectId, color: '#F7DC6F', displayOrder: 11, lagDays: 15 },
+            { headerName: 'Alegatos', authorityId: tjajal?.id || 13, subjectId: administrativoSubjectId, color: '#BB8FCE', displayOrder: 12, lagDays: 10 },
+            { headerName: 'Sentencia', authorityId: tjajal?.id || 13, subjectId: administrativoSubjectId, color: '#85C1E2', displayOrder: 13, lagDays: 30 },
+            { headerName: 'Aclaración de Sentencia', authorityId: tjajal?.id || 13, subjectId: administrativoSubjectId, color: '#F8B739', displayOrder: 14, lagDays: 10 },
+            { headerName: 'Voluntarios', authorityId: tjajal?.id || 13, subjectId: administrativoSubjectId, color: '#52BE80', displayOrder: 15, lagDays: 15 },
         ];
 
         const tfjaHeaders = [
-            { headerName: 'ID', authorityId: tfja?.id || 14, subjectId: administrativoSubjectId, color: null, displayOrder: 1 },
-            { headerName: 'Expediente', authorityId: tfja?.id || 14, subjectId: administrativoSubjectId, color: null, displayOrder: 2 },
-            { headerName: 'Nombre del cliente', authorityId: tfja?.id || 14, subjectId: administrativoSubjectId, color: null, displayOrder: 3 },
-            { headerName: 'Actor', authorityId: tfja?.id || 14, subjectId: administrativoSubjectId, color: null, displayOrder: 4 },
-            { headerName: 'Observaciones', authorityId: tfja?.id || 14, subjectId: administrativoSubjectId, color: null, displayOrder: 5 },
-            { headerName: 'Promos pendientes', authorityId: tfja?.id || 14, subjectId: administrativoSubjectId, color: '#FF6B6B', displayOrder: 6 },
-            { headerName: 'Admisión', authorityId: tfja?.id || 14, subjectId: administrativoSubjectId, color: '#4ECDC4', displayOrder: 7 },
-            { headerName: 'Suspensión', authorityId: tfja?.id || 14, subjectId: administrativoSubjectId, color: '#9B59B6', displayOrder: 8 },
-            { headerName: 'Cierre de instrucción', authorityId: tfja?.id || 14, subjectId: administrativoSubjectId, color: '#E67E22', displayOrder: 9 },
-            { headerName: 'Incidente de suspensión', authorityId: tfja?.id || 14, subjectId: administrativoSubjectId, color: '#3498DB', displayOrder: 10 },
-            { headerName: 'Contestación', authorityId: tfja?.id || 14, subjectId: administrativoSubjectId, color: '#FFA07A', displayOrder: 11 },
-            { headerName: 'Ampliación', authorityId: tfja?.id || 14, subjectId: administrativoSubjectId, color: '#98D8C8', displayOrder: 12 },
+            { headerName: 'ID', authorityId: tfja?.id || 14, subjectId: administrativoSubjectId, color: null, displayOrder: 1, lagDays: null },
+            { headerName: 'Expediente', authorityId: tfja?.id || 14, subjectId: administrativoSubjectId, color: null, displayOrder: 2, lagDays: null },
+            { headerName: 'Nombre del cliente', authorityId: tfja?.id || 14, subjectId: administrativoSubjectId, color: null, displayOrder: 3, lagDays: null },
+            { headerName: 'Actor', authorityId: tfja?.id || 14, subjectId: administrativoSubjectId, color: null, displayOrder: 4, lagDays: null },
+            { headerName: 'Observaciones', authorityId: tfja?.id || 14, subjectId: administrativoSubjectId, color: null, displayOrder: 5, lagDays: null },
+            { headerName: 'Promos pendientes', authorityId: tfja?.id || 14, subjectId: administrativoSubjectId, color: '#FF6B6B', displayOrder: 6, lagDays: 5 },
+            { headerName: 'Admisión', authorityId: tfja?.id || 14, subjectId: administrativoSubjectId, color: '#4ECDC4', displayOrder: 7, lagDays: 15 },
+            { headerName: 'Suspensión', authorityId: tfja?.id || 14, subjectId: administrativoSubjectId, color: '#9B59B6', displayOrder: 8, lagDays: 10 },
+            { headerName: 'Cierre de instrucción', authorityId: tfja?.id || 14, subjectId: administrativoSubjectId, color: '#E67E22', displayOrder: 9, lagDays: 20 },
+            { headerName: 'Incidente de suspensión', authorityId: tfja?.id || 14, subjectId: administrativoSubjectId, color: '#3498DB', displayOrder: 10, lagDays: 10 },
+            { headerName: 'Contestación', authorityId: tfja?.id || 14, subjectId: administrativoSubjectId, color: '#FFA07A', displayOrder: 11, lagDays: 20 },
+            { headerName: 'Ampliación', authorityId: tfja?.id || 14, subjectId: administrativoSubjectId, color: '#98D8C8', displayOrder: 12, lagDays: 10 },
         ];
 
         const impiHeaders = [
-            { headerName: 'ID', authorityId: impi?.id || 1, subjectId: propiedadIntelectualSubjectId, color: null, displayOrder: 1 },
-            { headerName: 'Nombre del cliente', authorityId: impi?.id || 1, subjectId: propiedadIntelectualSubjectId, color: null, displayOrder: 2 },
-            { headerName: 'Expediente', authorityId: impi?.id || 1, subjectId: propiedadIntelectualSubjectId, color: null, displayOrder: 3 },
-            { headerName: 'Titular', authorityId: impi?.id || 1, subjectId: propiedadIntelectualSubjectId, color: null, displayOrder: 4 },
-            { headerName: 'N° Marca', authorityId: impi?.id || 1, subjectId: propiedadIntelectualSubjectId, color: null, displayOrder: 5 },
-            { headerName: 'Signo distintivo / Denominacción', authorityId: impi?.id || 1, subjectId: propiedadIntelectualSubjectId, color: null, displayOrder: 6 },
-            { headerName: 'Presentación', authorityId: impi?.id || 1, subjectId: propiedadIntelectualSubjectId, color: '#E67E22', displayOrder: 7 },
-            { headerName: 'Gaceta', authorityId: impi?.id || 1, subjectId: propiedadIntelectualSubjectId, color: '#E67E22', displayOrder: 8 },
-            { headerName: 'Oposición', authorityId: impi?.id || 1, subjectId: propiedadIntelectualSubjectId, color: '#FF6B6B', displayOrder: 9 },
-            { headerName: 'Notif Estudio Forma', authorityId: impi?.id || 1, subjectId: propiedadIntelectualSubjectId, color: '#FF6B6B', displayOrder: 10 },
-            { headerName: 'Contestación', authorityId: impi?.id || 1, subjectId: propiedadIntelectualSubjectId, color: null, displayOrder: 11 },
-            { headerName: 'Notif Estudio Fondo', authorityId: impi?.id || 1, subjectId: propiedadIntelectualSubjectId, color: '#FF6B6B', displayOrder: 12 },
-            { headerName: 'Contestación', authorityId: impi?.id || 1, subjectId: propiedadIntelectualSubjectId, color: null, displayOrder: 13 },
-            { headerName: 'Alegatos', authorityId: impi?.id || 1, subjectId: propiedadIntelectualSubjectId, color: null, displayOrder: 14 },
-            { headerName: 'Resolución', authorityId: impi?.id || 1, subjectId: propiedadIntelectualSubjectId, color: '#F7DC6F', displayOrder: 15 },
-            { headerName: 'Ticket', authorityId: impi?.id || 1, subjectId: propiedadIntelectualSubjectId, color: '#FF6B6B', displayOrder: 16 },
-            { headerName: 'Fecha', authorityId: impi?.id || 1, subjectId: propiedadIntelectualSubjectId, color: '#FF6B6B', displayOrder: 17 },
+            { headerName: 'ID', authorityId: impi?.id || 1, subjectId: propiedadIntelectualSubjectId, color: null, displayOrder: 1, lagDays: null },
+            { headerName: 'Nombre del cliente', authorityId: impi?.id || 1, subjectId: propiedadIntelectualSubjectId, color: null, displayOrder: 2, lagDays: null },
+            { headerName: 'Expediente', authorityId: impi?.id || 1, subjectId: propiedadIntelectualSubjectId, color: null, displayOrder: 3, lagDays: null },
+            { headerName: 'Titular', authorityId: impi?.id || 1, subjectId: propiedadIntelectualSubjectId, color: null, displayOrder: 4, lagDays: null },
+            { headerName: 'N° Marca', authorityId: impi?.id || 1, subjectId: propiedadIntelectualSubjectId, color: null, displayOrder: 5, lagDays: null },
+            { headerName: 'Signo distintivo / Denominacción', authorityId: impi?.id || 1, subjectId: propiedadIntelectualSubjectId, color: null, displayOrder: 6, lagDays: null },
+            { headerName: 'Presentación', authorityId: impi?.id || 1, subjectId: propiedadIntelectualSubjectId, color: '#E67E22', displayOrder: 7, lagDays: 10 },
+            { headerName: 'Gaceta', authorityId: impi?.id || 1, subjectId: propiedadIntelectualSubjectId, color: '#E67E22', displayOrder: 8, lagDays: 15 },
+            { headerName: 'Oposición', authorityId: impi?.id || 1, subjectId: propiedadIntelectualSubjectId, color: '#FF6B6B', displayOrder: 9, lagDays: 5 },
+            { headerName: 'Notif Estudio Forma', authorityId: impi?.id || 1, subjectId: propiedadIntelectualSubjectId, color: '#FF6B6B', displayOrder: 10, lagDays: 10 },
+            { headerName: 'Contestación', authorityId: impi?.id || 1, subjectId: propiedadIntelectualSubjectId, color: null, displayOrder: 11, lagDays: 20 },
+            { headerName: 'Notif Estudio Fondo', authorityId: impi?.id || 1, subjectId: propiedadIntelectualSubjectId, color: '#FF6B6B', displayOrder: 12, lagDays: 10 },
+            { headerName: 'Contestación', authorityId: impi?.id || 1, subjectId: propiedadIntelectualSubjectId, color: null, displayOrder: 13, lagDays: 20 },
+            { headerName: 'Alegatos', authorityId: impi?.id || 1, subjectId: propiedadIntelectualSubjectId, color: null, displayOrder: 14, lagDays: 10 },
+            { headerName: 'Resolución', authorityId: impi?.id || 1, subjectId: propiedadIntelectualSubjectId, color: '#F7DC6F', displayOrder: 15, lagDays: 30 },
+            { headerName: 'Ticket', authorityId: impi?.id || 1, subjectId: propiedadIntelectualSubjectId, color: '#FF6B6B', displayOrder: 16, lagDays: 5 },
+            { headerName: 'Fecha', authorityId: impi?.id || 1, subjectId: propiedadIntelectualSubjectId, color: '#FF6B6B', displayOrder: 17, lagDays: null },
         ];
 
-        const allHeaders = [...tjajalHeaders, ...tfjaHeaders, ...impiHeaders];
+        const cdJudicialFederalHeaders = [
+            { headerName: 'Expediente', authorityId: cdJudicialFederal?.id || 12, subjectId: amparoSubjectId, color: null, displayOrder: 1, lagDays: null },
+            { headerName: 'Nombre del cliente', authorityId: cdJudicialFederal?.id || 12, subjectId: amparoSubjectId, color: null, displayOrder: 2, lagDays: null },
+            { headerName: 'Ubicación', authorityId: cdJudicialFederal?.id || 12, subjectId: amparoSubjectId, color: null, displayOrder: 3, lagDays: null },
+            { headerName: 'Observaciones', authorityId: cdJudicialFederal?.id || 12, subjectId: amparoSubjectId, color: null, displayOrder: 4, lagDays: null },
+            { headerName: 'Admisión', authorityId: cdJudicialFederal?.id || 12, subjectId: amparoSubjectId, color: '#4ECDC4', displayOrder: 5, lagDays: 15 },
+            { headerName: 'Contestación', authorityId: cdJudicialFederal?.id || 12, subjectId: amparoSubjectId, color: '#FFA07A', displayOrder: 6, lagDays: 20 },
+            { headerName: 'Alegatos', authorityId: cdJudicialFederal?.id || 12, subjectId: amparoSubjectId, color: '#BB8FCE', displayOrder: 7, lagDays: 10 },
+            { headerName: 'Sentencia', authorityId: cdJudicialFederal?.id || 12, subjectId: amparoSubjectId, color: '#85C1E2', displayOrder: 8, lagDays: 30 },
+        ];
+
+        const scjnHeaders = [
+            { headerName: 'Expediente', authorityId: scjn?.id || 11, subjectId: amparoSubjectId, color: null, displayOrder: 1, lagDays: null },
+            { headerName: 'Nombre del cliente', authorityId: scjn?.id || 11, subjectId: amparoSubjectId, color: null, displayOrder: 2, lagDays: null },
+            { headerName: 'Ubicación', authorityId: scjn?.id || 11, subjectId: amparoSubjectId, color: null, displayOrder: 3, lagDays: null },
+            { headerName: 'Observaciones', authorityId: scjn?.id || 11, subjectId: amparoSubjectId, color: null, displayOrder: 4, lagDays: null },
+            { headerName: 'Admisión', authorityId: scjn?.id || 11, subjectId: amparoSubjectId, color: '#4ECDC4', displayOrder: 5, lagDays: 15 },
+            { headerName: 'Contestación', authorityId: scjn?.id || 11, subjectId: amparoSubjectId, color: '#FFA07A', displayOrder: 6, lagDays: 20 },
+            { headerName: 'Alegatos', authorityId: scjn?.id || 11, subjectId: amparoSubjectId, color: '#BB8FCE', displayOrder: 7, lagDays: 10 },
+            { headerName: 'Sentencia', authorityId: scjn?.id || 11, subjectId: amparoSubjectId, color: '#85C1E2', displayOrder: 8, lagDays: 30 },
+        ];
+
+        const allHeaders = [...tjajalHeaders, ...tfjaHeaders, ...impiHeaders, ...cdJudicialFederalHeaders, ...scjnHeaders];
 
         for (const headerData of allHeaders) {
             const existingHeader = await this.trackingHeaderRepository.findOne({
@@ -479,15 +513,26 @@ export class SeedService implements OnModuleInit {
                     subjectId: headerData.subjectId,
                     color: headerData.color,
                     displayOrder: headerData.displayOrder,
+                    lagDays: headerData.lagDays ?? null,
                 });
                 await this.trackingHeaderRepository.save(trackingHeader);
-                this.logger.log(`   Creado tracking header: ${headerData.headerName} (Authority ID: ${headerData.authorityId}, Subject ID: ${headerData.subjectId}, Order: ${headerData.displayOrder})`);
+                const lagDaysInfo = headerData.lagDays ? `, LagDays: ${headerData.lagDays}` : '';
+                this.logger.log(`   Creado tracking header: ${headerData.headerName} (Authority ID: ${headerData.authorityId}, Subject ID: ${headerData.subjectId}, Order: ${headerData.displayOrder}${lagDaysInfo})`);
             } else {
+                let needsUpdate = false;
                 // Actualizar el displayOrder si ya existe pero no tiene orden
                 if (existingHeader.displayOrder === 0 || existingHeader.displayOrder === null) {
                     existingHeader.displayOrder = headerData.displayOrder;
+                    needsUpdate = true;
+                }
+                // Actualizar lagDays si no está configurado o es diferente
+                if (headerData.lagDays !== null && existingHeader.lagDays !== headerData.lagDays) {
+                    existingHeader.lagDays = headerData.lagDays;
+                    needsUpdate = true;
+                }
+                if (needsUpdate) {
                     await this.trackingHeaderRepository.save(existingHeader);
-                    this.logger.log(`   Actualizado displayOrder para: ${headerData.headerName} (Order: ${headerData.displayOrder})`);
+                    this.logger.log(`   Actualizado tracking header: ${headerData.headerName} (Order: ${headerData.displayOrder}${headerData.lagDays ? `, LagDays: ${headerData.lagDays}` : ''})`);
                 } else {
                     this.logger.log(`   Tracking header ya existe: ${headerData.headerName} (Authority ID: ${headerData.authorityId})`);
                 }
@@ -495,6 +540,220 @@ export class SeedService implements OnModuleInit {
         }
     }
 
+    private async seedSubWorkflowTrackingTablesAndHeaders(): Promise<void> {
+        const impi = await this.authorityService.FindByName('IMPI - Instituto Mexicano de la Propiedad Industrial');
+        const propiedadIntelectualSubject = await this.subjectService.FindByName('PROPIEDAD INTELECTUAL');
+        const tjajal = await this.authorityService.FindByName('TJAJAL - Tribunal de Justicia Administrativa del Estado de Jalisco');
+        const administrativoSubject = await this.subjectService.FindByName('ADMINISTRATIVO');
+
+        const tables = [];
+
+        // Agregar tablas de sub-workflow para materia PROPIEDAD INTELECTUAL
+        if (impi && propiedadIntelectualSubject) {
+            tables.push(
+                {
+                    tableName: 'Monitoreo Declaración de uso',
+                    description: 'Lista de casos activos y su progreso',
+                    authorityId: null,
+                    subjectId: propiedadIntelectualSubject.id,
+                    headers: [
+                        { headerName: 'ID', displayOrder: 1, lagDays: null },
+                        { headerName: 'Nombre del cliente', displayOrder: 2, lagDays: null },
+                        { headerName: 'Expediente', displayOrder: 3, lagDays: null },
+                        { headerName: 'Titular', displayOrder: 4, lagDays: null },
+                        { headerName: 'N° Marca', displayOrder: 5, lagDays: null },
+                        { headerName: 'Signo distintivo', displayOrder: 6, lagDays: null },
+                        { headerName: 'Contacto', displayOrder: 7, lagDays: null },
+                        { headerName: 'Exp. Registro', displayOrder: 8, lagDays: null },
+                        { headerName: 'Fecha de concesión', displayOrder: 9, lagDays: null },
+                        { headerName: 'Fecha de inicio de declaración de uso 3a', displayOrder: 10, lagDays: 10 },
+                        { headerName: 'Fecha límite de declaración de uso 3m', displayOrder: 11, lagDays: 5 },
+                        { headerName: 'Sentido', displayOrder: 12, lagDays: null },
+                    ],
+                },
+                {
+                    tableName: 'Monitoreo renovación',
+                    description: 'Lista de casos activos y su progreso',
+                    authorityId: null,
+                    subjectId: propiedadIntelectualSubject.id,
+                    headers: [
+                        { headerName: 'ID', displayOrder: 1, lagDays: null },
+                        { headerName: 'Nombre del cliente', displayOrder: 2, lagDays: null },
+                        { headerName: 'Expediente', displayOrder: 3, lagDays: null },
+                        { headerName: 'Titular', displayOrder: 4, lagDays: null },
+                        { headerName: 'N° Marca', displayOrder: 5, lagDays: null },
+                        { headerName: 'Signo distintivo', displayOrder: 6, lagDays: null },
+                        { headerName: 'Contacto', displayOrder: 7, lagDays: null },
+                        { headerName: 'Fecha de terminación', displayOrder: 8, lagDays: null },
+                        { headerName: 'Fecha de renovación 6m', displayOrder: 9, lagDays: 10 },
+                        { headerName: 'Fecha límite de renovación 6m', displayOrder: 10, lagDays: 5 },
+                        { headerName: 'Sentido', displayOrder: 11, lagDays: null },
+                    ],
+                },
+                {
+                    tableName: 'Negativas de desistimientos',
+                    description: 'Lista de casos activos y su progreso',
+                    authorityId: null,
+                    subjectId: propiedadIntelectualSubject.id,
+                    headers: [
+                        { headerName: 'ID', displayOrder: 1, lagDays: null },
+                        { headerName: 'Nombre del cliente', displayOrder: 2, lagDays: null },
+                        { headerName: 'Expediente', displayOrder: 3, lagDays: null },
+                        { headerName: 'Titular', displayOrder: 4, lagDays: null },
+                        { headerName: 'N° Marca', displayOrder: 5, lagDays: null },
+                        { headerName: 'Signo distintivo', displayOrder: 6, lagDays: null },
+                        { headerName: 'Contacto', displayOrder: 7, lagDays: null },
+                        { headerName: 'Exp. Registro', displayOrder: 8, lagDays: null },
+                        { headerName: 'Fecha de resolución', displayOrder: 9, lagDays: 15 },
+                        { headerName: 'Fecha de notificación', displayOrder: 10, lagDays: 10 },
+                        { headerName: 'Sentido', displayOrder: 11, lagDays: null },
+                        { headerName: 'Observaciones', displayOrder: 12, lagDays: null },
+                    ],
+                },
+                {
+                    tableName: 'Monitoreo En conflicto',
+                    description: 'Lista de casos activos y su progreso',
+                    authorityId: null,
+                    subjectId: propiedadIntelectualSubject.id,
+                    headers: [
+                        { headerName: 'ID', displayOrder: 1, lagDays: null },
+                        { headerName: 'Nombre del cliente', displayOrder: 2, lagDays: null },
+                        { headerName: 'Expediente', displayOrder: 3, lagDays: null },
+                        { headerName: 'Titular', displayOrder: 4, lagDays: null },
+                        { headerName: 'N° Marca', displayOrder: 5, lagDays: null },
+                        { headerName: 'Estatus', displayOrder: 6, lagDays: null },
+                        { headerName: 'Novedad', displayOrder: 7, lagDays: 5 },
+                        { headerName: 'En conflicto con', displayOrder: 8, lagDays: null },
+                        { headerName: 'Última revisión', displayOrder: 9, lagDays: 10 },
+                    ],
+                },
+            );
+        } else {
+            this.logger.warn('   No se encontró la autoridad IMPI o la materia PROPIEDAD INTELECTUAL. Saltando creación de tablas de sub-workflows para PROPIEDAD INTELECTUAL.');
+        }
+
+        // Agregar tablas de sub-workflow para materia ADMINISTRATIVO
+        if (tjajal && administrativoSubject) {
+            tables.push({
+                tableName: 'Pendientes de cumplimiento',
+                description: 'Lista de casos activos y su progreso en TJAJAL',
+                authorityId: tjajal.id,
+                subjectId: administrativoSubject.id,
+                headers: [
+                    { headerName: 'ID', displayOrder: 1, lagDays: null },
+                    { headerName: 'Expediente', displayOrder: 2, lagDays: null },
+                    { headerName: 'Nombre del cliente', displayOrder: 3, lagDays: null },
+                    { headerName: 'Ubicación', displayOrder: 4, lagDays: null },
+                    { headerName: 'Observaciones', displayOrder: 5, lagDays: null },
+                    { headerName: 'Promos pendientes', displayOrder: 6, lagDays: 5 },
+                    { headerName: 'Admisión', displayOrder: 7, lagDays: 15 },
+                    { headerName: 'Aclaración de Admisión', displayOrder: 8, lagDays: 10 },
+                    { headerName: 'Contestación', displayOrder: 9, lagDays: 20 },
+                    { headerName: 'Ampliación', displayOrder: 10, lagDays: 10 },
+                    { headerName: 'Admisión Contestación', displayOrder: 11, lagDays: 15 },
+                    { headerName: 'Alegatos', displayOrder: 12, lagDays: 10 },
+                    { headerName: 'Sentencia', displayOrder: 13, lagDays: 30 },
+                    { headerName: 'Aclaración de Sentencia', displayOrder: 14, lagDays: 10 },
+                    { headerName: 'Voluntarios', displayOrder: 15, lagDays: 15 },
+                ],
+            });
+        } else {
+            this.logger.warn('   No se encontró la autoridad TJAJAL o la materia ADMINISTRATIVO. Saltando creación de tabla de sub-workflow para administrativo.');
+        }
+
+        for (const tableData of tables) {
+            let table = await this.subWorkflowTableRepository.findOne({
+                where: { tableName: tableData.tableName },
+            });
+
+            if (!table) {
+                table = this.subWorkflowTableRepository.create({
+                    tableName: tableData.tableName,
+                    description: tableData.description,
+                    authority: tableData.authorityId ? { id: tableData.authorityId } as any : null,
+                    subject: { id: tableData.subjectId } as any,
+                });
+                table = await this.subWorkflowTableRepository.save(table);
+                this.logger.log(`   Creada tabla de sub-workflow: ${tableData.tableName} (Authority: ${tableData.authorityId ?? 'Todas'}, Subject: ${tableData.subjectId})`);
+            } else {
+                let needsSave = false;
+                if (table.description !== tableData.description) {
+                    table.description = tableData.description;
+                    needsSave = true;
+                }
+                const currentAuthorityId = table.authority?.id ?? null;
+                if (currentAuthorityId !== tableData.authorityId) {
+                    table.authority = tableData.authorityId ? { id: tableData.authorityId } as any : null;
+                    needsSave = true;
+                }
+                if (!table.subject || table.subject.id !== tableData.subjectId) {
+                    table.subject = { id: tableData.subjectId } as any;
+                    needsSave = true;
+                }
+                if (needsSave) {
+                    table = await this.subWorkflowTableRepository.save(table);
+                    this.logger.log(`   Actualizada tabla de sub-workflow: ${tableData.tableName}`);
+                } else {
+                    this.logger.log(`   Tabla de sub-workflow ya existe: ${tableData.tableName}`);
+                }
+            }
+
+            for (const headerData of tableData.headers) {
+                const existingHeader = await this.subWorkflowHeaderRepository.findOne({
+                    where: {
+                        headerName: headerData.headerName,
+                        trackingTable: { id: table.id },
+                    },
+                    relations: ['trackingTable'],
+                });
+
+                if (!existingHeader) {
+                    const header = this.subWorkflowHeaderRepository.create({
+                        trackingTable: table,
+                        headerName: headerData.headerName,
+                        displayOrder: headerData.displayOrder,
+                        authority: tableData.authorityId ? { id: tableData.authorityId } as any : null,
+                        subject: { id: tableData.subjectId } as any,
+                        lagDays: headerData.lagDays ?? null,
+                    });
+                    await this.subWorkflowHeaderRepository.save(header);
+                    const lagDaysInfo = headerData.lagDays ? `, LagDays: ${headerData.lagDays}` : '';
+                    this.logger.log(`      Creado header de sub-workflow: ${headerData.headerName} (${tableData.tableName}${lagDaysInfo})`);
+                } else {
+                    let updateHeader = false;
+                    if (existingHeader.headerName !== headerData.headerName) {
+                        existingHeader.headerName = headerData.headerName;
+                        updateHeader = true;
+                    }
+                    if (existingHeader.displayOrder !== headerData.displayOrder) {
+                        existingHeader.displayOrder = headerData.displayOrder;
+                        updateHeader = true;
+                    }
+                    const currentHeaderAuthorityId = existingHeader.authority?.id ?? null;
+                    if (currentHeaderAuthorityId !== tableData.authorityId) {
+                        existingHeader.authority = tableData.authorityId ? { id: tableData.authorityId } as any : null;
+                        updateHeader = true;
+                    }
+                    if (!existingHeader.subject || existingHeader.subject.id !== tableData.subjectId) {
+                        existingHeader.subject = { id: tableData.subjectId } as any;
+                        updateHeader = true;
+                    }
+                    // Actualizar lagDays si no está configurado o es diferente
+                    if (headerData.lagDays !== null && headerData.lagDays !== undefined && existingHeader.lagDays !== headerData.lagDays) {
+                        existingHeader.lagDays = headerData.lagDays;
+                        updateHeader = true;
+                    }
+                    if (updateHeader) {
+                        await this.subWorkflowHeaderRepository.save(existingHeader);
+                        const lagDaysInfo = headerData.lagDays ? `, LagDays: ${headerData.lagDays}` : '';
+                        this.logger.log(`      Actualizado header de sub-workflow: ${headerData.headerName} (${tableData.tableName}${lagDaysInfo})`);
+                    } else {
+                        this.logger.log(`      Header de sub-workflow ya existe: ${headerData.headerName} (${tableData.tableName})`);
+                    }
+                }
+            }
+        }
+    }
     private async seedRooms(): Promise<void> {
     const roomsData = [
 

@@ -1,6 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject, OnInit } from '@angular/core';
 import { AuthService } from './core/services/auth.service';
+import { BreadcrumbService } from './core/services/breadcrumb.service';
 import { LayoutComponent } from './shared/components/layout/layout.component';
 import { ToastComponent } from './shared/components/toast/toast.component';
 
@@ -24,6 +25,7 @@ import { ToastComponent } from './shared/components/toast/toast.component';
 })
 export class AppComponent implements OnInit {
     private readonly authService = inject(AuthService);
+    private readonly breadcrumbService = inject(BreadcrumbService); // Inicializa el servicio de breadcrumbs
     title = 'angular-auth-template';
 
     ngOnInit(): void {

@@ -81,10 +81,8 @@ services:
       context: ./angular
       dockerfile: dockerfile
       target: ${NODE_ENV:-production}
-    container_name: strategal_frontend
-    restart: unless-stopped
-    ports:
-      - "${FRONTEND_PORT:-4200}:4200"
+    # container_name removed to avoid conflicts - defined in environment-specific overrides if needed
+    # restart and ports are defined in environment-specific override files
     depends_on:
       - backend
     networks:

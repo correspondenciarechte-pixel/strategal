@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, Logger } from '@nestjs/common';
+import { Injectable, NotFoundException, Logger, BadRequestException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Alert } from './alert.entity';
@@ -173,5 +173,76 @@ export class AlertsService {
         isHandled: false 
       }
     });
+  }
+
+
+  async CreateOverdueCasesNotification(userId: number, overdueCases: Array<{ id: number; caseNumber: string | null }>): Promise<Alert> {
+    const user: User | null = await this.usersService.findOne(userId);
+    if (!user) {
+      throw new NotFoundException(`User with ID ${userId} not found`);
+    }
+
+    if (overdueCases.length === 0) {
+      throw new BadRequestException('No hay casos rezagados para notificar');
+    }
+
+    const caseNumbers = overdueCases
+      .map(cf => cf.caseNumber || `ID: ${cf.id}`)
+      .join(', ');
+    
+    const caseCount = overdueCases.length;
+    const reason = caseCount === 1
+      ? `Tiene 1 expediente rezagado: ${caseNumbers}`
+      : `Tiene ${caseCount} expedientes rezagados: ${caseNumbers}`;
+
+    const firstCaseFile = overdueCases[0];
+    const caseFile = await this.caseFileRepository.findOne({
+      where: { id: firstCaseFile.id }
+    });
+
+    const alert = this.alertRepository.create({
+      userId: userId,
+      caseFileId: firstCaseFile.id,
+      caseFile: caseFile || undefined,
+      reason: reason,
+      generationDate: new Date(),
+      channel: 'email and platform',
+      isHandled: false,
+    });
+
+    const savedAlert = await this.alertRepository.save(alert);
+
+    try {
+      if (user.email) {
+        const nameOrUsername = user.firstName || user.username || '';
+        const subject = 'Expedientes Rezagados - Strategal';
+        
+        const caseList = overdueCases
+          .map((cf, index) => `  ${index + 1}. ${cf.caseNumber || `Expediente ID: ${cf.id}`}`)
+          .join('\n');
+
+        const message = `Estimado abogado ${nameOrUsername},\n\n` +
+          `Se le informa que ${caseCount === 1 ? 'tiene 1 expediente rezagado' : `tiene ${caseCount} expedientes rezagados`}:\n\n` +
+          `${caseList}\n\n` +
+          `Por favor, revise estos expedientes en su panel para más detalles y tome las acciones necesarias.\n\n` +
+          `Saludos,\nEquipo Strategal`;
+
+        const htmlMessage = `
+          <p>Estimado abogado ${nameOrUsername},</p>
+          <p>Se le informa que ${caseCount === 1 ? 'tiene <strong>1 expediente rezagado</strong>' : `tiene <strong>${caseCount} expedientes rezagados</strong>`}:</p>
+          <ul>
+            ${overdueCases.map(cf => `<li>${cf.caseNumber || `Expediente ID: ${cf.id}`}</li>`).join('')}
+          </ul>
+          <p>Por favor, revise estos expedientes en su panel para más detalles y tome las acciones necesarias.</p>
+          <p>Saludos,<br>Equipo Strategal</p>
+        `;
+
+        await this.mailService.SendEmail([user.email], subject, message, htmlMessage);
+      }
+    } catch (error) {
+      this.logger.error(`Error sending overdue cases email notification: ${error.message}`, error.stack);
+    }
+
+    return savedAlert;
   }
 }
