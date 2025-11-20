@@ -356,6 +356,14 @@
       background-color: #f8f9fa;
     }
 
+    &.overdue-case {
+      background-color: #fff5f5;
+      
+      &:hover {
+        background-color: #ffe5e5;
+      }
+    }
+
     &:last-child td {
       border-bottom: none;
     }

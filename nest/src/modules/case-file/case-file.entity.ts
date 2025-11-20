@@ -60,6 +60,9 @@ export class CaseFile {
   @Column({ type: 'varchar', nullable: true })
   statusColor: string;
 
+  @Column({ type: 'boolean', default: false, comment: 'Indica si el caso está rezagado' })
+  isOverdue: boolean;
+
   @Column({ type: 'date', nullable: true })
   lastUpdateDate: Date;
 

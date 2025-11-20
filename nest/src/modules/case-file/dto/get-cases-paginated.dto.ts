@@ -38,4 +38,13 @@ export class GetCasesPaginatedDto {
   @IsNumberString()
   @IsOptional()
   roomId?: string;
+
+  @IsOptional()
+  @IsBoolean()
+  @Transform(({ value }) => {
+    if (value === 'true' || value === '1' || value === true) return true;
+    if (value === 'false' || value === '0' || value === false) return false;
+    return value;
+  })
+  isOverdue?: boolean;
 }

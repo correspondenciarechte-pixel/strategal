@@ -1,4 +1,4 @@
-import { Injectable, BadRequestException, NotFoundException } from '@nestjs/common';
+import { Injectable, BadRequestException, NotFoundException, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { SubWorkflowTrackingCaseFile, SubWorkflowValueType } from './entities/sub-workflow-tracking-case-file.entity';
@@ -9,6 +9,7 @@ import { CaseFile } from '../case-file/case-file.entity';
 import { CreateSubWorkflowStatusDto } from './dto/create-sub-workflow-status.dto';
 import { CreateSubWorkflowTableChangeDto } from './dto/create-sub-workflow-table-change.dto';
 import { DocumentsService } from '../document/document.service';
+import { OverdueCasesService } from '../overdue-cases/overdue-cases.service';
 
 interface FetchTableDataParams {
   tableId?: number;
@@ -18,6 +19,7 @@ interface FetchTableDataParams {
   limit?: number;
   isDirectAppeal?: boolean | null;
   roomId?: number;
+  isOverdue?: boolean | null;
 }
 
 interface SubWorkflowCellEntryDto {
@@ -39,6 +41,7 @@ interface SubWorkflowTableData {
     expediente?: string;
     nombreCliente?: string;
     clientId?: number;
+    isOverdue?: boolean;
     values: Record<string, SubWorkflowCellEntryDto[]>;
   }>;
   totalResults: number;
@@ -59,6 +62,8 @@ interface SubWorkflowTableData {
 
 @Injectable()
 export class SubWorkflowTrackingCaseFileService {
+  private readonly logger = new Logger(SubWorkflowTrackingCaseFileService.name);
+
   constructor(
     @InjectRepository(SubWorkflowTrackingCaseFile)
     private readonly subWorkflowTrackingCaseFileRepository: Repository<SubWorkflowTrackingCaseFile>,
@@ -71,10 +76,11 @@ export class SubWorkflowTrackingCaseFileService {
     @InjectRepository(SubWorkflowHeader)
     private readonly subWorkflowHeaderRepository: Repository<SubWorkflowHeader>,
     private readonly documentsService: DocumentsService,
+    private readonly overdueCasesService: OverdueCasesService,
   ) {}
 
   async FetchTableData(params: FetchTableDataParams): Promise<SubWorkflowTableData> {
-    const { tableId, tableName, search, page, limit, isDirectAppeal, roomId } = params;
+    const { tableId, tableName, search, page, limit, isDirectAppeal, roomId, isOverdue } = params;
 
     const table = await this.FindTableByIdOrName(tableId, tableName);
     if (!table) {
@@ -96,9 +102,13 @@ export class SubWorkflowTrackingCaseFileService {
       return this.CreateEmptyTableData(table, headers, pagination.limit);
     }
 
-    const filteredCaseFileIds = normalizedSearch.length > 0
+    let filteredCaseFileIds = normalizedSearch.length > 0
       ? await this.FilterCaseFilesBySearch(caseFileIdsFromChanges, table.id, normalizedSearch)
       : caseFileIdsFromChanges;
+
+    if (isOverdue !== undefined && isOverdue !== null) {
+      filteredCaseFileIds = await this.FilterCaseFilesByOverdue(filteredCaseFileIds, isOverdue);
+    }
 
     const totalResults = filteredCaseFileIds.length;
     const totalPages = totalResults === 0 ? 0 : Math.ceil(totalResults / pagination.limit);
@@ -130,6 +140,7 @@ export class SubWorkflowTrackingCaseFileService {
       .select([
         'caseFile.id',
         'caseFile.caseNumber',
+        'caseFile.isOverdue',
         'client.id',
         'client.name',
       ]);
@@ -144,13 +155,14 @@ export class SubWorkflowTrackingCaseFileService {
 
     const caseFiles = await caseFileQueryBuilder.getMany();
 
-    const caseFileInfoMap = new Map<number, { caseNumber: string; clientId?: number; clientName?: string }>();
+    const caseFileInfoMap = new Map<number, { caseNumber: string; clientId?: number; clientName?: string; isOverdue?: boolean }>();
     caseFiles.forEach(cf => {
       const client = (cf as any).client;
       caseFileInfoMap.set(cf.id, {
         caseNumber: cf.caseNumber || 'N/A',
         clientId: client?.id,
         clientName: client?.name || 'Sin cliente',
+        isOverdue: cf.isOverdue || false,
       });
     });
 
@@ -161,6 +173,7 @@ export class SubWorkflowTrackingCaseFileService {
         expediente: caseFileInfo?.caseNumber,
         nombreCliente: caseFileInfo?.clientName,
         clientId: caseFileInfo?.clientId,
+        isOverdue: caseFileInfo?.isOverdue || false,
       values: rowsMap.get(caseFileId) ?? {},
       };
     });
@@ -305,6 +318,24 @@ export class SubWorkflowTrackingCaseFileService {
       });
 
     return Array.from(searchCaseFileIds);
+  }
+
+  private async FilterCaseFilesByOverdue(
+    caseFileIds: number[],
+    isOverdue: boolean,
+  ): Promise<number[]> {
+    if (caseFileIds.length === 0) {
+      return [];
+    }
+
+    const caseFiles = await this.caseFileRepository
+      .createQueryBuilder('caseFile')
+      .where('caseFile.id IN (:...caseFileIds)', { caseFileIds })
+      .andWhere('caseFile.isOverdue = :isOverdue', { isOverdue })
+      .select(['caseFile.id'])
+      .getMany();
+
+    return caseFiles.map(cf => cf.id);
   }
 
   private async SearchInChanges(caseFileIds: number[], searchTerm: string): Promise<SubWorkflowTableChange[]> {
@@ -512,6 +543,11 @@ export class SubWorkflowTrackingCaseFileService {
       dto.trackingTableId,
       userId,
     );
+
+    // Verificar estado de rezago después de actualizar (de forma asíncrona, sin bloquear)
+    this.overdueCasesService.CheckCaseFileOverdue(dto.caseFileId).catch(error => {
+      this.logger.error(`Error al verificar estado de rezago para caso ${dto.caseFileId}:`, error);
+    });
 
     return savedTracking;
   }

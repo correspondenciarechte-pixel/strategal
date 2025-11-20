@@ -28,10 +28,13 @@ import { TrackingCaseFilesModule } from './modules/TrackingCaseFile/tracking-cas
 import { SubWorkflowTrackingCaseFileModule } from './modules/sub-workflow-tracking-case-file/sub-workflow-tracking-case-file.module';
 import { SubWorkflowTablesModule } from './modules/sub-workflow-tables/sub-workflow-table.module';
 import { RoomModule } from './modules/rooms/room.module';
+import { OverdueCasesModule } from './modules/overdue-cases/overdue-cases.module';
+import { ScheduleModule } from '@nestjs/schedule';
 
 
 @Module({
   imports: [
+    ScheduleModule.forRoot(),
     ConfigModule.forRoot({
       isGlobal: true,
       ignoreEnvFile: false,
@@ -84,6 +87,7 @@ import { RoomModule } from './modules/rooms/room.module';
     SubWorkflowTrackingCaseFileModule,
     SubWorkflowTablesModule,
     RoomModule,
+    OverdueCasesModule,
   
   ],
   controllers: [AppController],

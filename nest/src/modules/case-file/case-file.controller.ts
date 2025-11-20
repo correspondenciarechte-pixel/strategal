@@ -167,7 +167,8 @@ export class CaseFilesController{
         isDirectAppeal: (query as any).isDirectAppeal !== undefined 
           ? (query as any).isDirectAppeal === 'true' || (query as any).isDirectAppeal === true
           : undefined,
-        roomId: (query as any).roomId ? Number((query as any).roomId) : undefined
+        roomId: (query as any).roomId ? Number((query as any).roomId) : undefined,
+        isOverdue: query.isOverdue 
       };
 
       const result = await this.caseFilesService.GetAllCasesPaginated(filters);
@@ -213,7 +214,9 @@ export class CaseFilesController{
           authorityId: query.authorityId ? Number(query.authorityId) : undefined,
           isDirectAppeal: (query as any).isDirectAppeal !== undefined 
             ? (query as any).isDirectAppeal === 'true' || (query as any).isDirectAppeal === true
-            : undefined
+            : undefined,
+          roomId: (query as any).roomId ? Number((query as any).roomId) : undefined,
+          isOverdue: query.isOverdue
         };
 
         const result = await this.caseFilesService.SearchCasesPaginated(
@@ -467,16 +470,17 @@ export class CaseFilesController{
 
     @Public()
     @Get('SubjectsAndAuthoritiesSummaryAll')
+    @UseGuards(AuthGuard)
     @ApiBearerAuth()
     @ApiOperation({ 
       summary: 'Obtener resumen completo de materias y autoridades',
-      description: 'Obtiene todas las materias con sus autoridades y estadísticas de todos los casos y tareas pendientes'
+      description: 'Obtiene todas las materias con sus autoridades y estadísticas de todos los casos y tareas pendientes. Disponible para todos los usuarios autenticados.'
     })
     @ApiResponse({
       status: 200,
       description: 'Resumen completo obtenido exitosamente'
     })
-    async GetSubjectsAndAuthoritiesSummaryAll() {
+    async GetSubjectsAndAuthoritiesSummaryAll(@Req() req: CustomRequest) {
       try {
         const summary = await this.caseFilesService.GetSubjectsAndAuthoritiesSummaryAll();
 
@@ -860,7 +864,8 @@ export class CaseFilesController{
           type: 'object',
           properties: {
             totalCases: { type: 'number', example: 61, description: 'Total de casos asignados al usuario' },
-            pendingTasks: { type: 'number', example: 38, description: 'Total de tareas pendientes del usuario' }
+            pendingTasks: { type: 'number', example: 38, description: 'Total de tareas pendientes del usuario' },
+            overdueCases: { type: 'number', example: 5, description: 'Total de casos rezagados del usuario' }
           }
         },
         timestamp: { type: 'string', format: 'date-time' }

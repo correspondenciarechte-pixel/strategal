@@ -34,6 +34,7 @@ export interface CaseFileFilters {
   subjectId?: number;
   isDirectAppeal?: boolean | null;
   roomId?: number;
+  isOverdue?: boolean | null;
 }
 
 export interface PaginatedCaseFileResponse {
@@ -245,21 +246,40 @@ export class CaseFilesService {
   }
 
   async GetPendingTasksCountByUser(userId: number): Promise<number> {
-    return this.taskRepository
+    const assignedTasksCount = await this.taskRepository
       .createQueryBuilder('task')
       .innerJoin('task.statusTask', 'statusTask')
-      .where('task.assignedTo = :userId', { userId })
+      .where('task.assignedToId = :userId', { userId })
       .andWhere('statusTask.name IN (:...statuses)', { statuses: ['Asignada', 'En revisión'] })
       .getCount();
+
+    const tasksToReviewCount = await this.taskRepository
+      .createQueryBuilder('task')
+      .innerJoin('task.statusTask', 'statusTask')
+      .where('task.assignedById = :userId', { userId })
+      .andWhere('statusTask.name IN (:...reviewStatuses)', { reviewStatuses: ['En revisión', 'Entregada'] })
+      .getCount();
+
+    return assignedTasksCount + tasksToReviewCount;
   }
  
-  async GetDashboardCounts(userId: number): Promise<{ totalCases: number; pendingTasks: number }> {
-    const [totalCases, pendingTasks] = await Promise.all([
+  async GetDashboardCounts(userId: number): Promise<{ totalCases: number; pendingTasks: number; overdueCases: number }> {
+    const [totalCases, pendingTasks, overdueCases] = await Promise.all([
       this.GetCasesCountByUser(userId),
-      this.GetPendingTasksCountByUser(userId)
+      this.GetPendingTasksCountByUser(userId),
+      this.GetOverdueCasesCountByUser(userId)
     ]);
 
-    return { totalCases, pendingTasks };
+    return { totalCases, pendingTasks, overdueCases };
+  }
+
+  async GetOverdueCasesCountByUser(userId: number): Promise<number> {
+    return this.caseFilesRepository
+      .createQueryBuilder('caseFile')
+      .innerJoin('caseFile.users', 'user')
+      .where('user.id = :userId', { userId })
+      .andWhere('caseFile.isOverdue = :isOverdue', { isOverdue: true })
+      .getCount();
   }
 
   async GetCaseBySearch(searchTerm: string): Promise<CaseFile[]> {
@@ -433,7 +453,8 @@ export class CaseFilesService {
           .andWhere('user.id = :userId', { userId })
           .getCount();
 
-        const pendingTasksCount = await this.taskRepository
+        // Tareas asignadas al usuario con estados pendientes
+        const assignedTasksCount = await this.taskRepository
           .createQueryBuilder('task')
           .innerJoin('task.caseFile', 'caseFile')
           .innerJoin('caseFile.users', 'user')
@@ -442,6 +463,28 @@ export class CaseFilesService {
           .andWhere('user.id = :userId', { userId })
           .andWhere('task.assignedToId = :userId', { userId })
           .andWhere('statusTask.id IN (:...statusIds)', { statusIds: [1, 4] })
+          .getCount();
+
+        // Tareas por revisar: asignadas por el usuario con estados que requieren revisión
+        const tasksToReviewCount = await this.taskRepository
+          .createQueryBuilder('task')
+          .innerJoin('task.caseFile', 'caseFile')
+          .innerJoin('caseFile.users', 'user')
+          .innerJoin('task.statusTask', 'statusTask')
+          .where('caseFile.subjectId = :subjectId', { subjectId: subject.id })
+          .andWhere('user.id = :userId', { userId })
+          .andWhere('task.assignedById = :userId', { userId })
+          .andWhere('statusTask.name IN (:...reviewStatuses)', { reviewStatuses: ['En revisión', 'Entregada'] })
+          .getCount();
+
+        const pendingTasksCount = assignedTasksCount + tasksToReviewCount;
+
+        const overdueCasesCount = await this.caseFilesRepository
+          .createQueryBuilder('caseFile')
+          .innerJoin('caseFile.users', 'user')
+          .where('caseFile.subjectId = :subjectId', { subjectId: subject.id })
+          .andWhere('user.id = :userId', { userId })
+          .andWhere('caseFile.isOverdue = :isOverdue', { isOverdue: true })
           .getCount();
 
         const authoritiesWithStats = [];
@@ -455,7 +498,8 @@ export class CaseFilesService {
               .andWhere('user.id = :userId', { userId })
               .getCount();
 
-            const authorityPendingTasks = await this.taskRepository
+            // Tareas asignadas al usuario con estados pendientes
+            const authorityAssignedTasks = await this.taskRepository
               .createQueryBuilder('task')
               .innerJoin('task.caseFile', 'caseFile')
               .innerJoin('caseFile.users', 'user')
@@ -466,12 +510,35 @@ export class CaseFilesService {
               .andWhere('statusTask.id IN (:...statusIds)', { statusIds: [1, 4] })
               .getCount();
 
+            // Tareas por revisar: asignadas por el usuario con estados que requieren revisión
+            const authorityTasksToReview = await this.taskRepository
+              .createQueryBuilder('task')
+              .innerJoin('task.caseFile', 'caseFile')
+              .innerJoin('caseFile.users', 'user')
+              .innerJoin('task.statusTask', 'statusTask')
+              .where('caseFile.authorityId = :authorityId', { authorityId: authority.id })
+              .andWhere('user.id = :userId', { userId })
+              .andWhere('task.assignedById = :userId', { userId })
+              .andWhere('statusTask.name IN (:...reviewStatuses)', { reviewStatuses: ['En revisión', 'Entregada'] })
+              .getCount();
+
+            const authorityPendingTasks = authorityAssignedTasks + authorityTasksToReview;
+
+            const authorityOverdueCases = await this.caseFilesRepository
+              .createQueryBuilder('caseFile')
+              .innerJoin('caseFile.users', 'user')
+              .where('caseFile.authorityId = :authorityId', { authorityId: authority.id })
+              .andWhere('user.id = :userId', { userId })
+              .andWhere('caseFile.isOverdue = :isOverdue', { isOverdue: true })
+              .getCount();
+
             authoritiesWithStats.push({
               id: authority.id,
               name: authority.name,
               type: authority.type,
               casesCount: authorityCasesCount,
-              pendingTasksCount: authorityPendingTasks
+              pendingTasksCount: authorityPendingTasks,
+              overdueCases: authorityOverdueCases
             });
           }
         }
@@ -481,6 +548,7 @@ export class CaseFilesService {
           name: subject.name,
           totalCases: userCasesCount,
           pendingTasksCount,
+          overdueCases: overdueCasesCount,
           authorities: authoritiesWithStats
         });
       }
@@ -518,6 +586,12 @@ export class CaseFilesService {
           .andWhere('statusTask.id IN (:...statusIds)', { statusIds: [1, 4] })
           .getCount();
 
+        const overdueCasesCount = await this.caseFilesRepository
+          .createQueryBuilder('caseFile')
+          .where('caseFile.subjectId = :subjectId', { subjectId: subject.id })
+          .andWhere('caseFile.isOverdue = :isOverdue', { isOverdue: true })
+          .getCount();
+
         const authoritiesWithStats = [];
         
         if (subject.authorities && subject.authorities.length > 0) {
@@ -535,12 +609,19 @@ export class CaseFilesService {
               .andWhere('statusTask.id IN (:...statusIds)', { statusIds: [1, 4] })
               .getCount();
 
+            const authorityOverdueCases = await this.caseFilesRepository
+              .createQueryBuilder('caseFile')
+              .where('caseFile.authorityId = :authorityId', { authorityId: authority.id })
+              .andWhere('caseFile.isOverdue = :isOverdue', { isOverdue: true })
+              .getCount();
+
             authoritiesWithStats.push({
               id: authority.id,
               name: authority.name,
               type: authority.type,
               casesCount: authorityCasesCount,
-              pendingTasksCount: authorityPendingTasks
+              pendingTasksCount: authorityPendingTasks,
+              overdueCases: authorityOverdueCases
             });
           }
         }
@@ -550,6 +631,7 @@ export class CaseFilesService {
           name: subject.name,
           totalCases: totalCasesCount,
           pendingTasksCount,
+          overdueCases: overdueCasesCount,
           authorities: authoritiesWithStats
         });
       }
@@ -609,6 +691,7 @@ export class CaseFilesService {
           'caseFile.caseStatus',
           'caseFile.lastUpdateDate',
           'caseFile.statusColor',
+          'caseFile.isOverdue',
           'subject.id',
           'subject.name',
           'client.id',
@@ -644,6 +727,10 @@ export class CaseFilesService {
 
       if (filters.roomId) {
         queryBuilder.andWhere('caseFile.roomId = :roomId', { roomId: filters.roomId });
+      }
+
+      if (filters.isOverdue !== undefined && filters.isOverdue !== null) {
+        queryBuilder.andWhere('caseFile.isOverdue = :isOverdue', { isOverdue: filters.isOverdue });
       }
 
       const total = await queryBuilder.getCount();
@@ -691,6 +778,7 @@ export class CaseFilesService {
           'caseFile.caseStatus',
           'caseFile.lastUpdateDate',
           'caseFile.statusColor',
+          'caseFile.isOverdue',
           'subject.id',        
           'subject.name',
           'client.id',
@@ -718,6 +806,10 @@ export class CaseFilesService {
 
       if (filters.roomId) {
         queryBuilder.andWhere('caseFile.roomId = :roomId', { roomId: filters.roomId });
+      }
+
+      if (filters.isOverdue !== undefined && filters.isOverdue !== null) {
+        queryBuilder.andWhere('caseFile.isOverdue = :isOverdue', { isOverdue: filters.isOverdue });
       }
 
       const total = await queryBuilder.getCount();

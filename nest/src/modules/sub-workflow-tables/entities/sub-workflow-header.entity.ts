@@ -13,6 +13,9 @@ export class SubWorkflowHeader {
   @JoinColumn({ name: 'trackingTableId' })
   trackingTable: SubWorkflowTable;
 
+  @Column({ name: 'authorityId', type: 'int', nullable: true })
+  authorityId: number | null;
+
   @ManyToOne(() => Authority, { nullable: true, onDelete: 'SET NULL' })
   @JoinColumn({ name: 'authorityId' })
   authority: Authority;
@@ -29,6 +32,9 @@ export class SubWorkflowHeader {
 
   @Column({ name: 'color', type: 'varchar', length: 50, nullable: true, default: null })
   color: string | null;
+
+  @Column({ name: 'lagDays', type: 'int', nullable: true, default: null, comment: 'Días hábiles de rezago permitidos para este header' })
+  lagDays: number | null;
 
   @CreateDateColumn({ name: 'createdAt' })
   createdAt: Date;

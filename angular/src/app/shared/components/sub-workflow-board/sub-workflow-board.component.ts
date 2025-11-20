@@ -33,6 +33,7 @@ interface SubWorkflowRowView {
   expediente?: string;
   nombreCliente?: string;
   clientId?: number;
+  isOverdue?: boolean;
   values: Record<string, SubWorkflowCellEntry[]>;
   _cellEntries: Record<string, SubWorkflowCellView[]>;
   _originalEntries?: Record<string, SubWorkflowCellView[]>;
@@ -91,6 +92,7 @@ export class SubWorkflowBoardComponent implements OnInit, OnDestroy {
   protected subWorkflowTables = signal<SubWorkflowTableSummary[]>([]);
   protected loadingSubWorkflowTables = signal<boolean>(false);
   protected directFilter: string = 'all';
+  protected overdueFilter: string = 'all';
   protected rooms: any[] = [];
   protected selectedRoomId: number | null = null;
   private caseNumberUpdates: CaseNumberUpdate[] = [];
@@ -827,6 +829,12 @@ export class SubWorkflowBoardComponent implements OnInit, OnDestroy {
     this.FetchTableData(table, authorityId, subjectId);
   }
 
+  protected OnOverdueFilterChange(table: SubWorkflowTableState): void {
+    table.page = 1;
+    const { authorityId, subjectId } = this.GetRouteParams();
+    this.FetchTableData(table, authorityId, subjectId);
+  }
+
   protected OnCancelarRegistro(): void {
     const table = this.activeTable();
     if (table) {
@@ -1069,6 +1077,12 @@ export class SubWorkflowBoardComponent implements OnInit, OnDestroy {
       params.roomId = this.selectedRoomId;
     }
 
+    if (this.overdueFilter === 'overdue') {
+      params.isOverdue = true;
+    } else if (this.overdueFilter === 'not-overdue') {
+      params.isOverdue = false;
+    }
+
     this.subWorkflowService
       .GetTableData(table.id, params)
       .subscribe({
@@ -1127,6 +1141,7 @@ export class SubWorkflowBoardComponent implements OnInit, OnDestroy {
         expediente: row.expediente,
         nombreCliente: row.nombreCliente,
         clientId: row.clientId,
+        isOverdue: row.isOverdue || false,
         values,
         _cellEntries: cellEntries,
         _caseNumberInput: normalizedCaseNumber,
