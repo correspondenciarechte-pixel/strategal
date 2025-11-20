@@ -1,7 +1,7 @@
 <div class="modal-overlay" *ngIf="isVisible" (click)="CloseModal()">
   <div class="modal-content" (click)="$event.stopPropagation()">
     <div class="modal-header">
-      <h4 class="modal-title">{{ isEditMode ? 'Editar expediente' : 'Crear caso nuevo' }}</h4>
+      <h4 class="modal-title">{{ isEditMode ? 'Editar expediente' : 'Crear expediente nuevo' }}</h4>
       <button type="button" class="btn-close" (click)="CloseModal()">
         <span class="material-symbols-outlined">close</span>
       </button>
@@ -247,14 +247,14 @@
 
         <div class="row mb-3">
           <div class="col-md-6">
-            <label for="caseNumber" class="form-label">Número de caso *</label>
+            <label for="caseNumber" class="form-label">Número de expediente *</label>
             <input 
               type="text" 
               class="form-control" 
               id="caseNumber" 
               formControlName="caseNumber"
               [class.is-invalid]="GetFieldError('caseNumber')"
-              placeholder="Ingrese el número de caso">
+              placeholder="Ingrese el número de expediente">
             @if (GetFieldError('caseNumber')) {
               <div class="invalid-feedback">{{ GetFieldError('caseNumber') }}</div>
             }
@@ -281,7 +281,7 @@
               id="observations" 
               formControlName="observations"
               rows="4"
-              placeholder="Ingrese una descripción del caso"></textarea>
+              placeholder="Ingrese una descripción del expediente"></textarea>
           </div>
         </div>
 

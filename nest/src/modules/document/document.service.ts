@@ -27,7 +27,7 @@ export class DocumentsService {
    * Crear documento con tipo opcional y archivo opcional
    * @param data - Datos del documento
    * @param file - Archivo opcional a subir
-   * @param caseNumber - Número del caso para organizar archivos 
+   * @param caseNumber - Número del expediente para organizar archivos 
    * @returns Promise<Document> - Documento creado
    */
   async CreateWithType(

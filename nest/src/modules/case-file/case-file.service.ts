@@ -159,13 +159,17 @@ export class CaseFilesService {
     });
 
     let usersToAssign: User[] = [];
-    if (caseFileData.userId?.length) {
-      usersToAssign = await this.userRepository.find({
-        where: { id: In(caseFileData.userId) },
-        relations: ['role', 'roleMapping', 'roleMapping.role']
-      });
-    } else {
-      usersToAssign.push(loggedUser);
+    if (!caseFileData.userId || !caseFileData.userId.length) {
+      throw new BadRequestException('Debe asignar al menos un usuario al expediente.');
+    }
+    
+    usersToAssign = await this.userRepository.find({
+      where: { id: In(caseFileData.userId) },
+      relations: ['role', 'roleMapping', 'roleMapping.role']
+    });
+
+    if (usersToAssign.length === 0) {
+      throw new BadRequestException('No se encontraron usuarios válidos con los IDs proporcionados.');
     }
 
     newCaseFile.users = usersToAssign;
@@ -393,7 +397,7 @@ export class CaseFilesService {
   });
   
   if (!caseFile) {
-    throw new NotFoundException(`Caso con ID ${id} no encontrado`);
+    throw new NotFoundException(`Expediente con ID ${id} no encontrado`);
   }
   
   return caseFile;
@@ -749,7 +753,7 @@ export class CaseFilesService {
       ]
     });
 
-    if (!caseFile) throw new NotFoundException(`Caso con ID ${caseFileId} no encontrado`);
+    if (!caseFile) throw new NotFoundException(`Expediente con ID ${caseFileId} no encontrado`);
 
     const subWorkflows = await this.subWorkflowTrackingCaseFileRepository.find({
       where: { caseFile: { id: caseFileId } },

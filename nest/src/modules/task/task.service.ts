@@ -172,11 +172,11 @@ async CreateTaskForCaseFile(caseFileId: number, taskData: CreateTaskDto, creator
         throw new NotFoundException(`CaseFile with ID ${caseFileId} not found`);
     }
 
-    // Validar que el usuario asignado esté en el caso
+    // Validar que el usuario asignado esté en el expedientedientediente
     if (taskData.assignedToId) {
         const isUserAssignedToCase = caseFile.users?.some(user => user.id === taskData.assignedToId);
         if (!isUserAssignedToCase) {
-            throw new ForbiddenException(`El usuario con ID ${taskData.assignedToId} no está asignado al caso. Solo se pueden asignar tareas a usuarios asignados al caso.`);
+            throw new ForbiddenException(`El usuario con ID ${taskData.assignedToId} no está asignado al expediente. Solo se pueden asignar tareas a usuarios asignados al expediente.`);
         }
     }
 
@@ -255,10 +255,10 @@ async CreateMultipleTasksForCaseFile(caseFileId: number, tasksData: CreateTaskDt
 
         let assignedTo: User | undefined;
         if (taskData.assignedToId) {
-            // Verificar que el usuario esté asignado al caso
+            // Verificar que el usuario esté asignado al expediente
             const isUserAssignedToCase = caseFile.users?.some(user => user.id === taskData.assignedToId);
             if (!isUserAssignedToCase) {
-                throw new ForbiddenException(`El usuario con ID ${taskData.assignedToId} no está asignado al caso. Solo se pueden asignar tareas a usuarios asignados al caso.`);
+                throw new ForbiddenException(`El usuario con ID ${taskData.assignedToId} no está asignado al expediente. Solo se pueden asignar tareas a usuarios asignados al expediente.`);
             }
 
             assignedTo = await this.usersRepository.findOne({ where: { id: taskData.assignedToId } });
@@ -291,7 +291,7 @@ async CreateMultipleTasksForCaseFile(caseFileId: number, tasksData: CreateTaskDt
       }
 
       if (!task.caseFile || !task.caseFile.id) {
-        throw new BadRequestException('La tarea debe estar asociada a un caso para asignar usuarios');
+        throw new BadRequestException('La tarea debe estar asociada a un expediente para asignar usuarios');
       }
 
       const user = await this.usersRepository.findOne({ 
@@ -302,7 +302,7 @@ async CreateMultipleTasksForCaseFile(caseFileId: number, tasksData: CreateTaskDt
         throw new NotFoundException(`User with ID ${userId} not found`);
       }
 
-      // Verificar que el usuario esté asignado al caso
+      // Verificar que el usuario esté asignado al expediente
       const caseFile = await this.caseFileRepository.findOne({
         where: { id: task.caseFile.id },
         relations: ['users']
@@ -314,7 +314,7 @@ async CreateMultipleTasksForCaseFile(caseFileId: number, tasksData: CreateTaskDt
 
       const isUserAssignedToCase = caseFile.users?.some(caseUser => caseUser.id === userId);
       if (!isUserAssignedToCase) {
-        throw new ForbiddenException(`El usuario con ID ${userId} no está asignado al caso. Solo se pueden asignar tareas a usuarios asignados al caso.`);
+        throw new ForbiddenException(`El usuario con ID ${userId} no está asignado al expediente. Solo se pueden asignar tareas a usuarios asignados al expediente.`);
       }
 
       if (!user.role) {
@@ -481,7 +481,7 @@ async CreateMultipleTasksForCaseFile(caseFileId: number, tasksData: CreateTaskDt
     const task = await this.FindTaskById(taskId);
     
     if (!task.caseFile || !task.caseFile.id) {
-      throw new BadRequestException('La tarea debe estar asociada a un caso para asignar usuarios');
+      throw new BadRequestException('La tarea debe estar asociada a un expediente para asignar usuarios');
     }
 
     const assigningUser = await this.usersRepository.findOne({ where: { id: assigningUserId }, relations: ['role'] });
@@ -495,7 +495,7 @@ async CreateMultipleTasksForCaseFile(caseFileId: number, tasksData: CreateTaskDt
       throw new ForbiddenException('You do not have permission to assign tasks to this user.');
     }
 
-    // Verificar que el usuario esté asignado al caso
+    // Verificar que el usuario esté asignado al expediente
     const caseFile = await this.caseFileRepository.findOne({
       where: { id: task.caseFile.id },
       relations: ['users']
@@ -507,7 +507,7 @@ async CreateMultipleTasksForCaseFile(caseFileId: number, tasksData: CreateTaskDt
 
     const isUserAssignedToCase = caseFile.users?.some(caseUser => caseUser.id === assignToUserId);
     if (!isUserAssignedToCase) {
-      throw new ForbiddenException(`El usuario con ID ${assignToUserId} no está asignado al caso. Solo se pueden asignar tareas a usuarios asignados al caso.`);
+      throw new ForbiddenException(`El usuario con ID ${assignToUserId} no está asignado al expediente. Solo se pueden asignar tareas a usuarios asignados al expediente.`);
     }
 
     const assignedToUser = await this.usersRepository.findOne({ where: { id: assignToUserId } });
@@ -540,7 +540,7 @@ async CreateMultipleTasksForCaseFile(caseFileId: number, tasksData: CreateTaskDt
 
     const task = await this.FindTaskById(taskId);
     if (!task.caseFile) {
-      throw new BadRequestException(`La tarea ${taskId} no está asociada a ningún caso.`);
+      throw new BadRequestException(`La tarea ${taskId} no está asociada a ningún expediente.`);
     }
 
     const submittingUser = await this.usersRepository.findOne({
@@ -600,7 +600,7 @@ async CreateMultipleTasksForCaseFile(caseFileId: number, tasksData: CreateTaskDt
   ): Promise<Task> {
     const task = await this.FindTaskById(taskId);
     if (!task.caseFile) {
-      throw new BadRequestException(`La tarea ${taskId} no está asociada a ningún caso.`);
+      throw new BadRequestException(`La tarea ${taskId} no está asociada a ningún expediente.`);
     }
 
     if (task.assignedTo && task.assignedTo.id === userPayload.id) {
