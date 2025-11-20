@@ -29,9 +29,11 @@
               <span class="stat-label">EXPEDIENTES</span>
             </div>
             <div class="room-name">{{ room.roomName }}</div>
-            <!-- <div class="room-delayed" [class.has-delayed]="room.delayedCases > 0">
-              {{ room.delayedCases }} rezagados
-            </div> -->
+            @if (room.delayedCases > 0) {
+              <div class="room-delayed has-delayed">
+                {{ room.delayedCases }} rezagado{{ room.delayedCases > 1 ? 's' : '' }}
+              </div>
+            }
           </div>
         </div>
       }
