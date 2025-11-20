@@ -43,12 +43,18 @@ export class RoomService {
       .orderBy('room.roomNumber', 'ASC')
       .getMany();
 
-    return rooms.map(room => ({
-      id: room.id,
-      roomName: room.roomName,
-      roomNumber: room.roomNumber,
-      totalCases: room.caseFiles?.length || 0,
-    }));
+    return rooms.map(room => {
+      const totalCases = room.caseFiles?.length || 0;
+      const delayedCases = room.caseFiles?.filter(cf => cf.isOverdue === true).length || 0;
+      
+      return {
+        id: room.id,
+        roomName: room.roomName,
+        roomNumber: room.roomNumber,
+        totalCases,
+        delayedCases,
+      };
+    });
   }
 
   async FindAll(): Promise<Room[]> {

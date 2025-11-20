@@ -1,3 +1,5 @@
+@use "sass:color";
+
 // Variables para un diseño consistente
 $text-primary: #111827;
 $text-secondary: #374151;
@@ -43,7 +45,7 @@ $background-light: #f8fafc;
         transition: color 0.2s ease;
 
         &:hover {
-          color: darken($brand-color, 10%);
+          color: color.adjust($brand-color, $lightness: -10%);
           text-decoration: underline;
         }
 

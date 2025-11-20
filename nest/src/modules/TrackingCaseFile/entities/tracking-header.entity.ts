@@ -30,6 +30,9 @@ export class TrackingHeader {
   })
   valueMode: TrackingHeaderValueMode;
 
+  @Column({ name: 'lagDays', type: 'int', nullable: true, default: null, comment: 'Días hábiles de rezago permitidos para este header' })
+  lagDays: number | null;
+
   @CreateDateColumn({ name: 'createdAt' })
   createdAt: Date;
 
