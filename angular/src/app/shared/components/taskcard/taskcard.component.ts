@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, OnInit, OnDestroy, AfterViewInit, ChangeDetectorRef, Input, Output, EventEmitter } from '@angular/core';
-import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormBuilder, FormGroup, ReactiveFormsModule, Validators, FormsModule } from '@angular/forms';
 import { ApiService } from '../../../core/services/api.service';
 import { TaskService } from '../../../core/services/task.service';
 import { FileContentService } from '../../../core/services/file-content.service';
@@ -33,13 +33,14 @@ interface Instruccion {
 interface PoliticasProcedimientos {
   fileName: string;
   content: string;
+  plainText: string;
   contentLength: number;
 }
 
 @Component({
   selector: 'app-taskcard',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterModule],
+  imports: [CommonModule, ReactiveFormsModule, FormsModule, RouterModule],
   templateUrl: './taskcard.component.html',
   styleUrl: './taskcard.component.scss',
    changeDetection: ChangeDetectionStrategy.OnPush, 
@@ -74,6 +75,18 @@ export class TaskcardComponent implements OnInit, AfterViewInit, OnDestroy {
   instrucciones: Instruccion[] = [];
   politicasProcedimientos: PoliticasProcedimientos | null = null;
   
+  // Stepper properties
+  currentStep: number = 1;
+  totalSteps: number = 4;
+  
+  // Template form data (for save-to-template mode)
+  templateForm: FormGroup;
+  subjects: Array<{ id: number; name: string }> = [];
+  authorities: Array<{ id: number; name: string }> = [];
+  selectedSubjectId: number | null = null;
+  selectedAuthorityId: number | null = null;
+  pendingTemplateId: number | null = null;
+  
   private userSearchSubject = new Subject<string>();
   private caseSearchSubject = new Subject<string>();
   
@@ -98,6 +111,14 @@ export class TaskcardComponent implements OnInit, AfterViewInit, OnDestroy {
       dueDate: [null],
       caseId: [null]
     });
+    
+    // Template form for save-to-template mode
+    this.templateForm = this.fb.group({
+      name: ['', [Validators.required, Validators.maxLength(255)]],
+      authority: ['', [Validators.required, Validators.maxLength(255)]],
+      subject: ['', [Validators.required, Validators.maxLength(255)]],
+      description: ['']
+    });
   }
 
   
@@ -105,10 +126,35 @@ export class TaskcardComponent implements OnInit, AfterViewInit, OnDestroy {
     this.users = [];
     await this.LoadPriorities(); 
     this.SetupSearchDebounce();
-
     
-    if (this.templateData && (this.templateData as any).parsedTaskData) {
-      this.LoadFromSavedTaskData((this.templateData as any).parsedTaskData); 
+    // Adjust total steps if in save-to-template mode
+    if (this.mode === 'save-to-template') {
+      this.totalSteps = 5;
+      this.currentStep = 0; // Start at template data step
+      await this.LoadSubjects();
+    } else {
+      this.totalSteps = 4;
+      this.currentStep = 1;
+    }
+    
+    // Load template data if editing
+    if (this.templateData) {
+      if (this.mode === 'save-to-template' && this.templateData.id) {
+        // Editing existing template - sincronizar valores del formulario
+        // Asegurar que subjects esté cargado antes de sincronizar
+        if (this.subjects.length === 0) {
+          await this.LoadSubjects();
+        }
+        
+        // Sincronizar valores usando el método dedicado
+        await this.SyncTemplateFormValues();
+        
+        this.currentStep = 1; // Skip template step if editing
+      }
+      
+      if ((this.templateData as any).parsedTaskData) {
+        this.LoadFromSavedTaskData((this.templateData as any).parsedTaskData); 
+      }
     }
   }
 
@@ -138,6 +184,16 @@ export class TaskcardComponent implements OnInit, AfterViewInit, OnDestroy {
       distinctUntilChanged(),
       switchMap(query => {
         if (query.length >= 2) {
+          // Si hay un caseFileId, buscar solo usuarios asignados al expediente
+          if (this.caseFileId) {
+            return this.apiService.Get<any[]>(`users/GetUsersByCaseFile/${this.caseFileId}`, { search: query, limit: 20 });
+          }
+          // Si hay un expediente seleccionado, buscar solo usuarios asignados al expediente
+          const caseId = this.selectedCase?.id || this.taskForm.get('caseId')?.value;
+          if (caseId) {
+            return this.apiService.Get<any[]>(`users/GetUsersByCaseFile/${caseId}`, { search: query, limit: 20 });
+          }
+          // Si no hay expediente, buscar en todos los usuarios
           return this.apiService.Get<any[]>('users/GetAllUsersBySearch', { search: query, limit: 20 });
         }
         return of({ data: [] });
@@ -355,34 +411,78 @@ async RemoveRequisito(index: number, section: string = 'requisitos'): Promise<vo
   }
 
   async OnPoliticasFileSelected(event: any): Promise<void> {
-    const file = event.target.files[0];
-    if (file) {
-      if (!this.fileContentService.ValidateFileType(file)) {
-        return;
-      }
+    const file = event.target.files?.[0];
+    if (!file) {
+      return;
+    }
 
-      if (!this.fileContentService.ValidateFileSize(file, 10)) {
-        return;
-      }
+    // Validar tipo de archivo
+    if (!this.fileContentService.ValidateFileType(file)) {
+      this.toastService.ShowError('Formato de archivo no válido. Solo se permiten TXT, DOC, DOCX');
+      this.ResetPoliticasFileInput(event.target);
+      return;
+    }
 
-      await this.ReadFileContent(file);
+    // Validar tamaño
+    if (!this.fileContentService.ValidateFileSize(file, 10)) {
+      this.toastService.ShowError('El archivo es demasiado grande. Máximo 10MB');
+      this.ResetPoliticasFileInput(event.target);
+      return;
+    }
+
+    await this.ReadFileContent(file, event.target);
+  }
+
+  private async ReadFileContent(file: File, inputElement?: HTMLInputElement): Promise<void> {
+    try {
+      const parsedContent = await this.fileContentService.ReadFileContent(file);
+      const fileInfo = this.fileContentService.GetFileInfo(file);
+
+      // Crear nuevo objeto para forzar la detección de cambios (nueva referencia)
+      this.politicasProcedimientos = {
+        fileName: fileInfo.name,
+        content: this.NormalizeHtml(parsedContent.html),
+        plainText: parsedContent.text,
+        contentLength: parsedContent.text.length
+      };
+
+      // Limpiar el input file después de asignar para permitir volver a seleccionar el mismo archivo
+      setTimeout(() => {
+        if (inputElement) {
+          inputElement.value = '';
+        } else {
+          const fileInput = document.getElementById('politicas-file') as HTMLInputElement;
+          if (fileInput) {
+            fileInput.value = '';
+          }
+        }
+      }, 0);
+
+      // Forzar detección de cambios con OnPush
+      this.cdr.markForCheck();
+      this.cdr.detectChanges();
+      
+      this.toastService.ShowSuccess('Archivo cargado correctamente');
+      
+    } catch (error) {
+      console.error('Error al leer el archivo:', error);
+      this.toastService.ShowError('Error al leer el contenido del archivo');
+      this.ResetPoliticasFileInput(inputElement as HTMLInputElement);
+      this.cdr.markForCheck();
+      this.cdr.detectChanges();
     }
   }
 
-  private async ReadFileContent(file: File): Promise<void> {
-    try {
-      const content = await this.fileContentService.ReadFileContent(file);
-      const fileInfo = this.fileContentService.GetFileInfo(file);
-
-      this.politicasProcedimientos = {
-        fileName: fileInfo.name,
-        content: content,
-        contentLength: content.length
-      };
-
-      this.cdr.detectChanges();
-    } catch (error) {
+  private ResetPoliticasFileInput(inputElement?: HTMLInputElement): void {
+    if (inputElement) {
+      inputElement.value = '';
+    } else {
+      const fileInput = document.getElementById('politicas-file') as HTMLInputElement;
+      if (fileInput) {
+        fileInput.value = '';
+      }
     }
+    this.cdr.markForCheck();
   }
 
 
@@ -395,6 +495,8 @@ async RemoveRequisito(index: number, section: string = 'requisitos'): Promise<vo
       fileInput.value = '';
     }
     
+    // Forzar detección de cambios con OnPush
+    this.cdr.markForCheck();
     this.cdr.detectChanges();
   }
 
@@ -422,9 +524,28 @@ async RemoveRequisito(index: number, section: string = 'requisitos'): Promise<vo
   async SearchUsersDirect(query: string): Promise<void> {
     try {
       const searchParams = { search: query, limit: 20 };
-      const response = await firstValueFrom(
-        this.apiService.Get<any[]>('users/GetAllUsersBySearch', searchParams)
-      );
+      let response;
+      
+      // Si hay un caseFileId, buscar solo usuarios asignados al expediente
+      if (this.caseFileId) {
+        response = await firstValueFrom(
+          this.apiService.Get<any[]>(`users/GetUsersByCaseFile/${this.caseFileId}`, searchParams)
+        );
+      } 
+      // Si hay un expediente seleccionado, buscar solo usuarios asignados al expediente
+      else if (this.selectedCase?.id || this.taskForm.get('caseId')?.value) {
+        const caseId = this.selectedCase?.id || this.taskForm.get('caseId')?.value;
+        response = await firstValueFrom(
+          this.apiService.Get<any[]>(`users/GetUsersByCaseFile/${caseId}`, searchParams)
+        );
+      } 
+      // Si no hay expediente, buscar en todos los usuarios
+      else {
+        response = await firstValueFrom(
+          this.apiService.Get<any[]>('users/GetAllUsersBySearch', searchParams)
+        );
+      }
+      
       this.filteredUsers = response.data || [];
       
       if (this.filteredUsers.length > 0) {
@@ -534,6 +655,14 @@ async RemoveRequisito(index: number, section: string = 'requisitos'): Promise<vo
     this.caseSearchQuery = caseItem.caseNumber;
     this.showCaseDropdown = false;
     this.filteredCases = [];
+    
+    // Limpiar usuarios seleccionados y filtrados cuando se cambia el expediente
+    // para que solo se muestren usuarios del nuevo expediente
+    this.selectedUsers = [];
+    this.filteredUsers = [];
+    this.searchQuery = '';
+    this.showUserDropdown = false;
+    
     this.cdr.detectChanges();
   }
 
@@ -564,6 +693,57 @@ async RemoveRequisito(index: number, section: string = 'requisitos'): Promise<vo
   }
   
   async OnSubmit(): Promise<void> {
+    // If in template mode and on step 0, create template first
+    if (this.mode === 'save-to-template' && this.currentStep === 0) {
+      // Validar campos requeridos usando selectedSubjectId y selectedAuthorityId
+      const nameValue = this.templateForm.get('name')?.value;
+      const nameValid = nameValue && nameValue.trim().length > 0;
+      const subjectValid = this.selectedSubjectId !== null && this.selectedSubjectId !== undefined;
+      const authorityValid = this.selectedAuthorityId !== null && this.selectedAuthorityId !== undefined;
+      
+      if (!nameValid || !subjectValid || !authorityValid) {
+        this.templateForm.markAllAsTouched();
+        if (!nameValid) {
+          this.templateForm.get('name')?.markAsTouched();
+        }
+        if (!subjectValid) {
+          this.templateForm.get('subject')?.markAsTouched();
+        }
+        if (!authorityValid) {
+          this.templateForm.get('authority')?.markAsTouched();
+        }
+        this.toastService.ShowError('Por favor completa todos los campos requeridos');
+        return;
+      }
+      
+      await this.CreateOrUpdateTemplate();
+      if (this.templateData) {
+        this.currentStep = 1; // Move to task details step
+        this.cdr.markForCheck();
+      }
+      return;
+    }
+
+    // Validate current step
+    if (!this.IsStepValid(this.currentStep)) {
+      if (this.currentStep === 1) {
+        this.MarkFormGroupTouched();
+      }
+      return;
+    }
+
+    // Determinar el último paso del formulario de tarea
+    // En modo save-to-template: steps son 0 (datos plantilla), 1-4 (formulario de tarea), el último paso del formulario es 4
+    // En modo normal: steps son 1-4 (formulario de tarea), el último paso es 4
+    const lastTaskFormStep = 4;
+    
+    // Si no estamos en el último paso del formulario de tarea, avanzar al siguiente
+    if (this.currentStep < lastTaskFormStep) {
+      this.NextStep();
+      return;
+    }
+
+    // Final submission - estamos en el último paso del formulario de tarea
     if (!this.taskForm.valid) {
       this.MarkFormGroupTouched();
       return;
@@ -668,7 +848,7 @@ private async BuildTaskDataFromForm(formData: any): Promise<any> {
  
   private async CreateTaskFromData(taskData: any, caseId?: number): Promise<void> {
     if (!caseId) {
-      this.HandleSubmissionError('Debes asignar la tarea a un caso');
+      this.HandleSubmissionError('Debes asignar la tarea a un expediente');
       return;
     }
 
@@ -690,10 +870,16 @@ private async BuildTaskDataFromForm(formData: any): Promise<any> {
   }
 
 private SaveTaskDataToTemplate(taskData: any): void {
+  if (!this.templateData?.id) {
+    this.toastService.ShowError('Error: No se encontró la plantilla');
+    this.submitting = false;
+    this.cdr.detectChanges();
+    return;
+  }
   
   const taskDataJson = JSON.stringify(taskData);
   
-  this.apiService.Put(`task-templates/${this.templateData!.id}/taskdata`, { taskData: taskDataJson }).subscribe({
+  this.apiService.Put(`task-templates/${this.templateData.id}/taskdata`, { taskData: taskDataJson }).subscribe({
     next: async (response: any) => {
       if (response?.success) {
         const hasChanges = this.documentosApoyo.some(doc => doc.file) || this.removedDocumentFileNames.length > 0;
@@ -786,9 +972,9 @@ private SaveTaskDataToTemplate(taskData: any): void {
   }
 
   /**
-   *  Resuelve el ID del caso a usar para la tarea
+   *  Resuelve el ID del expediente a usar para la tarea
    * @param formValues - Valores del formulario
-   * @returns number | null - ID del caso o null si no se encuentra
+   * @returns number | null - ID del expediente o null si no se encuentra
    */
     private ResolveCaseId(formValues: any): number | null {
     if (this.caseFileId) return this.caseFileId;
@@ -825,9 +1011,9 @@ private SaveTaskDataToTemplate(taskData: any): void {
       error: (err) => {
         this.selectedCase = {
           id: savedData.caseId,
-          caseNumber: `Caso ID: ${savedData.caseId}`
+          caseNumber: `Expediente ID: ${savedData.caseId}`
         };
-        this.caseSearchQuery = `Caso ID: ${savedData.caseId}`;
+        this.caseSearchQuery = `Expediente ID: ${savedData.caseId}`;
         this.cdr.detectChanges();
       }
     });
@@ -885,17 +1071,20 @@ private SaveTaskDataToTemplate(taskData: any): void {
     const politicas = savedData.politicasProcedimientos;
     
     if (typeof politicas === 'string') {
-      this.politicasProcedimientos = {
-        fileName: savedData.politicasFileName || 'Políticas y Procedimientos.txt',
-        content: politicas,
-        contentLength: politicas.length
-      };
+      this.politicasProcedimientos = this.CreatePoliticasProcedimientos(
+        savedData.politicasFileName || 'Políticas y Procedimientos.txt',
+        politicas
+      );
     } else if (typeof politicas === 'object') {
-      this.politicasProcedimientos = {
-        fileName: politicas.fileName || 'Políticas y Procedimientos.txt',
-        content: politicas.content || '',
-        contentLength: politicas.content?.length || 0
-      };
+      const fileName = politicas.fileName || 'Políticas y Procedimientos.txt';
+      const content = politicas.content || politicas.html || '';
+      const plain = politicas.plainText || politicas.text;
+
+      this.politicasProcedimientos = this.CreatePoliticasProcedimientos(
+        fileName,
+        content,
+        plain
+      );
     }
   }
 
@@ -944,9 +1133,422 @@ private SaveTaskDataToTemplate(taskData: any): void {
 }
 
 GetPoliticasPreview(): string {
+  if (!this.politicasProcedimientos?.plainText) return '';
+
+  const preview = this.politicasProcedimientos.plainText.substring(0, 100);
+  return preview + (this.politicasProcedimientos.plainText.length > 100 ? '...' : '');
+}
+
+GetPoliticasPreviewHTML(): string {
   if (!this.politicasProcedimientos?.content) return '';
   
-  const preview = this.politicasProcedimientos.content.substring(0, 100);
-  return preview + (this.politicasProcedimientos.content.length > 100 ? '...' : '');
+  const plainText = this.politicasProcedimientos.plainText || '';
+  const previewText = plainText.substring(0, 500);
+  
+  // Si el contenido es HTML, usarlo, si no, convertirlo
+  if (this.politicasProcedimientos.content.includes('<')) {
+    return this.politicasProcedimientos.content.substring(0, 2000) + (this.politicasProcedimientos.content.length > 2000 ? '...' : '');
+  }
+  
+  // Convertir texto plano a HTML básico
+  const lines = previewText.split('\n').slice(0, 10); // Máximo 10 líneas
+  const html = lines.map(line => {
+    const trimmed = line.trim();
+    if (!trimmed) return '<br>';
+    return '<p>' + this.EscapeHtml(trimmed) + '</p>';
+  }).join('');
+  
+  return html + (plainText.length > 500 ? '<p class="text-muted">...</p>' : '');
 }
+
+private CreatePoliticasProcedimientos(
+  fileName: string,
+  content: string,
+  plainTextOverride?: string
+): PoliticasProcedimientos {
+  const normalizedContent = content || '';
+  const isHtml = this.ContainsHtml(normalizedContent);
+  const htmlContent = this.NormalizeHtml(normalizedContent);
+  const plainText = plainTextOverride ?? (isHtml ? this.ExtractPlainText(normalizedContent) : normalizedContent);
+
+  return {
+    fileName,
+    content: htmlContent,
+    plainText,
+    contentLength: plainText.length
+  };
+}
+
+private NormalizeHtml(content: string): string {
+  const trimmed = content?.trim() || '';
+  if (!trimmed) {
+    return '';
+  }
+
+  if (this.ContainsHtml(trimmed)) {
+    return trimmed;
+  }
+
+  return this.ConvertPlainTextToHtml(trimmed);
+}
+
+private ContainsHtml(content: string): boolean {
+  return /<\/?[a-z][\s\S]*>/i.test(content);
+}
+
+private ConvertPlainTextToHtml(text: string): string {
+  const escaped = this.EscapeHtml(text);
+  return escaped.replace(/\r?\n/g, '<br>');
+}
+
+private EscapeHtml(text: string): string {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+  // Stepper methods
+  NextStep(): void {
+    if (this.CanGoToNextStep()) {
+      this.currentStep++;
+      this.cdr.detectChanges();
+    }
+  }
+
+  PreviousStep(): void {
+    const minStep = this.mode === 'save-to-template' ? 0 : 1;
+    if (this.currentStep > minStep) {
+      this.currentStep--;
+      this.cdr.detectChanges();
+    }
+  }
+
+  async GoToStep(step: number): Promise<void> {
+    const minStep = this.mode === 'save-to-template' ? 0 : 1;
+    if (step >= minStep && step <= this.totalSteps && this.CanGoToStep(step)) {
+      // Si va al step 0 y está editando, asegurar que los valores estén sincronizados
+      if (step === 0 && this.mode === 'save-to-template' && this.templateData?.id) {
+        await this.SyncTemplateFormValues();
+      }
+      this.currentStep = step;
+      this.cdr.detectChanges();
+    }
+  }
+
+  CanGoToNextStep(): boolean {
+    switch (this.currentStep) {
+      case 0:
+        if (this.mode !== 'save-to-template') return true;
+        const nameValue = this.templateForm.get('name')?.value;
+        const nameValid = nameValue && nameValue.trim().length > 0;
+        const subjectValid = this.selectedSubjectId !== null && this.selectedSubjectId !== undefined;
+        const authorityValid = this.selectedAuthorityId !== null && this.selectedAuthorityId !== undefined;
+        return !!(nameValid && subjectValid && authorityValid);
+      case 1:
+        return !!(this.taskForm.get('title')?.valid && this.taskForm.get('priority')?.valid);
+      case 2:
+      case 3:
+        return true; 
+      case 4:
+        return true; 
+      default:
+        return false;
+    }
+  }
+
+  CanGoToStep(step: number): boolean {
+    const minStep = this.mode === 'save-to-template' ? 0 : 1;
+    // Solo puedes ir a pasos anteriores o al siguiente si está validado
+    if (step < this.currentStep) {
+      return true;
+    }
+    if (step === this.currentStep + 1) {
+      return this.CanGoToNextStep();
+    }
+    if (step < minStep) {
+      return false;
+    }
+    return false;
+  }
+
+  IsStepValid(step: number): boolean {
+    switch (step) {
+      case 0:
+        // Template form step (only for save-to-template mode)
+        if (this.mode !== 'save-to-template') return true;
+        // Validar campos requeridos usando selectedSubjectId y selectedAuthorityId
+        const nameValue = this.templateForm.get('name')?.value;
+        const nameValid = nameValue && nameValue.trim().length > 0;
+        const subjectValid = this.selectedSubjectId !== null && this.selectedSubjectId !== undefined;
+        const authorityValid = this.selectedAuthorityId !== null && this.selectedAuthorityId !== undefined;
+        return !!(nameValid && subjectValid && authorityValid);
+      case 1:
+        return !!(this.taskForm.get('title')?.valid && this.taskForm.get('priority')?.valid);
+      default:
+        return true;
+    }
+  }
+
+  GetMinStep(): number {
+    return this.mode === 'save-to-template' ? 0 : 1;
+  }
+
+  OnTemplateFormChange(): void {
+    this.cdr.markForCheck();
+    this.cdr.detectChanges();
+  }
+
+private ExtractPlainText(html: string): string {
+  if (typeof window === 'undefined') {
+    return html.replace(/<[^>]+>/g, '');
+  }
+
+  const div = window.document.createElement('div');
+  div.innerHTML = html;
+  return div.textContent || div.innerText || '';
+}
+
+  // ==================== MÉTODOS DE PLANTILLA ====================
+
+  private async LoadSubjects(): Promise<void> {
+    return new Promise((resolve) => {
+      this.apiService.Get<Array<{ id: number; name: string }>>('subjects/GetAllSubjects').subscribe({
+        next: (response: any) => {
+          const data = response?.data?.data ?? response?.data ?? [];
+          this.subjects = Array.isArray(data) ? data : [];
+          this.cdr.markForCheck();
+          resolve();
+        },
+        error: () => {
+          this.subjects = [];
+          this.cdr.markForCheck();
+          resolve();
+        }
+      });
+    });
+  }
+
+  /**
+   * Sincroniza los valores de templateData con el formulario y los IDs seleccionados
+   * Útil cuando el usuario vuelve al step 0 durante la edición
+   */
+  private async SyncTemplateFormValues(): Promise<void> {
+    if (!this.templateData || !this.templateData.id) {
+      return;
+    }
+
+    // Asegurar que subjects esté cargado
+    if (this.subjects.length === 0) {
+      await this.LoadSubjects();
+    }
+
+    // Sincronizar valores del formulario
+    this.templateForm.patchValue({
+      name: this.templateData.name || '',
+      subject: this.templateData.subject || '',
+      authority: this.templateData.authority || '',
+      description: this.templateData.description || ''
+    });
+
+    // Buscar y establecer selectedSubjectId
+    if (this.templateData.subject) {
+      const subject = this.subjects.find(s => s.name === this.templateData?.subject);
+      if (subject) {
+        this.selectedSubjectId = subject.id;
+        // Cargar autoridades para este subject
+        await this.LoadAuthoritiesForSubject(subject.id);
+        
+        // Buscar y establecer selectedAuthorityId
+        if (this.templateData.authority) {
+          const authority = this.authorities.find(a => a.name === this.templateData?.authority);
+          if (authority) {
+            this.selectedAuthorityId = authority.id;
+          }
+        }
+      }
+    }
+
+    this.cdr.markForCheck();
+    this.cdr.detectChanges();
+  }
+
+  protected OnSubjectChange(): void {
+    if (!this.selectedSubjectId) {
+      this.templateForm.patchValue({ subject: '', authority: '' });
+      this.templateForm.get('subject')?.updateValueAndValidity();
+      this.templateForm.get('authority')?.updateValueAndValidity();
+      this.authorities = [];
+      this.selectedAuthorityId = null;
+      this.cdr.markForCheck();
+      this.cdr.detectChanges();
+      return;
+    }
+
+    const subject = this.subjects.find(s => s.id === this.selectedSubjectId);
+    if (subject) {
+      this.templateForm.patchValue({ subject: subject.name });
+      this.templateForm.get('subject')?.updateValueAndValidity();
+      this.templateForm.get('subject')?.markAsTouched();
+    }
+    this.selectedAuthorityId = null;
+    this.templateForm.patchValue({ authority: '' });
+    this.templateForm.get('authority')?.updateValueAndValidity();
+    this.LoadAuthoritiesForSubject(this.selectedSubjectId).then(() => {
+      this.cdr.markForCheck();
+      this.cdr.detectChanges();
+    });
+  }
+
+  private LoadAuthoritiesForSubject(subjectId: number): Promise<void> {
+    return new Promise((resolve) => {
+      this.apiService.Get<Array<{ id: number; name: string }>>(`Authorities/GetAllAuthoritiesBySubjectId/${subjectId}`).subscribe({
+        next: (response: any) => {
+          const data = response?.data?.data ?? response?.data ?? [];
+          this.authorities = Array.isArray(data) ? data : [];
+          this.cdr.markForCheck();
+          resolve();
+        },
+        error: () => {
+          this.authorities = [];
+          this.cdr.markForCheck();
+          resolve();
+        }
+      });
+    });
+  }
+
+  protected OnAuthorityChange(authorityId: string | number): void {
+    const id = Number(authorityId);
+    this.selectedAuthorityId = id || null;
+    const authority = this.authorities.find(a => a.id === id);
+    if (authority) {
+      this.templateForm.patchValue({ authority: authority.name });
+      this.templateForm.get('authority')?.updateValueAndValidity();
+      this.templateForm.get('authority')?.markAsTouched();
+    } else {
+      this.templateForm.patchValue({ authority: '' });
+      this.templateForm.get('authority')?.updateValueAndValidity();
+    }
+    this.cdr.markForCheck();
+    this.cdr.detectChanges();
+  }
+
+  private async CreateOrUpdateTemplate(): Promise<void> {
+    // Validar campos requeridos usando selectedSubjectId y selectedAuthorityId
+    const nameValue = this.templateForm.get('name')?.value;
+    const nameValid = nameValue && nameValue.trim().length > 0;
+    const subjectValid = this.selectedSubjectId !== null && this.selectedSubjectId !== undefined;
+    const authorityValid = this.selectedAuthorityId !== null && this.selectedAuthorityId !== undefined;
+    
+    if (!nameValid || !subjectValid || !authorityValid) {
+      this.toastService.ShowError('Por favor completa todos los campos requeridos de la plantilla');
+      return;
+    }
+
+    // Sincronizar valores desde los IDs seleccionados a los nombres del formulario
+    // Esto asegura que los valores estén disponibles incluso si OnSubjectChange/OnAuthorityChange no se llamaron
+    let subjectName = this.templateForm.get('subject')?.value;
+    let authorityName = this.templateForm.get('authority')?.value;
+    
+    // Convertir IDs a número para comparación robusta (los selects pueden devolver strings)
+    const subjectId = this.selectedSubjectId !== null && this.selectedSubjectId !== undefined 
+      ? Number(this.selectedSubjectId) 
+      : null;
+    const authorityId = this.selectedAuthorityId !== null && this.selectedAuthorityId !== undefined 
+      ? Number(this.selectedAuthorityId) 
+      : null;
+    
+    // Obtener los nombres desde los arrays si no están en el formulario
+    if (!subjectName && subjectId !== null) {
+      const subject = this.subjects.find(s => Number(s.id) === subjectId);
+      if (subject) {
+        subjectName = subject.name;
+        // Actualizar el formulario para mantener sincronización
+        this.templateForm.patchValue({ subject: subject.name });
+      }
+    }
+    
+    if (!authorityName && authorityId !== null) {
+      const authority = this.authorities.find(a => Number(a.id) === authorityId);
+      if (authority) {
+        authorityName = authority.name;
+        // Actualizar el formulario para mantener sincronización
+        this.templateForm.patchValue({ authority: authority.name });
+      }
+    }
+    
+    // Validar que tengamos los nombres
+    if (!subjectName || !authorityName) {
+      console.error('Error al obtener nombres:', {
+        selectedSubjectId: this.selectedSubjectId,
+        selectedAuthorityId: this.selectedAuthorityId,
+        subjectName,
+        authorityName,
+        subjectsCount: this.subjects.length,
+        authoritiesCount: this.authorities.length
+      });
+      this.toastService.ShowError('Error: No se encontraron la materia o autoridad seleccionadas. Por favor, vuelve a seleccionarlas.');
+      return;
+    }
+
+    // Construir el objeto de datos explícitamente
+    const templateData = {
+      name: nameValue.trim(),
+      subject: subjectName,
+      authority: authorityName,
+      description: this.templateForm.get('description')?.value || ''
+    };
+
+    return new Promise((resolve) => {
+      if (this.templateData?.id) {
+        // Update existing template
+        this.apiService.Put(`task-templates/${this.templateData.id}`, templateData).subscribe({
+          next: (res: any) => {
+            const innerResponse = res.data;
+            if (innerResponse?.success && innerResponse.data) {
+              this.templateData = innerResponse.data;
+              this.toastService.ShowSuccess('Plantilla actualizada correctamente');
+              this.cdr.markForCheck();
+              resolve();
+            } else {
+              this.toastService.ShowError('Error al actualizar la plantilla');
+              resolve();
+            }
+          },
+          error: (err) => {
+            const errorMessage = this.GetErrorMessage(err) || 'Error al actualizar la plantilla';
+            this.toastService.ShowError(errorMessage);
+            console.error('Error al actualizar plantilla:', err);
+            resolve();
+          }
+        });
+      } else {
+        // Create new template
+        this.apiService.Post('task-templates', templateData).subscribe({
+          next: (res: any) => {
+            const innerResponse = res.data;
+            if (innerResponse?.success && innerResponse.data) {
+              this.templateData = innerResponse.data;
+              this.pendingTemplateId = innerResponse.data.id;
+              this.toastService.ShowSuccess('Plantilla creada correctamente');
+              this.cdr.markForCheck();
+              resolve();
+            } else {
+              this.toastService.ShowError('Error al crear la plantilla');
+              resolve();
+            }
+          },
+          error: (err) => {
+            const errorMessage = this.GetErrorMessage(err) || 'Error al crear la plantilla';
+            this.toastService.ShowError(errorMessage);
+            console.error('Error al crear plantilla:', err);
+            resolve();
+          }
+        });
+      }
+    });
+  }
 }

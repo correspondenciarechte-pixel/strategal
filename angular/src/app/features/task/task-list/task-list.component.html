@@ -18,7 +18,7 @@
         </button>
       </div>
       <div class="task-list">
-        @for (task of tasks | slice:0:(showingAllTasks ? tasks.length : 3); track task.id) {
+        @for (task of tasks | slice:0:(showingAllTasks ? tasks.length : 5); track task.id) {
           <div class="task-item" (click)="NavigateToTask(task.id)">
             <div class="task-priority-bar" [class]="'priority-' + task.priority?.name"></div>
             <div class="task-content">

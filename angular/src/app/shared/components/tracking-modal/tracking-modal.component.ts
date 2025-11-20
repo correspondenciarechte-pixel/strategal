@@ -1,6 +1,7 @@
-import { Component, EventEmitter, Input, Output, ChangeDetectorRef, inject } from '@angular/core';
+import { Component, EventEmitter, Input, Output, ChangeDetectorRef, inject, OnChanges, SimpleChanges } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { SubWorkflowTableSummary } from '@app/core/services/sub-workflow.service';
 
 export interface EditRecord {
   expediente: string;
@@ -12,6 +13,7 @@ export interface EditRecord {
   generarTarea: boolean;
   generarTareaLabel?: string;
   mandarPendientes: boolean;
+  subWorkflowTableId?: number | null;
   comentarios: boolean;
   comentariosTexto: string;
   archivo: File | null;
@@ -24,14 +26,28 @@ export interface EditRecord {
   templateUrl: './tracking-modal.component.html',
   styleUrls: ['./tracking-modal.component.scss']
 })
-export class TrackingModalComponent {
+export class TrackingModalComponent implements OnChanges {
   private readonly cdr = inject(ChangeDetectorRef);
 
   @Input() editedCases: EditRecord[] = [];
+  @Input() subWorkflowTables: SubWorkflowTableSummary[] = [];
   @Output() onFinalizar = new EventEmitter<void>();
   @Output() onCancelar = new EventEmitter<void>();
 
-  @Input() checkboxesDisabled: boolean = true;
+  @Input() checkboxesDisabled: boolean = false;
+
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes['subWorkflowTables']) {
+      this.cdr.detectChanges();
+    }
+  }
+
+  get hasSubWorkflowTables(): boolean {
+    if (!this.subWorkflowTables) {
+      return false;
+    }
+    return Array.isArray(this.subWorkflowTables) && this.subWorkflowTables.length > 0;
+  }
 
 
   currentPageModal: number = 1;
@@ -124,6 +140,16 @@ export class TrackingModalComponent {
     }
   }
 
+  OnSubWorkflowTableChange(value: any, record: EditRecord): void {
+    if (value === null || value === '' || value === 'null') {
+      record.subWorkflowTableId = null;
+    } else {
+      const numValue = Number(value);
+      record.subWorkflowTableId = isNaN(numValue) ? null : numValue;
+    }
+    this.cdr.detectChanges();
+  }
+
   GetCampoLabel(campo: string): string {
     const labels: { [key: string]: string } = {
       'admision': 'Admisión',
@@ -137,6 +163,14 @@ export class TrackingModalComponent {
       'voluntarios': 'Voluntarios'
     };
     return labels[campo] || campo;
+  }
+
+  GetTableName(tableId: number | null | undefined): string | null {
+    if (!tableId) {
+      return null;
+    }
+    const table = this.subWorkflowTables.find(t => t.id === tableId);
+    return table?.tableName || null;
   }
 
   FinalizarRegistro(): void {

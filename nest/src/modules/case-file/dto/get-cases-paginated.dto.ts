@@ -1,4 +1,4 @@
-import { IsOptional, IsString, IsNumberString, IsIn, IsInt } from 'class-validator';
+import { IsOptional, IsString, IsNumberString, IsIn, IsInt, IsBoolean } from 'class-validator';
 import { Transform } from 'class-transformer';
 
 export class GetCasesPaginatedDto {
@@ -25,4 +25,17 @@ export class GetCasesPaginatedDto {
   @IsNumberString()
   @IsOptional()
   authorityId?: string;
+
+  @IsOptional()
+  @IsBoolean()
+  @Transform(({ value }) => {
+    if (value === 'true' || value === true) return true;
+    if (value === 'false' || value === false) return false;
+    return value;
+  })
+  isDirectAppeal?: boolean;
+
+  @IsNumberString()
+  @IsOptional()
+  roomId?: string;
 }

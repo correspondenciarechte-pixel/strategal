@@ -22,8 +22,13 @@
 <div class="main-content-card">
   <!-- Page header (only show if title exists) -->
   <div class="page-header" *ngIf="title">
-    <h6 class="page-title">{{ title }}</h6>
-    <p class="page-subtitle" *ngIf="subtitle">{{ subtitle }}</p>
+    <div class="page-header-content">
+      <div>
+        <h6 class="page-title">{{ title }}</h6>
+        <p class="page-subtitle" *ngIf="subtitle">{{ subtitle }}</p>
+      </div>
+      <ng-content select=".action-buttons-header"></ng-content>
+    </div>
   </div>
   
   <!-- Content slot -->

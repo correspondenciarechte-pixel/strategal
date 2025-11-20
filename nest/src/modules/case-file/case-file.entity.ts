@@ -3,16 +3,12 @@ import { Client } from '../client/client.entity'
 import { User } from '../users/users.entity';
 import { Document } from '../document/document.entity';
 import { Task } from '../task/task.entity';
-import { LegalTerm } from '../legal-term/legal-term.entity';
 import { Alert } from '../alert/alert.entity';
-import { Communication } from '../communication/communication.entity';
-import { TjajalCompliance } from '../tjajal-compliance/tjajal-compliance.entity';
-import { ImpiCaseFile } from '../impi-case-file/impi-case-file.entity';
-import { CorporateControl } from '../corporate-control/corporate-control.entity';
 import { CaseFileRequirement } from './case-file-requirement.entity';
 import { Subject } from '../subject/subject.entity';
 import { Authority } from '../authority/authority.entity';
 import { TrackingCaseFile } from '../TrackingCaseFile/entities/tracking-case-file.entity';
+import { Room } from '../rooms/room.entity';
 
 @Entity('CaseFiles')
 @Index(['caseNumber'])
@@ -32,6 +28,10 @@ export class CaseFile {
   @ManyToOne(() => Authority, authority => authority.caseFiles)
   @JoinColumn({ name: 'authorityId' })
   authority: Authority;
+
+  @ManyToOne(() => Room, room => room.caseFiles, { nullable: true })
+  @JoinColumn({ name: 'roomId' })
+  room: Room;
 
   @ManyToMany(() => User, user => user.caseFiles)
   @JoinTable({
@@ -61,13 +61,13 @@ export class CaseFile {
   statusColor: string;
 
   @Column({ type: 'date', nullable: true })
-  filingDate: Date;
-
-  @Column({ type: 'date', nullable: true })
   lastUpdateDate: Date;
 
   @Column({ type: 'text', nullable: true })
   observations: string;
+
+  @Column({ type: 'boolean', nullable: true })
+  isDirectAppeal: boolean | null;
 
   @CreateDateColumn()
   createdAt: Date;
@@ -81,28 +81,14 @@ export class CaseFile {
   @OneToMany(() => Task, task => task.caseFile)
   tasks: Task[];
 
-  @OneToMany(() => LegalTerm, legalTerm => legalTerm.caseFile)
-  legalTerms: LegalTerm[];
-
   @OneToMany(() => Alert, alert => alert.caseFile)
   alerts: Alert[];
-
-  @OneToMany(() => Communication, communication => communication.caseFile)
-  communications: Communication[];
-
-  @OneToMany(() => TjajalCompliance, compliance => compliance.caseFile)
-  tjajalCompliances: TjajalCompliance[];
-
-  @OneToMany(() => ImpiCaseFile, expImpi => expImpi.caseFile)
-  impiCaseFiles: ImpiCaseFile[];
-
-  @OneToMany(() => CorporateControl, controlCorp => controlCorp.caseFile)
-  corporateControls: CorporateControl[];
 
   @OneToMany(() => CaseFileRequirement, req => req.caseFile, { cascade: true })
   requirements: CaseFileRequirement[];
 
   @OneToMany(() => TrackingCaseFile, tracking => tracking.caseFile)
   trackingCaseFiles: TrackingCaseFile[];
+
 
 }

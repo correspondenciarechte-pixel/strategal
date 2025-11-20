@@ -4,9 +4,6 @@ import { UserAccessToken } from '../user-access-tokens/user-access-tokens.entity
 import { RoleMapping } from '../roles-mapping/role-mapping.entity';
 import { Alert } from '../alert/alert.entity';
 import { CaseFile } from '../case-file/case-file.entity';
-import { Communication } from '../communication/communication.entity';
-import { CorporateControl } from '../corporate-control/corporate-control.entity';
-import { ImpiCaseFile } from '../impi-case-file/impi-case-file.entity';
 import { Role } from '../role/role.entity';
 import { Task } from '../task/task.entity';
 
@@ -63,15 +60,6 @@ export class User extends BaseEntity {
 
     @OneToMany(() => CaseFile, caseFile => caseFile.client)
     caseFiles: CaseFile[];
-
-    @OneToMany(() => Communication, communication => communication.user)
-    communications: Communication[];
-
-    @OneToMany(() => CorporateControl, corporateControl => corporateControl.user)
-    corporateControls: CorporateControl[];
-
-    @OneToMany(() => ImpiCaseFile, impiCaseFile => impiCaseFile.user)
-    impiCaseFiles: ImpiCaseFile[];
 
     @ManyToOne(() => Role, role => role.users)
     @JoinColumn({ name: 'roleId' })

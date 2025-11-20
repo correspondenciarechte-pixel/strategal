@@ -13,6 +13,10 @@ import { AuthoritiesService } from '../authority/authority.service';
 import { PriorityService } from '../priority/priority.service';
 import { DocumentTypeService } from '../document-type/document-type.service';
 import { TrackingHeader } from '../TrackingCaseFile/entities/tracking-header.entity';
+import { SubWorkflowTable } from '../sub-workflow-tables/entities/sub-workflow-table.entity';
+import { SubWorkflowHeader } from '../sub-workflow-tables/entities/sub-workflow-header.entity';
+import { RoomService } from '../rooms/room.service';
+import { Room } from '../rooms/room.entity';
 
 @Injectable()
 export class SeedService implements OnModuleInit {
@@ -34,6 +38,13 @@ export class SeedService implements OnModuleInit {
         private readonly documentTypeService: DocumentTypeService,
         @InjectRepository(TrackingHeader)
         private readonly trackingHeaderRepository: Repository<TrackingHeader>,
+        @InjectRepository(SubWorkflowTable)
+        private readonly subWorkflowTableRepository: Repository<SubWorkflowTable>,
+        @InjectRepository(SubWorkflowHeader)
+        private readonly subWorkflowHeaderRepository: Repository<SubWorkflowHeader>,
+        @InjectRepository(Room)
+        private readonly roomRepository: Repository<Room>,
+        private readonly roomService: RoomService,
 
 
     ) {}
@@ -249,6 +260,12 @@ export class SeedService implements OnModuleInit {
             this.logger.log('Creando tracking headers...');
             await this.seedTrackingHeaders();
 
+            this.logger.log('Creando tablas de sub-workflows y headers configurables...');
+            await this.seedSubWorkflowTrackingTablesAndHeaders();
+
+            this.logger.log('Creando salas...');
+            await this.seedRooms();
+
             this.logger.log('Seeding automatico completado exitosamente!');
             this.logger.log('');
             this.logger.log('Cuentas creadas:');
@@ -393,8 +410,15 @@ export class SeedService implements OnModuleInit {
     private async seedTrackingHeaders(): Promise<void> {
         const tjajal = await this.authorityService.FindByName('TJAJAL - Tribunal de Justicia Administrativa del Estado de Jalisco');
         const tfja = await this.authorityService.FindByName('TFJA - Tribunal Federal de Justicia Administrativa');
+         const impi = await this.authorityService.FindByName('IMPI - Instituto Mexicano de la Propiedad Industrial');
+        const cdJudicialFederal = await this.authorityService.FindByName('CD Judicial Federal');
+        const scjn = await this.authorityService.FindByName('Suprema Corte de Justicia de la Nación');
         
         const administrativoSubjectId = 8;
+        const propiedadIntelectualSubjectId = 1;
+        const amparoSubjectId = 7;
+
+
 
         const tjajalHeaders = [
             { headerName: 'ID', authorityId: tjajal?.id || 13, subjectId: administrativoSubjectId, color: null, displayOrder: 1 },
@@ -429,7 +453,49 @@ export class SeedService implements OnModuleInit {
             { headerName: 'Ampliación', authorityId: tfja?.id || 14, subjectId: administrativoSubjectId, color: '#98D8C8', displayOrder: 12 },
         ];
 
-        const allHeaders = [...tjajalHeaders, ...tfjaHeaders];
+        const impiHeaders = [
+            { headerName: 'ID', authorityId: impi?.id || 1, subjectId: propiedadIntelectualSubjectId, color: null, displayOrder: 1 },
+            { headerName: 'Nombre del cliente', authorityId: impi?.id || 1, subjectId: propiedadIntelectualSubjectId, color: null, displayOrder: 2 },
+            { headerName: 'Expediente', authorityId: impi?.id || 1, subjectId: propiedadIntelectualSubjectId, color: null, displayOrder: 3 },
+            { headerName: 'Titular', authorityId: impi?.id || 1, subjectId: propiedadIntelectualSubjectId, color: null, displayOrder: 4 },
+            { headerName: 'N° Marca', authorityId: impi?.id || 1, subjectId: propiedadIntelectualSubjectId, color: null, displayOrder: 5 },
+            { headerName: 'Signo distintivo / Denominacción', authorityId: impi?.id || 1, subjectId: propiedadIntelectualSubjectId, color: null, displayOrder: 6 },
+            { headerName: 'Presentación', authorityId: impi?.id || 1, subjectId: propiedadIntelectualSubjectId, color: '#E67E22', displayOrder: 7 },
+            { headerName: 'Gaceta', authorityId: impi?.id || 1, subjectId: propiedadIntelectualSubjectId, color: '#E67E22', displayOrder: 8 },
+            { headerName: 'Oposición', authorityId: impi?.id || 1, subjectId: propiedadIntelectualSubjectId, color: '#FF6B6B', displayOrder: 9 },
+            { headerName: 'Notif Estudio Forma', authorityId: impi?.id || 1, subjectId: propiedadIntelectualSubjectId, color: '#FF6B6B', displayOrder: 10 },
+            { headerName: 'Contestación', authorityId: impi?.id || 1, subjectId: propiedadIntelectualSubjectId, color: null, displayOrder: 11 },
+            { headerName: 'Notif Estudio Fondo', authorityId: impi?.id || 1, subjectId: propiedadIntelectualSubjectId, color: '#FF6B6B', displayOrder: 12 },
+            { headerName: 'Contestación', authorityId: impi?.id || 1, subjectId: propiedadIntelectualSubjectId, color: null, displayOrder: 13 },
+            { headerName: 'Alegatos', authorityId: impi?.id || 1, subjectId: propiedadIntelectualSubjectId, color: null, displayOrder: 14 },
+            { headerName: 'Resolución', authorityId: impi?.id || 1, subjectId: propiedadIntelectualSubjectId, color: '#F7DC6F', displayOrder: 15 },
+            { headerName: 'Ticket', authorityId: impi?.id || 1, subjectId: propiedadIntelectualSubjectId, color: '#FF6B6B', displayOrder: 16 },
+            { headerName: 'Fecha', authorityId: impi?.id || 1, subjectId: propiedadIntelectualSubjectId, color: '#FF6B6B', displayOrder: 17 },
+        ];
+
+        const cdJudicialFederalHeaders = [
+            { headerName: 'Expediente', authorityId: cdJudicialFederal?.id || 12, subjectId: amparoSubjectId, color: null, displayOrder: 1 },
+            { headerName: 'Nombre del cliente', authorityId: cdJudicialFederal?.id || 12, subjectId: amparoSubjectId, color: null, displayOrder: 2 },
+            { headerName: 'Ubicación', authorityId: cdJudicialFederal?.id || 12, subjectId: amparoSubjectId, color: null, displayOrder: 3 },
+            { headerName: 'Observaciones', authorityId: cdJudicialFederal?.id || 12, subjectId: amparoSubjectId, color: null, displayOrder: 4 },
+            { headerName: 'Admisión', authorityId: cdJudicialFederal?.id || 12, subjectId: amparoSubjectId, color: '#4ECDC4', displayOrder: 5 },
+            { headerName: 'Contestación', authorityId: cdJudicialFederal?.id || 12, subjectId: amparoSubjectId, color: '#FFA07A', displayOrder: 6 },
+            { headerName: 'Alegatos', authorityId: cdJudicialFederal?.id || 12, subjectId: amparoSubjectId, color: '#BB8FCE', displayOrder: 7 },
+            { headerName: 'Sentencia', authorityId: cdJudicialFederal?.id || 12, subjectId: amparoSubjectId, color: '#85C1E2', displayOrder: 8 },
+        ];
+
+        const scjnHeaders = [
+            { headerName: 'Expediente', authorityId: scjn?.id || 11, subjectId: amparoSubjectId, color: null, displayOrder: 1 },
+            { headerName: 'Nombre del cliente', authorityId: scjn?.id || 11, subjectId: amparoSubjectId, color: null, displayOrder: 2 },
+            { headerName: 'Ubicación', authorityId: scjn?.id || 11, subjectId: amparoSubjectId, color: null, displayOrder: 3 },
+            { headerName: 'Observaciones', authorityId: scjn?.id || 11, subjectId: amparoSubjectId, color: null, displayOrder: 4 },
+            { headerName: 'Admisión', authorityId: scjn?.id || 11, subjectId: amparoSubjectId, color: '#4ECDC4', displayOrder: 5 },
+            { headerName: 'Contestación', authorityId: scjn?.id || 11, subjectId: amparoSubjectId, color: '#FFA07A', displayOrder: 6 },
+            { headerName: 'Alegatos', authorityId: scjn?.id || 11, subjectId: amparoSubjectId, color: '#BB8FCE', displayOrder: 7 },
+            { headerName: 'Sentencia', authorityId: scjn?.id || 11, subjectId: amparoSubjectId, color: '#85C1E2', displayOrder: 8 },
+        ];
+
+        const allHeaders = [...tjajalHeaders, ...tfjaHeaders, ...impiHeaders, ...cdJudicialFederalHeaders, ...scjnHeaders];
 
         for (const headerData of allHeaders) {
             const existingHeader = await this.trackingHeaderRepository.findOne({
@@ -461,6 +527,240 @@ export class SeedService implements OnModuleInit {
                 }
             }
         }
+    }
+
+    private async seedSubWorkflowTrackingTablesAndHeaders(): Promise<void> {
+        const impi = await this.authorityService.FindByName('IMPI - Instituto Mexicano de la Propiedad Industrial');
+        const propiedadIntelectualSubject = await this.subjectService.FindByName('PROPIEDAD INTELECTUAL');
+        const tjajal = await this.authorityService.FindByName('TJAJAL - Tribunal de Justicia Administrativa del Estado de Jalisco');
+        const administrativoSubject = await this.subjectService.FindByName('ADMINISTRATIVO');
+
+        const tables = [];
+
+        // Agregar tablas de sub-workflow para materia PROPIEDAD INTELECTUAL
+        if (impi && propiedadIntelectualSubject) {
+            tables.push(
+                {
+                    tableName: 'Monitoreo Declaración de uso',
+                    description: 'Lista de casos activos y su progreso',
+                    authorityId: null,
+                    subjectId: propiedadIntelectualSubject.id,
+                    headers: [
+                        { headerName: 'ID', displayOrder: 1 },
+                        { headerName: 'Nombre del cliente', displayOrder: 2 },
+                        { headerName: 'Expediente', displayOrder: 3 },
+                        { headerName: 'Titular', displayOrder: 4 },
+                        { headerName: 'N° Marca', displayOrder: 5 },
+                        { headerName: 'Signo distintivo', displayOrder: 6 },
+                        { headerName: 'Contacto', displayOrder: 7 },
+                        { headerName: 'Exp. Registro', displayOrder: 8 },
+                        { headerName: 'Fecha de concesión', displayOrder: 9 },
+                        { headerName: 'Fecha de inicio de declaración de uso 3a', displayOrder: 10 },
+                        { headerName: 'Fecha límite de declaración de uso 3m', displayOrder: 11 },
+                        { headerName: 'Sentido', displayOrder: 12 },
+                    ],
+                },
+                {
+                    tableName: 'Monitoreo renovación',
+                    description: 'Lista de casos activos y su progreso',
+                    authorityId: null,
+                    subjectId: propiedadIntelectualSubject.id,
+                    headers: [
+                        { headerName: 'ID', displayOrder: 1 },
+                        { headerName: 'Nombre del cliente', displayOrder: 2 },
+                        { headerName: 'Expediente', displayOrder: 3 },
+                        { headerName: 'Titular', displayOrder: 4 },
+                        { headerName: 'N° Marca', displayOrder: 5 },
+                        { headerName: 'Signo distintivo', displayOrder: 6 },
+                        { headerName: 'Contacto', displayOrder: 7 },
+                        { headerName: 'Fecha de terminación', displayOrder: 8 },
+                        { headerName: 'Fecha de renovación 6m', displayOrder: 9 },
+                        { headerName: 'Fecha límite de renovación 6m', displayOrder: 10 },
+                        { headerName: 'Sentido', displayOrder: 11 },
+                    ],
+                },
+                {
+                    tableName: 'Negativas de desistimientos',
+                    description: 'Lista de casos activos y su progreso',
+                    authorityId: null,
+                    subjectId: propiedadIntelectualSubject.id,
+                    headers: [
+                        { headerName: 'ID', displayOrder: 1 },
+                        { headerName: 'Nombre del cliente', displayOrder: 2 },
+                        { headerName: 'Expediente', displayOrder: 3 },
+                        { headerName: 'Titular', displayOrder: 4 },
+                        { headerName: 'N° Marca', displayOrder: 5 },
+                        { headerName: 'Signo distintivo', displayOrder: 6 },
+                        { headerName: 'Contacto', displayOrder: 7 },
+                        { headerName: 'Exp. Registro', displayOrder: 8 },
+                        { headerName: 'Fecha de resolución', displayOrder: 9 },
+                        { headerName: 'Fecha de notificación', displayOrder: 10 },
+                        { headerName: 'Sentido', displayOrder: 11 },
+                        { headerName: 'Observaciones', displayOrder: 12 },
+                    ],
+                },
+                {
+                    tableName: 'Monitoreo En conflicto',
+                    description: 'Lista de casos activos y su progreso',
+                    authorityId: null,
+                    subjectId: propiedadIntelectualSubject.id,
+                    headers: [
+                        { headerName: 'ID', displayOrder: 1 },
+                        { headerName: 'Nombre del cliente', displayOrder: 2 },
+                        { headerName: 'Expediente', displayOrder: 3 },
+                        { headerName: 'Titular', displayOrder: 4 },
+                        { headerName: 'N° Marca', displayOrder: 5 },
+                        { headerName: 'Estatus', displayOrder: 6 },
+                        { headerName: 'Novedad', displayOrder: 7 },
+                        { headerName: 'En conflicto con', displayOrder: 8 },
+                        { headerName: 'Última revisión', displayOrder: 9 },
+                    ],
+                },
+            );
+        } else {
+            this.logger.warn('   No se encontró la autoridad IMPI o la materia PROPIEDAD INTELECTUAL. Saltando creación de tablas de sub-workflows para PROPIEDAD INTELECTUAL.');
+        }
+
+        // Agregar tablas de sub-workflow para materia ADMINISTRATIVO
+        if (tjajal && administrativoSubject) {
+            tables.push({
+                tableName: 'Seguimiento TJAJAL',
+                description: 'Lista de casos activos y su progreso en TJAJAL',
+                authorityId: tjajal.id,
+                subjectId: administrativoSubject.id,
+                headers: [
+                    { headerName: 'ID', displayOrder: 1 },
+                    { headerName: 'Expediente', displayOrder: 2 },
+                    { headerName: 'Nombre del cliente', displayOrder: 3 },
+                    { headerName: 'Ubicación', displayOrder: 4 },
+                    { headerName: 'Observaciones', displayOrder: 5 },
+                    { headerName: 'Promos pendientes', displayOrder: 6 },
+                    { headerName: 'Admisión', displayOrder: 7 },
+                    { headerName: 'Aclaración de Admisión', displayOrder: 8 },
+                    { headerName: 'Contestación', displayOrder: 9 },
+                    { headerName: 'Ampliación', displayOrder: 10 },
+                    { headerName: 'Admisión Contestación', displayOrder: 11 },
+                    { headerName: 'Alegatos', displayOrder: 12 },
+                    { headerName: 'Sentencia', displayOrder: 13 },
+                    { headerName: 'Aclaración de Sentencia', displayOrder: 14 },
+                    { headerName: 'Voluntarios', displayOrder: 15 },
+                ],
+            });
+        } else {
+            this.logger.warn('   No se encontró la autoridad TJAJAL o la materia ADMINISTRATIVO. Saltando creación de tabla de sub-workflow para administrativo.');
+        }
+
+        for (const tableData of tables) {
+            let table = await this.subWorkflowTableRepository.findOne({
+                where: { tableName: tableData.tableName },
+            });
+
+            if (!table) {
+                table = this.subWorkflowTableRepository.create({
+                    tableName: tableData.tableName,
+                    description: tableData.description,
+                    authority: tableData.authorityId ? { id: tableData.authorityId } as any : null,
+                    subject: { id: tableData.subjectId } as any,
+                });
+                table = await this.subWorkflowTableRepository.save(table);
+                this.logger.log(`   Creada tabla de sub-workflow: ${tableData.tableName} (Authority: ${tableData.authorityId ?? 'Todas'}, Subject: ${tableData.subjectId})`);
+            } else {
+                let needsSave = false;
+                if (table.description !== tableData.description) {
+                    table.description = tableData.description;
+                    needsSave = true;
+                }
+                const currentAuthorityId = table.authority?.id ?? null;
+                if (currentAuthorityId !== tableData.authorityId) {
+                    table.authority = tableData.authorityId ? { id: tableData.authorityId } as any : null;
+                    needsSave = true;
+                }
+                if (!table.subject || table.subject.id !== tableData.subjectId) {
+                    table.subject = { id: tableData.subjectId } as any;
+                    needsSave = true;
+                }
+                if (needsSave) {
+                    table = await this.subWorkflowTableRepository.save(table);
+                    this.logger.log(`   Actualizada tabla de sub-workflow: ${tableData.tableName}`);
+                } else {
+                    this.logger.log(`   Tabla de sub-workflow ya existe: ${tableData.tableName}`);
+                }
+            }
+
+            for (const headerData of tableData.headers) {
+                const existingHeader = await this.subWorkflowHeaderRepository.findOne({
+                    where: {
+                        headerName: headerData.headerName,
+                        trackingTable: { id: table.id },
+                    },
+                    relations: ['trackingTable'],
+                });
+
+                if (!existingHeader) {
+                    const header = this.subWorkflowHeaderRepository.create({
+                        trackingTable: table,
+                        headerName: headerData.headerName,
+                        displayOrder: headerData.displayOrder,
+                        authority: tableData.authorityId ? { id: tableData.authorityId } as any : null,
+                        subject: { id: tableData.subjectId } as any,
+                    });
+                    await this.subWorkflowHeaderRepository.save(header);
+                    this.logger.log(`      Creado header de sub-workflow: ${headerData.headerName} (${tableData.tableName})`);
+                } else {
+                    let updateHeader = false;
+                    if (existingHeader.headerName !== headerData.headerName) {
+                        existingHeader.headerName = headerData.headerName;
+                        updateHeader = true;
+                    }
+                    if (existingHeader.displayOrder !== headerData.displayOrder) {
+                        existingHeader.displayOrder = headerData.displayOrder;
+                        updateHeader = true;
+                    }
+                    const currentHeaderAuthorityId = existingHeader.authority?.id ?? null;
+                    if (currentHeaderAuthorityId !== tableData.authorityId) {
+                        existingHeader.authority = tableData.authorityId ? { id: tableData.authorityId } as any : null;
+                        updateHeader = true;
+                    }
+                    if (!existingHeader.subject || existingHeader.subject.id !== tableData.subjectId) {
+                        existingHeader.subject = { id: tableData.subjectId } as any;
+                        updateHeader = true;
+                    }
+                    if (updateHeader) {
+                        await this.subWorkflowHeaderRepository.save(existingHeader);
+                        this.logger.log(`      Actualizado header de sub-workflow: ${headerData.headerName} (${tableData.tableName})`);
+                    } else {
+                        this.logger.log(`      Header de sub-workflow ya existe: ${headerData.headerName} (${tableData.tableName})`);
+                    }
+                }
+            }
+        }
+    }
+    private async seedRooms(): Promise<void> {
+    const roomsData = [
+
+        { roomName: 'Primera sala IMPI', roomNumber: 1, subjectName: 'PROPIEDAD INTELECTUAL' },
+        { roomName: 'Segunda sala IMPI', roomNumber: 2, subjectName: 'PROPIEDAD INTELECTUAL' },
+        { roomName: 'Tercera sala IMPI', roomNumber: 3, subjectName: 'PROPIEDAD INTELECTUAL' },
+        { roomName: 'Cuarta sala IMPI', roomNumber: 4, subjectName: 'PROPIEDAD INTELECTUAL' },
+        { roomName: 'Quinta sala IMPI', roomNumber: 5, subjectName: 'PROPIEDAD INTELECTUAL' },
+    ];
+
+    for (const roomData of roomsData) {
+        const subject = await this.subjectService.FindByName(roomData.subjectName);
+        
+        if (subject) {
+        const existingRoom = await this.roomService.FindByName(roomData.roomName);
+        
+        if (!existingRoom) {
+            await this.roomService.Create(roomData.roomName, roomData.roomNumber, subject);
+            this.logger.log(`   Creada sala: ${roomData.roomName} (${roomData.subjectName})`);
+        } else {
+            this.logger.log(`   Sala ya existe: ${roomData.roomName}`);
+        }
+        } else {
+        this.logger.warn(`   Materia no encontrada para sala: ${roomData.roomName} - ${roomData.subjectName}`);
+        }
+    }
     }
 }
 

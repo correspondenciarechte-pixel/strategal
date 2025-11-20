@@ -1,20 +1,23 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject, OnInit, signal, ChangeDetectorRef } from '@angular/core';
+import { Component, inject, OnInit, signal, ChangeDetectorRef, ViewChild, ElementRef, SecurityContext } from '@angular/core';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
+import { FormsModule } from '@angular/forms';
 import { TaskService } from '@app/core/services/task.service';
 import { ToastService } from '@app/core/services/toast.service';
-import { Task, TaskDocument, TaskRequirement } from '@app/core/models/task.model';
+import { Task, TaskDocument, TaskFile } from '@app/core/models/task.model';
+import { User } from '@app/core/models/user.model';
 import { PageHeaderComponent, BreadcrumbItem } from '@app/shared/components/page-header/page-header.component';
 import { finalize } from 'rxjs'
 import { environment } from '@environments/environment';
 import { MatDialog } from '@angular/material/dialog';
 import { AuthService } from '@app/core/services/auth.service';
 import { EvaluateTaskComponent } from '../evaluate-task/evaluate-task.component';
+import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 
 @Component({
   selector: 'app-task-detail',
   standalone: true,
-  imports: [CommonModule, RouterModule, PageHeaderComponent],
+  imports: [CommonModule, RouterModule, PageHeaderComponent, FormsModule],
   templateUrl: './task-detail.component.html',
   styleUrls: ['./task-detail.component.scss']
 })
@@ -26,12 +29,19 @@ export class TaskDetailComponent implements OnInit {
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly authService = inject(AuthService);
   private readonly dialog = inject(MatDialog);
+  private readonly sanitizer = inject(DomSanitizer);
 
   protected readonly task = signal<Task | null>(null);
   protected readonly isLoading = signal<boolean>(true);
   protected readonly isTimerRunning = signal<boolean>(false);
   protected readonly selectedFile = signal<File | null>(null);
+  protected readonly selectedSupportFile = signal<File | null>(null);
+  protected supportFileObservation: string = '';
+  protected readonly isSupportUploadMode = signal<boolean>(false);
   protected userRole: string | null = null;
+  protected readonly authorityName = signal<string>('');
+
+  @ViewChild('supportFileInput') supportFileInputRef!: ElementRef<HTMLInputElement>;
 
   private static readonly TASK_STATUS = {
     ASIGNADA: 'Asignada',
@@ -41,21 +51,29 @@ export class TaskDetailComponent implements OnInit {
     COMPLETADA: 'Completada'
   } as const;
 
-  protected breadcrumbs: BreadcrumbItem[] = [
-    { label: 'Home', route: '/dashboard', isActive: false },
-    { label: 'Tarea', isActive: true }
-  ];
+  get breadcrumbs(): BreadcrumbItem[] {
+    return [
+      { label: 'Inicio', route: '/dashboard', isActive: false },
+      { label: this.authorityName() || 'Autoridad', isActive: false },
+      { label: this.task()?.title || 'Tarea', isActive: true }
+    ];
+  }
   protected readonly timerTime = signal<string>('00:00');
-  protected readonly requirements = signal<TaskRequirement[]>([]);
   protected readonly documents = signal<TaskDocument[]>([]);
   protected readonly expandedInstructions = signal<Set<string>>(new Set(['requisitos']));
   protected readonly fileBaseUrl: string = environment.apiUrl.replace(/\/api$/, '');
+  protected readonly currentInstructionIndex = signal<number>(0);
 
   private timerInterval: any;
   private startTime: Date | null = null;
 
   ngOnInit(): void {
-    this.userRole = this.authService.userRole(); 
+    this.userRole = this.authService.userRole();
+    
+    const qp = this.route.snapshot.queryParamMap;
+    const authorityNameQP = qp.get('authorityName');
+    if (authorityNameQP) this.authorityName.set(authorityNameQP);
+    
     this.LoadTaskDetails();
   }
 
@@ -71,8 +89,8 @@ export class TaskDetailComponent implements OnInit {
     this.taskService.GetTaskById(+taskId).subscribe({
       next: (task: Task) => {
         this.task.set(task);
-        this.requirements.set(task.requirements || []);
         this.documents.set(task.documents || []);
+        this.currentInstructionIndex.set(0); 
         this.isLoading.set(false);
         this.cdr.detectChanges();
       },
@@ -92,12 +110,12 @@ export class TaskDetailComponent implements OnInit {
         return;
     }
 
-    const dialogRef = this.dialog.open(EvaluateTaskComponent, {
+    const dialogRef = this.dialog.open<EvaluateTaskComponent, { taskId: number }, boolean>(EvaluateTaskComponent, {
         width: '450px',
         data: { taskId: currentTask.id }
-    });
+    }) as any;
 
-    dialogRef.afterClosed().subscribe(result => {
+    (dialogRef.afterClosed() as any).subscribe((result: boolean | undefined) => {
         if (result === true) {
             this.toastService.ShowSuccess('Tarea actualizada. Recargando...');
             this.LoadTaskDetails();
@@ -110,6 +128,76 @@ export class TaskDetailComponent implements OnInit {
     if (input.files && input.files.length > 0) {
       this.selectedFile.set(input.files[0]);
     }
+  }
+
+  protected OnSupportFileSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    if (input.files && input.files.length > 0) {
+      this.selectedSupportFile.set(input.files[0]);
+    }
+  }
+
+  protected StartSupportUpload(): void {
+    this.isSupportUploadMode.set(true);
+    setTimeout(() => {
+      if (this.supportFileInputRef?.nativeElement) {
+        this.supportFileInputRef.nativeElement.click();
+      }
+    }, 0);
+  }
+
+  protected CancelSupportUpload(): void {
+    this.isSupportUploadMode.set(false);
+    this.selectedSupportFile.set(null);
+    this.supportFileObservation = '';
+    if (this.supportFileInputRef?.nativeElement) {
+      this.supportFileInputRef.nativeElement.value = '';
+    }
+  }
+
+  protected OnRemoveSupportFile(): void {
+    this.selectedSupportFile.set(null);
+    this.supportFileObservation = '';
+    if (this.supportFileInputRef?.nativeElement) {
+      this.supportFileInputRef.nativeElement.value = '';
+    }
+  }
+
+  protected OnUploadSupportDocument(): void {
+    const currentTask = this.task();
+    const fileToUpload = this.selectedSupportFile();
+    const observation = this.supportFileObservation?.trim() || '';
+
+    if (!currentTask) {
+      this.toastService.ShowError('No se ha podido identificar la tarea actual.');
+      return;
+    }
+
+    if (!fileToUpload) {
+      this.toastService.ShowError('Por favor, selecciona un archivo para subir.');
+      return;
+    }
+
+    this.isLoading.set(true);
+    this.taskService.UploadSupportDocument(currentTask.id, fileToUpload, observation)
+      .pipe(
+        finalize(() => {
+          this.isLoading.set(false);
+        })
+      )
+      .subscribe({
+        next: () => {
+          this.toastService.ShowSuccess('Documento de apoyo subido con éxito.');
+          this.selectedSupportFile.set(null);
+          this.supportFileObservation = '';
+          this.isSupportUploadMode.set(false);
+          this.LoadTaskDetails();
+        },
+        error: (err) => {
+          console.error('Error al subir documento de apoyo:', err);
+          this.toastService.ShowError('No se pudo subir el documento de apoyo.');
+        }
+      });
   }
 
   protected OnSendToReview(): void {
@@ -189,10 +277,70 @@ export class TaskDetailComponent implements OnInit {
     });
   }
 
-  protected DownloadFile(file: any): void {
-    const fileUrl = `${this.fileBaseUrl}/${file.url}`;
-    window.open(fileUrl, '_blank');
-    this.toastService.ShowInfo(`Descargando ${file.name}...`);
+  protected BuildFileUrl(file?: TaskFile | null): string | null {
+    if (!file?.url) {
+      return null;
+    }
+    const baseUrl = this.fileBaseUrl.endsWith('/')
+      ? this.fileBaseUrl.slice(0, -1)
+      : this.fileBaseUrl;
+    const relativePath = file.url.startsWith('/')
+      ? file.url
+      : `/${file.url}`;
+    return `${baseUrl}${relativePath}`;
+  }
+
+  protected IsPdf(file?: TaskFile | null): boolean {
+    if (!file) {
+      return false;
+    }
+    const mime = file.mime?.toLowerCase() ?? '';
+    if (mime.includes('pdf')) {
+      return true;
+    }
+    const name = file.name?.toLowerCase() ?? '';
+    const url = file.url?.toLowerCase() ?? '';
+    return name.endsWith('.pdf') || url.endsWith('.pdf');
+  }
+
+  protected DownloadFile(fileLike: any): void {
+    if (!fileLike) {
+      this.toastService.ShowError('Archivo no disponible para descargar.');
+      return;
+    }
+
+    const file: TaskFile | undefined = fileLike?.file ?? fileLike;
+
+    if (file?.url) {
+      const fileUrl = this.BuildFileUrl(file);
+      if (!fileUrl) {
+        this.toastService.ShowError('No se encontró la ruta del archivo.');
+        return;
+      }
+
+      const decodedName = this.DecodeName(file.name);
+      if (this.IsPdf(file) && typeof document !== 'undefined') {
+        const link = document.createElement('a');
+        link.href = fileUrl;
+        link.download = decodedName || 'documento.pdf';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        this.toastService.ShowInfo(`Descargando ${decodedName || 'archivo'}...`);
+      } else if (typeof window !== 'undefined') {
+        window.open(fileUrl, '_blank');
+        this.toastService.ShowInfo(`Abriendo ${decodedName || 'archivo'}...`);
+      }
+      return;
+    }
+
+    if (fileLike?.folderLink && typeof window !== 'undefined') {
+      window.open(fileLike.folderLink, '_blank');
+      this.toastService.ShowInfo('Abriendo enlace del documento...');
+      return;
+    }
+
+    this.toastService.ShowError('No fue posible procesar el archivo solicitado.');
   }
 
   protected DecodeName(name: string | undefined): string {
@@ -227,6 +375,29 @@ export class TaskDetailComponent implements OnInit {
 
   protected IsInstructionExpanded(instructionId: string): boolean {
     return this.expandedInstructions().has(instructionId);
+  }
+
+  protected NextInstruction(): void {
+    const currentTask = this.task();
+    if (!currentTask?.instructions) return;
+    const maxIndex = currentTask.instructions.length - 1;
+    const currentIndex = this.currentInstructionIndex();
+    if (currentIndex < maxIndex) {
+      this.currentInstructionIndex.set(currentIndex + 1);
+    }
+  }
+
+  protected PreviousInstruction(): void {
+    const currentIndex = this.currentInstructionIndex();
+    if (currentIndex > 0) {
+      this.currentInstructionIndex.set(currentIndex - 1);
+    }
+  }
+
+  protected GetCurrentInstruction(): any {
+    const currentTask = this.task();
+    if (!currentTask?.instructions) return null;
+    return currentTask.instructions[this.currentInstructionIndex()] || null;
   }
 
   protected GoBack(): void {
@@ -272,6 +443,129 @@ export class TaskDetailComponent implements OnInit {
     const statusName = currentTask.statusTask.name;
     return statusName === TaskDetailComponent.TASK_STATUS.ASIGNADA || 
            statusName === TaskDetailComponent.TASK_STATUS.COMPLETADA;
+  }
+
+
+  protected CanAttachFile(): boolean {
+    const currentTask = this.task();
+    if (!currentTask?.statusTask?.name) return false;
+    
+    const statusName = currentTask.statusTask.name;
+    const isAssignedOrWithComments = statusName === TaskDetailComponent.TASK_STATUS.ASIGNADA || 
+                                      statusName === TaskDetailComponent.TASK_STATUS.CON_COMENTARIOS;
+    
+    if (this.userRole === 'Gerente') {
+      return false;
+    }
+
+    if (this.userRole === 'Abogado') {
+      return this.IsCurrentUserAssignedToTask() && isAssignedOrWithComments;
+    }
+
+    return isAssignedOrWithComments;
+  }
+
+
+  protected CanUploadSupportDocuments(): boolean {
+    if (this.userRole === 'Gerente') {
+      return true;
+    }
+
+    if (this.userRole !== 'Abogado') {
+      return false;
+    }
+    
+    return !this.IsCurrentUserAssignedToTask();
+  }
+
+  protected CanReviewTask(): boolean {
+    if (this.userRole === 'Gerente') {
+      return true;
+    }
+
+    if (this.userRole === 'Abogado') {
+      return !this.IsCurrentUserAssignedToTask();
+    }
+
+    return false;
+  }
+
+  protected CanDeliverTask(): boolean {
+    if (this.userRole === 'Gerente') {
+      return false;
+    }
+
+    if (this.userRole === 'Abogado') {
+      return this.IsCurrentUserAssignedToTask();
+    }
+
+    return true;
+  }
+
+
+  protected GetPoliciesHtml(content?: string | null): SafeHtml {
+    if (!content) {
+      return this.sanitizer.bypassSecurityTrustHtml('<p class="text-muted">No hay políticas y procedimientos cargadas</p>');
+    }
+
+    const normalized = this.NormalizePoliciesContent(content);
+    const sanitized = this.sanitizer.sanitize(SecurityContext.HTML, normalized);
+
+    if (!sanitized) {
+      return this.sanitizer.bypassSecurityTrustHtml('<p class="text-muted">Contenido no disponible</p>');
+    }
+
+    return this.sanitizer.bypassSecurityTrustHtml(sanitized);
+  }
+
+  private NormalizePoliciesContent(content: string): string {
+    const trimmed = content?.trim() || '';
+    if (!trimmed) {
+      return '';
+    }
+
+    if (this.ContainsHtml(trimmed)) {
+      return trimmed;
+    }
+
+    return this.ConvertPlainTextToHtml(trimmed);
+  }
+
+  private ContainsHtml(content: string): boolean {
+    return /<\/?[a-z][\s\S]*>/i.test(content);
+  }
+
+  private ConvertPlainTextToHtml(text: string): string {
+    const escaped = this.EscapeHtml(text);
+    return escaped.replace(/\r?\n/g, '<br>');
+  }
+
+  private EscapeHtml(text: string): string {
+    return text
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+  protected IsCurrentUserAssignedToTask(): boolean {
+    const currentTask = this.task();
+    if (!currentTask) {
+      return false;
+    }
+
+    const currentUser = this.authService.currentUser() as User | null;
+    const currentUserId = currentUser?.id;
+    if (!currentUserId) {
+      return false;
+    }
+
+    const assignedUserId = currentTask.assignedTo?.id;
+    if (assignedUserId == null) {
+      return false;
+    }
+
+    return Number(assignedUserId) === Number(currentUserId);
   }
 
 }
