@@ -94,47 +94,11 @@ if [ -f "nest/package.json" ]; then
 fi
 echo ""
 
-# Desde runtime
-echo -e "${BOLD}Version desde Backend (Runtime):${NC}"
-HEALTH_RESPONSE=$(curl_timeout 3 http://localhost:3000/health)
-if [ -n "$HEALTH_RESPONSE" ]; then
-    echo "$HEALTH_RESPONSE" | grep -o '"version":"[^"]*"' | cut -d'"' -f4 || echo "1.0.0"
-    echo "$HEALTH_RESPONSE" | grep -o '"service":"[^"]*"' | cut -d'"' -f4 || echo ""
-else
-    echo "Backend no accesible"
-fi
-echo ""
-
 ################################################################################
-# 4. HEALTH CHECK Y SYSTEM INFO
+# 4. LOGS DE SERVICIOS
 ################################################################################
 echo "================================================================================"
-echo -e "${BOLD}4. HEALTH CHECK - ESTADO DEL SISTEMA${NC}"
-echo "================================================================================"
-
-echo -e "${BOLD}Endpoint: /health${NC}"
-HEALTH=$(curl_timeout 5 http://localhost:3000/health)
-if [ -n "$HEALTH" ]; then
-    echo "$HEALTH" | python3 -m json.tool 2>/dev/null || echo "$HEALTH"
-else
-    echo "No accesible"
-fi
-echo ""
-
-echo -e "${BOLD}Endpoint: /api/info${NC}"
-INFO=$(curl_timeout 5 http://localhost:3000/api/info)
-if [ -n "$INFO" ]; then
-    echo "$INFO" | python3 -m json.tool 2>/dev/null || echo "$INFO"
-else
-    echo "No accesible"
-fi
-echo ""
-
-################################################################################
-# 5. LOGS DE SERVICIOS
-################################################################################
-echo "================================================================================"
-echo -e "${BOLD}5. LOGS DE INICIO - BACKEND${NC}"
+echo -e "${BOLD}4. LOGS DE INICIO - BACKEND${NC}"
 echo "================================================================================"
 BACKEND_CONTAINER=$(docker ps --format "{{.Names}}" | grep -i backend | head -1)
 if [ -z "$BACKEND_CONTAINER" ]; then
@@ -147,10 +111,10 @@ docker logs "$BACKEND_CONTAINER" --tail 30 2>/dev/null || echo "No se pudieron o
 echo ""
 
 ################################################################################
-# 6. RECURSOS DEL SERVIDOR
+# 5. RECURSOS DEL SERVIDOR
 ################################################################################
 echo "================================================================================"
-echo -e "${BOLD}6. RECURSOS DEL SERVIDOR${NC}"
+echo -e "${BOLD}5. RECURSOS DEL SERVIDOR${NC}"
 echo "================================================================================"
 
 echo -e "${BOLD}Espacio en Disco:${NC}"
@@ -166,10 +130,10 @@ lscpu 2>/dev/null | grep -E "Model name|CPU\(s\)|Architecture" | head -5 || cat 
 echo ""
 
 ################################################################################
-# 7. URLs DE ACCESO
+# 6. URLs DE ACCESO
 ################################################################################
 echo "================================================================================"
-echo -e "${BOLD}7. URLs DE ACCESO DESDE INTERNET${NC}"
+echo -e "${BOLD}6. URLs DE ACCESO DESDE INTERNET${NC}"
 echo "================================================================================"
 if [ "$PUBLIC_IP" != "No disponible" ] && [ -n "$PUBLIC_IP" ]; then
     echo -e "${YELLOW}Backend Health:${NC} http://${PUBLIC_IP}:3000/health"
@@ -183,12 +147,15 @@ fi
 echo ""
 
 ################################################################################
-# 8. RESUMEN - NUMERO DE SERIE COMPLETO
+# 7. RESUMEN - NUMERO DE SERIE COMPLETO
 ################################################################################
 echo "================================================================================"
-echo -e "${BOLD}8. RESUMEN - NUMERO DE SERIE / IDENTIFICADOR UNICO${NC}"
+echo -e "${BOLD}7. RESUMEN - NUMERO DE SERIE / IDENTIFICADOR UNICO${NC}"
 echo "================================================================================"
-VERSION=$(echo "$HEALTH_RESPONSE" | grep -o '"version":"[^"]*"' | cut -d'"' -f4 || echo "1.0.0")
+VERSION="1.0.0"
+if [ -f "angular/package.json" ]; then
+    VERSION=$(grep '"version"' angular/package.json | head -1 | cut -d'"' -f4)
+fi
 echo -e "${GREEN}Version del Software:${NC} ${BOLD}${VERSION}${NC}"
 echo -e "${GREEN}Hostname del Servidor:${NC} ${BOLD}$(hostname)${NC}"
 echo -e "${GREEN}IP Publica:${NC} ${BOLD}${PUBLIC_IP}${NC}"
