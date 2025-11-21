@@ -971,14 +971,44 @@ export class CaseFilesService {
     };
 
     // Documentos (apoyo o con tarea)
+    const addedDocumentsByBatch = new Map<string, any[]>();
+    
     for (const document of caseFile.documents || []) {
       if (!document?.file) continue;
-      if ((document.documentType?.name || '').toLowerCase() === 'seguimiento') continue; 
-      const key = document.task?.id ?? `doc-${document.id}`;
-      const uploader = document.uploadedBy ? `${document.uploadedBy.firstName} ${document.uploadedBy.lastName}` : 'Sistema';
-      const title = document.task ? (document.task.title || 'Tarea') : (document.documentType?.name || 'Documento');
-      const taskInfo = buildTaskInfoFromTask(document.task, title, uploader);
-      pushDoc(key, document, taskInfo, document.createdAt, undefined, { kind: document.task ? 'task' : 'support', dueDate: document.task?.dueDate || undefined });
+      if ((document.documentType?.name || '').toLowerCase() === 'seguimiento') continue;
+      
+      const documentTypeName = (document.documentType?.name || '').toLowerCase();
+      const isAddedToCaseFile = documentTypeName === 'agregados al expediente';
+      
+      if (isAddedToCaseFile && !document.task) {
+        const batchKey = document.uploadBatchId || `doc-${document.id}`;
+        if (!addedDocumentsByBatch.has(batchKey)) {
+          addedDocumentsByBatch.set(batchKey, []);
+        }
+        addedDocumentsByBatch.get(batchKey)!.push(document);
+      } else {
+        const key = document.task?.id ?? `doc-${document.id}`;
+        const uploader = document.uploadedBy ? `${document.uploadedBy.firstName} ${document.uploadedBy.lastName}` : 'Sistema';
+        const title = document.task ? (document.task.title || 'Tarea') : (document.documentType?.name || 'Documento');
+        const taskInfo = buildTaskInfoFromTask(document.task, title, uploader);
+        pushDoc(key, document, taskInfo, document.createdAt, undefined, { kind: document.task ? 'task' : 'support', dueDate: document.task?.dueDate || undefined });
+      }
+    }
+    
+    for (const [batchKey, documents] of addedDocumentsByBatch.entries()) {
+      if (documents.length === 0) continue;
+      
+      const firstDoc = documents[0];
+      const uploader = firstDoc.uploadedBy ? `${firstDoc.uploadedBy.firstName} ${firstDoc.uploadedBy.lastName}` : 'Sistema';
+      const title = 'Agregados al expediente';
+      const taskInfo = buildTaskInfoFromTask(null, title, uploader);
+      const key = `added-${caseFileId}-${batchKey}`;
+      
+      const groupTimestamp = firstDoc.createdAt;
+      
+      for (const doc of documents) {
+        pushDoc(key, doc, taskInfo, groupTimestamp, undefined, { kind: 'support' });
+      }
     }
 
     // Seguimientos

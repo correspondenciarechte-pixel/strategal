@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException, Inject } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { Repository, In } from 'typeorm';
 import { Document } from './document.entity';
 import { DocumentType } from '../document-type/document-type.entity';
 import { FilesService } from '../file/file.service';
@@ -154,4 +154,13 @@ export class DocumentsService {
     });
     return allVersions;
   }
+
+  async update(id: number, data: Partial<Document>): Promise<Document> {
+    await this.documentsRepository.update(id, data);
+    return this.documentsRepository.findOne({ 
+      where: { id },
+      relations: ['file', 'documentType', 'caseFile', 'task', 'uploadedBy']
+    });
+  }
+
 }
