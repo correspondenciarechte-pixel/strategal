@@ -705,7 +705,7 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
         error: (error: unknown) => {
           console.error('Error guardando:', error);
           const message = error instanceof Error ? error.message : null;
-          alert(message ? `Error: ${message}` : 'Error de red. Revisa la consola.');
+          alert(message ? `Error: ${message}` : 'Contacte con el administrador del sistema.');
         }
       });
   }

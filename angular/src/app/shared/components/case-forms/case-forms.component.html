@@ -97,9 +97,17 @@
                           (mousedown)="SelectSourceCase(caseFile)">
                           <span>
                             <strong>{{ caseFile.caseNumber }}</strong>
-                            @if (caseFile.location) {
-                              <small class="text-muted d-block">{{ caseFile.location }}</small>
-                            }
+                            <small class="text-muted d-block">
+                              @if (caseFile.id) {
+                                <span>ID: {{ caseFile.id }}</span>
+                              }
+                              @if (caseFile.id && caseFile.client?.name) {
+                                <span> • </span>
+                              }
+                              @if (caseFile.client?.name) {
+                                <span>{{ caseFile.client.name }}</span>
+                              }
+                            </small>
                           </span>
                           <span class="badge" [class]="'bg-' + (caseFile.statusColor || 'secondary')">{{ caseFile.caseStatus }}</span>
                         </button>
