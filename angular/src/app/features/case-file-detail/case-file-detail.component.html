@@ -50,9 +50,36 @@
                 <option value="alphabetical" [selected]="currentOrder() === 'alphabetical'">Orden alfabético</option>
               </select>
               <div class="action-buttons">
-                <button class="action-btn"><span class="material-symbols-outlined">description</span></button>
-                <button class="action-btn"><span class="material-symbols-outlined">folder</span></button>
+                <button 
+                  class="action-btn" 
+                  (click)="OnUploadFileClick()"
+                  [disabled]="isUploading()"
+                  title="Subir archivo">
+                  <span class="material-symbols-outlined">description</span>
+                </button>
+                <button 
+                  class="action-btn" 
+                  (click)="OnUploadFolderClick()"
+                  [disabled]="isUploading()"
+                  title="Subir carpeta">
+                  <span class="material-symbols-outlined">folder</span>
+                </button>
               </div>
+              <input 
+                type="file" 
+                id="file-input-history" 
+                style="display: none;" 
+                (change)="OnFileSelected($event)"
+                [disabled]="isUploading()">
+              <input 
+                type="file" 
+                id="folder-input-history" 
+                style="display: none;" 
+                webkitdirectory 
+                directory 
+                multiple
+                (change)="OnFolderSelected($event)"
+                [disabled]="isUploading()">
             </div>
 
        
