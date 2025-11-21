@@ -3,10 +3,22 @@
 ################################################################################
 # GENERADOR COMPLETO DE EVIDENCIAS - STRATEGAL
 # Jarabesoft - Para comprobación de uso de recursos de gobierno
-# Fecha límite: 27 de noviembre
 ################################################################################
 
-set -e  # Salir si hay error en algún comando
+# No usar set -e para que continúe aunque haya errores en algunos comandos
+
+# Función para curl con timeout (compatible con sistemas sin comando timeout)
+curl_timeout() {
+    local timeout_sec=$1
+    shift
+    # Si timeout está disponible, usarlo
+    if command -v timeout >/dev/null 2>&1; then
+        timeout "$timeout_sec" curl -s --max-time "$timeout_sec" "$@" 2>/dev/null
+    else
+        # Si no, usar --max-time de curl directamente
+        curl -s --max-time "$timeout_sec" "$@" 2>/dev/null
+    fi
+}
 
 # Colores para output
 RED='\033[0;31m'
@@ -100,7 +112,8 @@ print_success "Información del servidor capturada"
 
 # 1.2 IP Pública y Red
 print_info "Obteniendo información de red e IP pública..."
-PUBLIC_IP=$(curl -s ifconfig.me 2>/dev/null || curl -s ipinfo.io/ip 2>/dev/null || echo "No disponible")
+# Timeout de 5 segundos para obtener IP pública
+PUBLIC_IP=$(curl_timeout 5 ifconfig.me || curl_timeout 5 ipinfo.io/ip || echo "No disponible")
 {
     echo "========================================"
     echo "CONFIGURACIÓN DE RED"
@@ -117,7 +130,7 @@ PUBLIC_IP=$(curl -s ifconfig.me 2>/dev/null || curl -s ipinfo.io/ip 2>/dev/null 
     ip addr show 2>/dev/null || ifconfig 2>/dev/null || echo "Comando no disponible"
     echo ""
     echo "=== INFORMACIÓN DE IP PÚBLICA ==="
-    curl -s ipinfo.io/json 2>/dev/null | head -30 || echo "No disponible"
+    curl_timeout 3 ipinfo.io/json | head -30 || echo "No disponible (timeout o no accesible)"
 } > "$OUTPUT_DIR/02_servidor_red_ips.txt" 2>&1
 print_success "Información de red capturada - IP Pública: $PUBLIC_IP"
 
@@ -130,22 +143,27 @@ print_info "Verificando proveedor cloud..."
     echo "Fecha: $(date '+%Y-%m-%d %H:%M:%S')"
     echo ""
     echo "=== AWS EC2 (si aplica) ==="
-    if curl -s http://169.254.169.254/latest/meta-data/instance-id >/dev/null 2>&1; then
-        echo "Instance ID: $(curl -s http://169.254.169.254/latest/meta-data/instance-id)"
-        echo "Public IP: $(curl -s http://169.254.169.254/latest/meta-data/public-ipv4)"
-        echo "Instance Type: $(curl -s http://169.254.169.254/latest/meta-data/instance-type)"
-        echo "Availability Zone: $(curl -s http://169.254.169.254/latest/meta-data/placement/availability-zone)"
+    # Timeout muy corto (1 segundo) para evitar que se quede trabado
+    echo "Verificando AWS EC2..."
+    if curl_timeout 1 http://169.254.169.254/latest/meta-data/instance-id >/dev/null 2>&1; then
+        echo "Instance ID: $(curl_timeout 1 http://169.254.169.254/latest/meta-data/instance-id || echo 'N/A')"
+        echo "Public IP: $(curl_timeout 1 http://169.254.169.254/latest/meta-data/public-ipv4 || echo 'N/A')"
+        echo "Instance Type: $(curl_timeout 1 http://169.254.169.254/latest/meta-data/instance-type || echo 'N/A')"
     else
-        echo "No es AWS EC2 o no accesible"
+        echo "No es AWS EC2 (timeout o no accesible)"
     fi
     echo ""
     echo "=== DigitalOcean (si aplica) ==="
-    if curl -s http://169.254.169.254/metadata/v1/id >/dev/null 2>&1; then
-        echo "Droplet ID: $(curl -s http://169.254.169.254/metadata/v1/id)"
-        echo "Public IP: $(curl -s http://169.254.169.254/metadata/v1/interfaces/public/0/ipv4/address)"
+    echo "Verificando DigitalOcean..."
+    if curl_timeout 1 http://169.254.169.254/metadata/v1/id >/dev/null 2>&1; then
+        echo "Droplet ID: $(curl_timeout 1 http://169.254.169.254/metadata/v1/id || echo 'N/A')"
+        echo "Public IP: $(curl_timeout 1 http://169.254.169.254/metadata/v1/interfaces/public/0/ipv4/address || echo 'N/A')"
     else
-        echo "No es DigitalOcean o no accesible"
+        echo "No es DigitalOcean (timeout o no accesible)"
     fi
+    echo ""
+    echo "Nota: Si no aparece información arriba, el servidor no es AWS EC2 ni DigitalOcean"
+    echo "Esto es normal si el servidor es de otro proveedor o servidor propio."
 } > "$OUTPUT_DIR/03_servidor_proveedor_cloud.txt" 2>&1
 print_success "Información de proveedor cloud capturada"
 
@@ -290,7 +308,12 @@ fi
     echo "Fecha: $(date '+%Y-%m-%d %H:%M:%S')"
     echo "Contenedor: $DB_CONTAINER"
     echo ""
-    docker exec "$DB_CONTAINER" mysqladmin ping -h 127.0.0.1 -uroot -p"${MYSQL_ROOT_PASSWORD:***REMOVED***" 2>&1 || echo "No se pudo verificar BD. Verifica credenciales."
+    # Intentar verificar BD con timeout
+    if command -v timeout >/dev/null 2>&1; then
+        timeout 5 docker exec "$DB_CONTAINER" mysqladmin ping -h 127.0.0.1 -uroot -p"${MYSQL_ROOT_PASSWORD:***REMOVED***" 2>&1 || echo "No se pudo verificar BD. Verifica credenciales o que el contenedor esté corriendo."
+    else
+        docker exec "$DB_CONTAINER" mysqladmin ping -h 127.0.0.1 -uroot -p"${MYSQL_ROOT_PASSWORD:***REMOVED***" 2>&1 || echo "No se pudo verificar BD. Verifica credenciales o que el contenedor esté corriendo."
+    fi
 } > "$OUTPUT_DIR/10_estado_bd.txt" 2>&1
 print_success "Estado de BD capturado"
 
@@ -309,14 +332,24 @@ print_info "Verificando health check del backend..."
     echo "Fecha: $(date '+%Y-%m-%d %H:%M:%S')"
     echo ""
     echo "=== ENDPOINT: /health ==="
-    curl -s http://localhost:3000/health 2>&1 | python3 -m json.tool 2>/dev/null || curl -s http://localhost:3000/health 2>&1 || echo "No accesible"
+    HEALTH_RESPONSE=$(curl_timeout 5 http://localhost:3000/health)
+    if [ -n "$HEALTH_RESPONSE" ]; then
+        echo "$HEALTH_RESPONSE" | python3 -m json.tool 2>/dev/null || echo "$HEALTH_RESPONSE"
+    else
+        echo "No accesible - Backend puede no estar corriendo"
+    fi
     echo ""
     echo ""
     echo "=== ENDPOINT: /api/info ==="
-    curl -s http://localhost:3000/api/info 2>&1 | python3 -m json.tool 2>/dev/null || curl -s http://localhost:3000/api/info 2>&1 || echo "No accesible"
+    INFO_RESPONSE=$(curl_timeout 5 http://localhost:3000/api/info)
+    if [ -n "$INFO_RESPONSE" ]; then
+        echo "$INFO_RESPONSE" | python3 -m json.tool 2>/dev/null || echo "$INFO_RESPONSE"
+    else
+        echo "No accesible - Backend puede no estar corriendo"
+    fi
 } > "$OUTPUT_DIR/11_health_check.txt" 2>&1
 
-if curl -s http://localhost:3000/health >/dev/null 2>&1; then
+if curl_timeout 3 http://localhost:3000/health >/dev/null 2>&1; then
     print_success "Health check capturado - Backend funcionando"
 else
     print_warning "Health check no accesible - Verifica que el backend esté corriendo"
@@ -352,10 +385,10 @@ print_info "Obteniendo versiones del software..."
     echo ""
     echo "=== VERSIONES DESDE RUNTIME ==="
     echo "Health Check Version:"
-    curl -s http://localhost:3000/health 2>/dev/null | grep -o '"version":"[^"]*"' || echo "No disponible"
+    curl_timeout 3 http://localhost:3000/health | grep -o '"version":"[^"]*"' || echo "No disponible"
     echo ""
     echo "System Info Version:"
-    curl -s http://localhost:3000/api/info 2>/dev/null | grep -o '"version":"[^"]*"' || echo "No disponible"
+    curl_timeout 3 http://localhost:3000/api/info | grep -o '"version":"[^"]*"' || echo "No disponible"
 } > "$OUTPUT_DIR/12_versiones_software.txt" 2>&1
 print_success "Versiones capturadas"
 
@@ -370,7 +403,7 @@ print_info "Generando información de número de serie..."
     echo "Para software desarrollado a medida, el 'número de serie' es:"
     echo ""
     echo "1. VERSIÓN DEL SOFTWARE:"
-    VERSION=$(curl -s http://localhost:3000/health 2>/dev/null | grep -o '"version":"[^"]*"' | cut -d'"' -f4 || echo "1.0.0")
+    VERSION=$(curl_timeout 3 http://localhost:3000/health | grep -o '"version":"[^"]*"' | cut -d'"' -f4 || echo "1.0.0")
     echo "   Versión: $VERSION"
     echo ""
     echo "2. HOSTNAME DEL SERVIDOR:"
@@ -383,7 +416,7 @@ print_info "Generando información de número de serie..."
     docker ps --format "   {{.Names}}: {{.ID}}" 2>/dev/null | head -10 || echo "   No disponible"
     echo ""
     echo "5. BUILD DATE:"
-    curl -s http://localhost:3000/health 2>/dev/null | grep -o '"buildDate":"[^"]*"' || echo "   No disponible"
+    curl_timeout 3 http://localhost:3000/health | grep -o '"buildDate":"[^"]*"' || echo "   No disponible"
 } > "$OUTPUT_DIR/13_numero_serie.txt" 2>&1
 print_success "Información de número de serie generada"
 
@@ -474,18 +507,6 @@ print_header "6. GENERANDO RESUMEN Y URLs DE ACCESO"
     echo "  [ ] Swagger docs (http://[IP]:3000/api/docs)"
     echo "  [ ] phpMyAdmin con base de datos"
     echo ""
-    echo "========================================"
-    echo "INSTRUCCIONES FINALES"
-    echo "========================================"
-    echo ""
-    echo "1. Revisa todos los archivos generados en: $OUTPUT_DIR"
-    echo "2. Obtén la IP pública si no se capturó: curl ifconfig.me"
-    echo "3. Abre las URLs desde TU computadora (no desde el servidor)"
-    echo "4. Toma capturas de pantalla mostrando la IP pública en la barra"
-    echo "5. Incluye fecha/hora en cada captura"
-    echo "6. La evidencia más importante es el acceso desde IP pública"
-    echo ""
-    echo "Fecha límite de entrega: 27 de noviembre"
     echo ""
 } > "$OUTPUT_DIR/00_RESUMEN_EJECUTIVO.txt"
 
@@ -511,8 +532,6 @@ echo "4. Toma capturas de pantalla con la IP pública visible"
 echo ""
 echo -e "${YELLOW}${BOLD}IMPORTANTE:${NC} La evidencia más crítica es demostrar que"
 echo "el servidor es accesible desde internet con IP pública."
-echo ""
-echo -e "${BOLD}Fecha límite:${NC} 27 de noviembre"
 echo ""
 
 # Mostrar IP pública si está disponible
