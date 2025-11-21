@@ -1,0 +1,32 @@
+========================================
+IMÁGENES DOCKER
+========================================
+Fecha: 2025-11-21 16:56:32
+
+=== IMÁGENES DE STRATEGAL ===
+REPOSITORY              TAG       IMAGE ID       SIZE
+strategal-frontend      latest    eda367f253d8   62.8MB
+strategal-backend       latest    b4b8594c249b   254MB
+
+=== TODAS LAS IMÁGENES ===
+REPOSITORY              TAG       IMAGE ID       CREATED             SIZE
+strategal-frontend      latest    eda367f253d8   52 minutes ago      62.8MB
+strategal-backend       latest    b4b8594c249b   55 minutes ago      254MB
+<none>                  <none>    2cec27850eb2   About an hour ago   62.8MB
+<none>                  <none>    2d2d9f9dca05   About an hour ago   62.8MB
+<none>                  <none>    1d5fc8bd04a3   19 hours ago        62.8MB
+<none>                  <none>    d1cbb5baeb8e   25 hours ago        62.8MB
+<none>                  <none>    621f214765c6   25 hours ago        62.7MB
+<none>                  <none>    8ae2244b128b   38 hours ago        62.7MB
+<none>                  <none>    b5797c572bd2   38 hours ago        248MB
+<none>                  <none>    983f20866ef8   38 hours ago        62.7MB
+<none>                  <none>    726d4c4c7b2b   39 hours ago        62.7MB
+<none>                  <none>    548a4e22846e   39 hours ago        62.5MB
+<none>                  <none>    987451c0f12a   2 weeks ago         62.5MB
+<none>                  <none>    038cd09a7780   2 weeks ago         62.4MB
+<none>                  <none>    76a7f494e398   2 weeks ago         249MB
+<none>                  <none>    d098b7de5848   2 weeks ago         62.4MB
+<none>                  <none>    5814285578d1   2 weeks ago         58.3MB
+<none>                  <none>    a00fe61bddfa   2 weeks ago         249MB
+phpmyadmin/phpmyadmin   latest    e66b1f5a8c58   6 weeks ago         742MB
+mysql                   8.0.43    8f51417dfdbf   8 weeks ago         780MB

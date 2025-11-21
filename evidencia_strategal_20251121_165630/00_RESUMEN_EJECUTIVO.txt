@@ -1,0 +1,74 @@
+========================================
+RESUMEN EJECUTIVO - EVIDENCIA STRATEGAL
+========================================
+
+Fecha de generación: 2025-11-21 16:56:33
+Proyecto: Strategal - Sistema de Gestión Legal
+Desarrollado por: Jarabesoft
+Hostname del servidor: strategal
+IP Pública: 96.44.146.190
+
+========================================
+ARCHIVOS GENERADOS
+========================================
+
+SERVIDOR:
+  01_servidor_hostname_sistema.txt - Hostname y sistema operativo
+  02_servidor_red_ips.txt - Configuración de red e IP pública
+  03_servidor_proveedor_cloud.txt - Información de proveedor cloud
+  04_servidor_recursos.txt - Recursos del servidor (CPU, RAM, disco)
+
+DOCKER:
+  05_docker_contenedores.txt - Estado de contenedores (CONTAINER IDs)
+  06_docker_imagenes.txt - Imágenes Docker construidas
+  07_docker_sistema.txt - Información del sistema Docker
+
+SERVICIOS:
+  08_logs_backend.txt - Logs de inicio del backend
+  09_logs_frontend.txt - Logs del frontend
+  10_estado_bd.txt - Estado de la base de datos
+
+FUNCIONAMIENTO:
+  11_health_check.txt - Health check y system info (NÚMERO DE SERIE)
+
+VERSIONES:
+  12_versiones_software.txt - Versiones del software
+  13_numero_serie.txt - Información completa de número de serie
+
+========================================
+URLs PARA CAPTURAS DESDE TU PC
+========================================
+
+IMPORTANTE: Abre estas URLs desde TU COMPUTADORA (no desde el servidor)
+para demostrar que el servidor es accesible desde internet.
+
+Backend Health Check:
+  http://96.44.146.190:3000/health
+
+Backend System Info (muestra número de serie):
+  http://96.44.146.190:3000/api/info
+
+Frontend:
+  http://96.44.146.190:4205
+
+phpMyAdmin:
+  http://96.44.146.190:8080
+
+========================================
+CHECKLIST DE CAPTURAS DE PANTALLA
+========================================
+
+OBLIGATORIAS:
+  [ ] Terminal SSH mostrando usuario@hostname-servidor
+  [ ] Health check desde MI PC con IP pública en barra de direcciones
+  [ ] System info (/api/info) mostrando versión y hostname
+  [ ] Contenedores Docker corriendo (docker ps)
+  [ ] Container IDs visibles (número de serie Docker)
+
+RECOMENDADAS:
+  [ ] Frontend accesible desde IP pública
+  [ ] Footer de la aplicación mostrando versión
+  [ ] Swagger docs (http://[IP]:3000/api/docs)
+  [ ] phpMyAdmin con base de datos
+
+

@@ -1,0 +1,28 @@
+========================================
+CONTENEDORES DOCKER
+========================================
+Fecha: 2025-11-21 16:56:32
+
+=== TODOS LOS CONTENEDORES ===
+CONTAINER ID   IMAGE                          COMMAND                  CREATED          STATUS                      PORTS                                                    NAMES
+95361ea950c8   strategal-frontend             "/entrypoint.sh"         52 minutes ago   Up 52 minutes (healthy)     0.0.0.0:4205->80/tcp, [::]:4205->80/tcp                  strategal-frontend-1
+db8ba6633e81   phpmyadmin/phpmyadmin:latest   "/docker-entrypoint.…"   52 minutes ago   Up 52 minutes               0.0.0.0:8080->80/tcp, [::]:8080->80/tcp                  strategal_phpmyadmin
+bfd6e49884d5   strategal-backend              "dumb-init -- /entry…"   52 minutes ago   Up 52 minutes (unhealthy)   0.0.0.0:3000->3000/tcp, [::]:3000->3000/tcp              strategal_backend
+a944202367ed   mysql:8.0.43                   "docker-entrypoint.s…"   52 minutes ago   Up 52 minutes (healthy)     0.0.0.0:3306->3306/tcp, [::]:3306->3306/tcp, 33060/tcp   mysql_db
+
+=== CONTENEDORES ACTIVOS (formato tabla) ===
+NAMES                  IMAGE                          STATUS                      PORTS
+strategal-frontend-1   strategal-frontend             Up 52 minutes (healthy)     0.0.0.0:4205->80/tcp, [::]:4205->80/tcp
+strategal_phpmyadmin   phpmyadmin/phpmyadmin:latest   Up 52 minutes               0.0.0.0:8080->80/tcp, [::]:8080->80/tcp
+strategal_backend      strategal-backend              Up 52 minutes (unhealthy)   0.0.0.0:3000->3000/tcp, [::]:3000->3000/tcp
+mysql_db               mysql:8.0.43                   Up 52 minutes (healthy)     0.0.0.0:3306->3306/tcp, [::]:3306->3306/tcp, 33060/tcp
+
+=== INFORMACIÓN DETALLADA (docker-compose) ===
+docker-compose no disponible
+
+=== CONTAINER IDs COMPLETOS (NÚMERO DE SERIE) ===
+NAMES                  CONTAINER ID                                                       IMAGE
+strategal-frontend-1   95361ea950c8b2a612073fbc37ac59a73d02ab99f3a75fc6416e91877bbc8a4b   strategal-frontend
+strategal_phpmyadmin   db8ba6633e8175330d497fbe30e2903d7aa130363dd2ca67bad215885c96e1e4   phpmyadmin/phpmyadmin:latest
+strategal_backend      bfd6e49884d529902857c5b08c349de093c9b97452e2bc11bba04e8a9295a198   strategal-backend
+mysql_db               a944202367ed741f9db4eac1611dded4b03bd6162a0e3a2a37066431f38ef078   mysql:8.0.43

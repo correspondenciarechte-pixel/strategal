@@ -1,0 +1,24 @@
+========================================
+NÚMERO DE SERIE / IDENTIFICADOR ÚNICO
+========================================
+Fecha: 2025-11-21 16:56:33
+
+Para software desarrollado a medida, el 'número de serie' es:
+
+1. VERSIÓN DEL SOFTWARE:
+   Versión: 
+
+2. HOSTNAME DEL SERVIDOR:
+   Hostname: strategal
+
+3. IP PÚBLICA:
+   IP Pública: 96.44.146.190
+
+4. CONTAINER IDs (Identificadores únicos Docker):
+strategal-frontend-1: 95361ea950c8
+strategal_phpmyadmin: db8ba6633e81
+strategal_backend: bfd6e49884d5
+mysql_db: a944202367ed
+
+5. BUILD DATE:
+   No disponible

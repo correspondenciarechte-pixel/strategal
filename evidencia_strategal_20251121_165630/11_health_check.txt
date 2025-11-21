@@ -1,0 +1,23 @@
+========================================
+HEALTH CHECK - BACKEND
+========================================
+Fecha: 2025-11-21 16:56:33
+
+=== ENDPOINT: /health ===
+{
+    "success": false,
+    "statusCode": 404,
+    "message": "Cannot GET /health",
+    "timestamp": "2025-11-21T16:56:33.509Z",
+    "path": "/health"
+}
+
+
+=== ENDPOINT: /api/info ===
+{
+    "success": false,
+    "statusCode": 404,
+    "message": "Cannot GET /api/info",
+    "timestamp": "2025-11-21T16:56:33.554Z",
+    "path": "/api/info"
+}

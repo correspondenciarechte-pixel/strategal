@@ -1,0 +1,9 @@
+========================================
+ESTADO DE BASE DE DATOS
+========================================
+Fecha: 2025-11-21 16:56:33
+Contenedor: mysql_db
+
+mysqladmin: [Warning] Using a password on the command line interface can be insecure.
+mysqladmin: connect to server at '127.0.0.1' failed
+error: 'Access denied for user 'root'@'127.0.0.1' (using password: YES)'

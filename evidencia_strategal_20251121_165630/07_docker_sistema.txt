@@ -1,0 +1,98 @@
+========================================
+INFORMACIÓN DEL SISTEMA DOCKER
+========================================
+Fecha: 2025-11-21 16:56:32
+
+=== DOCKER INFO ===
+Client: Docker Engine - Community
+ Version:    28.5.1
+ Context:    default
+ Debug Mode: false
+ Plugins:
+  buildx: Docker Buildx (Docker Inc.)
+    Version:  v0.29.1
+    Path:     /usr/libexec/docker/cli-plugins/docker-buildx
+  compose: Docker Compose (Docker Inc.)
+    Version:  v2.40.3
+    Path:     /usr/libexec/docker/cli-plugins/docker-compose
+
+Server:
+ Containers: 4
+  Running: 4
+  Paused: 0
+  Stopped: 0
+ Images: 20
+ Server Version: 28.5.1
+ Storage Driver: overlay2
+  Backing Filesystem: extfs
+  Supports d_type: true
+  Using metacopy: false
+  Native Overlay Diff: true
+  userxattr: false
+ Logging Driver: json-file
+ Cgroup Driver: systemd
+ Cgroup Version: 2
+ Plugins:
+  Volume: local
+  Network: bridge host ipvlan macvlan null overlay
+  Log: awslogs fluentd gcplogs gelf journald json-file local splunk syslog
+ CDI spec directories:
+  /etc/cdi
+  /var/run/cdi
+ Swarm: inactive
+ Runtimes: io.containerd.runc.v2 runc
+ Default Runtime: runc
+ Init Binary: docker-init
+ containerd version: b98a3aace656320842a23f4a392a33f46af97866
+ runc version: v1.3.0-0-g4ca628d1
+ init version: de40ad0
+ Security Options:
+  apparmor
+  seccomp
+   Profile: builtin
+  cgroupns
+ Kernel Version: 5.15.0-161-generic
+ Operating System: Ubuntu 22.04.5 LTS
+ OSType: linux
+ Architecture: x86_64
+ CPUs: 1
+ Total Memory: 957.5MiB
+ Name: strategal
+ ID: 89b22027-cb26-4c5f-9aeb-308b0056bfdf
+ Docker Root Dir: /var/lib/docker
+ Debug Mode: false
+ Experimental: false
+ Insecure Registries:
+  ::1/128
+
+=== ESTADO DE DOCKER SERVICE ===
+● docker.service - Docker Application Container Engine
+     Loaded: loaded (/lib/systemd/system/docker.service; enabled; vendor preset: enabled)
+     Active: active (running) since Tue 2025-11-18 05:52:20 UTC; 3 days ago
+TriggeredBy: ● docker.socket
+       Docs: https://docs.docker.com
+   Main PID: 700 (dockerd)
+      Tasks: 72
+     Memory: 105.8M
+        CPU: 5min 34.007s
+     CGroup: /system.slice/docker.service
+             ├─    700 /usr/bin/dockerd -H fd:// --containerd=/run/containerd/containerd.sock
+             ├─1005212 /usr/bin/docker-proxy -proto tcp -host-ip 0.0.0.0 -host-port 3306 -container-ip 172.18.0.2 -container-port 3306 -use-listen-fd
+             ├─1005217 /usr/bin/docker-proxy -proto tcp -host-ip :: -host-port 3306 -container-ip 172.18.0.2 -container-port 3306 -use-listen-fd
+             ├─1005605 /usr/bin/docker-proxy -proto tcp -host-ip 0.0.0.0 -host-port 8080 -container-ip 172.18.0.3 -container-port 80 -use-listen-fd
+             ├─1005610 /usr/bin/docker-proxy -proto tcp -host-ip :: -host-port 8080 -container-ip 172.18.0.3 -container-port 80 -use-listen-fd
+             ├─1006361 /usr/bin/docker-proxy -proto tcp -host-ip 0.0.0.0 -host-port 4205 -container-ip 172.18.0.5 -container-port 80 -use-listen-fd
+             ├─1006367 /usr/bin/docker-proxy -proto tcp -host-ip :: -host-port 4205 -container-ip 172.18.0.5 -container-port 80 -use-listen-fd
+             ├─1006865 /usr/bin/docker-proxy -proto tcp -host-ip 0.0.0.0 -host-port 3000 -container-ip 172.18.0.4 -container-port 3000 -use-listen-fd
+             └─1006891 /usr/bin/docker-proxy -proto tcp -host-ip :: -host-port 3000 -container-ip 172.18.0.4 -container-port 3000 -use-listen-fd
+
+Nov 21 16:54:44 strategal dockerd[700]: time="2025-11-21T16:54:44.116368988Z" level=warning msg="Health check for container bfd6e49884d529902857c5b08c349de093c9b97452e2bc11bba04e8a9295a198 error: OCI runtime exec failed: exec failed: unable to start container process: exec: \"curl\": executable file not found in $PATH: unknown"
+Nov 21 16:55:14 strategal dockerd[700]: time="2025-11-21T16:55:14.162303932Z" level=error msg="copy stream failed" error="reading from a closed fifo" stream=stdout
+Nov 21 16:55:14 strategal dockerd[700]: time="2025-11-21T16:55:14.162868325Z" level=error msg="copy stream failed" error="reading from a closed fifo" stream=stderr
+Nov 21 16:55:14 strategal dockerd[700]: time="2025-11-21T16:55:14.164275773Z" level=warning msg="Health check for container bfd6e49884d529902857c5b08c349de093c9b97452e2bc11bba04e8a9295a198 error: OCI runtime exec failed: exec failed: unable to start container process: exec: \"curl\": executable file not found in $PATH: unknown"
+Nov 21 16:55:44 strategal dockerd[700]: time="2025-11-21T16:55:44.203159536Z" level=error msg="copy stream failed" error="reading from a closed fifo" stream=stdout
+Nov 21 16:55:44 strategal dockerd[700]: time="2025-11-21T16:55:44.204134206Z" level=error msg="copy stream failed" error="reading from a closed fifo" stream=stderr
+Nov 21 16:55:44 strategal dockerd[700]: time="2025-11-21T16:55:44.205449649Z" level=warning msg="Health check for container bfd6e49884d529902857c5b08c349de093c9b97452e2bc11bba04e8a9295a198 error: OCI runtime exec failed: exec failed: unable to start container process: exec: \"curl\": executable file not found in $PATH: unknown"
+Nov 21 16:56:14 strategal dockerd[700]: time="2025-11-21T16:56:14.236612901Z" level=error msg="copy stream failed" error="reading from a closed fifo" stream=stderr
+Nov 21 16:56:14 strategal dockerd[700]: time="2025-11-21T16:56:14.239286929Z" level=error msg="copy stream failed" error="reading from a closed fifo" stream=stdout
+Nov 21 16:56:14 strategal dockerd[700]: time="2025-11-21T16:56:14.240669016Z" level=warning msg="Health check for container bfd6e49884d529902857c5b08c349de093c9b97452e2bc11bba04e8a9295a198 error: OCI runtime exec failed: exec failed: unable to start container process: exec: \"curl\": executable file not found in $PATH: unknown"
