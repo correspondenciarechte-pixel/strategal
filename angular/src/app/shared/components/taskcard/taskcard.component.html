@@ -219,8 +219,10 @@
                     <div class="d-flex align-items-center">
                       <div class="flex-grow-1">
                         <div class="fw-medium text-primary">{{ caseItem.caseNumber }}</div>
-                        <div class="text-muted small" *ngIf="caseItem.location">
-                          {{ caseItem.location }}
+                        <div class="text-muted small">
+                          <span *ngIf="caseItem.id">ID: {{ caseItem.id }}</span>
+                          <span *ngIf="caseItem.id && caseItem.client?.name"> • </span>
+                          <span *ngIf="caseItem.client?.name">{{ caseItem.client.name }}</span>
                         </div>
                       </div>
                       <i class="bi bi-plus-circle text-success"></i>

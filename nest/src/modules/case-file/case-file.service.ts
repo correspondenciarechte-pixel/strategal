@@ -284,22 +284,40 @@ export class CaseFilesService {
 
   async GetCaseBySearch(searchTerm: string): Promise<CaseFile[]> {
     try {
-      const cases = await this.caseFilesRepository
-      .createQueryBuilder('caseFile')
-      .select([
-        'caseFile.id',
-        'caseFile.caseNumber',
-        'caseFile.currentStage',
-        'caseFile.location',
-        'caseFile.caseStatus',
-        'caseFile.lastUpdateDate',
-        'caseFile.statusColor',
-        'caseFile.observations'
-      ])
-      .where('LOWER(caseFile.caseNumber) LIKE LOWER(:searchTerm)', { searchTerm: `%${searchTerm}%` })
-      .orderBy('caseFile.caseNumber', 'ASC')
-      .limit(10) 
-      .getMany();
+      const trimmedSearch = searchTerm.trim();
+      const isNumeric = /^\d+$/.test(trimmedSearch);
+      
+      const queryBuilder = this.caseFilesRepository
+        .createQueryBuilder('caseFile')
+        .leftJoinAndSelect('caseFile.client', 'client')
+        .select([
+          'caseFile.id',
+          'caseFile.caseNumber',
+          'caseFile.currentStage',
+          'caseFile.location',
+          'caseFile.caseStatus',
+          'caseFile.lastUpdateDate',
+          'caseFile.statusColor',
+          'caseFile.observations',
+          'client.id',
+          'client.name'
+        ]);
+
+      // Si es numérico, buscar por ID
+      if (isNumeric) {
+        queryBuilder.where('caseFile.id = :id', { id: parseInt(trimmedSearch, 10) });
+      } else {
+        // Buscar por caseNumber o nombre de cliente
+        queryBuilder.where(
+          '(LOWER(caseFile.caseNumber) LIKE LOWER(:searchTerm) OR LOWER(client.name) LIKE LOWER(:searchTerm))',
+          { searchTerm: `%${trimmedSearch}%` }
+        );
+      }
+
+      const cases = await queryBuilder
+        .orderBy('caseFile.caseNumber', 'ASC')
+        .limit(10) 
+        .getMany();
       
       return cases;
     } catch (error) {
@@ -309,9 +327,13 @@ export class CaseFilesService {
 
   async GetAmparoCaseBySearch(searchTerm: string): Promise<CaseFile[]> {
     try {
+      const trimmedSearch = searchTerm.trim();
+      const isNumeric = /^\d+$/.test(trimmedSearch);
+      
       const queryBuilder = this.caseFilesRepository
         .createQueryBuilder('caseFile')
         .leftJoinAndSelect('caseFile.subject', 'subject')
+        .leftJoinAndSelect('caseFile.client', 'client')
         .select([
           'caseFile.id',
           'caseFile.caseNumber',
@@ -320,18 +342,21 @@ export class CaseFilesService {
           'caseFile.caseStatus',
           'caseFile.lastUpdateDate',
           'caseFile.statusColor',
-          'caseFile.observations'
+          'caseFile.observations',
+          'client.id',
+          'client.name'
         ])
         .where('LOWER(subject.name) = LOWER(:amparoName)', { amparoName: 'AMPARO' });
 
-      const isNumeric = /^\d+$/.test(searchTerm.trim());
-      
+      // Si es numérico, buscar por ID
       if (isNumeric) {
-        queryBuilder.andWhere('caseFile.id = :id', { id: parseInt(searchTerm.trim(), 10) });
+        queryBuilder.andWhere('caseFile.id = :id', { id: parseInt(trimmedSearch, 10) });
       } else {
-        queryBuilder.andWhere('LOWER(caseFile.caseNumber) LIKE LOWER(:searchTerm)', { 
-          searchTerm: `%${searchTerm.trim()}%` 
-        });
+        // Buscar por caseNumber o nombre de cliente
+        queryBuilder.andWhere(
+          '(LOWER(caseFile.caseNumber) LIKE LOWER(:searchTerm) OR LOWER(client.name) LIKE LOWER(:searchTerm))',
+          { searchTerm: `%${trimmedSearch}%` }
+        );
       }
 
       const cases = await queryBuilder
@@ -707,10 +732,17 @@ export class CaseFilesService {
         ]);
 
       if (filters.search && filters.search.trim()) {
-        queryBuilder.where(
-          '(LOWER(caseFile.caseNumber) LIKE LOWER(:search) OR LOWER(client.name) LIKE LOWER(:search))',
-          { search: `%${filters.search.trim()}%` }
-        );
+        const trimmedSearch = filters.search.trim();
+        const isNumeric = /^\d+$/.test(trimmedSearch);
+        
+        if (isNumeric) {
+          queryBuilder.where('caseFile.id = :id', { id: parseInt(trimmedSearch, 10) });
+        } else {
+          queryBuilder.where(
+            '(LOWER(caseFile.caseNumber) LIKE LOWER(:search) OR LOWER(client.name) LIKE LOWER(:search))',
+            { search: `%${trimmedSearch}%` }
+          );
+        }
       }
 
       if (filters.subjectId) {
@@ -765,10 +797,13 @@ export class CaseFilesService {
       const sortBy = filters.sortBy || 'caseNumber';
       const sortOrder = filters.sortOrder || 'ASC';
 
+      const trimmedSearch = searchTerm.trim();
+      const isNumeric = /^\d+$/.test(trimmedSearch);
+
       const queryBuilder = this.caseFilesRepository
         .createQueryBuilder('caseFile')
         .leftJoinAndSelect('caseFile.subject', 'subject') 
-        .leftJoin('caseFile.client', 'client')
+        .leftJoinAndSelect('caseFile.client', 'client')
         .select([
           'caseFile.id',
           'caseFile.caseNumber',
@@ -783,10 +818,18 @@ export class CaseFilesService {
           'subject.name',
           'client.id',
           'client.name'
-        ])
-        .where('LOWER(caseFile.caseNumber) LIKE LOWER(:searchTerm)', { 
-          searchTerm: `%${searchTerm}%` 
-        });
+        ]);
+
+      // Si es numérico, buscar por ID
+      if (isNumeric) {
+        queryBuilder.where('caseFile.id = :id', { id: parseInt(trimmedSearch, 10) });
+      } else {
+        // Buscar por caseNumber o nombre de cliente
+        queryBuilder.where(
+          '(LOWER(caseFile.caseNumber) LIKE LOWER(:searchTerm) OR LOWER(client.name) LIKE LOWER(:searchTerm))',
+          { searchTerm: `%${trimmedSearch}%` }
+        );
+      }
 
       if (filters.subjectId) {
         queryBuilder.andWhere('caseFile.subjectId = :subjectId', { 
