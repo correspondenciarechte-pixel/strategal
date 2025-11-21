@@ -146,7 +146,7 @@ export class CaseFilesController{
   @ApiBearerAuth()
   @ApiOperation({ 
     summary: 'Obtener todos los casos con paginación',
-    description: 'Obtiene casos con paginación, ordenamiento y búsqueda opcional'
+    description: 'Obtiene casos con paginación, ordenamiento y búsqueda opcional por ID (si el término es numérico), número de expediente o nombre de cliente'
   })
   @UsePipes(new ValidationPipe({ transform: true, whitelist: true }))
   async GetAllCasesPaginated(
@@ -191,7 +191,7 @@ export class CaseFilesController{
   @ApiBearerAuth()
   @ApiOperation({ 
     summary: 'Buscar casos con paginación',
-    description: 'Busca casos por número de expediente con paginación'
+    description: 'Busca casos por ID (si el término es numérico), número de expediente o nombre de cliente con paginación'
   })
   @UsePipes(new ValidationPipe({ transform: true, whitelist: true })) 
   async SearchCasesPaginated(
@@ -294,14 +294,14 @@ export class CaseFilesController{
   @UseGuards(AuthGuard)
   @ApiBearerAuth()
   @ApiOperation({ 
-    summary: 'Buscar casos por número de expediente',
-    description: 'Busca casos por número de expediente (caseNumber) usando parámetros de búsqueda'
+    summary: 'Buscar casos por ID, número de expediente o cliente',
+    description: 'Busca casos por ID (si el término es numérico), número de expediente (caseNumber) o nombre de cliente'
   })
   @ApiParam({
     name: 'search',
     type: 'string',
-    description: 'Término de búsqueda para buscar por número de expediente',
-    example: 'EXP-2024-001'
+    description: 'Término de búsqueda: ID numérico, número de expediente o nombre de cliente',
+    example: '123 o EXP-2024-001 o Juan Pérez'
   })
   @ApiResponse({
     status: 200,
@@ -354,14 +354,14 @@ export class CaseFilesController{
   @UseGuards(AuthGuard)
   @ApiBearerAuth()
   @ApiOperation({ 
-    summary: 'Buscar casos de amparo por ID o número de expediente',
-    description: 'Busca casos de amparo por ID (si el término es numérico) o por número de expediente'
+    summary: 'Buscar casos de amparo por ID, número de expediente o cliente',
+    description: 'Busca casos de amparo por ID (si el término es numérico), número de expediente o nombre de cliente'
   })
   @ApiParam({
     name: 'search',
     type: 'string',
-    description: 'Término de búsqueda: ID numérico o número de expediente',
-    example: '123 o EXP-2024-001'
+    description: 'Término de búsqueda: ID numérico, número de expediente o nombre de cliente',
+    example: '123 o EXP-2024-001 o Juan Pérez'
   })
   @ApiResponse({
     status: 200,
