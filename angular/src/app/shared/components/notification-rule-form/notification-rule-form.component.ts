@@ -1,12 +1,18 @@
-import { Component, OnInit, ViewEncapsulation } from '@angular/core';
+import { Component, OnInit, ViewEncapsulation, ChangeDetectorRef, ChangeDetectionStrategy } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { ReactiveFormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
+import { HttpClient } from '@angular/common/http';
+import { firstValueFrom } from 'rxjs';
+import { ApiService } from '@app/core/services/api.service';
 
 interface NotificationRule {
   Id?: number;
   SubjectId: number;
-  AuthId: number;
+  AuthId: number | null;
+  TableId?: number | null;
+  HeaderId?: number | null;
+  IsTrackingTable: boolean;
   IsSendToUsers: boolean;
   IsSendToClients: boolean;
   TriggerType: 1 | 2; 
@@ -18,14 +24,38 @@ interface NotificationRule {
   IsActive: boolean;
 }
 
-interface Subject {
-  Id: number;
-  Name: string;
+interface Authority {
+  id: number;
+  name: string;
 }
 
-interface Authority {
-  Id: number;
-  Name: string;
+interface Subject {
+  id: number;
+  name: string;
+}
+
+interface WorkflowTable {
+  id: number;
+  tableName: string;
+  description?: string;
+  isActive: boolean;
+  headers: WorkflowHeader[];
+}
+
+interface WorkflowHeader {
+  id: number;
+  headerName: string;
+  displayOrder: number;
+  color: string | null;
+  lagDays: number | null;
+}
+
+interface TrackingHeader {
+  id: number;
+  headerName: string;
+  displayOrder: number;
+  color: string | null;
+  lagDays: number | null;
 }
 
 interface Event {
@@ -49,7 +79,8 @@ interface TemplateVariable {
   imports: [CommonModule, ReactiveFormsModule],
   templateUrl: './notification-rule-form.component.html',
   styleUrls: ['./notification-rule-form.component.scss'],
-  encapsulation: ViewEncapsulation.None
+  encapsulation: ViewEncapsulation.None,
+  changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class NotificationRuleFormComponent implements OnInit {
   RuleForm!: FormGroup;
@@ -62,6 +93,9 @@ export class NotificationRuleFormComponent implements OnInit {
       Id: 1,
       SubjectId: 2,
       AuthId: 1,
+      TableId: null,
+      HeaderId: null,
+      IsTrackingTable: true,
       IsSendToUsers: false,
       IsSendToClients: true,
       TriggerType: 1,
@@ -74,6 +108,9 @@ export class NotificationRuleFormComponent implements OnInit {
       Id: 2,
       SubjectId: 3,
       AuthId: 7,
+      TableId: 1,
+      HeaderId: 5,
+      IsTrackingTable: false,
       IsSendToUsers: true,
       IsSendToClients: false,
       TriggerType: 2,
@@ -84,36 +121,20 @@ export class NotificationRuleFormComponent implements OnInit {
     }
   ];
   
-  Subjects: Subject[] = [
-    { Id: 1, Name: 'PROPIEDAD INTELECTUAL' },
-    { Id: 2, Name: 'MERCANTIL' },
-    { Id: 3, Name: 'LABORAL' },
-    { Id: 4, Name: 'FAMILIAR' },
-    { Id: 5, Name: 'CORPORATIVO/IGUALAS' },
-    { Id: 6, Name: 'CIVIL' },
-    { Id: 7, Name: 'AMPARO' },
-    { Id: 8, Name: 'ADMINISTRATIVO' },
-    { Id: 9, Name: 'OTROS' }
-  ];
+  Subjects: Subject[] = [];
 
-  Authorities: Authority[] = [
-    { Id: 1, Name: 'IMPI - Instituto Mexicano de la Propiedad Industrial'},
-    { Id: 2, Name: 'CD Estatal - Juicios Civiles y Mercantiles'},
-    { Id: 3, Name: 'Junta de Conciliación y Arbitraje' },
-    { Id: 4, Name: 'Tribunal Federal de Justicia Administrativa'},
-    { Id: 5, Name: 'CD Estatal - Juicios Familiares' },
-    { Id: 6, Name: 'Secretaría de Economía'},
-    { Id: 7, Name: 'SAT - Servicio de Administración Tributaria'},
-    { Id: 8, Name: 'CNBV - Comisión Nacional Bancaria y de Valores'},
-    { Id: 9, Name: 'Registro Público de la Propiedad' },
-    { Id: 10, Name: 'Notarías Públicas' },
-    { Id: 11, Name: 'CD Judicial Federal'},
-    { Id: 12, Name: 'Suprema Corte de Justicia de la Nación'},
-    { Id: 13, Name: 'TJAJAL - Tribunal de Justicia Administrativa del Estado' },
-    { Id: 14, Name: 'TFJA - Tribunal Federal de Justicia Administrativa'},
-    { Id: 15, Name: 'Procuraduría General de la República'},
-    { Id: 16, Name: 'Comisión Nacional de los Derechos Humanos'}
-  ];
+  Authorities: Authority[] = [];
+  FilteredAuthorities: Authority[] = [];
+
+  WorkflowTables: WorkflowTable[] = [];
+  FilteredTables: any[] = [];
+  
+  TrackingHeaders: TrackingHeader[] = [];
+  FilteredHeaders: any[] = [];
+
+  IsLoadingAuthorities = false;
+  IsLoadingTables = false;
+  IsLoadingHeaders = false;
 
   AvailableEvents: Event[] = [
     { Key: 'expediente.admision', Label: 'Expediente en Admisión' },
@@ -139,46 +160,53 @@ export class NotificationRuleFormComponent implements OnInit {
     { Key: '{fechaActualizacion}', Description: 'Fecha de última actualización' },
     { Key: '{asignadoA}', Description: 'Usuario asignado' },
     { Key: '{comentarios}', Description: 'Comentarios del caso' }
-    
   ];
 
   ShowVariablesHelper = false;
 
-  constructor(private fb: FormBuilder) {}
+  readonly TRACKING_TABLE_ID = 'tracking';
+
+  constructor(
+    private fb: FormBuilder,
+    private apiService: ApiService,
+    private cdr: ChangeDetectorRef
+  ) {}
 
   ngOnInit(): void {
-  this.InitForm();
+    this.InitForm();
+    this.LoadSubjects();
 
-  this.RuleForm.get('frequency')?.valueChanges.subscribe(value => {
-    if (value === 'custom') {
-      this.RuleForm.get('customMonth')?.setValidators([Validators.required]);
-      this.RuleForm.get('customDay')?.setValidators([Validators.required]);
-      this.RuleForm.get('customHour')?.setValidators([Validators.required]);
-    } else {
-      this.RuleForm.get('customMonth')?.clearValidators();
-      this.RuleForm.get('customDay')?.clearValidators();
-      this.RuleForm.get('customHour')?.clearValidators();
-    }
+    this.RuleForm.get('frequency')?.valueChanges.subscribe(value => {
+      if (value === 'custom') {
+        this.RuleForm.get('customMonth')?.setValidators([Validators.required]);
+        this.RuleForm.get('customDay')?.setValidators([Validators.required]);
+        this.RuleForm.get('customHour')?.setValidators([Validators.required]);
+      } else {
+        this.RuleForm.get('customMonth')?.clearValidators();
+        this.RuleForm.get('customDay')?.clearValidators();
+        this.RuleForm.get('customHour')?.clearValidators();
+      }
 
-    this.RuleForm.get('customMonth')?.updateValueAndValidity();
-    this.RuleForm.get('customDay')?.updateValueAndValidity();
-    this.RuleForm.get('customHour')?.updateValueAndValidity();
-  });
-}
-
+      this.RuleForm.get('customMonth')?.updateValueAndValidity();
+      this.RuleForm.get('customDay')?.updateValueAndValidity();
+      this.RuleForm.get('customHour')?.updateValueAndValidity();
+    });
+  }
 
   InitForm(): void {
     this.RuleForm = this.fb.group({
-      subjectId: ['', Validators.required],
-      authId: ['', Validators.required],
+      subjectId: [null, Validators.required],
+      authId: [null],
+      tableId: [null, Validators.required],
+      headerId: [null, Validators.required],
       isSendToUsers: [false],
       isSendToClients: [true],
       triggerType: [1, Validators.required],
-      frequency: [''],
-      eventKey: ['', Validators.required],
-      customMonth: [''],
-      customDay: [''],
-      customHour: [''],
+      frequency: [null],
+      eventKey: [null, Validators.required],
+      customMonth: [null],
+      customDay: [null],
+      customHour: [null],
       channelEmail: [true],
       channelPlatform: [true],
       template: ['Hola {nombreCliente},\n\nTu expediente {numeroExpediente} ha sido actualizado.\n\nEstado actual: {estado}\n\nSaludos.', Validators.required],
@@ -188,46 +216,273 @@ export class NotificationRuleFormComponent implements OnInit {
     this.RuleForm.get('triggerType')?.valueChanges.subscribe(value => {
       this.OnTriggerTypeChange(value);
     });
+
+    this.RuleForm.get('subjectId')?.valueChanges.subscribe(() => {
+      this.OnSubjectChange();
+    });
+
+    this.RuleForm.get('authId')?.valueChanges.subscribe(() => {
+      this.OnAuthorityChange();
+    });
+
+    this.RuleForm.get('tableId')?.valueChanges.subscribe(() => {
+      this.OnTableChange();
+    });
+  }
+
+  async LoadSubjects(): Promise<void> {
+    try {
+      const response = await firstValueFrom(
+        this.apiService.Get<any>('subjects/GetAllSubjects')
+      );
+      
+      const subjects = response?.data || [];
+      
+      this.Subjects = subjects.map((s: any) => ({
+        id: s.id,
+        name: s.name
+      }));
+      this.cdr.markForCheck();
+    } catch (error) {
+      console.error('Error loading subjects:', error);
+      this.Subjects = [];
+      this.cdr.markForCheck();
+    }
+  }
+
+  async OnSubjectChange(): Promise<void> {
+    const subjectId = this.RuleForm.get('subjectId')?.value;
+    
+    this.RuleForm.patchValue({
+      authId: null,
+      tableId: null,
+      headerId: null
+    });
+    
+    this.FilteredAuthorities = [];
+    this.FilteredTables = [];
+    this.FilteredHeaders = [];
+
+    if (subjectId) {
+      await this.LoadAuthorities(subjectId);
+    }
+  }
+
+  async LoadAuthorities(subjectId: number): Promise<void> {
+    try {
+      this.IsLoadingAuthorities = true;
+      this.cdr.markForCheck();
+
+      const response = await firstValueFrom(
+        this.apiService.Get<any>(`Authorities/GetAllAuthoritiesBySubjectId/${subjectId}`)
+      );
+
+      const authorities: Authority[] = (response && response.data) ? response.data : (Array.isArray(response) ? response : []);
+
+      this.Authorities = authorities || [];
+      this.FilteredAuthorities = [...this.Authorities];
+      this.cdr.markForCheck();
+    } catch (error) {
+      console.error('Error loading authorities:', error);
+      this.Authorities = [];
+      this.FilteredAuthorities = [];
+      this.cdr.markForCheck();
+    } finally {
+      this.IsLoadingAuthorities = false;
+      this.cdr.markForCheck();
+    }
+  }
+
+  async OnAuthorityChange(): Promise<void> {
+    const subjectId = this.RuleForm.get('subjectId')?.value;
+    const authId = this.RuleForm.get('authId')?.value;
+
+    this.RuleForm.patchValue({
+      tableId: null,
+      headerId: null
+    });
+
+    this.FilteredTables = [];
+    this.FilteredHeaders = [];
+
+    if (subjectId) {
+      await this.LoadTables(subjectId, authId);
+    }
+  }
+
+  async LoadTables(subjectId: number, authId: number | null): Promise<void> {
+    try {
+      this.IsLoadingTables = true;
+      this.cdr.markForCheck();
+      
+      let params: any = { subjectId };
+      if (authId) {
+        params.authorityId = authId;
+      }
+
+      const response = await firstValueFrom(
+        this.apiService.Get<any>('SubWorkflowTables', params)
+      );
+      
+      this.WorkflowTables = (response && response.data) ? response.data : (Array.isArray(response) ? response : []);
+
+      this.FilteredTables = [
+        {
+          id: this.TRACKING_TABLE_ID,
+          tableName: 'Seguimiento de Expedientes',
+          isTracking: true
+        },
+        ...this.WorkflowTables.map(table => ({
+          id: table.id,
+          tableName: table.tableName,
+          isTracking: false,
+          headers: table.headers
+        }))
+      ];
+      
+      this.cdr.markForCheck();
+    } catch (error) {
+      console.error('Error loading tables:', error);
+      this.FilteredTables = [
+        {
+          id: this.TRACKING_TABLE_ID,
+          tableName: 'Seguimiento de Expedientes',
+          isTracking: true
+        }
+      ];
+      this.cdr.markForCheck();
+    } finally {
+      this.IsLoadingTables = false;
+      this.cdr.markForCheck();
+    }
+  }
+
+  async OnTableChange(): Promise<void> {
+    const tableId = this.RuleForm.get('tableId')?.value;
+    
+    this.RuleForm.patchValue({ headerId: null });
+    this.FilteredHeaders = [];
+
+    if (!tableId) return;
+
+    if (tableId === this.TRACKING_TABLE_ID) {
+      await this.LoadTrackingHeaders();
+    } else {
+      this.LoadWorkflowHeaders(tableId);
+    }
+  }
+
+  async LoadTrackingHeaders(): Promise<void> {
+    try {
+      this.IsLoadingHeaders = true;
+      this.cdr.markForCheck();
+      const subjectId = this.RuleForm.get('subjectId')?.value;
+
+      if (!subjectId) return;
+
+      const response = await firstValueFrom(
+        this.apiService.Get<TrackingHeader[]>('TrackingCaseFile/headers', {
+          subjectId
+        })
+      );
+
+      this.TrackingHeaders = (response && response.data) ? response.data : (Array.isArray(response) ? response : []);
+      this.FilteredHeaders = this.TrackingHeaders.map(h => ({
+        id: h.id,
+        headerName: h.headerName,
+        displayOrder: h.displayOrder,
+        color: h.color,
+        isTracking: true
+      }));
+      this.cdr.markForCheck();
+    } catch (error) {
+      console.error('Error loading tracking headers:', error);
+      this.FilteredHeaders = [];
+      this.cdr.markForCheck();
+    } finally {
+      this.IsLoadingHeaders = false;
+      this.cdr.markForCheck();
+    }
+  }
+
+  LoadWorkflowHeaders(tableId: number): void {
+    const selectedTable = this.WorkflowTables.find(t => t.id === tableId);
+    
+    if (selectedTable && selectedTable.headers) {
+      this.FilteredHeaders = selectedTable.headers.map(h => ({
+        id: h.id,
+        headerName: h.headerName,
+        displayOrder: h.displayOrder,
+        color: h.color,
+        isTracking: false
+      }));
+    } else {
+      this.FilteredHeaders = [];
+    }
+    this.cdr.markForCheck();
   }
 
   OpenCreateModal(): void {
     this.IsEditMode = false;
     this.EditingRuleId = undefined;
     this.RuleForm.reset({
+      subjectId: null,
+      authId: null,
+      tableId: null,
+      headerId: null,
       triggerType: 1,
+      frequency: null,
+      eventKey: null,
       isSendToClients: true,
+      isSendToUsers: false,
       channelEmail: true,
       channelPlatform: true,
       isActive: true,
       template: 'Hola {nombreCliente},\n\nTu expediente {numeroExpediente} ha sido actualizado.\n\nEstado actual: {estado}\n\nSaludos.'
     });
+    this.FilteredAuthorities = [];
+    this.FilteredTables = [];
+    this.FilteredHeaders = [];
     this.ShowModal = true;
+    this.cdr.markForCheck();
   }
 
-  OpenEditModal(rule: NotificationRule): void {
+  async OpenEditModal(rule: NotificationRule): Promise<void> {
     this.IsEditMode = true;
     this.EditingRuleId = rule.Id;
     
     this.RuleForm.patchValue({
       subjectId: rule.SubjectId,
-      authId: rule.AuthId,
+      authId: rule.AuthId || null,
+      tableId: rule.IsTrackingTable ? this.TRACKING_TABLE_ID : (rule.TableId || null),
+      headerId: rule.HeaderId || null,
       isSendToUsers: rule.IsSendToUsers,
       isSendToClients: rule.IsSendToClients,
       triggerType: rule.TriggerType,
-      frequency: rule.Frequency || '',
-      eventKey: rule.EventKey || '',
+      frequency: rule.Frequency || null,
+      eventKey: rule.EventKey || null,
       channelEmail: rule.Channel.includes('mail'),
       channelPlatform: rule.Channel.includes('platform'),
       template: rule.Template,
       isActive: rule.IsActive
     });
     
+    await this.LoadAuthorities(rule.SubjectId);
+    await this.LoadTables(rule.SubjectId, rule.AuthId);
+    if (rule.IsTrackingTable) {
+      await this.LoadTrackingHeaders();
+    } else if (rule.TableId) {
+      this.LoadWorkflowHeaders(rule.TableId);
+    }
+    
     this.ShowModal = true;
+    this.cdr.markForCheck();
   }
 
   CloseModal(): void {
     this.ShowModal = false;
     this.RuleForm.reset();
+    this.cdr.markForCheck();
   }
 
   OnTriggerTypeChange(triggerType: number): void {
@@ -237,11 +492,11 @@ export class NotificationRuleFormComponent implements OnInit {
     if (triggerType === 2) { 
       frequencyControl?.setValidators([Validators.required]);
       eventKeyControl?.clearValidators();
-      eventKeyControl?.setValue('');
+      eventKeyControl?.setValue(null);
     } else { 
       eventKeyControl?.setValidators([Validators.required]);
       frequencyControl?.clearValidators();
-      frequencyControl?.setValue('');
+      frequencyControl?.setValue(null);
     }
 
     frequencyControl?.updateValueAndValidity();
@@ -256,23 +511,25 @@ export class NotificationRuleFormComponent implements OnInit {
     const newValue = currentValue.slice(0, cursorPosition) + variable + currentValue.slice(cursorPosition);
     templateControl?.setValue(newValue);
     this.ShowVariablesHelper = false;
+    this.cdr.markForCheck();
   }
 
   ToggleVariablesHelper(): void {
     this.ShowVariablesHelper = !this.ShowVariablesHelper;
+    this.cdr.markForCheck();
   }
 
   setPreset(preset: 'daily' | 'weekly' | 'monthly'): void {
     if (!this.RuleForm) return;
     switch (preset) {
       case 'daily':
-        this.RuleForm.patchValue({ customMonth: '', customDay: '', customHour: '9' });
+        this.RuleForm.patchValue({ customMonth: null, customDay: null, customHour: '9' });
         break;
       case 'weekly':
-        this.RuleForm.patchValue({ customMonth: '', customDay: '', customHour: '9' });
+        this.RuleForm.patchValue({ customMonth: null, customDay: null, customHour: '9' });
         break;
       case 'monthly':
-        this.RuleForm.patchValue({ customMonth: '', customDay: '1', customHour: '9' });
+        this.RuleForm.patchValue({ customMonth: null, customDay: '1', customHour: '9' });
         break;
     }
   }
@@ -292,17 +549,20 @@ export class NotificationRuleFormComponent implements OnInit {
           const month = formValue.customMonth || '*';
           const day = formValue.customDay || '*';
           const hour = formValue.customHour || '0';
-
           frequencyValue = `0 ${hour} ${day} ${month} *`;
         }
       } else {
         frequencyValue = undefined;
       }
 
+      const isTrackingTable = formValue.tableId === this.TRACKING_TABLE_ID;
 
       const rule: NotificationRule = {
         SubjectId: formValue.subjectId,
-        AuthId: formValue.authId,
+        AuthId: formValue.authId || null,
+        TableId: isTrackingTable ? null : formValue.tableId,
+        HeaderId: formValue.headerId || null,
+        IsTrackingTable: isTrackingTable,
         IsSendToUsers: formValue.isSendToUsers,
         IsSendToClients: formValue.isSendToClients,
         TriggerType: formValue.triggerType,
@@ -333,8 +593,7 @@ export class NotificationRuleFormComponent implements OnInit {
     } else {
       alert('Por favor completa todos los campos requeridos');
     }
-}
-
+  }
 
   OnCancel(): void {
     this.CloseModal();
@@ -342,21 +601,44 @@ export class NotificationRuleFormComponent implements OnInit {
 
   ToggleRuleStatus(rule: NotificationRule): void {
     rule.IsActive = !rule.IsActive;
+    this.cdr.markForCheck();
   }
 
   DeleteRule(ruleId: number): void {
     if (confirm('¿Estás seguro de que deseas eliminar esta regla?')) {
       this.Rules = this.Rules.filter(r => r.Id !== ruleId);
       alert('Regla eliminada correctamente');
+      this.cdr.markForCheck();
     }
   }
 
   GetSubjectName(id: number): string {
-    return this.Subjects.find(s => s.Id === id)?.Name || '-';
+    return this.Subjects.find(s => s.id === id)?.name || '-';
   }
 
-  GetAuthorityName(id: number): string {
-    return this.Authorities.find(a => a.Id === id)?.Name || '-';
+  GetAuthorityName(id: number | null): string {
+    if (!id) return 'Todas';
+    return this.Authorities.find(a => a.id === id)?.name || '-';
+  }
+
+  GetTableName(rule: NotificationRule): string {
+    if (rule.IsTrackingTable) return 'Seguimiento de Expedientes';
+    if (!rule.TableId) return '-';
+    const table = this.WorkflowTables.find(t => t.id === rule.TableId);
+    return table?.tableName || '-';
+  }
+
+  GetHeaderName(rule: NotificationRule): string {
+    if (!rule.HeaderId) return '-';
+    
+    if (rule.IsTrackingTable) {
+      const header = this.TrackingHeaders.find(h => h.id === rule.HeaderId);
+      return header?.headerName || '-';
+    } else {
+      const table = this.WorkflowTables.find(t => t.id === rule.TableId);
+      const header = table?.headers.find(h => h.id === rule.HeaderId);
+      return header?.headerName || '-';
+    }
   }
 
   GetEventLabel(key: string): string {
