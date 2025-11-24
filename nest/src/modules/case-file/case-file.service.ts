@@ -705,6 +705,7 @@ export class CaseFilesService {
         .createQueryBuilder('caseFile')
         .leftJoinAndSelect('caseFile.client', 'client')
         .leftJoinAndSelect('caseFile.subject', 'subject')
+        .leftJoinAndSelect('caseFile.authority', 'authority')
         .leftJoinAndSelect('caseFile.users', 'user')
         .leftJoinAndSelect('user.role', 'role')
         .select([
@@ -719,6 +720,8 @@ export class CaseFilesService {
           'caseFile.isOverdue',
           'subject.id',
           'subject.name',
+          'authority.id',
+          'authority.name',
           'client.id',
           'client.name',
           'client.phoneNumber',

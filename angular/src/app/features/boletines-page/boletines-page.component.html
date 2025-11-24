@@ -10,28 +10,28 @@
           <div class="card-body">
             <div class="row g-3 align-items-end">
               <div class="col-md-3">
-                <label for="searchInput" class="form-label fw-medium text-secondary small">BÚSQUEDA</label>
+                <label for="SearchInput" class="form-label fw-medium text-secondary small">BÚSQUEDA</label>
                 <div class="input-group input-group-sm">
                   <span class="input-group-text bg-white border-end-0">
                     <i class="bi bi-search text-muted"></i>
                   </span>
                   <input 
-                    id="searchInput"
+                    id="SearchInput"
                     type="text" 
                     class="form-control border-start-0 ps-0" 
                     placeholder="Expediente, cliente..."
                     [value]="searchTerm()"
-                    (input)="onSearch($event)">
+                    (input)="OnSearch($event)">
                 </div>
               </div>
 
               <div class="col-md-3">
-                <label for="subjectSelect" class="form-label fw-medium text-secondary small">MATERIA</label>
+                <label for="SubjectSelect" class="form-label fw-medium text-secondary small">MATERIA</label>
                 <select 
-                  id="subjectSelect"
+                  id="SubjectSelect"
                   class="form-select form-select-sm"
                   [ngModel]="selectedSubjectId()"
-                  (ngModelChange)="onSubjectChange($event ? +$event : 0)">
+                  (ngModelChange)="OnSubjectChange($event ? +$event : 0)">
                   <option [ngValue]="null">Todas las materias</option>
                   <option *ngFor="let subject of subjects()" [value]="subject.id">
                     {{ subject.name }}
@@ -40,12 +40,12 @@
               </div>
 
               <div class="col-md-3">
-                <label for="authoritySelect" class="form-label fw-medium text-secondary small">AUTORIDAD</label>
+                <label for="AuthoritySelect" class="form-label fw-medium text-secondary small">AUTORIDAD</label>
                 <select 
-                  id="authoritySelect"
+                  id="AuthoritySelect"
                   class="form-select form-select-sm"
                   [ngModel]="selectedAuthorityId()"
-                  (ngModelChange)="onAuthorityChange($event ? +$event : 0)"
+                  (ngModelChange)="OnAuthorityChange($event ? +$event : 0)"
                   [disabled]="!authoritiesList().length && !selectedSubjectId()">
                   <option [ngValue]="null">Todas las autoridades</option>
                   <option *ngFor="let auth of authoritiesList()" [value]="auth.id">
@@ -58,7 +58,7 @@
                 <label class="form-label d-block">&nbsp;</label>
                 <button 
                   class="btn btn-light btn-sm w-100 text-secondary border"
-                  (click)="clearFilters()">
+                  (click)="ClearFilters()">
                   <i class="bi bi-x-circle me-2"></i>
                   Limpiar
                 </button>
@@ -91,7 +91,7 @@
                   </tr>
                 </thead>
                 <tbody>
-                  <tr *ngFor="let item of expedientes()">
+                  <tr *ngFor="let item of caseFiles()">
                     <td class="ps-4">
                       <span class="fw-bold text-dark">{{ item.caseNumber || 'Sin Asignar' }}</span>
                     </td>
@@ -102,22 +102,22 @@
 
                     <td>
                       <span class="badge bg-light text-dark border fw-normal">
-                        {{ getSubjectName(item) }}
+                        {{ GetSubjectName(item) }}
                       </span>
                     </td>
 
                     <td>
                       <span class="text-secondary small">
-                        {{ getAuthorityName(item) }}
+                        {{ GetAuthorityName(item) }}
                       </span>
                     </td>
 
                     <td>
                       <div class="d-flex align-items-center">
                         <div class="avatar-circle me-2 bg-primary-subtle text-primary small fw-bold">
-                          {{ getMainLawyer(item).charAt(0) }}
+                          {{ GetMainLawyer(item).charAt(0) }}
                         </div>
-                        <span class="small text-dark">{{ getMainLawyer(item) }}</span>
+                        <span class="small text-dark">{{ GetMainLawyer(item) }}</span>
                       </div>
                     </td>
 
@@ -134,7 +134,7 @@
                     </td>
                   </tr>
 
-                  <tr *ngIf="expedientes().length === 0">
+                  <tr *ngIf="caseFiles().length === 0">
                     <td colspan="7" class="text-center py-5 text-muted">
                       <i class="bi bi-inbox display-6 d-block mb-3 text-secondary-subtle"></i>
                       No se encontraron expedientes
@@ -150,7 +150,7 @@
                   class="form-select form-select-sm" 
                   style="width: 70px"
                   [ngModel]="limit()"
-                  (ngModelChange)="onLimitChange(+$event)">
+                  (ngModelChange)="OnLimitChange(+$event)">
                   <option *ngFor="let opt of pageSizeOptions" [value]="opt">{{ opt }}</option>
                 </select>
                 <span class="small text-muted">por página</span>
@@ -164,13 +164,13 @@
                 <button 
                   class="btn btn-sm btn-outline-secondary bg-white" 
                   [disabled]="page() === 1"
-                  (click)="onPageChange(page() - 1)">
+                  (click)="OnPageChange(page() - 1)">
                   <i class="bi bi-chevron-left"></i>
                 </button>
                 <button 
                   class="btn btn-sm btn-outline-secondary bg-white"
                   [disabled]="page() === totalPages()"
-                  (click)="onPageChange(page() + 1)">
+                  (click)="OnPageChange(page() + 1)">
                   <i class="bi bi-chevron-right"></i>
                 </button>
               </div>

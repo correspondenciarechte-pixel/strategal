@@ -1,5 +1,5 @@
 import { IsOptional, IsString, IsNumberString, IsIn, IsInt, IsBoolean } from 'class-validator';
-import { Transform } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 
 export class GetCasesPaginatedDto {
   @IsNumberString()
@@ -25,6 +25,11 @@ export class GetCasesPaginatedDto {
   @IsNumberString()
   @IsOptional()
   authorityId?: string;
+
+  @IsOptional()
+  @IsInt()
+  @Type(() => Number)
+  subjectId?: number;
 
   @IsOptional()
   @IsBoolean()

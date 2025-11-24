@@ -2,14 +2,13 @@ import { Component, OnInit, OnDestroy, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { Subject, forkJoin, of } from 'rxjs';
-import { debounceTime, distinctUntilChanged, takeUntil, switchMap, map, catchError } from 'rxjs/operators';
+import { Subject } from 'rxjs';
+import { debounceTime, distinctUntilChanged, takeUntil } from 'rxjs/operators';
 import { 
   CaseFileService, 
   CaseFileInformation, 
   SubjectSummary, 
-  AuthoritySummary,
-  CaseFileBasic
+  AuthoritySummary
 } from '@app/core/services/case-file.service';
 import { PageHeaderComponent } from '@app/shared/components/page-header/page-header.component';
 import { BreadcrumbComponent } from '@app/shared/components/breadcrumb/breadcrumb.component';
@@ -17,6 +16,7 @@ import { PageContainerComponent } from '@app/shared/components/page-container/pa
 
 interface CaseFileViewModel extends CaseFileInformation {
   authority?: { id: number; name: string };
+  subject?: { id: number; name: string };
   authorityId?: number;
 }
 
@@ -40,45 +40,48 @@ export class BoletinesPageComponent implements OnInit, OnDestroy {
   private readonly _destroy$ = new Subject<void>();
   private readonly _searchSubject = new Subject<string>();
 
-  public expedientes = signal<CaseFileViewModel[]>([]);
+  public caseFiles = signal<CaseFileViewModel[]>([]);
   public subjects = signal<SubjectSummary[]>([]);
   public authoritiesList = signal<AuthoritySummary[]>([]);
-
+  
   public isLoading = signal<boolean>(false);
   public isLoadingFilters = signal<boolean>(false);
-
   public page = signal<number>(1);
   public limit = signal<number>(10);
   public total = signal<number>(0);
   public totalPages = signal<number>(0);
-
+  
   public searchTerm = signal<string>('');
   public selectedSubjectId = signal<number | null>(null);
   public selectedAuthorityId = signal<number | null>(null);
 
   public pageSizeOptions = [5, 10, 25, 50, 100];
 
-  ngOnInit(): void {
-    this._loadFilters();
-    this._setupSearch();
-    this._loadCaseFiles();
+  ngOnInit(): void
+  {
+    this.LoadFilters();
+    this.SetupSearch();
+    this.LoadCaseFiles();
   }
 
-  ngOnDestroy(): void {
+  ngOnDestroy(): void
+  {
     this._destroy$.next();
     this._destroy$.complete();
   }
 
-  private _loadFilters(): void {
+  private LoadFilters(): void
+  {
     this.isLoadingFilters.set(true);
 
     this._caseFileService.GetSubjectsAndAuthoritiesSummaryAll()
       .pipe(takeUntil(this._destroy$))
       .subscribe({
         next: (response) => {
-          if (response.success && response.data) {
+          if (response.success && response.data)
+          {
             this.subjects.set(response.data);
-            this._updateAuthoritiesList();
+            this.UpdateAuthoritiesList();
           }
           this.isLoadingFilters.set(false);
         },
@@ -86,7 +89,8 @@ export class BoletinesPageComponent implements OnInit, OnDestroy {
       });
   }
 
-  private _loadCaseFiles(): void {
+  private LoadCaseFiles(): void
+  {
     this.isLoading.set(true);
 
     const params = {
@@ -94,59 +98,35 @@ export class BoletinesPageComponent implements OnInit, OnDestroy {
       limit: this.limit(),
       search: this.searchTerm(),
       authorityId: this.selectedAuthorityId() || undefined,
+      subjectId: this.selectedSubjectId() || undefined,
       sortBy: 'id',
       sortOrder: 'DESC' as const
     };
 
     this._caseFileService.GetCaseFilesPaginated(params)
-      .pipe(
-        takeUntil(this._destroy$),
-        switchMap(response => {
-          if (!response.success || !response.data || response.data.cases.length === 0) {
+      .pipe(takeUntil(this._destroy$))
+      .subscribe({
+        next: (response) => {
+          if (response.success && response.data) {
+            this.total.set(response.data.total);
+            this.totalPages.set(response.data.totalPages);
+            this.caseFiles.set(response.data.cases as CaseFileViewModel[]);
+          } else {
             this.total.set(0);
             this.totalPages.set(0);
-            return of([]);
+            this.caseFiles.set([]);
           }
-
-          const { total, totalPages, cases } = response.data;
-
-          this.total.set(total);
-          this.totalPages.set(totalPages);
-
-          const detailRequests = cases.map(c =>
-            this._caseFileService.GetCaseFileById(c.id).pipe(
-              map(res => res.success ? res.data : null),
-              catchError(() => of(null))
-            )
-          );
-
-          return forkJoin(detailRequests).pipe(
-            map(details => {
-              return cases.map((original, index) => {
-                const detail = details[index];
-                return {
-                  ...original,
-                  authority: detail?.authority,
-                  authorityId: detail?.authority?.id
-                } as CaseFileViewModel;
-              });
-            })
-          );
-        })
-      )
-      .subscribe({
-        next: enriched => {
-          this.expedientes.set(enriched);
           this.isLoading.set(false);
         },
         error: () => {
-          this.expedientes.set([]);
+          this.caseFiles.set([]);
           this.isLoading.set(false);
         }
       });
   }
 
-  private _setupSearch(): void {
+  private SetupSearch(): void
+  {
     this._searchSubject.pipe(
       debounceTime(500),
       distinctUntilChanged(),
@@ -155,64 +135,77 @@ export class BoletinesPageComponent implements OnInit, OnDestroy {
     .subscribe(term => {
       this.searchTerm.set(term);
       this.page.set(1);
-      this._loadCaseFiles();
+      this.LoadCaseFiles();
     });
   }
 
-  private _updateAuthoritiesList(): void {
+  private UpdateAuthoritiesList(): void
+  {
     const subjectId = this.selectedSubjectId();
 
-    if (subjectId) {
+    if (subjectId)
+    {
       const subject = this.subjects().find(s => s.id === subjectId);
       this.authoritiesList.set(subject?.authorities || []);
-    } else {
+    }
+    else
+    {
       const allAuths = this.subjects().flatMap(s => s.authorities);
       this.authoritiesList.set(allAuths);
     }
   }
 
-  public onSearch(event: Event): void {
+  public OnSearch(event: Event): void
+  {
     const input = event.target as HTMLInputElement;
     this._searchSubject.next(input.value);
   }
 
-  public onSubjectChange(subjectId: number): void {
+  public OnSubjectChange(subjectId: number): void
+  {
     this.selectedSubjectId.set(subjectId || null);
     this.selectedAuthorityId.set(null);
-    this._updateAuthoritiesList();
+    this.UpdateAuthoritiesList();
+    this.page.set(1);
+    this.LoadCaseFiles();
   }
 
-  public onAuthorityChange(authorityId: number): void {
+  public OnAuthorityChange(authorityId: number): void
+  {
     this.selectedAuthorityId.set(authorityId || null);
     this.page.set(1);
-    this._loadCaseFiles();
+    this.LoadCaseFiles();
   }
 
-  public onPageChange(page: number): void {
+  public OnPageChange(page: number): void
+  {
     this.page.set(page);
-    this._loadCaseFiles();
+    this.LoadCaseFiles();
   }
 
-  public onLimitChange(limit: number): void {
+  public OnLimitChange(limit: number): void
+  {
     this.limit.set(limit);
     this.page.set(1);
-    this._loadCaseFiles();
+    this.LoadCaseFiles();
   }
 
-  public clearFilters(): void {
+  public ClearFilters(): void
+  {
     this._searchSubject.next('');
-    const input = document.getElementById('searchInput') as HTMLInputElement;
+    const input = document.getElementById('SearchInput') as HTMLInputElement;
     if (input) input.value = '';
 
     this.selectedSubjectId.set(null);
     this.selectedAuthorityId.set(null);
 
-    this._updateAuthoritiesList();
+    this.UpdateAuthoritiesList();
     this.page.set(1);
-    this._loadCaseFiles();
+    this.LoadCaseFiles();
   }
 
-  public getMainLawyer(expediente: CaseFileInformation): string {
+  public GetMainLawyer(expediente: CaseFileInformation): string
+  {
     if (!expediente.users?.length) return 'Sin asignar';
 
     const sorted = [...expediente.users].sort(
@@ -223,7 +216,10 @@ export class BoletinesPageComponent implements OnInit, OnDestroy {
     return `${main.firstName || ''} ${main.lastName || ''}`.trim() || main.name;
   }
 
-  public getSubjectName(item: CaseFileViewModel): string {
+  public GetSubjectName(item: CaseFileViewModel): string
+  {
+    if (item.subject?.name) return item.subject.name;
+
     const authorityId = item.authority?.id ?? item.authorityId;
     if (!authorityId) return '-';
 
@@ -234,7 +230,8 @@ export class BoletinesPageComponent implements OnInit, OnDestroy {
     return subject?.name ?? '-';
   }
 
-  public getAuthorityName(item: CaseFileViewModel): string {
+  public GetAuthorityName(item: CaseFileViewModel): string
+  {
     return item.authority?.name || '-';
   }
 }
