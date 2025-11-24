@@ -44,4 +44,7 @@ export class Document {
   @ManyToOne(() => User, { nullable: true })
   @JoinColumn({ name: 'uploadedBy' })
   uploadedBy: User;
+
+  @Column({ type: 'varchar', nullable: true })
+  uploadBatchId: string;
 }
