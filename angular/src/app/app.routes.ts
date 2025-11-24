@@ -90,10 +90,12 @@ export const routes: Routes = [
         canActivate: [authGuard],
         loadComponent: () => import('./features/case-file-detail/case-file-detail.component').then(m => m.CaseFileDetailComponent)
     },
-
-     {
+    {
         path: 'tracking-board-page',
         loadComponent: () => import('./features/tracking-board-page/tracking-board-page.component').then(m => m.TrackingBoardPageComponent)
+    },
+    {   path: 'configuraciones/salas',
+        loadComponent: () => import('./shared/components/room/room.component').then(m => m.RoomComponent)
     },
     {
         path: '**',

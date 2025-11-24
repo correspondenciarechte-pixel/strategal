@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Room } from './room.entity';
@@ -18,6 +18,27 @@ export class RoomService {
       subject,
     });
     return await this.roomRepository.save(room);
+  }
+
+  async Update(id: number, data: Partial<Room>): Promise<Room> {
+    const room = await this.roomRepository.preload({
+      id: id,
+      ...data,
+    });
+
+    if (!room) {
+      throw new NotFoundException(`Room con ID ${id} no encontrada`);
+    }
+
+    return await this.roomRepository.save(room);
+  }
+
+  async SoftDelete(id: number): Promise<void> {
+    const result = await this.roomRepository.softDelete(id);
+    
+    if (result.affected === 0) {
+      throw new NotFoundException(`Room con ID ${id} no encontrada para eliminar`);
+    }
   }
 
   async FindByName(name: string): Promise<Room | null> {
