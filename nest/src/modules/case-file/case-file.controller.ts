@@ -35,13 +35,15 @@ import { AuthGuard } from '../user-access-tokens/jwt.guard';
 import { FilesInterceptor } from '@nestjs/platform-express';
 import { PayloadDto } from '../user-access-tokens/dto/payload.dto';
 import { GetCasesPaginatedDto } from './dto/get-cases-paginated.dto';
+import { DocumentsService } from '../document/document.service';
 
 @Controller('case-files')
 export class CaseFilesController{
   constructor(
     private readonly caseFilesService: CaseFilesService,
     @InjectRepository(User)
-    private readonly usersRepository: Repository<User>, 
+    private readonly usersRepository: Repository<User>,
+    private readonly documentsService: DocumentsService,
   ) {}
 
   @Post('')
@@ -146,7 +148,7 @@ export class CaseFilesController{
   @ApiBearerAuth()
   @ApiOperation({ 
     summary: 'Obtener todos los casos con paginación',
-    description: 'Obtiene casos con paginación, ordenamiento y búsqueda opcional'
+    description: 'Obtiene casos con paginación, ordenamiento y búsqueda opcional por ID (si el término es numérico), número de expediente o nombre de cliente'
   })
   @UsePipes(new ValidationPipe({ transform: true, whitelist: true }))
   async GetAllCasesPaginated(
@@ -191,7 +193,7 @@ export class CaseFilesController{
   @ApiBearerAuth()
   @ApiOperation({ 
     summary: 'Buscar casos con paginación',
-    description: 'Busca casos por número de expediente con paginación'
+    description: 'Busca casos por ID (si el término es numérico), número de expediente o nombre de cliente con paginación'
   })
   @UsePipes(new ValidationPipe({ transform: true, whitelist: true })) 
   async SearchCasesPaginated(
@@ -294,14 +296,14 @@ export class CaseFilesController{
   @UseGuards(AuthGuard)
   @ApiBearerAuth()
   @ApiOperation({ 
-    summary: 'Buscar casos por número de expediente',
-    description: 'Busca casos por número de expediente (caseNumber) usando parámetros de búsqueda'
+    summary: 'Buscar casos por ID, número de expediente o cliente',
+    description: 'Busca casos por ID (si el término es numérico), número de expediente (caseNumber) o nombre de cliente'
   })
   @ApiParam({
     name: 'search',
     type: 'string',
-    description: 'Término de búsqueda para buscar por número de expediente',
-    example: 'EXP-2024-001'
+    description: 'Término de búsqueda: ID numérico, número de expediente o nombre de cliente',
+    example: '123 o EXP-2024-001 o Juan Pérez'
   })
   @ApiResponse({
     status: 200,
@@ -354,14 +356,14 @@ export class CaseFilesController{
   @UseGuards(AuthGuard)
   @ApiBearerAuth()
   @ApiOperation({ 
-    summary: 'Buscar casos de amparo por ID o número de expediente',
-    description: 'Busca casos de amparo por ID (si el término es numérico) o por número de expediente'
+    summary: 'Buscar casos de amparo por ID, número de expediente o cliente',
+    description: 'Busca casos de amparo por ID (si el término es numérico), número de expediente o nombre de cliente'
   })
   @ApiParam({
     name: 'search',
     type: 'string',
-    description: 'Término de búsqueda: ID numérico o número de expediente',
-    example: '123 o EXP-2024-001'
+    description: 'Término de búsqueda: ID numérico, número de expediente o nombre de cliente',
+    example: '123 o EXP-2024-001 o Juan Pérez'
   })
   @ApiResponse({
     status: 200,
@@ -986,5 +988,90 @@ export class CaseFilesController{
     } catch (error) {
       this.caseFilesService.HandleControllerError(error);
     }
-  }  
+  }
+
+  @Post(':id/upload-documents')
+  @UseGuards(AuthGuard)
+  @UseInterceptors(FilesInterceptor('files', 50))
+  @ApiBearerAuth()
+  @ApiConsumes('multipart/form-data')
+  @ApiOperation({ 
+    summary: 'Subir documentos directamente al expediente',
+    description: 'Permite subir uno o múltiples archivos directamente al expediente con el tipo "Agregados al expediente". Los archivos de una carpeta se agrupan en un mismo slot del historial.'
+  })
+  @ApiParam({
+    name: 'id',
+    type: 'number',
+    description: 'ID del expediente',
+    example: 1
+  })
+  @ApiBody({
+    schema: {
+      type: 'object',
+      properties: {
+        files: {
+          type: 'array',
+          items: {
+            type: 'string',
+            format: 'binary'
+          },
+          description: 'Archivos a subir. Puede ser un archivo individual o múltiples archivos de una carpeta.'
+        }
+      }
+    }
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Documentos subidos exitosamente',
+  })
+  async UploadDocumentsToCaseFile(
+    @Param('id', ParseIntPipe) id: number,
+    @UploadedFiles() files: Express.Multer.File[],
+    @Req() req: CustomRequest
+  ) {
+    try {
+      this.caseFilesService.ValidateUser(req.user);
+
+      if (!files || files.length === 0) {
+        throw new BadRequestException('No se proporcionaron archivos para subir');
+      }
+
+      const caseFile = await this.caseFilesService.FindOne(id);
+      if (!caseFile) {
+        throw new NotFoundException(`Expediente con ID ${id} no encontrado`);
+      }
+
+      const uploadBatchId = files.length > 1 
+        ? `batch-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`
+        : null;
+      
+      const uploadedDocuments = [];
+      
+      for (const file of files) {
+        const document = await this.documentsService.CreateWithType(
+          {
+            caseFile: { id: id } as any,
+            documentTypeName: 'Agregados al expediente',
+            observations: null,
+            uploadBatchId: uploadBatchId,
+          },
+          file,
+          id,
+          req.user.id
+        );
+
+        uploadedDocuments.push(document);
+      }
+
+      return {
+        success: true,
+        statusCode: 200,
+        message: `${uploadedDocuments.length} documento(s) subido(s) exitosamente`,
+        data: uploadedDocuments,
+        timestamp: new Date().toISOString()
+      };
+    } catch (error) {
+      this.caseFilesService.HandleControllerError(error);
+    }
+  }
 }

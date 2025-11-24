@@ -76,4 +76,21 @@ export class ApiService {
       .pipe(catchError(this.handleError.bind(this)));
   }
 
+  UploadFiles<T>(endpoint: string, files: File[], additionalData?: any): Observable<ApiResponse<T>> {
+    const formData = new FormData();
+    
+    files.forEach(file => {
+      formData.append('files', file);
+    });
+
+    if (additionalData) {
+      Object.keys(additionalData).forEach(key => {
+        formData.append(key, additionalData[key]);
+      });
+    }
+
+    return this.http.post<ApiResponse<T>>(`${this.baseUrl}/${endpoint}`, formData)
+      .pipe(catchError(this.handleError.bind(this)));
+  }
+
 } 
