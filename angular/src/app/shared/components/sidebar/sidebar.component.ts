@@ -69,10 +69,18 @@ export class SidebarComponent implements AfterViewInit {
                     name: 'Clientes',
                     icon: 'bi-people',
                     route: '/clients'
-                },
+                }
+            ]
+        },
+        {
+            id: 'Expedientes',
+            name: 'Expedientes',
+            icon: 'bi-file-earmark-text',
+            expanded: true,
+            items: [
                 {
                     id: 'boletines',
-                    name: 'Boletines',
+                    name: 'Todos los boletines',
                     icon: 'bi-journal-text',
                     route: '/boletines'
                 }
