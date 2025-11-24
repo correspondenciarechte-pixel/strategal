@@ -1,5 +1,6 @@
 import { Component, EventEmitter, Output, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { CaseFileService, SubjectSummary } from '@app/core/services/case-file.service';
 import { ToastService } from '@app/core/services/toast.service';
 import { AuthService } from '@app/core/services/auth.service';

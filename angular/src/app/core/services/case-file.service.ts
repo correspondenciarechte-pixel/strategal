@@ -68,6 +68,7 @@ export interface CaseFilesParams {
   limit: number;
   search?: string;
   authorityId?: number;
+  subjectId?: number;
   sortBy?: string;
   sortOrder?: 'ASC' | 'DESC';
 }
@@ -201,6 +202,9 @@ GetCaseFilesPaginated(
     }
     if (params.authorityId) {
       queryParams['authorityId'] = params.authorityId.toString();
+    }
+    if (params.subjectId) {
+      queryParams['subjectId'] = params.subjectId.toString();
     }
     if (params.sortBy) {
       queryParams['sortBy'] = params.sortBy;
