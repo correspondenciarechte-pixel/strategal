@@ -962,7 +962,11 @@ export class CaseFilesService {
           file: { ...doc.file, documentType: doc.documentType?.name }
         });
       }
-      if (new Date(createdAt) > new Date(entry.createdAt)) entry.createdAt = createdAt;
+      if (doc?.task && new Date(createdAt) < new Date(entry.createdAt)) {
+        entry.createdAt = createdAt;
+      } else if (!doc?.task && new Date(createdAt) > new Date(entry.createdAt)) {
+        entry.createdAt = createdAt;
+      }
       if (displayDate) entry.displayDate = displayDate;
       if (extra?.trackingDate) entry.trackingDate = extra.trackingDate;
       if (extra?.dueDate) entry.dueDate = extra.dueDate;
@@ -994,7 +998,8 @@ export class CaseFilesService {
         const uploader = document.uploadedBy ? `${document.uploadedBy.firstName} ${document.uploadedBy.lastName}` : 'Sistema';
         const title = document.task ? (document.task.title || 'Tarea') : (document.documentType?.name || 'Documento');
         const taskInfo = buildTaskInfoFromTask(document.task, title, uploader);
-        pushDoc(key, document, taskInfo, document.createdAt, undefined, { kind: document.task ? 'task' : 'support', dueDate: document.task?.dueDate || undefined });
+        const groupTimestamp = document.task?.createdAt || document.createdAt;
+        pushDoc(key, document, taskInfo, groupTimestamp, undefined, { kind: document.task ? 'task' : 'support', dueDate: document.task?.dueDate || undefined });
       }
     }
     

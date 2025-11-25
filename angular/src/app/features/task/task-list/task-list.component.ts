@@ -86,4 +86,9 @@ export class TaskListComponent implements OnInit {
   protected ShouldShowAssignedPill(task: Task): boolean {
     return task.statusTask?.name === TaskListComponent.TASK_STATUS.ASIGNADA;
   }
+
+  protected IsAssignedToCurrentUser(task: Task): boolean {
+    const currentUserId = Number(this.authService.currentUser()?.id);
+    return currentUserId === task.assignedTo?.id;
+  }
 }

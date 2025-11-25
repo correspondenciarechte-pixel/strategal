@@ -2,11 +2,12 @@ import { Component, Inject, inject } from '@angular/core';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { TaskService, EvaluateTaskPayload } from '@app/core/services/task.service';
+import { CommonModule } from '@angular/common';
 
 @Component({
   selector: 'app-evaluate-task',
   standalone: true,
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, CommonModule],
   templateUrl: './evaluate-task.component.html',
   styleUrls: ['./evaluate-task.component.scss']
 })
@@ -15,6 +16,7 @@ export class EvaluateTaskComponent {
   private readonly TaskService = inject(TaskService);
   
   public EvaluateForm: FormGroup;
+  public selectedFiles: File[] = [];
   
   public StatusOptions = [
     { value: 1, viewValue: 'Asignada' },
@@ -34,6 +36,17 @@ export class EvaluateTaskComponent {
     });
   }
 
+  public OnFileSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    if (input.files && input.files.length > 0) {
+      this.selectedFiles = Array.from(input.files);
+    }
+  }
+
+  public RemoveFile(index: number): void {
+    this.selectedFiles.splice(index, 1);
+  }
+
   public OnSubmit(): void {
     if (this.EvaluateForm.invalid) {
       return;
@@ -45,7 +58,11 @@ export class EvaluateTaskComponent {
       statusTaskId: parseInt(FormValue.statusTaskId, 10)
     };
 
-    this.TaskService.EvaluateTask(this.Data.taskId, Payload).subscribe({
+    this.TaskService.EvaluateTask(
+      this.Data.taskId, 
+      Payload, 
+      this.selectedFiles.length > 0 ? this.selectedFiles : undefined
+    ).subscribe({
       next: () => {
         this.DialogRef.close(true);
       },

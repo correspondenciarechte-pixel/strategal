@@ -102,7 +102,10 @@
                             [href]="GetFileUrl(file.url)" 
                             class="file-link" 
                             target="_blank" 
-                            [ngClass]="{'tracking-link': (file.documentType || '').toLowerCase() === 'seguimiento'}"
+                            [ngClass]="{
+                              'tracking-link': (file.documentType || '').toLowerCase() === 'seguimiento',
+                              'corrections-link': (file.documentType || '').toLowerCase() === 'correcciones hechas por encargado/a' || (file.documentType || '').toLowerCase().includes('correcciones')
+                            }"
                             (click)="OnFileClick(item, file, data.caseFile.id, $event)">
                             {{ GetDisplayFileName(file) }}
                           </a>
