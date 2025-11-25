@@ -194,12 +194,26 @@
                   
                   @if (document.file) {
                     <div class="file-display-item">
-                      <a [href]="BuildFileUrl(document.file) || '#'"
-                         class="file-link"
-                         [attr.target]="IsPdf(document.file) ? null : '_blank'"
-                         [attr.download]="IsPdf(document.file) ? DecodeName(document.file.name) : null">
-                        {{ document.observations || DecodeName(document.file.name) }}
-                      </a>
+                      <div class="file-info">
+                        <a [href]="BuildFileUrl(document.file) || '#'"
+                           class="file-link"
+                           [attr.target]="IsPdf(document.file) ? null : '_blank'"
+                           [attr.download]="IsPdf(document.file) ? DecodeName(document.file.name) : null">
+                          {{ DecodeName(document.file.name) }}
+                        </a>
+                        @if (document.documentType?.name === 'Correcciones Hechas Por Encargado/a' && document.uploadedBy) {
+                          <span class="file-uploader-info">
+                            Subido por: {{ document.uploadedBy.firstName }} {{ document.uploadedBy.lastName }}
+                          </span>
+                        } @else if (document.documentType?.name === 'Correcciones Hechas Por Encargado/a' && document.observations) {
+                          <span class="file-uploader-info">
+                            {{ document.observations }}
+                          </span>
+                        }
+                        @if (document.observations && document.documentType?.name !== 'Correcciones Hechas Por Encargado/a') {
+                          <span class="file-observations">{{ document.observations }}</span>
+                        }
+                      </div>
                       <div class="file-actions">
                         <a [href]="BuildFileUrl(document.file) || '#'"
                            [attr.target]="IsPdf(document.file) ? null : '_blank'"

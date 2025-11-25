@@ -466,11 +466,29 @@
   padding: 0.05rem 0;
 }
 
+.file-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  flex: 1;
+}
+
 .file-link {
   color: var(--primary-blue);
   text-decoration: none;
   word-break: break-word;
   font-size: 0.85rem;
+}
+
+.file-uploader-info {
+  font-size: 0.75rem;
+  color: #6b7280;
+  font-style: italic;
+}
+
+.file-observations {
+  font-size: 0.75rem;
+  color: #6b7280;
 }
 
 .file-actions {

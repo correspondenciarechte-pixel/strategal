@@ -78,6 +78,56 @@ form {
     min-height: 100px;
     resize: vertical;
   }
+
+  .file-input-label {
+    display: inline-block;
+    padding: 10px 16px;
+    background-color: #f3f4f6;
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius);
+    cursor: pointer;
+    font-size: 0.875rem;
+    color: var(--text-color);
+    transition: background-color 0.2s;
+
+    &:hover {
+      background-color: #e5e7eb;
+    }
+  }
+
+  .selected-files {
+    margin-top: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .file-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 12px;
+    background-color: #f9fafb;
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius);
+    font-size: 0.875rem;
+    color: var(--text-color);
+
+    .remove-file-btn {
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: #ef4444;
+      font-size: 1.25rem;
+      line-height: 1;
+      padding: 0;
+      margin-left: 8px;
+
+      &:hover {
+        color: #dc2626;
+      }
+    }
+  }
 }
 
 .form-actions {

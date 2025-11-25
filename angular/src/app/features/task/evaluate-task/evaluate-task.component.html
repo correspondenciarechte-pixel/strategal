@@ -21,6 +21,30 @@
       <textarea id="comments" formControlName="comments" placeholder="Añade tus comentarios aquí..."></textarea>
     </div>
 
+    <div class="form-field">
+      <label for="correctionsFiles">Correcciones Hechas Por Encargado/a</label>
+      <input 
+        type="file" 
+        id="correctionsFiles"
+        multiple
+        (change)="OnFileSelected($event)"
+        accept=".pdf,.doc,.docx,.xls,.xlsx,.txt,.jpg,.jpeg,.png"
+        style="display: none;">
+      <label for="correctionsFiles" class="file-input-label">
+        <span>Seleccionar archivos</span>
+      </label>
+      @if (selectedFiles.length > 0) {
+        <div class="selected-files">
+          @for (file of selectedFiles; track $index) {
+            <div class="file-item">
+              <span>{{ file.name }}</span>
+              <button type="button" class="remove-file-btn" (click)="RemoveFile($index)">×</button>
+            </div>
+          }
+        </div>
+      }
+    </div>
+
     <div class="form-actions">
       <button class="submit-btn" type="submit" [disabled]="EvaluateForm.invalid">
         Enviar

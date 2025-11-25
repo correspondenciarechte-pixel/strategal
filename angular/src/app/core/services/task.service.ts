@@ -44,8 +44,20 @@ export class TaskService {
     return this.tasksUpdated.asObservable();
   }
 
-  EvaluateTask(taskId: number, payload: EvaluateTaskPayload): Observable<Task> {
-    return this.ApiService.Patch<Task>(`${this.tasksEndpoint}/${taskId}/evaluate`, payload).pipe(
+  EvaluateTask(taskId: number, payload: EvaluateTaskPayload, files?: File[]): Observable<Task> {
+    const formData = new FormData();
+    formData.append('statusTaskId', payload.statusTaskId.toString());
+    if (payload.comments) {
+      formData.append('comments', payload.comments);
+    }
+    
+    if (files && files.length > 0) {
+      for (const file of files) {
+        formData.append('files', file, file.name);
+      }
+    }
+
+    return this.ApiService.Patch<Task>(`${this.tasksEndpoint}/${taskId}/evaluate`, formData).pipe(
       map((response: ApiResponse<Task>) => {
         if (!response.data) {
           throw new Error(`La respuesta de la API para la evaluación de la tarea con ID ${taskId} no contiene datos.`);

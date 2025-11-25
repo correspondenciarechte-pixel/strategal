@@ -425,7 +425,9 @@ export class TaskDetailComponent implements OnInit {
   if (!documents) {
     return [];
   }
-  return documents.filter(doc => doc.documentType?.name === 'Tareas' && doc.file);
+  return documents.filter(doc => 
+    (doc.documentType?.name === 'Tareas' || doc.documentType?.name === 'Correcciones Hechas Por Encargado/a') && doc.file
+  );
 }
 
   /**
