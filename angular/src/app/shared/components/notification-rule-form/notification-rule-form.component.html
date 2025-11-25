@@ -39,10 +39,10 @@
             </td>
             <td class="action-cell">
               <span *ngIf="rule.TriggerType === 1">
-                {{ GetEventLabel(rule.EventKey!) }}
+                Al cambiar tabla
               </span>
               <span *ngIf="rule.TriggerType === 2">
-                {{ GetFrequencyLabel(rule.Frequency!) }}
+                {{ rule.DaysBeforeLag }}d antes / {{ rule.DaysAfterLag }}d después
               </span>
             </td>
             <td>{{ GetRecipientsText(rule) }}</td>
@@ -102,42 +102,60 @@
                 </div>
               </div>
               <div class="form-group">
-                <label for="authId" class="form-label">Autoridad</label>
+                <label for="authId" class="form-label">Autoridad *</label>
                 <select id="authId" formControlName="authId" [disabled]="IsLoadingAuthorities || !RuleForm.get('subjectId')?.value">
-                  <option [ngValue]="null">Todas las autoridades</option>
+                  <option [ngValue]="null" disabled>Selecciona una autoridad...</option>
                   <option *ngIf="IsLoadingAuthorities" [ngValue]="''" disabled>Cargando autoridades...</option>
                   <option *ngFor="let auth of FilteredAuthorities" [ngValue]="auth.id">
                     {{ auth.name }}
                   </option>
                 </select>
-                <small class="form-text">Opcional: deja en "Todas" para aplicar a todas las autoridades</small>
+                <small class="form-text text-muted">
+                  <i class="bi bi-info-circle"></i> Selecciona una autoridad para habilitar las tablas
+                </small>
               </div>
             </div>
 
             <div class="form-row">
               <div class="form-group">
                 <label for="tableId" class="form-label">Tabla *</label>
-                <select id="tableId" formControlName="tableId" [disabled]="IsLoadingTables || !RuleForm.get('subjectId')?.value">
+                <select 
+                  id="tableId" 
+                  formControlName="tableId" 
+                  [disabled]="IsTableSelectDisabled"
+                  [class.select-disabled]="IsTableSelectDisabled">
                   <option [ngValue]="null" disabled>Selecciona una tabla...</option>
                   <option *ngIf="IsLoadingTables" [ngValue]="''" disabled>Cargando tablas...</option>
+                  <option *ngIf="IsCheckingTrackingHeaders" [ngValue]="''" disabled>Verificando disponibilidad...</option>
                   <option *ngFor="let table of FilteredTables" [ngValue]="table.id">
                     {{ table.tableName }}
                   </option>
                 </select>
-                <div class="error-message" *ngIf="RuleForm.get('tableId')?.invalid && RuleForm.get('tableId')?.touched">
+                <small *ngIf="ShowNoTrackingHeadersMessage" class="form-text text-warning">
+                  <i class="bi bi-exclamation-triangle"></i> Esta autoridad no tiene tablas de seguimiento
+                </small>
+                <div class="error-message" *ngIf="RuleForm.get('tableId')?.invalid && RuleForm.get('tableId')?.touched && !IsTableSelectDisabled">
                   Debes seleccionar una tabla
                 </div>
               </div>
               <div class="form-group">
                 <label for="headerId" class="form-label">Header *</label>
-                <select id="headerId" formControlName="headerId" [disabled]="IsLoadingHeaders || !RuleForm.get('tableId')?.value">
+                <select 
+                  id="headerId" 
+                  formControlName="headerId" 
+                  [disabled]="IsHeaderSelectDisabled"
+                  [class.select-disabled]="IsHeaderSelectDisabled">
                   <option [ngValue]="null" disabled>Selecciona un header...</option>
                   <option *ngIf="IsLoadingHeaders" [ngValue]="''" disabled>Cargando headers...</option>
+                  <option *ngIf="IsCheckingTrackingHeaders" [ngValue]="''" disabled>Verificando disponibilidad...</option>
                   <option *ngFor="let header of FilteredHeaders" [ngValue]="header.id">
                     {{ header.headerName }}
                   </option>
                 </select>
-                <div class="error-message" *ngIf="RuleForm.get('headerId')?.invalid && RuleForm.get('headerId')?.touched">
+                <small *ngIf="ShowNoTrackingHeadersMessage" class="form-text text-warning">
+                  <i class="bi bi-exclamation-triangle"></i> Esta autoridad no tiene headers de seguimiento
+                </small>
+                <div class="error-message" *ngIf="RuleForm.get('headerId')?.invalid && RuleForm.get('headerId')?.touched && !IsHeaderSelectDisabled">
                   Debes seleccionar un header
                 </div>
               </div>
@@ -151,72 +169,47 @@
                 <input type="radio" formControlName="triggerType" [value]="1" name="triggerType">
                 <div class="radio-content">
                   <span>Evento</span>
-                  <small>Se dispara cuando ocurre un evento específico</small>
+                  <small>Se dispara cuando ocurre un cambio en la tabla</small>
                 </div>
               </label>
               <label class="radio-option">
                 <input type="radio" formControlName="triggerType" [value]="2" name="triggerType">
                 <div class="radio-content">
                   <span>Periódico</span>
-                  <small>Se dispara en intervalos de tiempo configurados</small>
+                  <small>Se dispara en función del rezago configurado</small>
                 </div>
               </label>
-            </div>
-          </div>
-
-          <div class="form-section" *ngIf="IsTriggerTypeEvent">
-            <label for="eventKey" class="form-label">Evento que activa la notificación *</label>
-            <select id="eventKey" formControlName="eventKey">
-              <option [ngValue]="null" disabled hidden>Selecciona un evento</option>
-              <option *ngFor="let event of AvailableEvents" [value]="event.Key">
-                {{ event.Label }}
-              </option>
-            </select>
-            <div class="error-message" *ngIf="RuleForm.get('eventKey')?.invalid && RuleForm.get('eventKey')?.touched">
-              Debes seleccionar un evento
-            </div>
+            </div>  
           </div>
 
           <div class="form-section" *ngIf="IsTriggerTypePeriodic">
-            <label for="frequency" class="form-label">Frecuencia *</label>
-            <select id="frequency" formControlName="frequency">
-              <option [ngValue]="null" disabled hidden>Selecciona una frecuencia</option>
-              <option *ngFor="let freq of Frequencies" [value]="freq.Value">
-                {{ freq.Label }}
-              </option>
-            </select>
-            <div class="error-message" *ngIf="RuleForm.get('frequency')?.invalid && RuleForm.get('frequency')?.touched">
-              Debes seleccionar una frecuencia
-            </div>
-
-            <div class="custom-frequency" *ngIf="RuleForm.get('frequency')?.value === 'custom' && IsTriggerTypePeriodic">
-              <div class="custom-presets">
-                <button type="button" class="btn btn-secondary btn-sm" (click)="setPreset('daily')">Diario</button>
-                <button type="button" class="btn btn-secondary btn-sm" (click)="setPreset('weekly')">Semanal</button>
-                <button type="button" class="btn btn-secondary btn-sm" (click)="setPreset('monthly')">Mensual</button>
-              </div>
-
-              <div class="form-row compact">
-                <div class="form-group">
-                  <label for="customMonth" class="form-label">Mes</label>
-                  <input id="customMonth" type="number" class="compact-input" formControlName="customMonth" min="1" max="12" placeholder="Ej: 6">
-                  <small class="muted">1-12 (dejar vacío para cualquier mes)</small>
-                </div>
-
-                <div class="form-group">
-                  <label for="customDay" class="form-label">Día</label>
-                  <input id="customDay" type="number" class="compact-input" formControlName="customDay" min="1" max="31" placeholder="Ej: 15">
-                  <small class="muted">1-31 (dejar vacío para cualquier día)</small>
-                </div>
-
-                <div class="form-group">
-                  <label for="customHour" class="form-label">Hora</label>
-                  <input id="customHour" type="number" class="compact-input" formControlName="customHour" min="0" max="23" placeholder="Ej: 9">
-                  <small class="muted">0-23 (hora en formato 24h)</small>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="daysBeforeLag" class="form-label">Días antes del rezago *</label>
+                <input 
+                  id="daysBeforeLag" 
+                  type="number" 
+                  formControlName="daysBeforeLag" 
+                  min="0" 
+                  placeholder="Ej: 5">
+                <small class="form-text">Número de días antes de que se cumpla el rezago</small>
+                <div class="error-message" *ngIf="RuleForm.get('daysBeforeLag')?.invalid && RuleForm.get('daysBeforeLag')?.touched">
+                  Este campo es requerido
                 </div>
               </div>
-
-              <div class="helper-text">Ejemplo: para ejecutar cada 15 de junio a las 9:00, pon Mes = 6, Día = 15, Hora = 9.</div>
+              <div class="form-group">
+                <label for="daysAfterLag" class="form-label">Días después del rezago *</label>
+                <input 
+                  id="daysAfterLag" 
+                  type="number" 
+                  formControlName="daysAfterLag" 
+                  min="0" 
+                  placeholder="Ej: 3">
+                <small class="form-text">Número de días después de que se cumpla el rezago</small>
+                <div class="error-message" *ngIf="RuleForm.get('daysAfterLag')?.invalid && RuleForm.get('daysAfterLag')?.touched">
+                  Este campo es requerido
+                </div>
+              </div>
             </div>
           </div>
 

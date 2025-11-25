@@ -676,11 +676,130 @@ select {
   padding-right: 35px;
 }
 
-select:disabled {
+// Estilos para selects bloqueados - MUY AGRESIVOS
+select:disabled,
+select.select-disabled {
   background-color: #f5f5f5 !important;
   color: #999 !important;
-  cursor: not-allowed;
-  opacity: 0.7;
+  cursor: not-allowed !important;
+  pointer-events: none !important;
+  opacity: 0.6 !important;
+  border-color: #ddd !important;
+  user-select: none !important;
+  -webkit-user-select: none !important;
+  -moz-user-select: none !important;
+  -ms-user-select: none !important;
+}
+
+// Bloquear también en hover y focus cuando está disabled
+select:disabled:hover,
+select:disabled:focus,
+select.select-disabled:hover,
+select.select-disabled:focus {
+  background-color: #f5f5f5 !important;
+  border-color: #ddd !important;
+  box-shadow: none !important;
+  cursor: not-allowed !important;
+  pointer-events: none !important;
+}
+
+// Prevenir apertura del dropdown
+select:disabled::after,
+select.select-disabled::after {
+  display: none !important;
+}
+
+// Asegurar que el texto de ayuda se vea bien
+.form-text {
+  display: block;
+  margin-top: 0.25rem;
+  font-size: 0.875rem;
+  
+  &.text-muted {
+    color: #6c757d;
+  }
+  
+  i {
+    margin-right: 0.25rem;
+  }
+}
+
+// Estilo para los form-groups
+.form-group {
+  margin-bottom: 1rem;
+  
+  label {
+    display: block;
+    margin-bottom: 0.5rem;
+    font-weight: 500;
+  }
+  
+  select {
+    width: 100%;
+    padding: 0.5rem;
+    border: 1px solid #ced4da;
+    border-radius: 0.25rem;
+    font-size: 1rem;
+    transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+    
+    &:focus:not(:disabled):not(.select-disabled) {
+      border-color: #80bdff;
+      outline: 0;
+      box-shadow: 0 0 0 0.2rem rgba(0, 123, 255, 0.25);
+    }
+    
+    &:hover:not(:disabled):not(.select-disabled) {
+      border-color: #b3b3b3;
+    }
+  }
+}
+
+.error-message {
+  color: #dc3545;
+  font-size: 0.875rem;
+  margin-top: 0.25rem;
+}
+
+.form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.form-section {
+  margin-bottom: 2rem;
+  
+  h3 {
+    font-size: 1.25rem;
+    font-weight: 600;
+    margin-bottom: 1rem;
+    color: #333;
+  }
+}
+
+.error-message {
+  color: #dc3545;
+  font-size: 0.875rem;
+  margin-top: 0.25rem;
+}
+
+.form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.form-section {
+  margin-bottom: 2rem;
+  
+  h3 {
+    font-size: 1.25rem;
+    font-weight: 600;
+    margin-bottom: 1rem;
+    color: #333;
+  }
 }
 
 select option {

@@ -14,32 +14,23 @@ export class TrackingCaseFilesController {
   @Get('headers')
   @ApiOperation({ 
     summary: 'Obtener headers de tracking',
-    description: 'Obtiene los headers (columnas) disponibles según la materia. Los headers son independientes de la autoridad seleccionada.'
+    description: 'Obtiene los headers (columnas) disponibles según autoridad y materia'
   })
-  @ApiQuery({ name: 'authorityId', type: 'number', example: 13, required: false })
-  @ApiQuery({ name: 'subjectId', type: 'number', example: 8, required: true })
+  @ApiQuery({ name: 'authorityId', type: 'number', example: 13 })
+  @ApiQuery({ name: 'subjectId', type: 'number', example: 8 })
   @ApiResponse({ status: 200, description: 'Headers obtenidos exitosamente' })
   async GetTrackingHeaders(
-    @Query('authorityId') authorityId?: string,
-    @Query('subjectId') subjectId?: string,
-    @Req() req?: CustomRequest,
+    @Query('authorityId', ParseIntPipe) authorityId: number,
+    @Query('subjectId', ParseIntPipe) subjectId: number,
+    @Req() req: CustomRequest,
   ) {
     try {
-      console.log('GET /headers - Parámetros recibidos:', { authorityId, subjectId });
-      
       this.trackingService.ValidateUser(req.user);
 
-      const subjectIdNum = subjectId ? parseInt(subjectId, 10) : null;
-
-      console.log('Parámetros parseados:', { subjectIdNum });
-
-      if (!subjectIdNum || isNaN(subjectIdNum)) {
-        throw new BadRequestException('subjectId es requerido y debe ser un número válido');
-      }
-
-      const headers = await this.trackingService.FindHeadersBySubject(subjectIdNum);
-
-      console.log('Headers encontrados:', headers);
+      const headers = await this.trackingService.FindHeadersByAuthorityAndSubject(
+        authorityId,
+        subjectId,
+      );
 
       return {
         success: true,
@@ -49,7 +40,6 @@ export class TrackingCaseFilesController {
         timestamp: new Date().toISOString(),
       };
     } catch (error) {
-      console.error('Error en GetTrackingHeaders:', error);
       this.trackingService.HandleControllerError(error);
     }
   }

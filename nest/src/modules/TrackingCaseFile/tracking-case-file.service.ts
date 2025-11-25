@@ -46,23 +46,6 @@ export class TrackingCaseFilesService {
     });
   }
 
-  async FindHeadersBySubject(subjectId: number): Promise<TrackingHeader[]> {
-    const specificHeaders = await this.headerRepository.find({
-      where: { subjectId },
-      order: { displayOrder: 'ASC', id: 'ASC' },
-    });
-
-    if (specificHeaders.length > 0) {
-      return specificHeaders;
-    }
-
-    const globalHeaders = await this.headerRepository.find({
-      order: { displayOrder: 'ASC', id: 'ASC' },
-    });
-
-    return globalHeaders;
-  }
-
 
   async FindAllByCaseFile(caseFileId: number): Promise<TrackingCaseFile[]> {
     return await this.trackingRepository.find({
