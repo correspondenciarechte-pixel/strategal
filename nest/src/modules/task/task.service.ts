@@ -675,8 +675,6 @@ async EvaluateTask(id: number, evaluateTaskDto: EvaluateTaskDto, user: any, file
         throw new BadRequestException('No se puede subir archivos de corrección: la tarea no tiene un usuario asignador.');
       }
 
-      // Los documentos se asocian automáticamente a la tarea mediante CreateWithType
-      // Al pasar task: task, se establece la relación sin necesidad de modificar task.documents
       for (const file of files) {
         await this.documentsService.CreateWithType(
           {
@@ -687,7 +685,7 @@ async EvaluateTask(id: number, evaluateTaskDto: EvaluateTaskDto, user: any, file
           },
           file,
           task.caseFile.id,
-          uploadedByUserId // Usar el ID del assignedBy, no del usuario actual
+          uploadedByUserId
         );
       }
     }
