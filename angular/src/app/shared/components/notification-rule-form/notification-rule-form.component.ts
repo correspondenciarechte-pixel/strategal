@@ -103,7 +103,6 @@ export class NotificationRuleFormComponent implements OnInit {
       IsSendToClients: false,
       TriggerType: 2,
       DaysBeforeLag: 5,
-      DaysAfterLag: 3,
       Channel: ['mail'],
       Template: 'Recordatorio de rezago',
       IsActive: false
@@ -161,8 +160,8 @@ export class NotificationRuleFormComponent implements OnInit {
       isSendToUsers: [false],
       isSendToClients: [true],
       triggerType: [1, Validators.required],
-      daysBeforeLag: [null],
-      daysAfterLag: [null],
+      lagTimeType: ['before'], // 'before' o 'after'
+      lagDays: [null],
       channelEmail: [true],
       channelPlatform: [true],
       template: ['Hola {nombreCliente},\n\nTu expediente {numeroExpediente} ha sido actualizado.\n\nEstado actual: {estado}\n\nSaludos.', Validators.required],
@@ -434,8 +433,8 @@ export class NotificationRuleFormComponent implements OnInit {
       tableId: null,
       headerId: null,
       triggerType: 1,
-      daysBeforeLag: null,
-      daysAfterLag: null,
+      lagTimeType: 'before',
+      lagDays: null,
       isSendToClients: true,
       isSendToUsers: false,
       channelEmail: true,
@@ -455,6 +454,9 @@ export class NotificationRuleFormComponent implements OnInit {
     this.IsEditMode = true;
     this.EditingRuleId = rule.Id;
     
+    const lagTimeType = rule.DaysBeforeLag !== undefined ? 'before' : 'after';
+    const lagDays = rule.DaysBeforeLag !== undefined ? rule.DaysBeforeLag : rule.DaysAfterLag;
+    
     this.RuleForm.patchValue({
       subjectId: rule.SubjectId,
       authId: rule.AuthId || null,
@@ -463,8 +465,8 @@ export class NotificationRuleFormComponent implements OnInit {
       isSendToUsers: rule.IsSendToUsers,
       isSendToClients: rule.IsSendToClients,
       triggerType: rule.TriggerType,
-      daysBeforeLag: rule.DaysBeforeLag || null,
-      daysAfterLag: rule.DaysAfterLag || null,
+      lagTimeType: lagTimeType,
+      lagDays: lagDays || null,
       channelEmail: rule.Channel.includes('mail'),
       channelPlatform: rule.Channel.includes('platform'),
       template: rule.Template,
@@ -499,21 +501,16 @@ export class NotificationRuleFormComponent implements OnInit {
   }
 
   OnTriggerTypeChange(triggerType: number): void {
-    const daysBeforeLagControl = this.RuleForm.get('daysBeforeLag');
-    const daysAfterLagControl = this.RuleForm.get('daysAfterLag');
+    const lagDaysControl = this.RuleForm.get('lagDays');
 
     if (triggerType === 2) { 
-      daysBeforeLagControl?.setValidators([Validators.required, Validators.min(0)]);
-      daysAfterLagControl?.setValidators([Validators.required, Validators.min(0)]);
+      lagDaysControl?.setValidators([Validators.required, Validators.min(0)]);
     } else { 
-      daysBeforeLagControl?.clearValidators();
-      daysAfterLagControl?.clearValidators();
-      daysBeforeLagControl?.setValue(null);
-      daysAfterLagControl?.setValue(null);
+      lagDaysControl?.clearValidators();
+      lagDaysControl?.setValue(null);
     }
 
-    daysBeforeLagControl?.updateValueAndValidity();
-    daysAfterLagControl?.updateValueAndValidity();
+    lagDaysControl?.updateValueAndValidity();
   }
 
   InsertVariable(variable: string): void {
@@ -559,8 +556,8 @@ export class NotificationRuleFormComponent implements OnInit {
       IsSendToUsers: formValue.isSendToUsers,
       IsSendToClients: formValue.isSendToClients,
       TriggerType: formValue.triggerType,
-      DaysBeforeLag: formValue.triggerType === 2 ? formValue.daysBeforeLag : undefined,
-      DaysAfterLag: formValue.triggerType === 2 ? formValue.daysAfterLag : undefined,
+      DaysBeforeLag: formValue.triggerType === 2 && formValue.lagTimeType === 'before' ? formValue.lagDays : undefined,
+      DaysAfterLag: formValue.triggerType === 2 && formValue.lagTimeType === 'after' ? formValue.lagDays : undefined,
       Channel: channels,
       Template: formValue.template,
       IsActive: formValue.isActive

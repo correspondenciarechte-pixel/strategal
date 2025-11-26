@@ -42,7 +42,7 @@
                 Al cambiar tabla
               </span>
               <span *ngIf="rule.TriggerType === 2">
-                {{ rule.DaysBeforeLag }}d antes / {{ rule.DaysAfterLag }}d después
+                {{ rule.DaysBeforeLag ? rule.DaysBeforeLag + 'd antes' : (rule.DaysAfterLag + 'd después') }}
               </span>
             </td>
             <td>{{ GetRecipientsText(rule) }}</td>
@@ -183,30 +183,44 @@
           </div>
 
           <div class="form-section" *ngIf="IsTriggerTypePeriodic">
+            <h3>Configuración de Rezago</h3>
             <div class="form-row">
-              <div class="form-group">
-                <label for="daysBeforeLag" class="form-label">Días antes del rezago *</label>
-                <input 
-                  id="daysBeforeLag" 
-                  type="number" 
-                  formControlName="daysBeforeLag" 
-                  min="0" 
-                  placeholder="Ej: 5">
-                <small class="form-text">Número de días antes de que se cumpla el rezago</small>
-                <div class="error-message" *ngIf="RuleForm.get('daysBeforeLag')?.invalid && RuleForm.get('daysBeforeLag')?.touched">
-                  Este campo es requerido
+              <div class="form-group full-width">
+                <div class="radio-group lag-time-radio">
+                  <label class="radio-option">
+                    <input type="radio" formControlName="lagTimeType" value="before" name="lagTimeType">
+                    <div class="radio-content">
+                      <span>Antes del rezago</span>
+                      <small>Notificar preventivamente antes de que se cumpla el plazo</small>
+                    </div>
+                  </label>
+                  <label class="radio-option">
+                    <input type="radio" formControlName="lagTimeType" value="after" name="lagTimeType">
+                    <div class="radio-content">
+                      <span>Después del rezago</span>
+                      <small>Notificar cuando ya se ha cumplido el plazo</small>
+                    </div>
+                  </label>
                 </div>
               </div>
+            </div>
+            <div class="form-row">
               <div class="form-group">
-                <label for="daysAfterLag" class="form-label">Días después del rezago *</label>
+                <label for="lagDays" class="form-label">
+                  Número de días {{ RuleForm.get('lagTimeType')?.value === 'before' ? 'antes' : 'después' }} *
+                </label>
                 <input 
-                  id="daysAfterLag" 
+                  id="lagDays" 
                   type="number" 
-                  formControlName="daysAfterLag" 
+                  formControlName="lagDays" 
                   min="0" 
-                  placeholder="Ej: 3">
-                <small class="form-text">Número de días después de que se cumpla el rezago</small>
-                <div class="error-message" *ngIf="RuleForm.get('daysAfterLag')?.invalid && RuleForm.get('daysAfterLag')?.touched">
+                  placeholder="Ej: 5">
+                <small class="form-text">
+                  {{ RuleForm.get('lagTimeType')?.value === 'before' 
+                    ? 'Se enviará la notificación X días antes de que se cumpla el rezago' 
+                    : 'Se enviará la notificación X días después de que se haya cumplido el rezago' }}
+                </small>
+                <div class="error-message" *ngIf="RuleForm.get('lagDays')?.invalid && RuleForm.get('lagDays')?.touched">
                   Este campo es requerido
                 </div>
               </div>
