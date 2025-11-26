@@ -6,6 +6,7 @@ import { SubWorkflowTable } from '../sub-workflow-tables/entities/sub-workflow-t
 import { SubWorkflowHeader } from '../sub-workflow-tables/entities/sub-workflow-header.entity';
 import { SubWorkflowTableChange } from './entities/sub-workflow-table-change.entity';
 import { CaseFile } from '../case-file/case-file.entity';
+import { TrackingHeader } from '../TrackingCaseFile/entities/tracking-header.entity';
 import { CreateSubWorkflowStatusDto } from './dto/create-sub-workflow-status.dto';
 import { CreateSubWorkflowTableChangeDto } from './dto/create-sub-workflow-table-change.dto';
 import { DocumentsService } from '../document/document.service';
@@ -75,6 +76,8 @@ export class SubWorkflowTrackingCaseFileService {
     private readonly caseFileRepository: Repository<CaseFile>,
     @InjectRepository(SubWorkflowHeader)
     private readonly subWorkflowHeaderRepository: Repository<SubWorkflowHeader>,
+    @InjectRepository(TrackingHeader)
+    private readonly trackingHeaderRepository: Repository<TrackingHeader>,
     private readonly documentsService: DocumentsService,
     private readonly overdueCasesService: OverdueCasesService,
   ) {}
@@ -180,11 +183,13 @@ export class SubWorkflowTrackingCaseFileService {
 
     let changes: any[] = [];
     if (caseFileIds.length > 0) {
+      // Solo mostrar cambios activos en la vista de la tabla
       const recentChanges = await this.subWorkflowTableChangeRepository
         .createQueryBuilder('change')
         .leftJoinAndSelect('change.changedByUser', 'changedByUser')
         .where('change.caseFileId IN (:...caseFileIds)', { caseFileIds })
         .andWhere('(change.fromTrackingTableId = :tableId OR change.toTrackingTableId = :tableId)', { tableId: table.id })
+        .andWhere('change.isActive = :isActive', { isActive: true })
         .orderBy('change.createdAt', 'DESC')
         .take(10)
         .getMany();
@@ -265,10 +270,12 @@ export class SubWorkflowTrackingCaseFileService {
   }
 
   private async GetCaseFileIdsInTable(tableId: number): Promise<number[]> {
+    // Solo obtener movimientos activos para determinar qué expedientes están en la tabla
     const allChanges = await this.subWorkflowTableChangeRepository
       .createQueryBuilder('change')
       .leftJoinAndSelect('change.caseFile', 'caseFile')
       .leftJoinAndSelect('change.toTrackingTable', 'toTrackingTable')
+      .where('change.isActive = :isActive', { isActive: true })
       .orderBy('change.createdAt', 'DESC')
       .getMany();
 
@@ -556,7 +563,10 @@ export class SubWorkflowTrackingCaseFileService {
     const [caseFile, trackingTable, trackingHeader] = await Promise.all([
       this.caseFileRepository.findOne({ where: { id: dto.caseFileId } }),
       this.subWorkflowTableRepository.findOne({ where: { id: dto.trackingTableId } }),
-      this.subWorkflowHeaderRepository.findOne({ where: { id: dto.trackingHeaderId } }),
+      this.subWorkflowHeaderRepository.findOne({ 
+        where: { id: dto.trackingHeaderId },
+        relations: ['trackingTable']
+      }),
     ]);
 
     if (!caseFile) {
@@ -567,6 +577,12 @@ export class SubWorkflowTrackingCaseFileService {
     }
     if (!trackingHeader) {
       throw new NotFoundException(`Header de sub-workflow con ID ${dto.trackingHeaderId} no encontrado`);
+    }
+    
+    if (trackingHeader.trackingTable?.id !== dto.trackingTableId) {
+      throw new BadRequestException(
+        `El header con ID ${dto.trackingHeaderId} no pertenece a la tabla de sub-workflow con ID ${dto.trackingTableId}`
+      );
     }
 
     return { caseFile, trackingTable, trackingHeader };
@@ -722,6 +738,12 @@ export class SubWorkflowTrackingCaseFileService {
     const { caseFile, toTrackingTable, fromTrackingTable, fromTrackingHeader, toTrackingHeader } =
       await this.ValidateTableChangeEntities(dto);
 
+    
+    await this.subWorkflowTableChangeRepository.update(
+      { caseFile: { id: dto.caseFileId }, isActive: true },
+      { isActive: false }
+    );
+
     const lastChange = await this.subWorkflowTableChangeRepository.findOne({
       where: { caseFile: { id: dto.caseFileId } },
       order: { createdAt: 'DESC' },
@@ -738,6 +760,17 @@ export class SubWorkflowTrackingCaseFileService {
         })
       : null;
 
+ 
+    let trackingHeaderName: string | undefined = dto.fromHeaderName;
+    if (!fromTrackingTable && !trackingHeaderName && dto.fromTrackingHeaderId) {
+      const trackingHeader = await this.trackingHeaderRepository.findOne({
+        where: { id: dto.fromTrackingHeaderId },
+      });
+      if (trackingHeader) {
+        trackingHeaderName = trackingHeader.headerName;
+      }
+    }
+
     if (dto.toTrackingHeaderId && toTrackingHeader) {
       await this.UpdateOrCreateStatusForTableChange(
         dto,
@@ -747,6 +780,10 @@ export class SubWorkflowTrackingCaseFileService {
         previousTracking,
         userId,
       );
+    }
+
+    if (trackingHeaderName && !dto.fromHeaderName) {
+      dto.fromHeaderName = trackingHeaderName;
     }
 
     const change = this.BuildTableChangeFromDto(
@@ -852,21 +889,26 @@ export class SubWorkflowTrackingCaseFileService {
     previousTracking: SubWorkflowTrackingCaseFile | null,
     userId?: number,
   ): SubWorkflowTableChange {
+    // Si no hay fromTrackingTable, el origen es "Seguimiento de expedientes" (tracking normal)
+    const fromTableName = dto.fromTableName || 
+      (fromTrackingTable ? fromTrackingTable.tableName : 'Seguimiento de expedientes');
+    
     return this.subWorkflowTableChangeRepository.create({
       caseFile,
       fromTrackingTable,
       toTrackingTable,
       fromTrackingHeader,
       toTrackingHeader,
-      fromTableName: dto.fromTableName || fromTrackingTable?.tableName,
+      fromTableName,
       toTableName: dto.toTableName || toTrackingTable.tableName,
       fromHeaderName: dto.fromHeaderName || previousTracking?.trackingHeader?.headerName,
       comments: dto.comments,
       changedByUser: userId ? { id: userId } as any : undefined,
+      isActive: true, // El nuevo movimiento siempre está activo
     });
   }
 
-  async GetTableChanges(caseFileId: number, trackingTableId?: number): Promise<SubWorkflowTableChange[]> {
+  async GetTableChanges(caseFileId: number, trackingTableId?: number, includeInactive: boolean = false): Promise<SubWorkflowTableChange[]> {
     const queryBuilder = this.subWorkflowTableChangeRepository
       .createQueryBuilder('change')
       .leftJoinAndSelect('change.caseFile', 'caseFile')
@@ -878,6 +920,11 @@ export class SubWorkflowTrackingCaseFileService {
       .where('change.caseFileId = :caseFileId', { caseFileId })
       .orderBy('change.createdAt', 'DESC');
 
+    // Por defecto, solo mostrar activos. Si includeInactive es true, mostrar todos (para historial)
+    if (!includeInactive) {
+      queryBuilder.andWhere('change.isActive = :isActive', { isActive: true });
+    }
+
     if (trackingTableId) {
       queryBuilder.andWhere(
         '(change.fromTrackingTableId = :trackingTableId OR change.toTrackingTableId = :trackingTableId)',
@@ -886,6 +933,50 @@ export class SubWorkflowTrackingCaseFileService {
     }
 
     return await queryBuilder.getMany();
+  }
+
+  /**
+   * Inicializa el campo isActive para movimientos existentes.
+   * Marca solo el último movimiento de cada expediente como activo.
+   * Este método debe ejecutarse una vez después de agregar el campo isActive.
+   */
+  async InitializeActiveFlags(): Promise<void> {
+    this.logger.log('Inicializando banderas isActive para movimientos existentes...');
+    
+    // Obtener todos los expedientes que tienen movimientos
+    const allChanges = await this.subWorkflowTableChangeRepository
+      .createQueryBuilder('change')
+      .select('change.caseFileId', 'caseFileId')
+      .addSelect('MAX(change.createdAt)', 'maxCreatedAt')
+      .groupBy('change.caseFileId')
+      .getRawMany();
+
+    let updated = 0;
+    for (const row of allChanges) {
+      const caseFileId = row.caseFileId;
+      
+      // Desactivar todos los movimientos del expediente
+      await this.subWorkflowTableChangeRepository.update(
+        { caseFile: { id: caseFileId } },
+        { isActive: false }
+      );
+      
+      // Activar solo el último movimiento
+      const lastChange = await this.subWorkflowTableChangeRepository.findOne({
+        where: { caseFile: { id: caseFileId } },
+        order: { createdAt: 'DESC' },
+      });
+      
+      if (lastChange) {
+        await this.subWorkflowTableChangeRepository.update(
+          { id: lastChange.id },
+          { isActive: true }
+        );
+        updated++;
+      }
+    }
+    
+    this.logger.log(`Inicialización completada. ${updated} expedientes actualizados.`);
   }
 
   private FormatDateToDisplay(date?: Date | string | null): string | null {

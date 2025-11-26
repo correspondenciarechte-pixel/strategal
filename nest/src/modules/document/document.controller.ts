@@ -2,12 +2,35 @@ import { Controller, Get, Post, Body, Patch, Param, Delete, HttpCode, HttpStatus
 import { ApiTags, ApiOperation, ApiResponse, ApiParam } from '@nestjs/swagger';
 import { DocumentsService } from './document.service';
 import { Document } from './document.entity';
-import { DocumentVersionDto } from './dto/document-version.dto';
+import { DocumentVersionDto, DocumentVersionFileDto, DocumentTypeDto, UploadedByDto } from './dto/document-version.dto';
 
 @ApiTags('documents')
 @Controller('documents')
 export class DocumentsController {
   constructor(private readonly documentsService: DocumentsService) {}
+
+  private mapToDocumentVersionDto(document: Document): DocumentVersionDto {
+    return {
+      id: document.id,
+      version: document.version,
+      createdAt: document.createdAt,
+      documentType: document.documentType ? {
+        id: document.documentType.id,
+        name: document.documentType.name
+      } : null,
+      uploadedBy: document.uploadedBy ? {
+        id: document.uploadedBy.id,
+        firstName: document.uploadedBy.firstName,
+        lastName: document.uploadedBy.lastName
+      } : null,
+      file: document.file ? {
+        id: document.file.id,
+        name: document.file.name,
+        url: document.file.url,
+        originalFileName: document.file.originalFileName || document.file.name
+      } : null as any
+    };
+  }
 
   @Get('casefile/:caseFileId/versions/:fileName')
   @ApiOperation({ summary: 'Obtener todas las versiones de un archivo' })
@@ -22,7 +45,8 @@ export class DocumentsController {
     @Param('caseFileId', ParseIntPipe) caseFileId: number,
     @Param('fileName') fileName: string
   ): Promise<DocumentVersionDto[]> {
-    return this.documentsService.GetFileVersions(caseFileId, fileName);
+    const documents = await this.documentsService.GetFileVersions(caseFileId, fileName);
+    return documents.map(doc => this.mapToDocumentVersionDto(doc));
   }
 
   @Get('casefile/:caseFileId/versions/by-id/:documentId')
@@ -34,6 +58,7 @@ export class DocumentsController {
     @Param('caseFileId', ParseIntPipe) caseFileId: number,
     @Param('documentId', ParseIntPipe) documentId: number
   ): Promise<DocumentVersionDto[]> {
-    return this.documentsService.GetFileVersionsByDocumentId(caseFileId, documentId);
+    const documents = await this.documentsService.GetFileVersionsByDocumentId(caseFileId, documentId);
+    return documents.map(doc => this.mapToDocumentVersionDto(doc));
   }
 }

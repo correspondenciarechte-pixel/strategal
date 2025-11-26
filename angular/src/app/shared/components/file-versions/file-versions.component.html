@@ -1,11 +1,24 @@
 <div class="mb-3">
-  <div class="d-flex align-items-start gap-2">
-    <h6 class="text-primary">{{ DecodeName(fileName) }}</h6>
-    @if (versions.length > 0 && versions[0].documentType) {
-      <span class="badge bg-primary" style="font-size: 0.75rem;">{{ versions[0].documentType.name || 'Sin tipo' }}</span>
-    }
+  <div class="d-flex align-items-center gap-2 mb-2">
+    <h6 class="text-primary mb-0">{{ DecodeName(fileName) }}</h6>
   </div>
-  <p class="text-muted mb-0 small">Total de versiones: {{ versions.length }}</p>
+  <div class="d-flex align-items-center gap-3 flex-wrap">
+    @if (versions.length > 0 && versions[0].documentType) {
+      <span class="badge bg-primary" style="font-size: 0.75rem; padding: 0.35rem 0.65rem;">
+        <i class="bi bi-tag-fill me-1"></i>
+        {{ versions[0].documentType.name || 'Sin tipo' }}
+      </span>
+    } @else {
+      <span class="badge bg-secondary" style="font-size: 0.75rem; padding: 0.35rem 0.65rem;">
+        <i class="bi bi-tag me-1"></i>
+        Sin tipo
+      </span>
+    }
+    <span class="text-muted small">
+      <i class="bi bi-file-earmark-text me-1"></i>
+      Total de versiones: {{ versions.length }}
+    </span>
+  </div>
 </div>
 
 @if (isLoading) {
@@ -32,7 +45,7 @@
 
           <div class="d-flex justify-content-between align-items-center">
 
-            <div class="d-flex align-items-center flex-grow-1 gap-3">
+            <div class="d-flex align-items-center flex-grow-1 gap-3 flex-wrap">
               <span class="badge bg-secondary version-badge-compact">V{{ version.version }}</span>
               <span class="fw-medium">{{ DecodeName(version.file.originalFileName || version.file.name) }}</span>
               <small class="text-muted d-flex align-items-center gap-1 ms-auto"> <!-- Se añade ms-auto aquí para empujar fecha/usuario a la derecha -->

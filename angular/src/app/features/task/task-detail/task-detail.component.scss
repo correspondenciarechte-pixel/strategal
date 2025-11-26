@@ -840,32 +840,72 @@
   display: flex;
   flex-direction: column;
   min-height: 0;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
   
   .policies-section {
-    flex: 1 1 auto; 
-    min-height: 200px;
+    height: 350px;
     display: flex;
     flex-direction: column;
+    margin-bottom: 1.5rem;
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+    overflow: hidden;
     
-    h3 {
-      margin: 0 0 1rem 0;
-      font-size: 1.1rem;
-      font-weight: 600;
-      color: var(--text-primary);
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1rem;
       flex-shrink: 0;
+      
+      h3 {
+        margin: 0;
+        font-size: 1.1rem;
+        font-weight: 600;
+        color: var(--text-primary);
+      }
+      
+      .btn-view-full {
+        background: none;
+        border: none;
+        color: var(--primary-blue);
+        cursor: pointer;
+        padding: 0.25rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 4px;
+        transition: background-color 0.2s;
+        
+        &:hover {
+          background-color: rgba(13, 110, 253, 0.1);
+        }
+        
+        .material-symbols-outlined {
+          font-size: 1.25rem;
+        }
+      }
     }
     
     .policies-content {
       flex: 1 1 auto;
       min-height: 0;
-      max-height: 400px;
+      height: 100%;
       overflow-y: auto;
-      overflow-x: hidden;
+      overflow-x: hidden !important;
       padding-right: 1rem;
       padding-bottom: 0.5rem;
+      padding-left: 0;
       color: #5f6b7a;
       font-weight: 400;
       font-size: 0.9rem;
+      width: 100% !important;
+      max-width: 100% !important;
+      box-sizing: border-box !important;
       
       &::-webkit-scrollbar {
         width: 6px;
@@ -885,12 +925,53 @@
         }
       }
       
+      // Asegurar que todo el contenido se ajuste al ancho
+      > div {
+        width: 100% !important;
+        max-width: 100% !important;
+        word-wrap: break-word !important;
+        overflow-wrap: break-word !important;
+        word-break: break-word !important;
+        box-sizing: border-box !important;
+        overflow: hidden !important;
+        display: block !important;
+      }
+      
+      .policies-content-wrapper {
+        width: 100% !important;
+        max-width: 100% !important;
+        word-wrap: break-word !important;
+        overflow-wrap: break-word !important;
+        word-break: break-word !important;
+        box-sizing: border-box !important;
+        overflow: hidden !important;
+        display: block !important;
+        overflow-wrap: anywhere !important;
+      }
+      
+      // Reglas para todos los elementos posibles
+      * {
+        max-width: 100% !important;
+        word-wrap: break-word !important;
+        overflow-wrap: break-word !important;
+        word-break: break-word !important;
+        box-sizing: border-box !important;
+        overflow-wrap: anywhere !important;
+      }
+      
       p {
         margin: 0 0 1rem 0;
         color: inherit;
         font-size: 0.85rem;
         line-height: 1.5;
         text-align: justify;
+        word-wrap: break-word !important;
+        overflow-wrap: break-word !important;
+        word-break: break-word !important;
+        max-width: 100% !important;
+        width: 100% !important;
+        box-sizing: border-box !important;
+        overflow-wrap: anywhere !important;
         
         &:last-child {
           margin-bottom: 0;
@@ -901,11 +982,73 @@
         color: inherit;
         padding-left: 1.25rem;
         margin-bottom: 1rem;
+        word-wrap: break-word !important;
+        overflow-wrap: break-word !important;
+        word-break: break-word !important;
+        max-width: 100% !important;
+        width: 100% !important;
+        box-sizing: border-box !important;
+        overflow-wrap: anywhere !important;
 
         li {
           color: inherit;
           line-height: 1.5;
+          word-wrap: break-word !important;
+          overflow-wrap: break-word !important;
+          word-break: break-word !important;
+          max-width: 100% !important;
+          width: 100% !important;
+          box-sizing: border-box !important;
+          overflow-wrap: anywhere !important;
         }
+      }
+      
+      // Para elementos de texto largo sin espacios
+      span, div, a, strong, em, b, i, u {
+        word-wrap: break-word !important;
+        overflow-wrap: break-word !important;
+        word-break: break-word !important;
+        max-width: 100% !important;
+        overflow-wrap: anywhere !important;
+      }
+      
+      // Asegurar que todos los divs internos también se ajusten
+      .policies-content-wrapper div {
+        max-width: 100% !important;
+        width: 100% !important;
+        word-wrap: break-word !important;
+        overflow-wrap: anywhere !important;
+        word-break: break-word !important;
+        box-sizing: border-box !important;
+      }
+      
+      // Para tablas
+      table {
+        width: 100% !important;
+        max-width: 100% !important;
+        table-layout: fixed !important;
+        word-wrap: break-word !important;
+        overflow-wrap: break-word !important;
+        
+        td, th {
+          word-wrap: break-word !important;
+          overflow-wrap: break-word !important;
+          max-width: 0 !important;
+        }
+      }
+      
+      // Para imágenes
+      img {
+        max-width: 100% !important;
+        height: auto !important;
+      }
+      
+      // Para pre y code
+      pre, code {
+        white-space: pre-wrap !important;
+        word-wrap: break-word !important;
+        overflow-wrap: break-word !important;
+        max-width: 100% !important;
       }
 
       strong {
@@ -920,12 +1063,13 @@
   }
   
   .instructions-section {
-    flex: 1 1 0;
-    min-height: 200px;
     display: flex;
     flex-direction: column;
     padding-top: 1.5rem;
     border-top: 1px solid var(--border-color);
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
     
     h3 {
       margin: 0 0 1rem 0;
@@ -945,42 +1089,80 @@
     }
     
     .instructions-carousel {
-      flex: 1 1 0;
-      min-height: 0;
       display: flex;
       flex-direction: column;
       gap: 1rem;
-      margin-top: 0.75rem; /* Margen superior para separar del título */
+      width: 100%;
+      max-width: 100%;
+      box-sizing: border-box;
     }
     
     .carousel-content {
-      flex: 1 1 0;
-      min-height: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
+      width: 100%;
+      max-width: 100%;
+      overflow-x: hidden;
+      padding-right: 0.5rem;
+      box-sizing: border-box;
+      
+      &::-webkit-scrollbar {
+        width: 6px;
+      }
+      
+      &::-webkit-scrollbar-track {
+        background: #f1f1f1;
+        border-radius: 3px;
+      }
+      
+      &::-webkit-scrollbar-thumb {
+        background: #c1c1c1;
+        border-radius: 3px;
+        
+        &:hover {
+          background: #a8a8a8;
+        }
+      }
     }
     
     .instruction-card {
       width: 100%;
+      max-width: 100%;
       background-color: rgba(13, 110, 253, 0.02);
       border: 1px solid var(--primary-blue);
       border-radius: 8px;
       padding: 1.5rem;
+      word-wrap: break-word;
+      overflow-wrap: break-word;
+      word-break: break-word;
+      box-sizing: border-box;
       
       .instruction-title {
         margin: 0 0 1rem 0;
         font-size: 1.1rem;
         font-weight: 600;
         color: var(--text-primary);
+        word-wrap: break-word;
+        overflow-wrap: break-word;
+        word-break: break-word;
+        max-width: 100%;
+        box-sizing: border-box;
       }
       
       .instruction-description {
+        width: 100%;
+        max-width: 100%;
+        box-sizing: border-box;
+        
         p {
           margin: 0;
           color: var(--text-secondary);
           font-size: 0.9rem;
           line-height: 1.6;
+          word-wrap: break-word;
+          overflow-wrap: break-word;
+          word-break: break-word;
+          white-space: pre-wrap;
+          max-width: 100%;
+          box-sizing: border-box;
         }
       }
     }
@@ -1237,6 +1419,198 @@
     line-height: 1.5;
     margin: 0;
     white-space: pre-wrap; 
+  }
+}
+
+// Modal de Políticas y Procedimientos
+.modal {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 1055;
+  width: 100%;
+  height: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
+  
+  &.fade {
+    transition: opacity 0.15s linear;
+    
+    &.show {
+      opacity: 1;
+      display: block !important;
+    }
+  }
+  
+  .modal-dialog {
+    position: relative;
+    width: auto;
+    margin: 1.75rem auto;
+    pointer-events: none;
+    
+    &.modal-xl {
+      max-width: 1140px;
+    }
+    
+    &.modal-dialog-centered {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100%;
+      padding: 1rem;
+    }
+  }
+  
+  .modal-content {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    pointer-events: auto;
+    background-color: #fff;
+    background-clip: padding-box;
+    border: 1px solid rgba(0, 0, 0, 0.2);
+    border-radius: 0.5rem;
+    box-shadow: 0 0.25rem 0.5rem rgba(0, 0, 0, 0.5);
+    outline: 0;
+  }
+  
+  .modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1rem 1rem;
+    border-bottom: 1px solid #dee2e6;
+    border-top-left-radius: calc(0.5rem - 1px);
+    border-top-right-radius: calc(0.5rem - 1px);
+    
+    .modal-title {
+      margin: 0;
+      line-height: 1.5;
+      font-size: 1.25rem;
+      font-weight: 600;
+    }
+    
+    .btn-close {
+      padding: 0.5rem;
+      margin: -0.5rem -0.5rem -0.5rem auto;
+      background: transparent;
+      border: 0;
+      border-radius: 0.375rem;
+      opacity: 0.5;
+      cursor: pointer;
+      font-size: 1.5rem;
+      line-height: 1;
+      
+      &:hover {
+        opacity: 0.75;
+      }
+    }
+  }
+  
+  .modal-body {
+    position: relative;
+    flex: 1 1 auto;
+    padding: 1rem;
+    
+    &.policies-modal-body {
+      max-height: 70vh;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding-right: 1rem;
+      color: #5f6b7a;
+      font-weight: 400;
+      font-size: 0.95rem;
+      
+      &::-webkit-scrollbar {
+        width: 8px;
+      }
+      
+      &::-webkit-scrollbar-track {
+        background: #f1f1f1;
+        border-radius: 4px;
+      }
+      
+      &::-webkit-scrollbar-thumb {
+        background: #c1c1c1;
+        border-radius: 4px;
+        
+        &:hover {
+          background: #a8a8a8;
+        }
+      }
+      
+      p {
+        margin: 0 0 1rem 0;
+        line-height: 1.6;
+        text-align: justify;
+        word-wrap: break-word;
+        overflow-wrap: break-word;
+        
+        &:last-child {
+          margin-bottom: 0;
+        }
+      }
+      
+      ul, ol {
+        padding-left: 1.5rem;
+        margin-bottom: 1rem;
+        word-wrap: break-word;
+        overflow-wrap: break-word;
+        
+        li {
+          line-height: 1.6;
+          margin-bottom: 0.5rem;
+          word-wrap: break-word;
+          overflow-wrap: break-word;
+        }
+      }
+      
+      strong {
+        font-weight: 600;
+      }
+      
+      // Asegurar que todo el contenido se ajuste al ancho
+      * {
+        max-width: 100%;
+        word-wrap: break-word;
+        overflow-wrap: break-word;
+      }
+    }
+  }
+  
+  .modal-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    padding: 0.75rem;
+    border-top: 1px solid #dee2e6;
+    border-bottom-right-radius: calc(0.5rem - 1px);
+    border-bottom-left-radius: calc(0.5rem - 1px);
+    
+    .btn {
+      margin-left: 0.5rem;
+    }
+  }
+}
+
+.modal-backdrop {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 1050;
+  width: 100vw;
+  height: 100vh;
+  background-color: #000;
+  
+  &.fade {
+    opacity: 0;
+    transition: opacity 0.15s linear;
+    
+    &.show {
+      opacity: 0.5;
+    }
   }
 }
 

@@ -655,11 +655,12 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
   private SaveChanges(): void {
     this.CaptureCaseNumberChanges();
 
-    const { records, files, subWorkflowStatuses } = this.BuildPayload();
+    const { records, files, subWorkflowStatuses, tableChanges } = this.BuildPayload();
     const hasTrackingChanges = records.length > 0;
     const hasCaseNumberChanges = this.caseNumberUpdates.length > 0;
+    const hasTableChanges = tableChanges.length > 0;
 
-    if (!hasTrackingChanges && !hasCaseNumberChanges) {
+    if (!hasTrackingChanges && !hasCaseNumberChanges && !hasTableChanges) {
       alert('No hay cambios para guardar.');
       return;
     }
@@ -675,19 +676,25 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
       .pipe(
         takeUntil(this.destroy$),
         switchMap(() => {
-          if (!hasTrackingChanges) {
+          const observables: Observable<unknown>[] = [];
+          
+          if (hasTrackingChanges) {
+            observables.push(this.trackingService.BulkSaveTrackingRecords(records, files));
+          }
+          
+          if (hasTableChanges) {
+            observables.push(this.PersistTableChanges(tableChanges));
+          }
+          
+          if (subWorkflowStatuses.length > 0) {
+            observables.push(this.PersistSubWorkflowStatuses(subWorkflowStatuses));
+          }
+          
+          if (observables.length === 0) {
             return of(null);
           }
-
-          return this.trackingService.BulkSaveTrackingRecords(records, files).pipe(
-            switchMap(response => {
-              if (!response.success) {
-                return throwError(() => new Error(response.message || 'Error guardando cambios'));
-              }
-
-              return this.PersistSubWorkflowStatuses(subWorkflowStatuses);
-            })
-          );
+          
+          return forkJoin(observables);
         }),
         finalize(() => {
           this.loading = false;
@@ -710,9 +717,15 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
       });
   }
 
-  private BuildPayload(): { records: TrackingRecordPayload[], files: File[], subWorkflowStatuses: SubWorkflowStatusPayload[] } {
+  private BuildPayload(): { 
+    records: TrackingRecordPayload[], 
+    files: File[], 
+    subWorkflowStatuses: SubWorkflowStatusPayload[],
+    tableChanges: Array<{ caseFileId: number; toTrackingTableId: number; fromHeaderName?: string; toTableName: string; comments?: string }>
+  } {
     const files: File[] = [];
     const subWorkflowStatusMap = new Map<string, SubWorkflowStatusPayload>();
+    const tableChangesMap = new Map<string, { caseFileId: number; toTrackingTableId: number; fromHeaderName?: string; toTableName: string; comments?: string }>();
     
     const records = this.editedCases
       .map(edit => {
@@ -746,30 +759,26 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
           files.push(edit.archivo);
         }
 
+        // Si hay movimiento a subworkflow, crear el cambio de tabla
         if (edit.subWorkflowTableId) {
-          const key = `${edit.caseFileId}-${edit.subWorkflowTableId}-${trackingHeaderId}`;
-          if (!subWorkflowStatusMap.has(key)) {
-            if (edit.valueType === 'DATE') {
-              const trackingDate = parsedDate || undefined;
-              if (trackingDate) {
-                subWorkflowStatusMap.set(key, {
-                  caseFileId: edit.caseFileId,
-                  trackingTableId: edit.subWorkflowTableId,
-                  trackingHeaderId,
-                  valueType: 'DATE',
-                  trackingDate,
-                });
-              }
-            } else if (textValue) {
-              subWorkflowStatusMap.set(key, {
-                caseFileId: edit.caseFileId,
-                trackingTableId: edit.subWorkflowTableId,
-                trackingHeaderId,
-                valueType: 'TEXT',
-                valueText: textValue,
-              });
-            }
+          const tableKey = `${edit.caseFileId}-${edit.subWorkflowTableId}`;
+          if (!tableChangesMap.has(tableKey)) {
+            const table = this.subWorkflowTables().find(t => t.id === edit.subWorkflowTableId);
+            const headerName = this.trackingHeaders.find(h => h.id === trackingHeaderId)?.headerName;
+            
+            tableChangesMap.set(tableKey, {
+              caseFileId: edit.caseFileId,
+              toTrackingTableId: edit.subWorkflowTableId,
+              fromHeaderName: headerName,
+              toTableName: table?.tableName || 'Tabla desconocida',
+              comments: edit.comentariosTexto || undefined,
+            });
           }
+          
+          // Solo agregar a subWorkflowStatuses si hay un valor de seguimiento válido
+          // (no solo movimiento, sino registro de seguimiento en la tabla)
+          // Por ahora, NO agregamos a subWorkflowStatuses cuando viene del tracking board
+          // porque el trackingHeaderId es del tracking normal, no de subworkflow
         }
 
         if (!this.trackingService.ValidatePayload(payload)) {
@@ -780,7 +789,12 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
       })
       .filter(r => r !== null) as TrackingRecordPayload[];
 
-    return { records, files, subWorkflowStatuses: Array.from(subWorkflowStatusMap.values()) };
+    return { 
+      records, 
+      files, 
+      subWorkflowStatuses: Array.from(subWorkflowStatusMap.values()),
+      tableChanges: Array.from(tableChangesMap.values())
+    };
   }
 
   private PersistSubWorkflowStatuses(payloads: SubWorkflowStatusPayload[]) {
@@ -789,6 +803,24 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
     }
 
     const requests = payloads.map(payload => this.subWorkflowService.CreateOrUpdateStatus(payload));
+    return forkJoin(requests);
+  }
+
+  private PersistTableChanges(changes: Array<{ caseFileId: number; toTrackingTableId: number; fromHeaderName?: string; toTableName: string; comments?: string }>) {
+    if (!changes || changes.length === 0) {
+      return of(null);
+    }
+
+    const requests = changes.map(change => 
+      this.subWorkflowService.CreateTableChange({
+        caseFileId: change.caseFileId,
+        toTrackingTableId: change.toTrackingTableId,
+        fromTableName: 'Seguimiento de expedientes',
+        toTableName: change.toTableName,
+        fromHeaderName: change.fromHeaderName,
+        comments: change.comments,
+      })
+    );
     return forkJoin(requests);
   }
 

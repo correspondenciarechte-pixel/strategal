@@ -254,9 +254,17 @@
           <div class="column-right">
             
             <div class="policies-section">
-              <h3>Políticas y procedimientos</h3>
-              <div class="policies-content">
-                <div [innerHTML]="GetPoliciesHtml(currentTask.policiesAndProcedures)"></div>
+              <div class="section-header">
+                <h3>Políticas y procedimientos</h3>
+                <button class="btn-view-full" 
+                        (click)="showPoliciesModal.set(true)"
+                        title="Ver vista completa"
+                        *ngIf="currentTask.policiesAndProcedures && showPoliciesButton()">
+                  <span class="material-symbols-outlined">open_in_full</span>
+                </button>
+              </div>
+              <div class="policies-content" #policiesContent>
+                <div class="policies-content-wrapper" [innerHTML]="GetPoliciesHtml(currentTask.policiesAndProcedures)"></div>
               </div>
             </div>
 
@@ -311,4 +319,25 @@
   }
     </app-page-header>
   </app-page-container>
+  
+  <!-- Modal de Políticas y Procedimientos -->
+  @if (showPoliciesModal()) {
+    <div class="modal fade show" style="display: block;" tabindex="-1" role="dialog">
+      <div class="modal-dialog modal-dialog-centered modal-xl" role="document">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title">Políticas y procedimientos</h5>
+            <button type="button" class="btn-close" (click)="showPoliciesModal.set(false)" aria-label="Close"></button>
+          </div>
+          <div class="modal-body policies-modal-body">
+            <div [innerHTML]="GetPoliciesHtml(task()?.policiesAndProcedures)"></div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" (click)="showPoliciesModal.set(false)">Cerrar</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-backdrop fade show" (click)="showPoliciesModal.set(false)"></div>
+  }
 </div>

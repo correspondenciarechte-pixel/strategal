@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Output, OnInit, inject, signal } from '@angular/core';
+import { Component, EventEmitter, Output, OnInit, inject, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { CaseFileService, SubjectSummary } from '@app/core/services/case-file.service';
@@ -25,8 +25,51 @@ export class CasesCardComponent implements OnInit {
 
   protected readonly subjects = signal<SubjectSummary[]>([]);
   protected readonly isLoading = signal<boolean>(true);
+  protected readonly currentPage = signal<number>(0);
+  protected readonly cardsPerPage = 6;
 
   protected readonly currentUser = this.authService.currentUser;
+  
+  protected get canCreateTasks(): boolean {
+    const role = this.authService.userRole();
+    return role !== 'Auxiliar jurídico';
+  }
+
+  protected readonly totalPages = computed(() => {
+    const totalCards = this.GetSubjectsWithData().length;
+    return Math.ceil(totalCards / this.cardsPerPage);
+  });
+
+  protected readonly hasMoreCards = computed(() => {
+    return this.GetSubjectsWithData().length > this.cardsPerPage;
+  });
+
+  protected readonly visibleCards = computed(() => {
+    const allCards = this.GetSubjectsWithData();
+    const startIndex = this.currentPage() * this.cardsPerPage;
+    const endIndex = startIndex + this.cardsPerPage;
+    return allCards.slice(startIndex, endIndex);
+  });
+
+  protected readonly canGoPrevious = computed(() => {
+    return this.currentPage() > 0;
+  });
+
+  protected readonly canGoNext = computed(() => {
+    return this.currentPage() < this.totalPages() - 1;
+  });
+
+  protected goToPrevious(): void {
+    if (this.canGoPrevious()) {
+      this.currentPage.set(this.currentPage() - 1);
+    }
+  }
+
+  protected goToNext(): void {
+    if (this.canGoNext()) {
+      this.currentPage.set(this.currentPage() + 1);
+    }
+  }
 
   ngOnInit(): void {
     this.LoadSubjectsAndAuthorities();
@@ -53,6 +96,7 @@ export class CasesCardComponent implements OnInit {
       next: (response) => {
         if (response.success && response.data) {
           this.subjects.set(response.data);
+          this.currentPage.set(0); // Resetear a la primera página cuando se cargan nuevos datos
         }
         this.isLoading.set(false);
       },
@@ -76,6 +120,10 @@ export class CasesCardComponent implements OnInit {
   }
 
   protected OnCreateTask(): void {
+    if (!this.canCreateTasks) {
+      this.toastService.ShowError('No tienes permisos para crear tareas.');
+      return;
+    }
     this.createTask.emit();
   }
 

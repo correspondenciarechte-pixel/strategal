@@ -17,6 +17,8 @@
       <button 
         type="button" 
         class="btn btn-primary"
+        [disabled]="!canCreateTasks"
+        [title]="!canCreateTasks ? 'No tienes permisos para crear tareas' : ''"
         (click)="OnCreateTask()">
         Crear nueva tarea
       </button>
@@ -32,29 +34,67 @@
     
     <!-- Subjects Grid -->
     @if (!isLoading() && GetSubjectsWithData().length > 0) {
-      <div class="subjects-grid">
-        @for (subject of GetSubjectsWithData(); track subject.id) {
-          <div class="subject-card" (click)="NavigateToSubject(subject.id)">
-            <h6 class="subject-title">{{ subject.name }}</h6>
-            
-            <!-- Authorities List -->
-            @if (subject.authorities.length > 0) {
-              <ul class="authorities-list">
-                @for (authority of subject.authorities; track authority.id) {
-                  @if (authority.casesCount > 0) {
-                    <li class="authority-item">
-                      {{ authority.name }}
-                    </li>
+      <div class="subjects-carousel-wrapper">
+        @if (hasMoreCards()) {
+          <button 
+            type="button" 
+            class="carousel-nav-btn carousel-nav-prev"
+            [disabled]="!canGoPrevious()"
+            (click)="goToPrevious()"
+            aria-label="Anterior">
+            <i class="bi bi-chevron-left"></i>
+          </button>
+        }
+        
+        <div class="subjects-grid">
+          @for (subject of visibleCards(); track subject.id) {
+            <div class="subject-card" (click)="NavigateToSubject(subject.id)">
+              <h6 class="subject-title">{{ subject.name }}</h6>
+              
+              <!-- Authorities List -->
+              @if (subject.authorities.length > 0) {
+                <ul class="authorities-list">
+                  @for (authority of subject.authorities; track authority.id) {
+                    @if (authority.casesCount > 0) {
+                      <li class="authority-item">
+                        {{ authority.name }}
+                      </li>
+                    }
                   }
-                }
-              </ul>
-            }
-            
-            <div class="case-count">{{ subject.totalCases }} casos</div>
-            
-            <div class="pending-badge">
-              {{ subject.pendingTasksCount }} pendientes
+                </ul>
+              }
+              
+              <div class="case-count">{{ subject.totalCases }} casos</div>
+              
+              <div class="pending-badge">
+                {{ subject.pendingTasksCount }} pendientes
+              </div>
             </div>
+          }
+        </div>
+
+        @if (hasMoreCards()) {
+          <button 
+            type="button" 
+            class="carousel-nav-btn carousel-nav-next"
+            [disabled]="!canGoNext()"
+            (click)="goToNext()"
+            aria-label="Siguiente">
+            <i class="bi bi-chevron-right"></i>
+          </button>
+        }
+
+        @if (hasMoreCards() && totalPages() > 1) {
+          <div class="carousel-indicators">
+            @for (page of [].constructor(totalPages()); track $index) {
+              <button
+                type="button"
+                class="carousel-indicator"
+                [class.active]="$index === currentPage()"
+                (click)="currentPage.set($index)"
+                [attr.aria-label]="'Ir a página ' + ($index + 1)">
+              </button>
+            }
           </div>
         }
       </div>

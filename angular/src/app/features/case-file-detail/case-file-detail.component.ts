@@ -243,7 +243,10 @@ export class CaseFileDetailComponent implements OnInit {
     if (item.documents) {
       item.documents.forEach((doc: any) => {
         if (doc.file) {
-          allFiles.push(doc.file);
+          allFiles.push({
+            ...doc.file,
+            documentId: doc.id
+          });
         }
       });
     }
@@ -322,7 +325,9 @@ export class CaseFileDetailComponent implements OnInit {
 
   protected OnFileClick(item: any, file: any, caseFileId: number, event: MouseEvent): void {
     event.preventDefault();
-    this.OpenVersionModal(this.GetFileKey(file), caseFileId, file.id);
+    // Usar documentId si está disponible, de lo contrario usar file.id
+    const documentId = file.documentId || file.id;
+    this.OpenVersionModal(this.GetFileKey(file), caseFileId, documentId);
   }
 
   protected OpenHistoryDetailModal(item: any): void {

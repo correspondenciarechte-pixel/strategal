@@ -125,6 +125,7 @@ export class SubWorkflowTrackingCaseFileController {
   async GetTableChanges(
     @Param('caseFileId', ParseIntPipe) caseFileId: number,
     @Query('trackingTableId') trackingTableId?: string,
+    @Query('includeInactive') includeInactive?: string,
   ): Promise<{
     success: boolean;
     statusCode: number;
@@ -133,9 +134,11 @@ export class SubWorkflowTrackingCaseFileController {
     timestamp: string;
   }> {
     const parsedTableId = trackingTableId ? parseInt(trackingTableId, 10) : undefined;
+    const parsedIncludeInactive = includeInactive === 'true' || includeInactive === '1';
     const changes = await this.subWorkflowTrackingCaseFileService.GetTableChanges(
       caseFileId,
       parsedTableId && !isNaN(parsedTableId) ? parsedTableId : undefined,
+      true,
     );
     return {
       success: true,
