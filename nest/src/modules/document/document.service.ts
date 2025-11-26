@@ -50,42 +50,66 @@ export class DocumentsService {
     }
 
     if (file && data.caseFile && documentType) {
-      const fileName = file.originalname || 'archivo_sin_nombre';
-      
+      const originalFileName = file.originalname || 'archivo_sin_nombre';
 
       const isTrackingDocument = documentType.name === 'Seguimiento';
-      
+
       if (!isTrackingDocument) {
         const newTaskId = data.task?.id || null;
-        
-        const whereCondition: any = {
-          documentType: { id: documentType.id },
+        const uploadBatchId = (data as any).uploadBatchId ?? null;
+
+        const allowedTypeIds: number[] = [documentType.id];
+
+        const whereBaseCondition: any = {
+          documentType: { id: In(allowedTypeIds) },
           caseFile: { id: data.caseFile.id },
-          file: {
-            name: fileName
-          },
-          version: 1
+          version: 1,
         };
-        
+
         if (newTaskId !== null) {
-          whereCondition.task = { id: newTaskId };
+          whereBaseCondition.task = { id: newTaskId };
         } else {
-          whereCondition.task = IsNull();
+          whereBaseCondition.task = IsNull();
         }
-        
+
+        if (uploadBatchId !== null) {
+          whereBaseCondition.uploadBatchId = uploadBatchId;
+        } else {
+          whereBaseCondition.uploadBatchId = IsNull();
+        }
+
         documentFather = await this.documentsRepository.findOne({
-          where: whereCondition,
-          relations: ['file', 'task'],
-          order: { createdAt: 'ASC' }
+          where: {
+            ...whereBaseCondition,
+            file: {
+              originalFileName: originalFileName,
+            },
+          },
+          relations: ['file', 'task', 'documentType'],
+          order: { createdAt: 'ASC' },
         });
+
+        if (!documentFather) {
+          documentFather = await this.documentsRepository.findOne({
+            where: {
+              ...whereBaseCondition,
+              file: {
+                name: originalFileName,
+              },
+            },
+            relations: ['file', 'task', 'documentType'],
+            order: { createdAt: 'ASC' },
+          });
+        }
+
 
         if (documentFather) {
           const versionsCount = await this.documentsRepository.count({
             where: {
-              documentFather: { id: documentFather.id }
-            }
+              documentFather: { id: documentFather.id },
+            },
           });
-          version = versionsCount + 2; 
+          version = versionsCount + 2;
         }
       }
     }
@@ -123,13 +147,20 @@ export class DocumentsService {
 
   async GetFileVersions(caseFileId: number, fileName: string): Promise<Document[]> {
     const fatherDocument = await this.documentsRepository.findOne({
-      where: {
-        caseFile: { id: caseFileId },
-        file: { name: fileName },
-        version: 1
-      },
+      where: [
+        {
+          caseFile: { id: caseFileId },
+          file: { originalFileName: fileName },
+          version: 1,
+        },
+        {
+          caseFile: { id: caseFileId },
+          file: { name: fileName },
+          version: 1,
+        },
+      ],
       relations: ['file', 'uploadedBy', 'documentType', 'task'],
-      order: { createdAt: 'ASC' }
+      order: { createdAt: 'ASC' },
     });
 
     if (!fatherDocument) {
@@ -147,11 +178,14 @@ export class DocumentsService {
 
     const fatherDocumentTypeId = fatherDocument.documentType?.id || null;
     const fatherTaskId = fatherDocument.task?.id || null;
+    const fatherFileName =
+      fatherDocument.file?.originalFileName || fatherDocument.file?.name || '';
 
-    const validVersions = allVersions.filter(version => {
+    const validVersions = allVersions.filter((version) => {
       const versionDocumentTypeId = version.documentType?.id || null;
       const versionTaskId = version.task?.id || null;
-      const versionFileName = version.file?.name || '';
+      const versionFileName =
+        version.file?.originalFileName || version.file?.name || '';
 
       if (versionDocumentTypeId !== fatherDocumentTypeId) {
         return false;
@@ -161,7 +195,7 @@ export class DocumentsService {
         return false;
       }
 
-      if (versionFileName !== fileName) {
+      if (versionFileName !== fatherFileName) {
         return false;
       }
 
@@ -201,12 +235,14 @@ export class DocumentsService {
 
     const fatherDocumentTypeId = fatherDocument.documentType?.id || null;
     const fatherTaskId = fatherDocument.task?.id || null;
-    const fatherFileName = fatherDocument.file?.name || '';
+    const fatherFileName =
+      fatherDocument.file?.originalFileName || fatherDocument.file?.name || '';
 
-    const validVersions = allVersions.filter(version => {
+    const validVersions = allVersions.filter((version) => {
       const versionDocumentTypeId = version.documentType?.id || null;
       const versionTaskId = version.task?.id || null;
-      const versionFileName = version.file?.name || '';
+      const versionFileName =
+        version.file?.originalFileName || version.file?.name || '';
 
       // Validar mismo tipo de documento
       if (versionDocumentTypeId !== fatherDocumentTypeId) {
@@ -218,7 +254,7 @@ export class DocumentsService {
         return false;
       }
 
-      // Validar mismo nombre de archivo
+      // Validar mismo nombre de archivo (normalizado)
       if (versionFileName !== fatherFileName) {
         return false;
       }
