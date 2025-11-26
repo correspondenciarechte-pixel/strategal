@@ -79,6 +79,11 @@ export class TaskPageComponent implements OnInit, OnDestroy {
     return role === 'Abogado' || role === 'Socio' || role === 'Gerente';
   }
 
+  protected get canCreateTasks(): boolean {
+    const role = this.authService.userRole();
+    return role !== 'Auxiliar jurídico';
+  }
+
   ngOnInit(): void {
     this.setupSearchDebounce();
     if (this.currentView === 'tareas') {
@@ -342,7 +347,7 @@ private BuildCurrentFilters(): TaskFilters {
     if (view === 'tareas') {
       this.LoadTasks();
     } else {
-      this.currentPageTemplates = 1; // Reset a la primera página al cambiar de vista
+      this.currentPageTemplates = 1; 
       this.LoadTemplates();
     }
   }
@@ -520,6 +525,10 @@ private BuildCurrentFilters(): TaskFilters {
   }
 
   OnCreateTask(): void {
+    if (!this.canCreateTasks) {
+      this.toastService.ShowError('No tienes permisos para crear tareas.');
+      return;
+    }
     this.showCreateTaskModal = true;
   }
 
@@ -661,5 +670,4 @@ private BuildCurrentFilters(): TaskFilters {
   get ResultCount(): number {
     return this.currentView === 'tareas' ? this.totalTasks : this.filteredTemplates.length;
   }
-
 }

@@ -1,6 +1,6 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { In, Repository } from 'typeorm';
+import { In, Not, Repository } from 'typeorm';
 import { CaseFile } from './case-file.entity';
 import { TrackingValueType } from '../TrackingCaseFile/entities/tracking-case-file.entity';
 import { CreateCaseFileDto } from './dto/case-file.dto';
@@ -18,6 +18,7 @@ import { CreateCaseFileRequestDto } from './dto/create-case-file-request.dto';
 import { Client } from '../client/client.entity';
 import { TrackingCaseFile } from '../TrackingCaseFile/entities/tracking-case-file.entity';
 import { SubWorkflowTrackingCaseFile } from '../sub-workflow-tracking-case-file/entities/sub-workflow-tracking-case-file.entity';
+import { SubWorkflowTableChange } from '../sub-workflow-tracking-case-file/entities/sub-workflow-table-change.entity';
 import { Document } from '../document/document.entity';
 import { File } from '../file/file.entity';
 import { Instructions } from '../instructions/instructions.entity';
@@ -72,6 +73,8 @@ export class CaseFilesService {
     private trackingRepository: Repository<TrackingCaseFile>,
     @InjectRepository(SubWorkflowTrackingCaseFile)
     private subWorkflowTrackingCaseFileRepository: Repository<SubWorkflowTrackingCaseFile>,
+    @InjectRepository(SubWorkflowTableChange)
+    private subWorkflowTableChangeRepository: Repository<SubWorkflowTableChange>,
     @InjectRepository(Document)
     private documentsRepository: Repository<Document>,
     @InjectRepository(File)
@@ -879,257 +882,20 @@ export class CaseFilesService {
   }
 
   async GetCaseFileHistory(caseFileId: number, opts?: { q?: string; order?: 'chronological' | 'alphabetical'; page?: number; limit?: number }) {
-    const caseFile = await this.caseFilesRepository.findOne({
-      where: { id: caseFileId },
-      relations: [
-        'documents',
-        'documents.task',
-        'documents.file',
-        'documents.uploadedBy',
-        'documents.documentType',
-        'documents.task.assignedBy',
-        'documents.task.assignedTo',
-        'documents.task.priority',
-        'trackingCaseFiles',
-        'trackingCaseFiles.document',
-        'trackingCaseFiles.document.file',
-        'trackingCaseFiles.document.documentType',
-        'trackingCaseFiles.updateByUser',
-        'trackingCaseFiles.trackingHeader',
-        'trackingCaseFiles.trackingHeader.authority'
-      ]
-    });
-
-    if (!caseFile) throw new NotFoundException(`Expediente con ID ${caseFileId} no encontrado`);
-
-    const subWorkflows = await this.subWorkflowTrackingCaseFileRepository.find({
-      where: { caseFile: { id: caseFileId } },
-      relations: [
-        'trackingTable',
-        'trackingHeader',
-        'updatedByUser',
-        'document',
-        'document.file',
-        'document.documentType'
-      ],
-      order: { createdAt: 'DESC' }
-    });
-
+    const caseFile = await this.ValidateAndLoadCaseFile(caseFileId);
+    const historyData = await this.LoadCaseFileHistoryData(caseFileId);
     const historyByTask = new Map<string | number, any>();
 
-    const buildTaskInfoFromTask = (task: any, fallbackTitle: string, fallbackAssignedBy: string) => {
-      if (task) {
-        return {
-          id: task.id,
-          title: task.title || fallbackTitle,
-          assignedBy: task.assignedBy ? `${task.assignedBy.firstName} ${task.assignedBy.lastName}` : fallbackAssignedBy,
-          assignedTo: task.assignedTo ? `${task.assignedTo.firstName} ${task.assignedTo.lastName}` : null
-        };
-      }
-      return { id: null, title: fallbackTitle, assignedBy: fallbackAssignedBy, assignedTo: null };
-    };
+    this.ProcessDocuments(historyData.documents, caseFileId, historyByTask);
+    await this.ProcessTrackingRecords(historyData.trackingCaseFiles, historyByTask);
+    await this.ProcessSubWorkflows(historyData.subWorkflows, historyByTask);
+    // Ya no agregamos los movimientos de tabla (tableChanges) al historial.
+    // Los movimientos entre tablas de subworkflow se usan solo para estado de tablero,
+    // pero no deben aparecer en el historial del expediente.
+    // await this.ProcessTableChanges(historyData.tableChanges, historyByTask);
 
-    const pushDoc = (
-      key: string | number,
-      doc: any,
-      taskInfo: any,
-      createdAt: Date,
-      displayDate?: Date,
-      extra?: Partial<{
-        kind: string;
-        trackingDate: Date;
-        dueDate: Date;
-        trackingValue: string | null;
-        trackingValueDisplay: string | null;
-        trackingValueType: TrackingValueType;
-        comments: string | null;
-      }>,
-    ) => {
-      if (!historyByTask.has(key)) {
-        historyByTask.set(key, {
-          task: taskInfo,
-          documents: [],
-          createdAt,
-          displayDate: displayDate || createdAt,
-          kind: extra?.kind,
-        });
-      }
-      const entry = historyByTask.get(key);
-      if (doc && doc.file) {
-        entry.documents.push({
-          id: doc.id,
-          createdAt: doc.createdAt,
-          file: { ...doc.file, documentType: doc.documentType?.name }
-        });
-      }
-      if (doc?.task && new Date(createdAt) < new Date(entry.createdAt)) {
-        entry.createdAt = createdAt;
-      } else if (!doc?.task && new Date(createdAt) > new Date(entry.createdAt)) {
-        entry.createdAt = createdAt;
-      }
-      if (displayDate) entry.displayDate = displayDate;
-      if (extra?.trackingDate) entry.trackingDate = extra.trackingDate;
-      if (extra?.dueDate) entry.dueDate = extra.dueDate;
-      if (extra?.kind) entry.kind = extra.kind;
-      if (extra?.trackingValue !== undefined) entry.trackingValue = extra.trackingValue;
-      if (extra?.trackingValueDisplay !== undefined) entry.trackingValueDisplay = extra.trackingValueDisplay;
-      if (extra?.trackingValueType !== undefined) entry.trackingValueType = extra.trackingValueType;
-      if (extra?.comments !== undefined) entry.comments = extra.comments;
-    };
-
-    // Documentos (apoyo o con tarea)
-    const addedDocumentsByBatch = new Map<string, any[]>();
-    
-    for (const document of caseFile.documents || []) {
-      if (!document?.file) continue;
-      if ((document.documentType?.name || '').toLowerCase() === 'seguimiento') continue;
-      
-      const documentTypeName = (document.documentType?.name || '').toLowerCase();
-      const isAddedToCaseFile = documentTypeName === 'agregados al expediente';
-      
-      if (isAddedToCaseFile && !document.task) {
-        const batchKey = document.uploadBatchId || `doc-${document.id}`;
-        if (!addedDocumentsByBatch.has(batchKey)) {
-          addedDocumentsByBatch.set(batchKey, []);
-        }
-        addedDocumentsByBatch.get(batchKey)!.push(document);
-      } else {
-        const key = document.task?.id ?? `doc-${document.id}`;
-        const uploader = document.uploadedBy ? `${document.uploadedBy.firstName} ${document.uploadedBy.lastName}` : 'Sistema';
-        const title = document.task ? (document.task.title || 'Tarea') : (document.documentType?.name || 'Documento');
-        const taskInfo = buildTaskInfoFromTask(document.task, title, uploader);
-        const groupTimestamp = document.task?.createdAt || document.createdAt;
-        pushDoc(key, document, taskInfo, groupTimestamp, undefined, { kind: document.task ? 'task' : 'support', dueDate: document.task?.dueDate || undefined });
-      }
-    }
-    
-    for (const [batchKey, documents] of addedDocumentsByBatch.entries()) {
-      if (documents.length === 0) continue;
-      
-      const firstDoc = documents[0];
-      const uploader = firstDoc.uploadedBy ? `${firstDoc.uploadedBy.firstName} ${firstDoc.uploadedBy.lastName}` : 'Sistema';
-      const title = 'Agregados al expediente';
-      const taskInfo = buildTaskInfoFromTask(null, title, uploader);
-      const key = `added-${caseFileId}-${batchKey}`;
-      
-      const groupTimestamp = firstDoc.createdAt;
-      
-      for (const doc of documents) {
-        pushDoc(key, doc, taskInfo, groupTimestamp, undefined, { kind: 'support' });
-      }
-    }
-
-    // Seguimientos
-    for (const tracking of caseFile.trackingCaseFiles || []) {
-      const key = `tracking-${tracking.id}`;
-      const assignedByName = tracking.updateByUser ? `${tracking.updateByUser.firstName} ${tracking.updateByUser.lastName}` : 'Sistema';
-      const tableName = tracking.trackingHeader?.authority?.name || 'Seguimiento de expedientes';
-      const headerName = tracking.trackingHeader?.headerName || 'Seguimiento';
-      const title = `${tableName} - ${headerName}`;
-      const taskInfo = buildTaskInfoFromTask(null, title, assignedByName);
-      const trackingBaseDate = tracking.trackingDate || tracking.createdAt;
-      const valueType = tracking.valueType || TrackingValueType.DATE;
-      const trackingValue =
-        valueType === TrackingValueType.TEXT
-          ? tracking.valueText || null
-          : trackingBaseDate
-            ? trackingBaseDate.toISOString()
-            : null;
-      const trackingValueDisplay =
-        valueType === TrackingValueType.TEXT
-          ? tracking.valueText || null
-          : this.FormatDateForDisplay(trackingBaseDate) || null;
-
-      pushDoc(
-        key,
-        tracking.document,
-        taskInfo,
-        trackingBaseDate || tracking.createdAt,
-        trackingBaseDate,
-        {
-          kind: 'tracking',
-          trackingDate: trackingBaseDate,
-          trackingValue,
-          trackingValueDisplay,
-          trackingValueType: valueType,
-          comments: tracking.comments || null,
-        },
-      );
-    }
-
-    // Subworkflows
-    for (const subWorkflow of subWorkflows || []) {
-      const key = `subworkflow-${subWorkflow.id}`;
-      const assignedByName = subWorkflow.updatedByUser 
-        ? `${subWorkflow.updatedByUser.firstName} ${subWorkflow.updatedByUser.lastName}` 
-        : 'Sistema';
-      const tableName = subWorkflow.trackingTable?.tableName || 'Workflow';
-      const headerName = subWorkflow.trackingHeader?.headerName || 'Workflow';
-      const title = `${tableName} - ${headerName}`;
-      const taskInfo = buildTaskInfoFromTask(null, title, assignedByName);
-      const displayDate = subWorkflow.trackingDate || subWorkflow.updatedAt || subWorkflow.createdAt;
-      // Mapear SubWorkflowValueType a TrackingValueType para consistencia (ambos enums tienen los mismos valores)
-      const valueType = (subWorkflow.valueType === 'TEXT' ? TrackingValueType.TEXT : TrackingValueType.DATE) as TrackingValueType;
-      const trackingValue =
-        valueType === TrackingValueType.TEXT
-          ? subWorkflow.valueText || null
-          : displayDate
-            ? displayDate.toISOString()
-            : null;
-      const trackingValueDisplay =
-        valueType === TrackingValueType.TEXT
-          ? subWorkflow.valueText || null
-          : this.FormatDateForDisplay(displayDate) || null;
-      
-      // Si tiene documento, incluirlo en el historial
-      if (subWorkflow.document && subWorkflow.document.file) {
-        pushDoc(key, subWorkflow.document, taskInfo, subWorkflow.createdAt, displayDate, { 
-          kind: 'subworkflow', 
-          trackingDate: displayDate,
-          trackingValue,
-          trackingValueDisplay,
-          trackingValueType: valueType,
-          comments: subWorkflow.comments || null,
-        });
-      } else {
-        // Si no tiene documento, crear entrada sin documento
-        pushDoc(key, null, taskInfo, subWorkflow.createdAt, displayDate, { 
-          kind: 'subworkflow', 
-          trackingDate: displayDate,
-          trackingValue,
-          trackingValueDisplay,
-          trackingValueType: valueType,
-          comments: subWorkflow.comments || null,
-        });
-      }
-    }
-
-    let historyItems = Array.from(historyByTask.values());
-    const q = (opts?.q || '').trim().toLowerCase();
-    if (q) {
-      historyItems = historyItems.filter(item => {
-        const taskTitle = item.task?.title?.toLowerCase() || '';
-        const assignedBy = item.task?.assignedBy?.toLowerCase() || '';
-        const anyFileMatch = (item.documents || []).some(d => d.file && (d.file.originalFileName || d.file.name || '').toLowerCase().includes(q));
-        const trackingValue = (item.trackingValueDisplay || '').toLowerCase();
-        return taskTitle.includes(q) || assignedBy.includes(q) || anyFileMatch || trackingValue.includes(q);
-      });
-    }
-
-    const order = opts?.order || 'chronological';
-    if (order === 'alphabetical') {
-      historyItems.sort((a, b) => (a.task?.title || '').localeCompare(b.task?.title || '', 'es', { sensitivity: 'base' }));
-    } else {
-      historyItems.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-    }
-
-    // paginación
-    const page = opts?.page && opts.page > 0 ? opts.page : 1;
-    const limit = opts?.limit && opts.limit > 0 ? opts.limit : 10;
-    const total = historyItems.length;
-    const totalPages = Math.max(1, Math.ceil(total / limit));
-    const start = (page - 1) * limit;
-    const paginated = historyItems.slice(start, start + limit);
+    const historyItems = this.FilterAndSortHistory(Array.from(historyByTask.values()), opts);
+    const paginatedResult = this.PaginateHistory(historyItems, opts);
 
     return {
       caseFile: {
@@ -1140,7 +906,614 @@ export class CaseFilesService {
         currentStage: caseFile.currentStage,
         caseStatus: caseFile.caseStatus
       },
-      history: paginated,
+      history: paginatedResult.items,
+      meta: paginatedResult.meta
+    };
+  }
+
+  private async ValidateAndLoadCaseFile(caseFileId: number) {
+    const caseFile = await this.caseFilesRepository.findOne({
+      where: { id: caseFileId },
+      select: ['id', 'caseNumber', 'location', 'observations', 'currentStage', 'caseStatus']
+    });
+
+    if (!caseFile) {
+      throw new NotFoundException(`Expediente con ID ${caseFileId} no encontrado`);
+    }
+
+    return caseFile;
+  }
+
+  private async LoadCaseFileHistoryData(caseFileId: number) {
+    const [documents, trackingCaseFiles, subWorkflows, tableChanges] = await Promise.all([
+      this.LoadCaseFileDocuments(caseFileId),
+      this.LoadTrackingCaseFiles(caseFileId),
+      this.LoadSubWorkflows(caseFileId),
+      // Aunque seguimos cargando tableChanges para posibles usos futuros,
+      // actualmente no se incluyen en el historial del expediente.
+      this.LoadTableChanges(caseFileId)
+    ]);
+
+    return { documents, trackingCaseFiles, subWorkflows, tableChanges };
+  }
+
+  private async LoadCaseFileDocuments(caseFileId: number) {
+    return await this.documentsRepository.find({
+      where: { 
+        caseFile: { id: caseFileId },
+        documentType: { name: Not('Seguimiento') }
+      },
+      relations: [
+        'task',
+        'task.assignedBy',
+        'task.assignedTo',
+        'task.priority',
+        'file',
+        'uploadedBy',
+        'documentType'
+      ],
+      order: { createdAt: 'DESC' }
+    });
+  }
+
+  private async LoadTrackingCaseFiles(caseFileId: number) {
+    // Cargar los seguimientos con todas sus relaciones
+    const trackings = await this.trackingRepository
+      .createQueryBuilder('tracking')
+      .leftJoinAndSelect('tracking.trackingHeader', 'header')
+      .leftJoinAndSelect('header.authority', 'authority')
+      .leftJoinAndSelect('tracking.updateByUser', 'updateByUser')
+      .leftJoinAndSelect('tracking.document', 'document')
+      .leftJoinAndSelect('document.file', 'file')
+      .leftJoinAndSelect('document.documentType', 'documentType')
+      .leftJoinAndSelect('document.uploadedBy', 'documentUploadedBy')
+      .where('tracking.caseFileId = :caseFileId', { caseFileId })
+      .orderBy('tracking.createdAt', 'DESC')
+      .getMany();
+
+    // Obtener los documentIds directamente de la base de datos
+    const trackingIds = trackings.map(t => t.id);
+    if (trackingIds.length === 0) {
+      return trackings;
+    }
+
+    // Consultar directamente los documentIds desde la tabla TrackingCaseFile
+    const rawTrackings = await this.trackingRepository
+      .createQueryBuilder('tracking')
+      .select('tracking.id', 'id')
+      .addSelect('tracking.documentId', 'documentId')
+      .where('tracking.id IN (:...ids)', { ids: trackingIds })
+      .getRawMany();
+
+    // Crear un mapa de trackingId -> documentId
+    const documentIdMap = new Map<number, number>();
+    for (const raw of rawTrackings) {
+      if (raw.id && raw.documentId) {
+        documentIdMap.set(raw.id, raw.documentId);
+      }
+    }
+
+    // Identificar documentos que necesitan ser cargados
+    const documentIdsToLoad: number[] = [];
+    for (const tracking of trackings) {
+      const documentId = documentIdMap.get(tracking.id);
+      
+      // Si hay documentId pero el documento no está cargado o no tiene file
+      if (documentId && (!tracking.document || !tracking.document.file)) {
+        documentIdsToLoad.push(documentId);
+      }
+    }
+
+    // Cargar todos los documentos faltantes en una sola consulta
+    if (documentIdsToLoad.length > 0) {
+      const documents = await this.documentsRepository.find({
+        where: { id: In(documentIdsToLoad) },
+        relations: ['file', 'documentType', 'uploadedBy'],
+      });
+
+      const documentMap = new Map(documents.map(doc => [doc.id, doc]));
+
+      // Asignar documentos a sus seguimientos correspondientes
+      for (const tracking of trackings) {
+        const documentId = documentIdMap.get(tracking.id);
+        
+        if (documentId && (!tracking.document || !tracking.document.file)) {
+          const loadedDoc = documentMap.get(documentId);
+          if (loadedDoc && loadedDoc.file) {
+            tracking.document = loadedDoc;
+          }
+        }
+      }
+    }
+
+    return trackings;
+  }
+
+  private async LoadSubWorkflows(caseFileId: number) {
+    // Cargar los subworkflows con todas sus relaciones
+    // trackingTable y trackingHeader son relaciones directas en SubWorkflowTrackingCaseFile
+    const subWorkflows = await this.subWorkflowTrackingCaseFileRepository
+      .createQueryBuilder('subworkflow')
+      .leftJoinAndSelect('subworkflow.trackingTable', 'trackingTable')
+      .leftJoinAndSelect('subworkflow.trackingHeader', 'trackingHeader')
+      .leftJoinAndSelect('subworkflow.updatedByUser', 'updatedByUser')
+      .leftJoinAndSelect('subworkflow.document', 'document')
+      .leftJoinAndSelect('document.file', 'file')
+      .leftJoinAndSelect('document.documentType', 'documentType')
+      .leftJoinAndSelect('document.uploadedBy', 'documentUploadedBy')
+      .where('subworkflow.caseFileId = :caseFileId', { caseFileId })
+      .orderBy('subworkflow.createdAt', 'DESC')
+      .getMany();
+
+    // Obtener los documentIds directamente de la base de datos
+    const subWorkflowIds = subWorkflows.map(sw => sw.id);
+    if (subWorkflowIds.length === 0) {
+      return subWorkflows;
+    }
+
+    // Consultar directamente los documentIds desde la tabla SubWorkflowTrackingCaseFile
+    const rawSubWorkflows = await this.subWorkflowTrackingCaseFileRepository
+      .createQueryBuilder('subworkflow')
+      .select('subworkflow.id', 'id')
+      .addSelect('subworkflow.documentId', 'documentId')
+      .where('subworkflow.id IN (:...ids)', { ids: subWorkflowIds })
+      .getRawMany();
+
+    // Crear un mapa de subWorkflowId -> documentId
+    const documentIdMap = new Map<number, number>();
+    for (const raw of rawSubWorkflows) {
+      if (raw.id && raw.documentId) {
+        documentIdMap.set(raw.id, raw.documentId);
+      }
+    }
+
+    // Identificar documentos que necesitan ser cargados
+    const documentIdsToLoad: number[] = [];
+    for (const subWorkflow of subWorkflows) {
+      const documentId = documentIdMap.get(subWorkflow.id);
+      
+      // Si hay documentId pero el documento no está cargado o no tiene file
+      if (documentId && (!subWorkflow.document || !subWorkflow.document.file)) {
+        documentIdsToLoad.push(documentId);
+      }
+    }
+
+    // Cargar todos los documentos faltantes en una sola consulta
+    if (documentIdsToLoad.length > 0) {
+      const documents = await this.documentsRepository.find({
+        where: { id: In(documentIdsToLoad) },
+        relations: ['file', 'documentType', 'uploadedBy'],
+      });
+
+      const documentMap = new Map(documents.map(doc => [doc.id, doc]));
+
+      // Asignar documentos a sus subworkflows correspondientes
+      for (const subWorkflow of subWorkflows) {
+        const documentId = documentIdMap.get(subWorkflow.id);
+        
+        if (documentId && (!subWorkflow.document || !subWorkflow.document.file)) {
+          const loadedDoc = documentMap.get(documentId);
+          if (loadedDoc && loadedDoc.file) {
+            subWorkflow.document = loadedDoc;
+          }
+        }
+      }
+    }
+
+    return subWorkflows;
+  }
+
+  private async LoadTableChanges(caseFileId: number) {
+    // Cargar los cambios de tabla (movimientos entre tablas de subworkflow)
+    const tableChanges = await this.subWorkflowTableChangeRepository
+      .createQueryBuilder('change')
+      .leftJoinAndSelect('change.caseFile', 'caseFile')
+      .leftJoinAndSelect('change.fromTrackingTable', 'fromTrackingTable')
+      .leftJoinAndSelect('change.toTrackingTable', 'toTrackingTable')
+      .leftJoinAndSelect('change.fromTrackingHeader', 'fromTrackingHeader')
+      .leftJoinAndSelect('change.toTrackingHeader', 'toTrackingHeader')
+      .leftJoinAndSelect('change.changedByUser', 'changedByUser')
+      .where('change.caseFileId = :caseFileId', { caseFileId })
+      .orderBy('change.createdAt', 'DESC')
+      .getMany();
+
+    return tableChanges;
+  }
+
+  private ProcessDocuments(documents: any[], caseFileId: number, historyByTask: Map<string | number, any>) {
+    const addedDocumentsByBatch = new Map<string, any[]>();
+    
+    for (const document of documents) {
+      if (!document?.file) continue;
+      
+      const isAddedToCaseFile = this.IsDocumentAddedToCaseFile(document);
+      
+      if (isAddedToCaseFile && !document.task) {
+        this.AddDocumentToBatch(document, addedDocumentsByBatch);
+      } else {
+        this.AddDocumentToHistory(document, historyByTask);
+      }
+    }
+
+    this.ProcessBatchDocuments(addedDocumentsByBatch, caseFileId, historyByTask);
+  }
+
+  private IsDocumentAddedToCaseFile(document: any): boolean {
+    const documentTypeName = (document.documentType?.name || '').toLowerCase();
+    return documentTypeName === 'agregados al expediente';
+  }
+
+  private AddDocumentToBatch(document: any, batchMap: Map<string, any[]>) {
+        const batchKey = document.uploadBatchId || `doc-${document.id}`;
+    if (!batchMap.has(batchKey)) {
+      batchMap.set(batchKey, []);
+    }
+    batchMap.get(batchKey)!.push(document);
+  }
+
+  private AddDocumentToHistory(document: any, historyByTask: Map<string | number, any>) {
+        const key = document.task?.id ?? `doc-${document.id}`;
+    const uploader = this.GetUserFullName(document.uploadedBy) || 'Sistema';
+        const title = document.task ? (document.task.title || 'Tarea') : (document.documentType?.name || 'Documento');
+    const taskInfo = this.BuildTaskInfo(document.task, title, uploader);
+        const groupTimestamp = document.task?.createdAt || document.createdAt;
+    
+    this.AddHistoryEntry(
+      key,
+      document,
+      taskInfo,
+      groupTimestamp,
+      undefined,
+      { 
+        kind: document.task ? 'task' : 'support', 
+        dueDate: document.task?.dueDate || undefined 
+      },
+      historyByTask
+    );
+  }
+
+  private ProcessBatchDocuments(batchMap: Map<string, any[]>, caseFileId: number, historyByTask: Map<string | number, any>) {
+    for (const [batchKey, documents] of batchMap.entries()) {
+      if (documents.length === 0) continue;
+      
+      const firstDoc = documents[0];
+      const uploader = this.GetUserFullName(firstDoc.uploadedBy) || 'Sistema';
+      const taskInfo = this.BuildTaskInfo(null, 'Agregados al expediente', uploader);
+      const key = `added-${caseFileId}-${batchKey}`;
+      const groupTimestamp = firstDoc.createdAt;
+      
+      for (const doc of documents) {
+        this.AddHistoryEntry(key, doc, taskInfo, groupTimestamp, undefined, { kind: 'support' }, historyByTask);
+      }
+      }
+    }
+
+  private async ProcessTrackingRecords(trackingCaseFiles: any[], historyByTask: Map<string | number, any>) {
+    for (const tracking of trackingCaseFiles) {
+      const key = `tracking-${tracking.id}`;
+      const taskInfo = this.BuildTrackingTaskInfo(tracking);
+      const trackingData = this.ExtractTrackingData(tracking);
+      
+      // Verificar y cargar el documento si es necesario
+      let document = tracking.document;
+      const documentId = (tracking as any).documentId;
+      
+      if (documentId && !document) {
+        document = await this.LoadDocumentById(documentId);
+      } else if (document && !document.file) {
+        document = await this.LoadDocumentById(document.id);
+      }
+
+      // Log para debugging - solo para seguimientos de texto
+      if (trackingData.valueType === TrackingValueType.TEXT) {
+        console.log(`[TEXT Tracking ${tracking.id}] documentId=${documentId}, hasDocument=${!!document}, hasFile=${!!document?.file}, fileName=${document?.file?.name || 'N/A'}`);
+      }
+
+      this.AddHistoryEntry(
+        key,
+        document,
+        taskInfo,
+        trackingData.baseDate || tracking.createdAt,
+        trackingData.baseDate,
+        {
+          kind: 'tracking',
+          trackingDate: trackingData.baseDate,
+          trackingValue: trackingData.value,
+          trackingValueDisplay: trackingData.valueDisplay,
+          trackingValueType: trackingData.valueType,
+          comments: tracking.comments || null,
+        },
+        historyByTask
+      );
+    }
+  }
+
+  private async LoadDocumentById(documentId: number) {
+    return await this.documentsRepository.findOne({
+      where: { id: documentId },
+      relations: ['file', 'documentType', 'uploadedBy'],
+    });
+  }
+
+  private BuildTrackingTaskInfo(tracking: any) {
+    const assignedByName = this.GetUserFullName(tracking.updateByUser) || 'Sistema';
+      const tableName = tracking.trackingHeader?.authority?.name || 'Seguimiento de expedientes';
+      const headerName = tracking.trackingHeader?.headerName || 'Seguimiento';
+      const title = `${tableName} - ${headerName}`;
+    return this.BuildTaskInfo(null, title, assignedByName);
+  }
+
+  private ExtractTrackingData(tracking: any) {
+    const baseDate = tracking.trackingDate || tracking.createdAt;
+      const valueType = tracking.valueType || TrackingValueType.DATE;
+    
+    const value = valueType === TrackingValueType.TEXT
+          ? tracking.valueText || null
+      : baseDate ? baseDate.toISOString() : null;
+      
+    const valueDisplay = valueType === TrackingValueType.TEXT
+          ? tracking.valueText || null
+      : this.FormatDateForDisplay(baseDate) || null;
+
+    return { baseDate, valueType, value, valueDisplay };
+  }
+
+  private async ProcessSubWorkflows(subWorkflows: any[], historyByTask: Map<string | number, any>) {
+    for (const subWorkflow of subWorkflows) {
+      const key = `subworkflow-${subWorkflow.id}`;
+      const taskInfo = this.BuildSubWorkflowTaskInfo(subWorkflow);
+      const workflowData = this.ExtractSubWorkflowData(subWorkflow);
+      
+      // Verificar y cargar el documento si es necesario
+      let document = subWorkflow.document;
+      const documentId = (subWorkflow as any).documentId;
+      
+      if (documentId && !document) {
+        document = await this.LoadDocumentById(documentId);
+      } else if (document && !document.file) {
+        document = await this.LoadDocumentById(document.id);
+      }
+
+      this.AddHistoryEntry(
+        key,
+        document,
+        taskInfo,
+        subWorkflow.createdAt,
+        workflowData.displayDate,
+        {
+          kind: 'subworkflow',
+          trackingDate: workflowData.displayDate,
+          trackingValue: workflowData.value,
+          trackingValueDisplay: workflowData.valueDisplay,
+          trackingValueType: workflowData.valueType,
+          comments: subWorkflow.comments || null,
+        },
+        historyByTask
+      );
+    }
+  }
+
+  private async ProcessTableChanges(tableChanges: any[], historyByTask: Map<string | number, any>) {
+    for (const change of tableChanges) {
+      const key = `table-change-${change.id}`;
+      const taskInfo = this.BuildTableChangeTaskInfo(change);
+      const displayDate = change.createdAt;
+
+      // Los cambios de tabla no tienen documentos directamente, pero pueden tener comentarios
+      this.AddHistoryEntry(
+        key,
+        null, // No hay documento asociado directamente a un cambio de tabla
+        taskInfo,
+        displayDate,
+        displayDate,
+        {
+          kind: 'subworkflow', // Usar el mismo kind que subworkflow para mantener consistencia
+          trackingDate: displayDate,
+          trackingValue: null,
+          trackingValueDisplay: this.BuildTableChangeDisplay(change),
+          trackingValueType: TrackingValueType.TEXT,
+          comments: change.comments || null,
+        },
+        historyByTask
+      );
+    }
+  }
+
+  private BuildTableChangeTaskInfo(change: any) {
+    const assignedByName = this.GetUserFullName(change.changedByUser) || 'Sistema';
+    const toTableName = change.toTableName || change.toTrackingTable?.tableName || 'Tabla desconocida';
+    const toHeaderName = change.toTrackingHeader?.headerName || '';
+    const title = toHeaderName 
+      ? `${toTableName} - ${toHeaderName}`
+      : toTableName;
+    return this.BuildTaskInfo(null, title, assignedByName);
+  }
+
+  private BuildTableChangeDisplay(change: any): string {
+    // Si no hay fromTrackingTable, el origen es "Seguimiento de expedientes" (tracking normal)
+    const fromTable = change.fromTableName || change.fromTrackingTable?.tableName || 'Seguimiento de expedientes';
+    const toTable = change.toTableName || change.toTrackingTable?.tableName || 'Destino desconocido';
+    const fromHeader = change.fromHeaderName || change.fromTrackingHeader?.headerName;
+    
+    if (fromHeader) {
+      return `Movido de ${fromTable} - ${fromHeader} a ${toTable}`;
+    }
+    return `Movido de ${fromTable} a ${toTable}`;
+  }
+
+  private BuildSubWorkflowTaskInfo(subWorkflow: any) {
+    const assignedByName = this.GetUserFullName(subWorkflow.updatedByUser) || 'Sistema';
+      const tableName = subWorkflow.trackingTable?.tableName || 'Workflow';
+      const headerName = subWorkflow.trackingHeader?.headerName || 'Workflow';
+      const title = `${tableName} - ${headerName}`;
+    return this.BuildTaskInfo(null, title, assignedByName);
+  }
+
+  private ExtractSubWorkflowData(subWorkflow: any) {
+      const displayDate = subWorkflow.trackingDate || subWorkflow.updatedAt || subWorkflow.createdAt;
+      const valueType = (subWorkflow.valueType === 'TEXT' ? TrackingValueType.TEXT : TrackingValueType.DATE) as TrackingValueType;
+    
+    const value = valueType === TrackingValueType.TEXT
+          ? subWorkflow.valueText || null
+      : displayDate ? displayDate.toISOString() : null;
+      
+    const valueDisplay = valueType === TrackingValueType.TEXT
+          ? subWorkflow.valueText || null
+          : this.FormatDateForDisplay(displayDate) || null;
+      
+    return { displayDate, valueType, value, valueDisplay };
+  }
+
+  private BuildTaskInfo(task: any, fallbackTitle: string, fallbackAssignedBy: string) {
+    if (task) {
+      return {
+        id: task.id,
+        title: task.title || fallbackTitle,
+        assignedBy: task.assignedBy ? this.GetUserFullName(task.assignedBy) : fallbackAssignedBy,
+        assignedTo: task.assignedTo ? this.GetUserFullName(task.assignedTo) : null
+      };
+    }
+    return { id: null, title: fallbackTitle, assignedBy: fallbackAssignedBy, assignedTo: null };
+  }
+
+  private GetUserFullName(user: any): string | null {
+    if (!user) return null;
+    return `${user.firstName} ${user.lastName}`;
+  }
+
+  private AddHistoryEntry(
+    key: string | number,
+    doc: any,
+    taskInfo: any,
+    createdAt: Date,
+    displayDate: Date | undefined,
+    extra: Partial<{
+      kind: string;
+      trackingDate: Date;
+      dueDate: Date;
+      trackingValue: string | null;
+      trackingValueDisplay: string | null;
+      trackingValueType: TrackingValueType;
+      comments: string | null;
+    }>,
+    historyByTask: Map<string | number, any>
+  ) {
+    if (!historyByTask.has(key)) {
+      historyByTask.set(key, {
+        task: taskInfo,
+        documents: [],
+        createdAt,
+        displayDate: displayDate || createdAt,
+        kind: extra?.kind,
+      });
+    }
+
+    const entry = historyByTask.get(key);
+    this.AddDocumentToEntry(entry, doc);
+    this.UpdateEntryDates(entry, doc, createdAt, displayDate);
+    this.UpdateEntryExtraFields(entry, extra);
+  }
+
+  private AddDocumentToEntry(entry: any, doc: any) {
+    if (!doc) return;
+    
+    // Si no hay archivo, no agregar nada pero crear la entrada del historial de todas formas
+    if (!doc.file) {
+      return;
+    }
+
+    // Construir el objeto file con todas las propiedades necesarias para el frontend
+    // Siguiendo la estructura HistoryFile del frontend
+    const fileData = {
+      id: doc.file.id,
+      name: doc.file.name || doc.file.originalFileName || '',
+      originalFileName: doc.file.originalFileName || doc.file.name || '',
+      version: doc.version || 1,
+      url: doc.file.url || '',
+      createdAt: doc.file.createdAt ? doc.file.createdAt.toISOString() : (doc.createdAt?.toISOString() || new Date().toISOString()),
+      uploadedBy: doc.uploadedBy ? this.GetUserFullName(doc.uploadedBy) : null,
+      documentType: doc.documentType?.name || null,
+      documentId: doc.id
+    };
+
+    entry.documents.push({
+      id: doc.id,
+      createdAt: doc.createdAt?.toISOString() || new Date().toISOString(),
+      file: fileData
+    });
+  }
+
+  private UpdateEntryDates(entry: any, doc: any, createdAt: Date, displayDate: Date | undefined) {
+    if (doc?.task && new Date(createdAt) < new Date(entry.createdAt)) {
+      entry.createdAt = createdAt;
+    } else if (!doc?.task && new Date(createdAt) > new Date(entry.createdAt)) {
+      entry.createdAt = createdAt;
+    }
+    if (displayDate) entry.displayDate = displayDate;
+  }
+
+  private UpdateEntryExtraFields(entry: any, extra: Partial<{
+    kind: string;
+    trackingDate: Date;
+    dueDate: Date;
+    trackingValue: string | null;
+    trackingValueDisplay: string | null;
+    trackingValueType: TrackingValueType;
+    comments: string | null;
+  }>) {
+    if (extra?.trackingDate) entry.trackingDate = extra.trackingDate;
+    if (extra?.dueDate) entry.dueDate = extra.dueDate;
+    if (extra?.kind) entry.kind = extra.kind;
+    if (extra?.trackingValue !== undefined) entry.trackingValue = extra.trackingValue;
+    if (extra?.trackingValueDisplay !== undefined) entry.trackingValueDisplay = extra.trackingValueDisplay;
+    if (extra?.trackingValueType !== undefined) entry.trackingValueType = extra.trackingValueType;
+    if (extra?.comments !== undefined) entry.comments = extra.comments;
+  }
+
+  private FilterAndSortHistory(historyItems: any[], opts?: { q?: string; order?: 'chronological' | 'alphabetical' }) {
+    let filtered = this.ApplySearchFilter(historyItems, opts?.q);
+    return this.ApplySorting(filtered, opts?.order);
+  }
+
+  private ApplySearchFilter(historyItems: any[], searchQuery?: string): any[] {
+    if (!searchQuery) return historyItems;
+    
+    const q = searchQuery.trim().toLowerCase();
+    return historyItems.filter(item => {
+        const taskTitle = item.task?.title?.toLowerCase() || '';
+        const assignedBy = item.task?.assignedBy?.toLowerCase() || '';
+      const anyFileMatch = (item.documents || []).some(d => 
+        d.file && (d.file.originalFileName || d.file.name || '').toLowerCase().includes(q)
+      );
+        const trackingValue = (item.trackingValueDisplay || '').toLowerCase();
+        return taskTitle.includes(q) || assignedBy.includes(q) || anyFileMatch || trackingValue.includes(q);
+      });
+    }
+
+  private ApplySorting(historyItems: any[], order?: 'chronological' | 'alphabetical'): any[] {
+    const sortOrder = order || 'chronological';
+    
+    if (sortOrder === 'alphabetical') {
+      return historyItems.sort((a, b) => 
+        (a.task?.title || '').localeCompare(b.task?.title || '', 'es', { sensitivity: 'base' })
+      );
+    }
+    
+    return historyItems.sort((a, b) => 
+      new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    );
+  }
+
+  private PaginateHistory(historyItems: any[], opts?: { page?: number; limit?: number }) {
+    const page = opts?.page && opts.page > 0 ? opts.page : 1;
+    const limit = opts?.limit && opts.limit > 0 ? opts.limit : 10;
+    const total = historyItems.length;
+    const totalPages = Math.max(1, Math.ceil(total / limit));
+    const start = (page - 1) * limit;
+    const paginated = historyItems.slice(start, start + limit);
+
+    return {
+      items: paginated,
       meta: { total, page, limit, totalPages }
     };
   }

@@ -8,6 +8,7 @@ import { User } from '../../users/users.entity';
 @Index(['caseFile', 'createdAt'])
 @Index(['fromTrackingTable', 'createdAt'])
 @Index(['toTrackingTable', 'createdAt'])
+@Index(['caseFile', 'isActive'])
 export class SubWorkflowTableChange {
   @PrimaryGeneratedColumn()
   id: number;
@@ -41,6 +42,8 @@ export class SubWorkflowTableChange {
   @Column({ name: 'fromHeaderName', type: 'varchar', length: 255, nullable: true })
   fromHeaderName?: string;
 
+  @Column({ name: 'isActive', type: 'boolean', default: true })
+  isActive: boolean;
 
   @Column({ name: 'comments', type: 'varchar', length: 500, nullable: true })
   comments?: string;

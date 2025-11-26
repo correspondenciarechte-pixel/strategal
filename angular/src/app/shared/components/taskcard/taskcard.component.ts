@@ -652,7 +652,7 @@ async RemoveRequisito(index: number, section: string = 'requisitos'): Promise<vo
     
     this.selectedCase = caseItem;
     this.taskForm.get('caseId')?.setValue(caseItem.id);
-    this.caseSearchQuery = caseItem.caseNumber;
+    this.caseSearchQuery = caseItem.caseNumber || (caseItem.id ? `ID: ${caseItem.id}` : '');
     this.showCaseDropdown = false;
     this.filteredCases = [];
     

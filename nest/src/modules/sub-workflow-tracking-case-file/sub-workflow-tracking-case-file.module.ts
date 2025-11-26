@@ -6,6 +6,7 @@ import { SubWorkflowTrackingCaseFile } from './entities/sub-workflow-tracking-ca
 import { SubWorkflowTableChange } from './entities/sub-workflow-table-change.entity';
 import { SubWorkflowTable } from '../sub-workflow-tables/entities/sub-workflow-table.entity';
 import { SubWorkflowHeader } from '../sub-workflow-tables/entities/sub-workflow-header.entity';
+import { TrackingHeader } from '../TrackingCaseFile/entities/tracking-header.entity';
 import { CaseFile } from '../case-file/case-file.entity';
 import { User } from '../users/users.entity';
 import { UserAccessTokensModule } from '../user-access-tokens/user-access-tokens.module';
@@ -20,6 +21,7 @@ import { OverdueCasesModule } from '../overdue-cases/overdue-cases.module';
       SubWorkflowTableChange,
       SubWorkflowTable,
       SubWorkflowHeader,
+      TrackingHeader,
       CaseFile,
       User,
     ]),
