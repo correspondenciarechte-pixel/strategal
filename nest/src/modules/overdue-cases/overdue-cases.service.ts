@@ -317,6 +317,10 @@ export class OverdueCasesService {
 
       const lastTracking = lastTrackingByHeader.get(header.id);
       const referenceDate = await this.GetReferenceDate(lastTracking, caseFileId);
+      if (!referenceDate) {
+        continue;
+      }
+
       const businessDaysElapsed = BusinessDaysUtil.calculateBusinessDays(referenceDate, today, nonWorkingDays);
 
       if (businessDaysElapsed > header.lagDays) {
@@ -333,24 +337,18 @@ export class OverdueCasesService {
   private async GetReferenceDate(
     lastTracking: SubWorkflowTrackingCaseFile | TrackingCaseFile | undefined,
     caseFileId: number,
-  ): Promise<Date> {
+  ): Promise<Date | null> {
     if (lastTracking) {
-      const trackingDate = (lastTracking as any).trackingDate || (lastTracking as any).updatedAt || lastTracking.createdAt;
+      const trackingDate = (lastTracking as any).trackingDate;
       if (trackingDate) {
         const date = new Date(trackingDate);
         date.setHours(0, 0, 0, 0);
         return date;
       }
+      return null;
     }
 
-    const caseFile = await this.caseFileRepository.findOne({
-      where: { id: caseFileId },
-      select: ['createdAt'],
-    });
-
-    const referenceDate = caseFile?.createdAt || new Date();
-    referenceDate.setHours(0, 0, 0, 0);
-    return referenceDate;
+    return null;
   }
 
   private async CheckTasksOverdue(

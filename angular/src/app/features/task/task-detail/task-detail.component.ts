@@ -46,6 +46,7 @@ export class TaskDetailComponent implements OnInit {
   protected readonly authorityName = signal<string>('');
 
   @ViewChild('supportFileInput') supportFileInputRef!: ElementRef<HTMLInputElement>;
+  @ViewChild('policiesContent') policiesContentRef!: ElementRef<HTMLDivElement>;
 
   private static readonly TASK_STATUS = {
     ASIGNADA: 'Asignada',
@@ -59,6 +60,8 @@ export class TaskDetailComponent implements OnInit {
   protected readonly expandedInstructions = signal<Set<string>>(new Set(['requisitos']));
   protected readonly fileBaseUrl: string = environment.apiUrl.replace(/\/api$/, '');
   protected readonly currentInstructionIndex = signal<number>(0);
+  protected readonly showPoliciesModal = signal<boolean>(false);
+  protected readonly showPoliciesButton = signal<boolean>(false);
 
   private timerInterval: any;
   private startTime: Date | null = null;
@@ -89,6 +92,11 @@ export class TaskDetailComponent implements OnInit {
         this.currentInstructionIndex.set(0); 
         this.isLoading.set(false);
         this.cdr.detectChanges();
+        // Verificar si el contenido de políticas excede el espacio después de que el DOM se haya actualizado
+        setTimeout(() => {
+          this.checkPoliciesContentOverflow();
+          this.cdr.detectChanges();
+        }, 200);
       },
       error: (error: any) => {
         this.toastService.ShowError('Error al cargar los detalles de la tarea');
@@ -425,7 +433,9 @@ export class TaskDetailComponent implements OnInit {
   if (!documents) {
     return [];
   }
-  return documents.filter(doc => doc.documentType?.name === 'Tareas' && doc.file);
+  return documents.filter(doc => 
+    (doc.documentType?.name === 'Tareas' || doc.documentType?.name === 'Correcciones Hechas Por Encargado/a') && doc.file
+  );
 }
 
   /**
@@ -562,6 +572,16 @@ export class TaskDetailComponent implements OnInit {
     }
 
     return Number(assignedUserId) === Number(currentUserId);
+  }
+
+  protected checkPoliciesContentOverflow(): void {
+    if (!this.policiesContentRef?.nativeElement) {
+      return;
+    }
+    const element = this.policiesContentRef.nativeElement;
+    // Verificar si el contenido excede el espacio visible (hay scroll)
+    const hasVerticalScroll = element.scrollHeight > element.clientHeight;
+    this.showPoliciesButton.set(hasVerticalScroll);
   }
 
 }

@@ -392,7 +392,9 @@ export class SeedService implements OnModuleInit {
         const documentTypesData = [
             { name: 'Documentos de Apoyo', description: 'Documentos que sirven como apoyo o evidencia', category: 'General', order: 1 },
             { name: 'Tareas', description: 'Documentos relacionados con tareas asignadas', category: 'Operacional', order: 2 },
-            { name: 'Seguimiento', description: 'Seguimiento de expedientes', category: 'Legal', order: 3 }
+            { name: 'Seguimiento', description: 'Seguimiento de expedientes', category: 'Legal', order: 3 },
+            { name: 'Agregados al expediente', description: 'Documentos agregados directamente al expediente', category: 'General', order: 4 },
+            { name: 'Correcciones Hechas Por Encargado/a', description: 'Correcciones realizadas por quien asignó la tarea', category: 'Operacional', order: 5 }
         ];
 
         for (const documentTypeData of documentTypesData) {

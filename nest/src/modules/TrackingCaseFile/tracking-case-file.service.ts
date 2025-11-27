@@ -74,26 +74,51 @@ export class TrackingCaseFilesService {
           continue;
         }
 
+        const resolvedValueType = this.ResolveValueType(record);
+        const normalizedValues = this.NormalizeValueInput(record, resolvedValueType);
+
+        if (!normalizedValues) {
+          this.logger.warn(
+            `Registro inválido para caseFile ${record.caseFileId}, header ${record.trackingHeaderId}, tipo ${resolvedValueType}.`,
+          );
+          continue;
+        }
+
         let tracking: TrackingCaseFile | null = null;
 
         if (record.trackingRecordId) {
           tracking = await this.trackingRepository.findOne({
             where: { id: record.trackingRecordId },
-            relations: ['caseFile', 'trackingHeader'],
+            relations: ['caseFile', 'trackingHeader', 'document'],
           });
 
           if (!tracking) {
             this.logger.warn(
-              `Tracking record ${record.trackingRecordId} no encontrado; se creará uno nuevo.`,
+              `Tracking record ${record.trackingRecordId} no encontrado; se buscará uno existente o se creará uno nuevo.`,
             );
           } else if (
             tracking.caseFile?.id !== record.caseFileId ||
             tracking.trackingHeader?.id !== record.trackingHeaderId
           ) {
             this.logger.warn(
-              `Tracking record ${record.trackingRecordId} no coincide con el expediente o header. Se creará uno nuevo.`,
+              `Tracking record ${record.trackingRecordId} no coincide con el expediente o header. Se buscará uno existente o se creará uno nuevo.`,
             );
             tracking = null;
+          }
+        }
+
+        if (!tracking) {
+          tracking = await this.trackingRepository.findOne({
+            where: {
+              caseFile: { id: record.caseFileId },
+              trackingHeader: { id: record.trackingHeaderId },
+            },
+            relations: ['caseFile', 'trackingHeader', 'document'],
+            order: { createdAt: 'DESC' },
+          });
+          
+          if (tracking) {
+            this.logger.log(`Encontrado seguimiento existente: ID ${tracking.id} para Case ${record.caseFileId}, Header ${record.trackingHeaderId}`);
           }
         }
 
@@ -113,17 +138,6 @@ export class TrackingCaseFilesService {
           );
 
           uploadedDocumentId = uploadedDoc.id;
-          this.logger.log(` Archivo subido: ${file.originalname}`);
-        }
-
-        const resolvedValueType = this.ResolveValueType(record);
-        const normalizedValues = this.NormalizeValueInput(record, resolvedValueType);
-
-        if (!normalizedValues) {
-          this.logger.warn(
-            `Registro inválido para caseFile ${record.caseFileId}, header ${record.trackingHeaderId}.`,
-          );
-          continue;
         }
 
         if (tracking) {
@@ -132,9 +146,15 @@ export class TrackingCaseFilesService {
           tracking.valueType = resolvedValueType;
           tracking.comments = record.comments ?? tracking.comments;
           tracking.updateByUser = { id: userId } as any;
-          if (uploadedDocumentId) tracking.document = { id: uploadedDocumentId } as any;
+          if (uploadedDocumentId) {
+            tracking.document = { id: uploadedDocumentId } as any;
+          }
           tracking = await this.trackingRepository.save(tracking);
-          this.logger.log(`Actualizado: Case ${record.caseFileId}`);
+          tracking = await this.trackingRepository.findOne({
+            where: { id: tracking.id },
+            relations: ['caseFile', 'trackingHeader', 'document', 'document.file', 'document.documentType'],
+          });
+          this.logger.log(`Actualizado: Case ${record.caseFileId}, Header ${record.trackingHeaderId}, Tipo: ${resolvedValueType}${uploadedDocumentId ? `, Documento ${uploadedDocumentId}` : ''}, Documento cargado: ${tracking?.document ? 'Sí' : 'No'}`);
         } else {
           tracking = this.trackingRepository.create({
             caseFile: { id: record.caseFileId } as any,
@@ -147,7 +167,10 @@ export class TrackingCaseFilesService {
             document: uploadedDocumentId ? ({ id: uploadedDocumentId } as any) : null,
           });
           tracking = await this.trackingRepository.save(tracking);
-          this.logger.log(`Creado: Case ${record.caseFileId}`);
+          tracking = await this.trackingRepository.findOne({
+            where: { id: tracking.id },
+            relations: ['caseFile', 'trackingHeader', 'document', 'document.file', 'document.documentType'],
+          });
         }
 
         savedRecords.push(tracking);

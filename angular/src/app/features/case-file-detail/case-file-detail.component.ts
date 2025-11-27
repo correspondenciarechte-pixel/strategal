@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, signal, ViewChild, ChangeDetectorRef } from '@angular/core';
+import { Component, inject, OnInit, signal, ViewChild, ChangeDetectorRef, ElementRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { PageHeaderComponent } from '@app/shared/components/page-header/page-header.component';
@@ -71,6 +71,7 @@ export class CaseFileDetailComponent implements OnInit {
   protected selectedRoomId: number | null = null;
   protected currentRoomId: number | null = null;
   protected canChangeRoom = signal<boolean>(false);
+  protected readonly isUploading = signal<boolean>(false);
 
   private searchDebounceTimer: any = null;
 
@@ -242,7 +243,10 @@ export class CaseFileDetailComponent implements OnInit {
     if (item.documents) {
       item.documents.forEach((doc: any) => {
         if (doc.file) {
-          allFiles.push(doc.file);
+          allFiles.push({
+            ...doc.file,
+            documentId: doc.id
+          });
         }
       });
     }
@@ -321,7 +325,9 @@ export class CaseFileDetailComponent implements OnInit {
 
   protected OnFileClick(item: any, file: any, caseFileId: number, event: MouseEvent): void {
     event.preventDefault();
-    this.OpenVersionModal(this.GetFileKey(file), caseFileId, file.id);
+    // Usar documentId si está disponible, de lo contrario usar file.id
+    const documentId = file.documentId || file.id;
+    this.OpenVersionModal(this.GetFileKey(file), caseFileId, documentId);
   }
 
   protected OpenHistoryDetailModal(item: any): void {
@@ -395,6 +401,71 @@ export class CaseFileDetailComponent implements OnInit {
         this.selectedRoomId = this.currentRoomId;
       }
     });
+  }
+
+  protected OnUploadFileClick(): void {
+    const fileInput = document.getElementById('file-input-history') as HTMLInputElement;
+    if (fileInput) {
+      fileInput.click();
+    }
+  }
+
+  protected OnUploadFolderClick(): void {
+    const folderInput = document.getElementById('folder-input-history') as HTMLInputElement;
+    if (folderInput) {
+      folderInput.click();
+    }
+  }
+
+  protected OnFileSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    if (input.files && input.files.length > 0) {
+      const files = Array.from(input.files);
+      this.UploadDocuments(files);
+    }
+    input.value = '';
+  }
+
+  protected OnFolderSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    if (input.files && input.files.length > 0) {
+      const files = Array.from(input.files);
+      this.UploadDocuments(files);
+    }
+    input.value = '';
+  }
+
+  private UploadDocuments(files: File[]): void {
+    const caseFileId = this.route.snapshot.paramMap.get('id');
+    if (!caseFileId) {
+      this.toastService.ShowError('ID de expediente no válido');
+      return;
+    }
+
+    if (files.length === 0) {
+      this.toastService.ShowError('No se seleccionaron archivos');
+      return;
+    }
+
+    this.isUploading.set(true);
+    this.apiService.UploadFiles<any>(`case-files/${caseFileId}/upload-documents`, files)
+      .subscribe({
+        next: (response) => {
+          if (response.success) {
+            const count = files.length;
+            this.toastService.ShowSuccess(`${count} documento(s) agregado(s) al expediente exitosamente`);
+            this.LoadCaseFileHistory();
+          } else {
+            this.toastService.ShowError('Error al subir los documentos');
+          }
+          this.isUploading.set(false);
+        },
+        error: (error) => {
+          console.error('Error al subir documentos:', error);
+          this.toastService.ShowError('Error al subir los documentos');
+          this.isUploading.set(false);
+        }
+      });
   }
 
 }

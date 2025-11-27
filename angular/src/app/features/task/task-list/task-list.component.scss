@@ -89,9 +89,13 @@ $priorities: (
   color: white;
 }
 
-// Pill gris para "Asignada"
 .pill-assigned {
   background-color: #9ca3af;
+  color: white;
+}
+
+.pill-assigned-to-me {
+  background-color: #2563eb;
   color: white;
 }
 

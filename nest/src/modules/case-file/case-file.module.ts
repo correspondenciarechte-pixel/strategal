@@ -17,6 +17,7 @@ import { ClientsModule } from '../client/client.module';
 import { Client } from '../client/client.entity';
 import { TrackingCaseFile } from '../TrackingCaseFile/entities/tracking-case-file.entity';
 import { SubWorkflowTrackingCaseFile } from '../sub-workflow-tracking-case-file/entities/sub-workflow-tracking-case-file.entity';
+import { SubWorkflowTableChange } from '../sub-workflow-tracking-case-file/entities/sub-workflow-table-change.entity';
 import { Document } from '../document/document.entity';
 import { File } from '../file/file.entity';
 import { Instructions } from '../instructions/instructions.entity';
@@ -33,6 +34,7 @@ import { Room } from '../rooms/room.entity';
       Client,
       TrackingCaseFile,
       SubWorkflowTrackingCaseFile,
+      SubWorkflowTableChange,
       Document,
       File,
       Instructions,

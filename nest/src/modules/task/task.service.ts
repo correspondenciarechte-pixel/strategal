@@ -132,6 +132,7 @@ export class TasksService {
         'documents',      
         'documents.file',
         'documents.documentType',
+        'documents.uploadedBy',
         'instructions',
         'taskComments',       
         'taskComments.user' 
@@ -625,13 +626,14 @@ async CreateMultipleTasksForCaseFile(caseFileId: number, tasksData: CreateTaskDt
     return this.tasksRepository.save(task);
   }
 
-async EvaluateTask(id: number, evaluateTaskDto: EvaluateTaskDto, user: any): Promise<Task> {
+async EvaluateTask(id: number, evaluateTaskDto: EvaluateTaskDto, user: any, files: Express.Multer.File[] = []): Promise<Task> {
     
     const task = await this.tasksRepository.findOne({
       where: { id },
       relations: [
         'statusTask',
         'caseFile',
+        'assignedBy',
         'caseFile.users',
         'caseFile.users.roleMapping',
         'caseFile.users.roleMapping.role',
@@ -640,6 +642,10 @@ async EvaluateTask(id: number, evaluateTaskDto: EvaluateTaskDto, user: any): Pro
 
     if (!task) {
       throw new NotFoundException(`Task with ID ${id} not found`);
+    }
+
+    if (!task.caseFile) {
+      throw new BadRequestException(`La tarea ${id} no está asociada a ningún expediente.`);
     }
 
     const oldStatusName = task.statusTask?.name;
@@ -661,7 +667,28 @@ async EvaluateTask(id: number, evaluateTaskDto: EvaluateTaskDto, user: any): Pro
     }
 
     task.statusTask = newStatus;
-    await this.tasksRepository.save(task);
+    await this.tasksRepository.update(id, { statusTask: newStatus });
+
+    if (files && files.length > 0) {
+      const uploadedByUserId = task.assignedBy?.id;
+      if (!uploadedByUserId) {
+        throw new BadRequestException('No se puede subir archivos de corrección: la tarea no tiene un usuario asignador.');
+      }
+
+      for (const file of files) {
+        await this.documentsService.CreateWithType(
+          {
+            caseFile: task.caseFile,
+            task: task,
+            documentTypeName: 'Correcciones Hechas Por Encargado/a',
+            observations: `Corrección subida por ${task.assignedBy?.firstName || ''} ${task.assignedBy?.lastName || ''}`,
+          },
+          file,
+          task.caseFile.id,
+          uploadedByUserId
+        );
+      }
+    }
 
     let notificationReason: string | null = null;
     

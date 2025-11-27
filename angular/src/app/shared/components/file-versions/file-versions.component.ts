@@ -41,7 +41,11 @@ export class FileVersionsComponent implements OnInit {
   }
 
   async LoadVersions(): Promise<void> {
-    if (!this.caseFileId || !this.fileName) {
+    if (!this.caseFileId) {
+      return;
+    }
+    
+    if (!this.documentId && !this.fileName) {
       return;
     }
     
