@@ -84,7 +84,7 @@ export class TasksController {
     ) {
       try {
         const allFiles = files || [];
-        const actualFiles = allFiles.filter(file => file && file.fieldname && file.buffer);
+        const actualFiles = allFiles.filter(file => !!file);
         
         const body = request.body || {};
         const contentType = request.get('content-type') || '';
