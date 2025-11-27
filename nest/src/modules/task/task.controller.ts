@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, HttpCode, HttpStatus, UseGuards, ParseIntPipe, Req, Query, UseInterceptors, UploadedFiles, UploadedFile, UnauthorizedException } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, HttpCode, HttpStatus, UseGuards, ParseIntPipe, Req, Query, UseInterceptors, UploadedFiles, UploadedFile, UnauthorizedException, UsePipes, ValidationPipe, BadRequestException } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiQuery, ApiConsumes, ApiBearerAuth } from '@nestjs/swagger';
 import { AnyFilesInterceptor } from '@nestjs/platform-express';
 import { JwtAuthGuard } from '../user-access-tokens/jwt.guard';
@@ -63,6 +63,7 @@ export class TasksController {
     @Patch(':id/evaluate')
     @UseGuards(JwtAuthGuard)
     @UseInterceptors(AnyFilesInterceptor())
+    @UsePipes(new ValidationPipe({ transform: true, whitelist: true, forbidNonWhitelisted: false }))
     @ApiConsumes('multipart/form-data', 'application/json')
     EvaluateTask(
       @Param('id', ParseIntPipe) id: number,
@@ -70,8 +71,18 @@ export class TasksController {
       @UploadedFiles() files: Express.Multer.File[],
       @Req() request: CustomRequest,
     ) {
+      if (!body.statusTaskId) {
+        throw new BadRequestException('statusTaskId is required');
+      }
+      
+      const statusTaskId = typeof body.statusTaskId === 'string' ? parseInt(body.statusTaskId, 10) : body.statusTaskId;
+      
+      if (isNaN(statusTaskId) || statusTaskId < 1) {
+        throw new BadRequestException('statusTaskId must be a valid positive integer');
+      }
+      
       const evaluateTaskDto: EvaluateTaskDto = {
-        statusTaskId: typeof body.statusTaskId === 'string' ? parseInt(body.statusTaskId, 10) : body.statusTaskId,
+        statusTaskId,
         comments: body.comments || undefined
       };
       return this.tasksService.EvaluateTask(id, evaluateTaskDto, request.user, files || []);

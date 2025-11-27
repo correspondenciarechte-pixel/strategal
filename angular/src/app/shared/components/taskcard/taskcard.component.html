@@ -185,7 +185,7 @@
                          class="form-control" 
                          [class.case-selected]="selectedCase"
                          placeholder="Buscar casos por número de expediente"
-                         [value]="caseSearchQuery"
+                         [value]="caseSearchQuery || ''"
                          (input)="OnCaseSearch($event)"
                          (focus)="OnCaseInputFocus()"
                          (blur)="OnCaseInputBlur()"
@@ -218,7 +218,9 @@
                        style="cursor: pointer; border-bottom: 1px solid #f0f0f0;">
                     <div class="d-flex align-items-center">
                       <div class="flex-grow-1">
-                        <div class="fw-medium text-primary">{{ caseItem.caseNumber }}</div>
+                        <div class="fw-medium text-primary">
+                          {{ caseItem.caseNumber && caseItem.caseNumber !== 'null' ? caseItem.caseNumber : ('ID: ' + caseItem.id) }}
+                        </div>
                         <div class="text-muted small">
                           <span *ngIf="caseItem.id">ID: {{ caseItem.id }}</span>
                           <span *ngIf="caseItem.id && caseItem.client?.name"> • </span>

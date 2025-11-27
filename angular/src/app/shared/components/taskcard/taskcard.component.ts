@@ -666,7 +666,8 @@ async RemoveRequisito(index: number, section: string = 'requisitos'): Promise<vo
     
     this.selectedCase = caseItem;
     this.taskForm.get('caseId')?.setValue(caseItem.id);
-    this.caseSearchQuery = caseItem.caseNumber || (caseItem.id ? `ID: ${caseItem.id}` : '');
+    const normalizedCaseNumber = this.NormalizeCaseNumber(caseItem.caseNumber);
+    this.caseSearchQuery = normalizedCaseNumber || (caseItem.id ? `ID: ${caseItem.id}` : '');
     this.showCaseDropdown = false;
     this.filteredCases = [];
     
@@ -997,6 +998,29 @@ private SaveTaskDataToTemplate(taskData: any): void {
   }
 
   /**
+   * Normaliza el número de expediente, convirtiendo null, undefined o el string "null" a null
+   * @param caseNumber - El número de expediente a normalizar
+   * @returns string | null - El número normalizado o null si está vacío
+   */
+  private NormalizeCaseNumber(caseNumber: string | null | undefined): string | null {
+    if (caseNumber === null || caseNumber === undefined) {
+      return null;
+    }
+    
+    // Si es el string "null", retornar null
+    if (typeof caseNumber === 'string' && caseNumber.trim().toLowerCase() === 'null') {
+      return null;
+    }
+    
+    // Si es un string vacío después de trim, retornar null
+    if (typeof caseNumber === 'string' && caseNumber.trim() === '') {
+      return null;
+    }
+    
+    return caseNumber.trim();
+  }
+
+  /**
    *  Resuelve el ID del expediente a usar para la tarea
    * @param formValues - Valores del formulario
    * @returns number | null - ID del expediente o null si no se encuentra
@@ -1029,7 +1053,8 @@ private SaveTaskDataToTemplate(taskData: any): void {
       next: (response: any) => {
         if (response?.data) {
           this.selectedCase = response.data;
-          this.caseSearchQuery = response.data.caseNumber || '';
+          // Normalizar caseNumber: convertir null, undefined, o string "null" a string vacío
+          this.caseSearchQuery = this.NormalizeCaseNumber(response.data.caseNumber) || '';
           this.cdr.detectChanges();
         }
       },
