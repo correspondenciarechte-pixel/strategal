@@ -261,6 +261,12 @@
   grid-template-columns: 1fr 1fr;
   gap: 1rem;
   margin-bottom: 1rem;
+
+  &.lag-config-row {
+    grid-template-columns: 2fr 1fr;
+    align-items: start;
+    gap: 1.5rem;
+  }
 }
 
 .form-group {
@@ -270,6 +276,14 @@
 
   &.full-width {
     width: 100%;
+  }
+
+  &.lag-radio-group {
+    margin-bottom: 0;
+  }
+
+  &.lag-days-input {
+    margin-bottom: 0;
   }
 
   label {
@@ -407,13 +421,13 @@
 .lag-time-radio {
   display: flex !important;
   flex-direction: row !important;
-  flex-wrap: wrap !important; 
+  flex-wrap: nowrap !important; 
   gap: 15px !important;
   align-items: stretch !important;
 
   .radio-option {
     flex: 1 !important;
-    min-width: 250px !important; 
+    min-width: 0 !important;
     padding: 15px !important;
     display: flex !important;
     align-items: flex-start !important;
@@ -460,10 +474,15 @@
     cursor: pointer !important;
   }
 
-  // ✅ Efecto cuando está seleccionado (IGUAL que el base)
+  // ✅ Efecto cuando está seleccionado
   .radio-option input[type='radio']:checked ~ .radio-content span {
     color: #4a90e2 !important;
     font-weight: 600 !important;
+  }
+
+  .radio-option:has(input[type='radio']:checked) {
+    border-color: #4a90e2 !important;
+    background-color: #e3f2fd !important;
   }
 }
 
@@ -471,12 +490,12 @@
 ::ng-deep .lag-time-radio {
   display: flex !important;
   flex-direction: row !important;
-  flex-wrap: wrap !important;
+  flex-wrap: nowrap !important;
   gap: 15px !important;
 
   .radio-option {
     flex: 1 !important;
-    min-width: 250px !important;
+    min-width: 0 !important;
   }
 }
 
@@ -812,6 +831,11 @@ select {
 
   .form-row {
     grid-template-columns: 1fr;
+
+    &.lag-config-row {
+      grid-template-columns: 1fr;
+      gap: 1rem;
+    }
   }
 
   .radio-group {
@@ -820,17 +844,21 @@ select {
 
   .lag-time-radio {
     flex-direction: column !important;
+    flex-wrap: wrap !important;
 
     .radio-option {
       min-width: 100% !important;
+      flex: 1 1 100% !important;
     }
   }
 
   ::ng-deep .lag-time-radio {
     flex-direction: column !important;
+    flex-wrap: wrap !important;
 
     .radio-option {
       min-width: 100% !important;
+      flex: 1 1 100% !important;
     }
   }
 

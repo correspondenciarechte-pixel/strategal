@@ -184,8 +184,8 @@
 
           <div class="form-section" *ngIf="IsTriggerTypePeriodic">
             <h3>Configuración de Rezago</h3>
-            <div class="form-row">
-              <div class="form-group full-width">
+            <div class="form-row lag-config-row">
+              <div class="form-group lag-radio-group">
                 <div class="radio-group lag-time-radio">
                   <label class="radio-option">
                     <input type="radio" formControlName="lagTimeType" value="before" name="lagTimeType">
@@ -203,9 +203,7 @@
                   </label>
                 </div>
               </div>
-            </div>
-            <div class="form-row">
-              <div class="form-group">
+              <div class="form-group lag-days-input">
                 <label for="lagDays" class="form-label">
                   Número de días {{ RuleForm.get('lagTimeType')?.value === 'before' ? 'antes' : 'después' }} *
                 </label>
@@ -220,9 +218,7 @@
                     ? 'Se enviará la notificación X días antes de que se cumpla el rezago' 
                     : 'Se enviará la notificación X días después de que se haya cumplido el rezago' }}
                 </small>
-                <div class="error-message" *ngIf="RuleForm.get('lagDays')?.invalid && RuleForm.get('lagDays')?.touched">
-                  Este campo es requerido
-                </div>
+              
               </div>
             </div>
           </div>
