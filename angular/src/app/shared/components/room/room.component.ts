@@ -1,18 +1,30 @@
-import { DatePipe } from '@angular/common';
-import { CommonModule } from '@angular/common';
-import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
-import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { RoomService, Room, RoomResponse } from 'src/app/core/services/room.service'; 
+import { Component, OnInit, ChangeDetectorRef, inject } from '@angular/core';
+import { CommonModule } from '@angular/common'; 
+import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
 import { finalize } from 'rxjs/operators';
+import { RoomService, Room} from 'src/app/core/services/room.service'; 
+import { BreadcrumbComponent } from 'src/app/shared/components/breadcrumb/breadcrumb.component';
+import { PageHeaderComponent } from '../page-header/page-header.component';
+import { PageContainerComponent } from '../page-container/page-container.component';
+import { ApiResponse } from '@app/core/models/api-response.model';
+import { SubjectService, Subject } from 'src/app/core/services/subject.service';
 
 @Component({
   selector: 'app-rooms',
   templateUrl: './room.component.html',
   styleUrls: ['./room.component.scss'],
-  imports: [ReactiveFormsModule, DatePipe, CommonModule],
+  imports: [
+    ReactiveFormsModule,
+    BreadcrumbComponent,
+    CommonModule,
+    PageHeaderComponent, 
+    PageContainerComponent,
+  ],
 })
 export class RoomComponent implements OnInit {
   rooms: Room[] = [];
+  subjects: Subject[] = [];
   isLoading: boolean = true;
   showModal: boolean = false;
   isEditing: boolean = false;
@@ -22,59 +34,79 @@ export class RoomComponent implements OnInit {
   constructor(
     private fb: FormBuilder,
     private roomService: RoomService,
-    private cdr: ChangeDetectorRef
+    private subjectService: SubjectService,
+    private cdr: ChangeDetectorRef,
+    private router: Router
   ) {
 this.roomForm = this.fb.group({
       id: [null],
       roomName: ['', [Validators.required, Validators.minLength(3)]],
-      roomNumber: [null, [Validators.required, Validators.min(1)]]
+      roomNumber: [null, [Validators.required, Validators.min(1)]],
+      subjectId: [null, [Validators.required]]
     });
   }
 
   ngOnInit(): void {
-    this.loadRooms();
+    this.LoadRooms();
+    this.LoadSubjects();
   }
 
-  loadRooms(): void {
+  LoadSubjects(): void {
+    this.subjectService.GetAll().subscribe({
+      next: (response: any) => {
+        this.subjects = response.data || []; 
+      },
+      error: (err) => console.error('Error cargando materias', err)
+    });
+  }
+
+  LoadRooms(): void {
     this.isLoading = true;
     this.cdr.detectChanges();
-    this.roomService.getAll()
+    this.roomService.GetAll()
       .pipe(
         finalize(() => {
           this.isLoading = false;
-          this.cdr.detectChanges(); 
+          this.cdr.detectChanges();
         })
       )
       .subscribe({
-        next: (response: RoomResponse) => {
+        next: (response: ApiResponse<Room[]>) => {
           if (response && response.data && Array.isArray(response.data)) {
             this.rooms = response.data;
           } else {
             this.rooms = [];
           }
         },
+        error: (err) => {
+          console.error(err);
+          this.rooms = [];
+        }
       });
   }
 
-  openCreateModal(): void {
+  OpenCreateModal(): void {
     this.isEditing = false;
     this.submitted = false;
     this.roomForm.reset();
     this.showModal = true;
   }
 
-  openEditModal(room: Room): void {
+  OpenEditModal(room: Room): void {
     this.isEditing = true;
     this.submitted = false;
-    this.roomForm.patchValue(room);
+    const formData = {
+        ...room,
+        subjectId: room.subject?.id 
+    };
+    this.roomForm.patchValue(formData);
     this.showModal = true;
   }
-
-  closeModal(): void {
+  CloseModal(): void {
     this.showModal = false;
   }
 
-  onSubmit(): void {
+  OnSubmit(): void {
     this.submitted = true;
 
     if (this.roomForm.invalid) {
@@ -85,10 +117,10 @@ this.roomForm = this.fb.group({
     this.isLoading = true;
 
     if (this.isEditing && roomData.id) {
-      this.roomService.update(roomData.id, roomData).subscribe({
+      this.roomService.Update(roomData.id, roomData).subscribe({
         next: () => {
-          this.loadRooms();
-          this.closeModal();
+          this.LoadRooms();
+          this.CloseModal();
         },
         error: (err: any) => {
           console.error(err);
@@ -96,10 +128,10 @@ this.roomForm = this.fb.group({
         }
       });
     } else {
-      this.roomService.create(roomData).subscribe({
+      this.roomService.Create(roomData).subscribe({
         next: () => {
-          this.loadRooms();
-          this.closeModal();
+          this.LoadRooms();
+          this.CloseModal();
         },
         error: (err: any) => {
           console.error(err);
@@ -109,14 +141,15 @@ this.roomForm = this.fb.group({
     }
   }
 
-  deleteRoom(id: number | undefined): void {
+  DeleteRoom(id: number | undefined): void {
     if (!id) return;
+    const message = '⚠️ ADVERTENCIA:\n\nAl eliminar esta sala, los expedientes que se encuentran en ella NO se moverán automáticamente a otra sala.\n\nSerá responsabilidad de los administradores reasignarlos manualmente.\n\n¿Deseas continuar?';
     
-    if (confirm('¿Está seguro de eliminar esta sala?')) {
+    if (confirm(message)) {
       this.isLoading = true;
-      this.roomService.delete(id).subscribe({
+      this.roomService.Delete(id).subscribe({
         next: () => {
-          this.loadRooms();
+          this.LoadRooms();
         },
         error: (err: any) => {
           console.error(err);

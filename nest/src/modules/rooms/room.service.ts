@@ -79,9 +79,11 @@ export class RoomService {
   }
 
   async FindAll(): Promise<Room[]> {
-    return await this.roomRepository.find({
-      relations: ['subject'],
-      order: { roomNumber: 'ASC' },
-    });
+    const rooms = await this.roomRepository
+      .createQueryBuilder('room')
+      .leftJoinAndSelect('room.subject', 'subject')
+      .orderBy('room.roomNumber', 'ASC')
+      .getMany();
+    return rooms;
   }
 }

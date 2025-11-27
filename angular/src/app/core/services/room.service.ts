@@ -1,44 +1,41 @@
 import { Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { environment } from 'src/environments/environment';
+import { ApiService } from 'src/app/core/services/api.service'; 
+import { ApiResponse } from '../models/api-response.model';
+import { Subject } from './subject.service';
 
 export interface Room {
   id?: number;
-  roomName: string;   
-  roomNumber: number; 
+  roomName: string;
+  roomNumber: number;
+  materia: string; 
   createdAt?: string;
   updatedAt?: string;
-}
-
-export interface RoomResponse {
-  data: Room[];
-  message: string;
-  statusCode: number;
-  success: boolean;
+  subject?: Subject;     
+  subjectId?: number;
 }
 
 @Injectable({
   providedIn: 'root'
 })
 export class RoomService {
-  private apiUrl = `${environment.apiUrl}/rooms`; 
+  private endpoint = 'rooms'; 
 
-  constructor(private http: HttpClient) { }
+  constructor(private apiService: ApiService) { }
 
-  getAll(): Observable<RoomResponse> {
-    return this.http.get<RoomResponse>(this.apiUrl);
+  GetAll(): Observable<ApiResponse<Room[]>> {
+    return this.apiService.Get<Room[]>(this.endpoint);
   }
 
-  create(room: Room): Observable<any> {
-    return this.http.post(this.apiUrl, room);
+  Create(room: Room): Observable<any> {
+    return this.apiService.Post(this.endpoint, room);
   }
 
-  update(id: number, room: Room): Observable<any> {
-    return this.http.patch(`${this.apiUrl}/${id}`, room);
+  Update(id: number, room: Room): Observable<any> {
+    return this.apiService.Patch(`${this.endpoint}/${id}`, room);
   }
 
-  delete(id: number): Observable<any> {
-    return this.http.delete(`${this.apiUrl}/${id}`);
+  Delete(id: number): Observable<any> {
+    return this.apiService.Delete(`${this.endpoint}/${id}`);
   }
 }
