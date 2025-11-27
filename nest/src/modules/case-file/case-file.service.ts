@@ -938,22 +938,19 @@ export class CaseFilesService {
   }
 
   private async LoadCaseFileDocuments(caseFileId: number) {
-    return await this.documentsRepository.find({
-      where: { 
-        caseFile: { id: caseFileId },
-        documentType: { name: Not('Seguimiento') }
-      },
-      relations: [
-        'task',
-        'task.assignedBy',
-        'task.assignedTo',
-        'task.priority',
-        'file',
-        'uploadedBy',
-        'documentType'
-      ],
-      order: { createdAt: 'DESC' }
-    });
+    return await this.documentsRepository
+      .createQueryBuilder('document')
+      .leftJoinAndSelect('document.task', 'task')
+      .leftJoinAndSelect('task.assignedBy', 'assignedBy')
+      .leftJoinAndSelect('task.assignedTo', 'assignedTo')
+      .leftJoinAndSelect('task.priority', 'priority')
+      .leftJoinAndSelect('document.file', 'file')
+      .leftJoinAndSelect('document.uploadedBy', 'uploadedBy')
+      .leftJoinAndSelect('document.documentType', 'documentType')
+      .where('document.caseFileId = :caseFileId', { caseFileId })
+      .andWhere('(documentType.name IS NULL OR documentType.name != :seguimiento)', { seguimiento: 'Seguimiento' })
+      .orderBy('document.createdAt', 'DESC')
+      .getMany();
   }
 
   private async LoadTrackingCaseFiles(caseFileId: number) {

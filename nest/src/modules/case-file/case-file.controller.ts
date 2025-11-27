@@ -19,7 +19,10 @@
   UnauthorizedException, 
   Query,
   UsePipes,
-  ValidationPipe
+  ValidationPipe,
+  PipeTransform,
+  ArgumentMetadata,
+  Injectable
 } from '@nestjs/common';
 import { CaseFilesService, CaseFileFilters } from './case-file.service';
 import { Public } from '../user-access-tokens/jwt-public';
@@ -36,6 +39,13 @@ import { FilesInterceptor } from '@nestjs/platform-express';
 import { PayloadDto } from '../user-access-tokens/dto/payload.dto';
 import { GetCasesPaginatedDto } from './dto/get-cases-paginated.dto';
 import { DocumentsService } from '../document/document.service';
+
+@Injectable()
+class NoValidationPipe implements PipeTransform {
+  transform(value: any, metadata: ArgumentMetadata) {
+    return value;
+  }
+}
 
 @Controller('case-files')
 export class CaseFilesController{
@@ -551,45 +561,10 @@ export class CaseFilesController{
       }
     }
 
-    @Get('history/:id')
-    @UseGuards(AuthGuard)
-    @ApiBearerAuth()
-    @ApiOperation({ 
-      summary: 'Obtener historial del expediente',
-      description: 'Obtiene el historial completo de documentos y tareas del expediente'
-    })
-    @ApiParam({
-      name: 'id',
-      type: 'number',
-      description: 'ID del expediente',
-      example: 1
-    })
-    async GetCaseFileHistory(@Param('id', ParseIntPipe) id: number, @Req() req: CustomRequest) {
-      try {
-        this.caseFilesService.ValidateUser(req.user);
-        
-        const q = (req.query?.q as string) || '';
-        const orderParam = (req.query?.order as string) || 'chronological';
-        const order = orderParam === 'alphabetical' ? 'alphabetical' : 'chronological';
-        const page = req.query?.page ? Number(req.query.page) : 1;
-        const limit = req.query?.limit ? Number(req.query.limit) : 10;
-        const history = await this.caseFilesService.GetCaseFileHistory(id, { q, order, page, limit });
-        
-        return {
-          success: true,
-          statusCode: 200,
-          message: 'Historial obtenido exitosamente',
-          data: history,
-          timestamp: new Date().toISOString()
-        };
-      } catch (error) {
-        this.caseFilesService.HandleControllerError(error);
-      }
-    }
-
     @Post(':id/upload-documents')
     @UseGuards(AuthGuard)
     @UseInterceptors(FilesInterceptor('files', 50))
+    @UsePipes(new NoValidationPipe())
     @ApiBearerAuth()
     @ApiConsumes('multipart/form-data')
     @ApiOperation({ 
@@ -665,6 +640,42 @@ export class CaseFilesController{
           statusCode: 200,
           message: `${uploadedDocuments.length} documento(s) subido(s) exitosamente`,
           data: uploadedDocuments,
+          timestamp: new Date().toISOString()
+        };
+      } catch (error) {
+        this.caseFilesService.HandleControllerError(error);
+      }
+    }
+
+    @Get('history/:id')
+    @UseGuards(AuthGuard)
+    @ApiBearerAuth()
+    @ApiOperation({ 
+      summary: 'Obtener historial del expediente',
+      description: 'Obtiene el historial completo de documentos y tareas del expediente'
+    })
+    @ApiParam({
+      name: 'id',
+      type: 'number',
+      description: 'ID del expediente',
+      example: 1
+    })
+    async GetCaseFileHistory(@Param('id', ParseIntPipe) id: number, @Req() req: CustomRequest) {
+      try {
+        this.caseFilesService.ValidateUser(req.user);
+        
+        const q = (req.query?.q as string) || '';
+        const orderParam = (req.query?.order as string) || 'chronological';
+        const order = orderParam === 'alphabetical' ? 'alphabetical' : 'chronological';
+        const page = req.query?.page ? Number(req.query.page) : 1;
+        const limit = req.query?.limit ? Number(req.query.limit) : 10;
+        const history = await this.caseFilesService.GetCaseFileHistory(id, { q, order, page, limit });
+        
+        return {
+          success: true,
+          statusCode: 200,
+          message: 'Historial obtenido exitosamente',
+          data: history,
           timestamp: new Date().toISOString()
         };
       } catch (error) {

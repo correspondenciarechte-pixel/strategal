@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, HttpCode, HttpStatus, UseGuards, ParseIntPipe, Req, Query, UseInterceptors, UploadedFiles, UploadedFile, UnauthorizedException, UsePipes, ValidationPipe, BadRequestException } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, HttpCode, HttpStatus, UseGuards, ParseIntPipe, Req, Query, UseInterceptors, UploadedFiles, UploadedFile, UnauthorizedException, UsePipes, ValidationPipe, BadRequestException, PipeTransform, ArgumentMetadata, Injectable } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiQuery, ApiConsumes, ApiBearerAuth } from '@nestjs/swagger';
 import { AnyFilesInterceptor } from '@nestjs/platform-express';
 import { JwtAuthGuard } from '../user-access-tokens/jwt.guard';
@@ -15,6 +15,13 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { CreateTaskDto } from './dto/create-task.dto';
 import { EvaluateTaskDto } from './dto/evaluate-task.dto';
+
+@Injectable()
+class NoValidationPipe implements PipeTransform {
+  transform(value: any, metadata: ArgumentMetadata) {
+    return value;
+  }
+}
 
 @ApiTags('tasks')
 @ApiBearerAuth() 
@@ -63,7 +70,7 @@ export class TasksController {
     @Patch(':id/evaluate')
     @UseGuards(JwtAuthGuard)
     @UseInterceptors(AnyFilesInterceptor())
-    @UsePipes(new ValidationPipe({ transform: true, whitelist: true, forbidNonWhitelisted: false }))
+    @UsePipes(new NoValidationPipe())
     @ApiConsumes('multipart/form-data', 'application/json')
     EvaluateTask(
       @Param('id', ParseIntPipe) id: number,
@@ -71,20 +78,33 @@ export class TasksController {
       @UploadedFiles() files: Express.Multer.File[],
       @Req() request: CustomRequest,
     ) {
-      if (!body.statusTaskId) {
+      // Validación manual para FormData
+      if (!body || !body.statusTaskId) {
         throw new BadRequestException('statusTaskId is required');
       }
       
-      const statusTaskId = typeof body.statusTaskId === 'string' ? parseInt(body.statusTaskId, 10) : body.statusTaskId;
+      let statusTaskId: number;
       
-      if (isNaN(statusTaskId) || statusTaskId < 1) {
-        throw new BadRequestException('statusTaskId must be a valid positive integer');
+      if (typeof body.statusTaskId === 'string') {
+        statusTaskId = parseInt(body.statusTaskId, 10);
+        if (isNaN(statusTaskId)) {
+          throw new BadRequestException('statusTaskId must be a valid number');
+        }
+      } else if (typeof body.statusTaskId === 'number') {
+        statusTaskId = body.statusTaskId;
+      } else {
+        throw new BadRequestException('statusTaskId must be a valid number');
+      }
+      
+      if (statusTaskId < 1 || !Number.isInteger(statusTaskId)) {
+        throw new BadRequestException('statusTaskId must be a positive integer greater than 0');
       }
       
       const evaluateTaskDto: EvaluateTaskDto = {
         statusTaskId,
         comments: body.comments || undefined
       };
+      
       return this.tasksService.EvaluateTask(id, evaluateTaskDto, request.user, files || []);
     }
 

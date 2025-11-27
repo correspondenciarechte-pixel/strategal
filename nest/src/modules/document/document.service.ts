@@ -141,40 +141,43 @@ export class DocumentsService {
       }
     }
     
-    return savedDocument;
+    // Recargar el documento con todas sus relaciones para asegurar que documentType esté disponible
+    const documentWithRelations = await this.documentsRepository.findOne({
+      where: { id: savedDocument.id },
+      relations: ['file', 'documentType', 'uploadedBy', 'task', 'caseFile']
+    });
+    
+    return documentWithRelations || savedDocument;
   }
 
 
   async GetFileVersions(caseFileId: number, fileName: string): Promise<Document[]> {
-    const fatherDocument = await this.documentsRepository.findOne({
-      where: [
-        {
-          caseFile: { id: caseFileId },
-          file: { originalFileName: fileName },
-          version: 1,
-        },
-        {
-          caseFile: { id: caseFileId },
-          file: { name: fileName },
-          version: 1,
-        },
-      ],
-      relations: ['file', 'uploadedBy', 'documentType', 'task'],
-      order: { createdAt: 'ASC' },
-    });
+    const fatherDocument = await this.documentsRepository
+      .createQueryBuilder('document')
+      .leftJoinAndSelect('document.file', 'file')
+      .leftJoinAndSelect('document.uploadedBy', 'uploadedBy')
+      .leftJoinAndSelect('document.documentType', 'documentType')
+      .leftJoinAndSelect('document.task', 'task')
+      .where('document.caseFileId = :caseFileId', { caseFileId })
+      .andWhere('document.version = :version', { version: 1 })
+      .andWhere('(file.originalFileName = :fileName OR file.name = :fileName)', { fileName })
+      .orderBy('document.createdAt', 'ASC')
+      .getOne();
 
     if (!fatherDocument) {
       return [];
     }
 
-    const allVersions = await this.documentsRepository.find({
-      where: [
-        { id: fatherDocument.id },
-        { documentFather: { id: fatherDocument.id } }
-      ],
-      relations: ['file', 'uploadedBy', 'documentType', 'task'],
-      order: { createdAt: 'DESC' }
-    });
+    const fatherId = fatherDocument.id;
+    const allVersions = await this.documentsRepository
+      .createQueryBuilder('document')
+      .leftJoinAndSelect('document.file', 'file')
+      .leftJoinAndSelect('document.uploadedBy', 'uploadedBy')
+      .leftJoinAndSelect('document.documentType', 'documentType')
+      .leftJoinAndSelect('document.task', 'task')
+      .where('(document.id = :fatherId OR document.documentFatherId = :fatherId)', { fatherId })
+      .orderBy('document.createdAt', 'DESC')
+      .getMany();
 
     const fatherDocumentTypeId = fatherDocument.documentType?.id || null;
     const fatherTaskId = fatherDocument.task?.id || null;
@@ -207,30 +210,40 @@ export class DocumentsService {
 
 
   async GetFileVersionsByDocumentId(caseFileId: number, documentId: number): Promise<Document[]> {
-    const baseDoc = await this.documentsRepository.findOne({
-      where: { id: documentId, caseFile: { id: caseFileId } },
-      relations: ['documentFather', 'file', 'documentType', 'task']
-    });
+    const baseDoc = await this.documentsRepository
+      .createQueryBuilder('document')
+      .leftJoinAndSelect('document.documentFather', 'documentFather')
+      .leftJoinAndSelect('document.file', 'file')
+      .leftJoinAndSelect('document.documentType', 'documentType')
+      .leftJoinAndSelect('document.task', 'task')
+      .where('document.id = :documentId', { documentId })
+      .andWhere('document.caseFileId = :caseFileId', { caseFileId })
+      .getOne();
     
     if (!baseDoc) return [];
     
     const fatherId = baseDoc.documentFather?.id || baseDoc.id;
     
-    const fatherDocument = await this.documentsRepository.findOne({
-      where: { id: fatherId },
-      relations: ['file', 'documentType', 'task']
-    });
+    const fatherDocument = await this.documentsRepository
+      .createQueryBuilder('document')
+      .leftJoinAndSelect('document.file', 'file')
+      .leftJoinAndSelect('document.documentType', 'documentType')
+      .leftJoinAndSelect('document.task', 'task')
+      .where('document.id = :fatherId', { fatherId })
+      .getOne();
     
     if (!fatherDocument) return [];
     
-    const allVersions = await this.documentsRepository.find({
-      where: [
-        { id: fatherId, caseFile: { id: caseFileId } },
-        { documentFather: { id: fatherId }, caseFile: { id: caseFileId } }
-      ],
-      relations: ['file', 'uploadedBy', 'documentType', 'task'],
-      order: { createdAt: 'DESC' }
-    });
+    const allVersions = await this.documentsRepository
+      .createQueryBuilder('document')
+      .leftJoinAndSelect('document.file', 'file')
+      .leftJoinAndSelect('document.uploadedBy', 'uploadedBy')
+      .leftJoinAndSelect('document.documentType', 'documentType')
+      .leftJoinAndSelect('document.task', 'task')
+      .where('document.caseFileId = :caseFileId', { caseFileId })
+      .andWhere('(document.id = :fatherId OR document.documentFatherId = :fatherId)', { fatherId })
+      .orderBy('document.createdAt', 'DESC')
+      .getMany();
 
 
     const fatherDocumentTypeId = fatherDocument.documentType?.id || null;
