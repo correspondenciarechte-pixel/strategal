@@ -14,7 +14,7 @@ export class Document {
   @JoinColumn({ name: 'caseFileId' })
   caseFile: CaseFile;
 
-  @ManyToOne(() => DocumentType, documentType => documentType.documents)
+  @ManyToOne(() => DocumentType, documentType => documentType.documents, { nullable: true })
   @JoinColumn({ name: 'documentTypeId' })
   documentType: DocumentType;
 

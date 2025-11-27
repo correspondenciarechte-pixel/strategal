@@ -74,11 +74,11 @@ export class TasksController {
     @ApiConsumes('multipart/form-data', 'application/json')
     EvaluateTask(
       @Param('id', ParseIntPipe) id: number,
-      @Body() body: any,
       @UploadedFiles() files: Express.Multer.File[],
       @Req() request: CustomRequest,
     ) {
-      // Validación manual para FormData
+      const body = request.body || {};
+      
       if (!body || !body.statusTaskId) {
         throw new BadRequestException('statusTaskId is required');
       }

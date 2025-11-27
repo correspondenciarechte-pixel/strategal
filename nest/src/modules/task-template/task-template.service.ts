@@ -83,13 +83,27 @@ export class TaskTemplateService {
  async UploadDocuments(
   id: number,
   files: Express.Multer.File[],
-  removedIds: (string | number)[] = [], 
+  removedIds: (string | number)[] = [],
+  updatedLabels?: Array<{ fileName: string; label: string }>, 
 ): Promise<TaskTemplate> {
   const template = await this.GetById(id);
   const templateFolder = path.join(this.uploadDir, `template-${id}`);
   
   if (!fs.existsSync(templateFolder)) {
     fs.mkdirSync(templateFolder, { recursive: true });
+  }
+
+  if (updatedLabels && updatedLabels.length > 0 && template.documentLinks?.length) {
+    template.documentLinks = template.documentLinks.map(doc => {
+      const labelUpdate = updatedLabels.find(ul => ul.fileName === doc.fileName);
+      if (labelUpdate) {
+        return {
+          ...doc,
+          label: labelUpdate.label
+        };
+      }
+      return doc;
+    });
   }
 
   if (removedIds.length > 0 && template.documentLinks?.length) {

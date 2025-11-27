@@ -200,12 +200,14 @@ export class TaskTemplateController {
   async UploadDocuments(
     @Param('id') id: number,
     @UploadedFiles() files: Express.Multer.File[],
-    @Body('removedIds') removedIdsJson?: string, 
+    @Body('removedIds') removedIdsJson?: string,
+    @Body('updatedLabels') updatedLabelsJson?: string, 
   ): Promise<TaskTemplateApiResponse<TaskTemplate>> {
     try {
       const removedIds = removedIdsJson ? JSON.parse(removedIdsJson) : [];
+      const updatedLabels = updatedLabelsJson ? JSON.parse(updatedLabelsJson) : undefined;
       
-      const data = await this.taskTemplateService.UploadDocuments(id, files, removedIds);
+      const data = await this.taskTemplateService.UploadDocuments(id, files, removedIds, updatedLabels);
       
       return {
         success: true,

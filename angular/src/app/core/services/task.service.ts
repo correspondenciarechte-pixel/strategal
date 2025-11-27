@@ -4,6 +4,7 @@ import { Task, UpdateTaskDto, CreateTaskDto, CreateTaskFormData } from '@app/cor
 import { ApiService } from './api.service';
 import { ApiResponse } from '@app/core/models/api-response.model';
 import { environment } from '@environments/environment';
+import { decodeFileName } from '@app/core/utils/encoding.utils';
 
 export interface TaskFilters {
   search?: string;
@@ -198,7 +199,8 @@ export class TaskService {
       }
       
       const blob = await response.blob();
-      return new File([blob], fileName, { type: blob.type });
+      const decodedFileName = decodeFileName(fileName);
+      return new File([blob], decodedFileName, { type: blob.type });
     } catch (error) {
       console.error('Error descargando archivo:', error);
       throw error;
@@ -217,14 +219,21 @@ export class TaskService {
     
     for (const doc of documentos) {
       if (doc.file && doc.file instanceof File) {
-        files.push(doc.file);
+        if (doc.file.name && (doc.file.name.includes('Ã') || doc.file.name.includes('Â'))) {
+          const decodedName = decodeFileName(doc.file.name);
+          const correctedFile = new File([doc.file], decodedName, { type: doc.file.type });
+          files.push(correctedFile);
+        } else {
+          files.push(doc.file);
+        }
         continue;
       }
       
       if (doc.fileName) {
         try {
-          const fileName = doc.fileName.includes('.') ? doc.fileName : `${doc.fileName}.pdf`;
-          const downloadUrl = `${environment.apiUrl}/task-templates/template/${templateId}/document/${fileName}`;
+          const decodedFileName = decodeFileName(doc.fileName);
+          const fileName = decodedFileName.includes('.') ? decodedFileName : `${decodedFileName}.pdf`;
+          const downloadUrl = `${environment.apiUrl}/task-templates/template/${templateId}/document/${encodeURIComponent(doc.fileName)}`;
           
           const downloadedFile = await this.DownloadFileFromUrl(downloadUrl, fileName);
           files.push(downloadedFile);
@@ -303,7 +312,10 @@ export class TaskService {
       : this.ProcessSupportDocuments(documentosApoyo);
 
     const documentosApoyoWithObservations = templateId 
-      ? undefined 
+      ? processedDocuments.map((file, index) => ({
+          file,
+          observations: documentosApoyo[index]?.label || documentosApoyo[index]?.fileName || ''
+        }))
       : this.ProcessSupportDocumentsWithObservations(documentosApoyo);
 
     const formData: CreateTaskFormData = {

@@ -14,7 +14,7 @@ export class DocumentsController {
       id: document.id,
       version: document.version,
       createdAt: document.createdAt,
-      documentType: document.documentType ? {
+      documentType: document.documentType && document.documentType.id && document.documentType.name ? {
         id: document.documentType.id,
         name: document.documentType.name
       } : null,

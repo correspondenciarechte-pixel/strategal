@@ -90,12 +90,12 @@
                   <select 
                     id="template-subject"
                     class="form-select" 
-                    [(ngModel)]="selectedSubjectId"
-                    (change)="OnSubjectChange()"
+                    [ngModel]="selectedSubjectId"
+                    (ngModelChange)="OnSubjectIdChange($event)"
                     [ngModelOptions]="{standalone: true}"
                     [class.is-invalid]="templateForm.get('subject')?.invalid && templateForm.get('subject')?.touched">
-                    <option value="">Selecciona una materia</option>
-                    <option *ngFor="let subject of subjects" [value]="subject.id">
+                    <option [ngValue]="null">Selecciona una materia</option>
+                    <option *ngFor="let subject of subjects" [ngValue]="subject.id">
                       {{ subject.name }}
                     </option>
                   </select>
@@ -110,13 +110,13 @@
                   <select 
                     id="template-authority"
                     class="form-select" 
-                    [(ngModel)]="selectedAuthorityId"
-                    (change)="OnAuthorityChange($any($event.target).value)"
+                    [ngModel]="selectedAuthorityId"
+                    (ngModelChange)="OnAuthorityIdChange($event)"
                     [ngModelOptions]="{standalone: true}"
                     [disabled]="!selectedSubjectId || authorities.length === 0"
                     [class.is-invalid]="templateForm.get('authority')?.invalid && templateForm.get('authority')?.touched">
-                    <option value="">Selecciona una autoridad</option>
-                    <option *ngFor="let authority of authorities" [value]="authority.id">
+                    <option [ngValue]="null">Selecciona una autoridad</option>
+                    <option *ngFor="let authority of authorities" [ngValue]="authority.id">
                       {{ authority.name }}
                     </option>
                   </select>
