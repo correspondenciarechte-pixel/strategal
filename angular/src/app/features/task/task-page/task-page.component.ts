@@ -540,8 +540,10 @@ private BuildCurrentFilters(): TaskFilters {
 
   OnTaskCreated(taskData: any): void {
     this.showCreateTaskModal = false;
-    this.toastService.ShowSuccess('Tarea creada exitosamente');
-    this.LoadTasks();
+    if (taskData) {
+      this.toastService.ShowSuccess('Tarea creada exitosamente');
+      this.LoadTasks();
+    }
   }
 
   OnTaskCancelled(): void {
@@ -549,15 +551,17 @@ private BuildCurrentFilters(): TaskFilters {
   }
 
   OnTemplateCreated(templateData: any): void {
-    // Determinar si fue creación o edición antes de limpiar
-    const wasEditing = this.templateData?.id !== undefined;
-    const message = wasEditing ? 'Plantilla actualizada exitosamente' : 'Plantilla creada exitosamente';
-    
     this.showCreateTemplateModal = false;
-    this.templateData = undefined;
     
-    this.toastService.ShowSuccess(message);
-    this.LoadTemplates();
+    if (templateData) {
+      // Determinar si fue creación o edición antes de limpiar templateData
+      const wasEditing = this.templateData?.id !== undefined;
+      const message = wasEditing ? 'Plantilla actualizada exitosamente' : 'Plantilla creada exitosamente';
+      this.toastService.ShowSuccess(message);
+      this.LoadTemplates();
+    }
+    
+    this.templateData = undefined;
   }
 
   OnTemplateCancelled(): void {
@@ -585,9 +589,11 @@ private BuildCurrentFilters(): TaskFilters {
   OnTaskCreatedFromTemplate(taskData: any): void {
     this.showUtilizarModal = false;
     this.selectedTemplateForUse = undefined;
-    this.toastService.ShowSuccess('Tarea creada exitosamente desde plantilla');
-    this.LoadTasks();
-    this.currentView = 'tareas';
+    if (taskData) {
+      this.toastService.ShowSuccess('Tarea creada exitosamente desde plantilla');
+      this.LoadTasks();
+      this.currentView = 'tareas';
+    }
     this.UpdatePageTitle();
   }
 

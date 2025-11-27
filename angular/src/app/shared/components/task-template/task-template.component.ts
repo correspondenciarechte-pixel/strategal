@@ -206,9 +206,11 @@ CloseUtilizarModal(): void {
 
 OnTaskCreatedFromUtilizar(taskData: any): void {
   console.log('Tarea creada desde Utilizar:', taskData);
-  this.toastService.ShowSuccess('Tarea creada exitosamente desde plantilla');
   this.showUtilizarModal = false;
   this.selectedTemplateForUse = undefined;
+  if (taskData) {
+    this.toastService.ShowSuccess('Tarea creada exitosamente desde plantilla');
+  }
   this.cdr.detectChanges();
 }
 
@@ -340,9 +342,11 @@ OnTaskCreatedFromUtilizar(taskData: any): void {
 
   OnTaskCreated(taskData: any): void {
   console.log('Tarea creada:', taskData);
-  alert('Tarea creada exitosamente desde plantilla');
   this.showTaskForm = false;
   this.selectedTemplateForTask = undefined;
+  if (taskData) {
+    alert('Tarea creada exitosamente desde plantilla');
+  }
   this.cdr.detectChanges();
 }
 
@@ -407,13 +411,13 @@ OpenTaskFormFromTemplate(): void {
 
   OnTaskCreatedFromTemplate(taskData: any): void {
   this.pendingTemplateId = null; 
-  this.toastService.ShowSuccess('Plantilla creada y tarea guardada exitosamente');
   this.showTaskFormModal = false;
   this.templateForTask = undefined;
+  if (taskData) {
+    this.toastService.ShowSuccess('Plantilla creada y tarea guardada exitosamente');
+    this.LoadTemplates();
+  }
   this.ResetForm();
-  
-  this.LoadTemplates();
-  
   this.cdr.detectChanges();
 
 }

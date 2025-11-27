@@ -80,26 +80,32 @@ export class TasksController {
     EvaluateTask(
       @Param('id', ParseIntPipe) id: number,
       @UploadedFiles() files: Express.Multer.File[],
-      @Body() body: any,
       @Req() request: CustomRequest,
     ) {
       try {
-        const formData = body || request.body || {};
+        // AnyFilesInterceptor parsea todos los campos del formulario en request.body
+        // Filtrar solo los archivos reales de todos los campos parseados
+        const allFiles = files || [];
+        const actualFiles = allFiles.filter(file => file && file.fieldname && file.buffer);
+        
+        // Obtener el body que multer parseó (todos los campos del formulario)
+        const body = request.body || {};
         const contentType = request.get('content-type') || '';
         
-        // Log para diagnóstico en producción
-        this.logger.warn(`[EVALUATE TASK ${id}] Content-Type: ${contentType}, Body keys: ${Object.keys(formData).join(', ')}, Body: ${JSON.stringify(formData)}, Files count: ${files?.length || 0}`);
+        // Log para diagnóstico completo
+        this.logger.warn(`[EVALUATE TASK ${id}] Content-Type: ${contentType}, Body keys: ${Object.keys(body).join(', ')}, Body: ${JSON.stringify(body)}, All files count: ${allFiles?.length || 0}, Actual files: ${actualFiles.length}`);
         
-        // Obtener statusTaskId del formData
-        const statusTaskIdValue = formData.statusTaskId;
+        // Obtener statusTaskId del body parseado por multer
+        const statusTaskIdValue = body.statusTaskId;
         
         if (statusTaskIdValue === undefined || statusTaskIdValue === null || statusTaskIdValue === '') {
-          this.logger.error(`[EVALUATE TASK ${id}] statusTaskId is missing. FormData: ${JSON.stringify(formData)}, Request body: ${JSON.stringify(request.body)}`);
+          this.logger.error(`[EVALUATE TASK ${id}] statusTaskId is missing. Full body: ${JSON.stringify(body)}, Body keys: ${Object.keys(body).join(', ')}, Raw body type: ${typeof request.body}`);
           throw new BadRequestException('statusTaskId is required. Please check that the form data is being sent correctly.');
         }
         
         let statusTaskId: number;
         
+        // Convertir a número si viene como string (común en multipart/form-data)
         if (typeof statusTaskIdValue === 'string') {
           const parsed = parseInt(statusTaskIdValue, 10);
           if (isNaN(parsed)) {
@@ -118,7 +124,8 @@ export class TasksController {
           throw new BadRequestException('statusTaskId must be a positive integer greater than 0');
         }
         
-        const comments = formData.comments;
+        // Obtener comentarios del body
+        const comments = body.comments || '';
         const commentsValue = typeof comments === 'string' ? comments.trim() : undefined;
         
         const evaluateTaskDto: EvaluateTaskDto = {
@@ -126,7 +133,9 @@ export class TasksController {
           comments: commentsValue || undefined
         };
         
-        return this.tasksService.EvaluateTask(id, evaluateTaskDto, request.user, files || []);
+        this.logger.log(`[EVALUATE TASK ${id}] Procesando evaluación: statusTaskId=${statusTaskId}, comments=${commentsValue ? 'presente' : 'vacío'}, files=${actualFiles.length}`);
+        
+        return this.tasksService.EvaluateTask(id, evaluateTaskDto, request.user, actualFiles);
       } catch (error) {
         if (error instanceof BadRequestException) {
           throw error;

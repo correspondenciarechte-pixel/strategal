@@ -596,13 +596,29 @@ export class CaseFilesController{
       status: 200,
       description: 'Documentos subidos exitosamente',
     })
+    @ApiResponse({
+      status: 404,
+      description: 'Expediente no encontrado',
+    })
+    @ApiResponse({
+      status: 400,
+      description: 'Error en la solicitud',
+    })
     async UploadDocumentsToCaseFile(
       @Param('id', ParseIntPipe) id: number,
       @UploadedFiles() files: Express.Multer.File[],
       @Req() req: CustomRequest
     ) {
+      console.log(`[UploadDocumentsToCaseFile] Endpoint llamado para expediente ${id} con ${files?.length || 0} archivo(s)`);
+      
       try {
+        if (!req.user) {
+          console.error('[UploadDocumentsToCaseFile] Error: Usuario no autenticado');
+          throw new UnauthorizedException('Usuario no autenticado');
+        }
+        
         this.caseFilesService.ValidateUser(req.user);
+        console.log(`[UploadDocumentsToCaseFile] Usuario validado: ${req.user.id}`);
 
         if (!files || files.length === 0) {
           throw new BadRequestException('No se proporcionaron archivos para subir');
@@ -643,6 +659,12 @@ export class CaseFilesController{
           timestamp: new Date().toISOString()
         };
       } catch (error) {
+        if (error instanceof BadRequestException || 
+            error instanceof NotFoundException || 
+            error instanceof UnauthorizedException) {
+          throw error;
+        }
+        console.error('Error en UploadDocumentsToCaseFile:', error);
         this.caseFilesService.HandleControllerError(error);
       }
     }

@@ -97,22 +97,34 @@ export class TaskTemplateService {
     template.documentLinks = [];
   }
 
-  if (updatedLabels && updatedLabels.length > 0 && template.documentLinks.length > 0) {
-    let hasLabelChanges = false;
-    template.documentLinks = template.documentLinks.map(doc => {
-      const labelUpdate = updatedLabels.find(ul => ul.fileName === doc.fileName);
-      if (labelUpdate && labelUpdate.label !== doc.label) {
-        hasLabelChanges = true;
-        return {
-          ...doc,
-          label: labelUpdate.label
-        };
+  // Actualizar labels de documentos existentes
+  if (updatedLabels && updatedLabels.length > 0) {
+    // Asegurar que documentLinks esté inicializado
+    if (!template.documentLinks || template.documentLinks.length === 0) {
+      console.warn(`⚠️ Plantilla ${id} no tiene documentLinks, no se pueden actualizar labels`);
+    } else {
+      let hasLabelChanges = false;
+      template.documentLinks = template.documentLinks.map(doc => {
+        const labelUpdate = updatedLabels.find(ul => ul.fileName === doc.fileName);
+        if (labelUpdate) {
+          // Actualizar si el label es diferente
+          if (labelUpdate.label !== doc.label) {
+            hasLabelChanges = true;
+            console.log(`🔄 Actualizando label de ${doc.fileName}: "${doc.label}" -> "${labelUpdate.label}"`);
+            return {
+              ...doc,
+              label: labelUpdate.label
+            };
+          }
+        }
+        return doc;
+      });
+      
+      if (hasLabelChanges) {
+        console.log(`✅ Actualizados ${updatedLabels.length} label(s) para plantilla ${id}`);
+      } else if (updatedLabels.length > 0) {
+        console.log(`ℹ️ Labels recibidos pero no hubo cambios reales en plantilla ${id}`);
       }
-      return doc;
-    });
-    
-    if (hasLabelChanges) {
-      console.log(`✅ Actualizando ${updatedLabels.length} label(s) para plantilla ${id}`);
     }
   }
 

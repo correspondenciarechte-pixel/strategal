@@ -156,6 +156,14 @@ export class TaskcardComponent implements OnInit, AfterViewInit, OnDestroy {
         this.currentStep = 1; // Skip template step if editing
       }
       
+      // Inicializar labels originales cuando hay documentLinks en la plantilla
+      if (this.templateData.documentLinks?.length) {
+        this.originalDocumentLabels.clear();
+        this.templateData.documentLinks.forEach(docLink => {
+          this.originalDocumentLabels.set(docLink.fileName, docLink.label || docLink.fileName);
+        });
+      }
+      
       if ((this.templateData as any).parsedTaskData) {
         this.LoadFromSavedTaskData((this.templateData as any).parsedTaskData); 
       } else if (this.mode === 'use-template' && this.templateData.documentLinks?.length) {
@@ -928,6 +936,26 @@ private SaveTaskDataToTemplate(taskData: any): void {
   
   const taskDataJson = JSON.stringify(taskData);
   
+  // Asegurar que los labels originales estén inicializados si no lo están
+  if (this.originalDocumentLabels.size === 0) {
+    // Primero intentar desde templateData.documentLinks
+    if (this.templateData?.documentLinks?.length) {
+      this.templateData.documentLinks.forEach(docLink => {
+        this.originalDocumentLabels.set(docLink.fileName, docLink.label || docLink.fileName);
+      });
+    }
+    // Si aún no hay labels originales, inicializar desde los documentos actuales
+    // Esto puede pasar cuando se está creando una nueva plantilla
+    if (this.originalDocumentLabels.size === 0 && this.documentosApoyo.length > 0) {
+      this.documentosApoyo.forEach(doc => {
+        if (doc.fileName && !doc.file) {
+          this.originalDocumentLabels.set(doc.fileName, doc.label || doc.fileName);
+        }
+      });
+    }
+    console.log('[SaveTaskDataToTemplate] Labels originales inicializados:', Array.from(this.originalDocumentLabels.entries()));
+  }
+  
   // Preparar labels actualizados SOLO de documentos que realmente cambiaron
   const updatedLabels = this.documentosApoyo
     .filter(doc => {
@@ -938,13 +966,28 @@ private SaveTaskDataToTemplate(taskData: any): void {
       const originalLabel = this.originalDocumentLabels.get(doc.fileName);
       const currentLabel = doc.label || doc.fileName;
       
+      // Si no hay label original guardado, usar el fileName como original
+      // Esto puede pasar cuando se carga una plantilla nueva
+      if (originalLabel === undefined) {
+        // Si no hay label original, inicializar con el label actual (no el fileName)
+        this.originalDocumentLabels.set(doc.fileName, currentLabel);
+        // No es un cambio si acabamos de inicializarlo
+        return false;
+      }
+      
       // Incluir solo si el label cambió
-      return originalLabel !== currentLabel;
+      const hasChanged = originalLabel !== currentLabel;
+      if (hasChanged) {
+        console.log(`[SaveTaskDataToTemplate] Label cambiado para ${doc.fileName}: "${originalLabel}" -> "${currentLabel}"`);
+      }
+      return hasChanged;
     })
     .map(doc => ({
       fileName: doc.fileName!,
       label: doc.label || doc.fileName!
     }));
+  
+  console.log('[SaveTaskDataToTemplate] Labels actualizados a enviar:', updatedLabels);
   
   this.apiService.Put(`task-templates/${this.templateData.id}/taskdata`, { taskData: taskDataJson }).subscribe({
     next: async (response: any) => {
@@ -1242,12 +1285,19 @@ private SaveTaskDataToTemplate(taskData: any): void {
   private async UploadTemplateDocuments(updatedLabels?: Array<{ fileName: string; label: string }>): Promise<void> {
   const newDocs = this.documentosApoyo.filter(d => d.file);
   const removedFileNames = [...this.removedDocumentFileNames];
-  const labelsToUpdate = updatedLabels || this.documentosApoyo
-    .filter(doc => doc.fileName && !doc.file) // Solo documentos existentes, no nuevos
-    .map(doc => ({
-      fileName: doc.fileName,
-      label: doc.label || doc.fileName
-    }));
+  
+  // Usar updatedLabels si se proporciona explícitamente (incluso si es array vacío),
+  // de lo contrario, calcular desde documentosApoyo
+  const labelsToUpdate = updatedLabels !== undefined 
+    ? updatedLabels 
+    : this.documentosApoyo
+        .filter(doc => doc.fileName && !doc.file) // Solo documentos existentes, no nuevos
+        .map(doc => ({
+          fileName: doc.fileName!,
+          label: doc.label || doc.fileName!
+        }));
+  
+  console.log('[UploadTemplateDocuments] Labels a actualizar:', labelsToUpdate);
 
   // Si no hay cambios en archivos pero sí en labels, enviar solo los labels
   const hasFileChanges = newDocs.length > 0 || removedFileNames.length > 0;
