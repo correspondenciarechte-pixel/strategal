@@ -6,6 +6,7 @@ import { firstValueFrom } from 'rxjs';
 import { environment } from '@environments/environment';
 import { RoleService } from '@app/core/services/role.service';
 import { FileContentService} from '@app/core/services/file-content.service';
+import { decodeFileName } from '@app/core/utils/encoding.utils';
 
 @Component({
   selector: 'app-file-versions',
@@ -72,12 +73,7 @@ export class FileVersionsComponent implements OnInit {
   }
 
   DecodeName(name: string | undefined): string {
-    if (!name) return '';
-    try {
-      return decodeURIComponent(escape(name));
-    } catch {
-      return name;
-    }
+    return decodeFileName(name);
   }
 
   GetUploadedBy(uploadedBy: any): string {

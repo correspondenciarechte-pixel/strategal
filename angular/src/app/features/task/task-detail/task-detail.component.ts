@@ -16,6 +16,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { AuthService } from '@app/core/services/auth.service';
 import { EvaluateTaskComponent } from '../evaluate-task/evaluate-task.component';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
+import { decodeFileName } from '@app/core/utils/encoding.utils';
 
 @Component({
   selector: 'app-task-detail',
@@ -348,12 +349,7 @@ export class TaskDetailComponent implements OnInit {
   }
 
   protected DecodeName(name: string | undefined): string {
-    if (!name) return '';
-    try {
-      return decodeURIComponent(escape(name));
-    } catch {
-      return name;
-    }
+    return decodeFileName(name);
   }
 
   protected OpenCaseFile(): void {

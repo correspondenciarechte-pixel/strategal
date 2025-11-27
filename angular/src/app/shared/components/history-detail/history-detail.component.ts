@@ -1,6 +1,7 @@
 import { Component, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HistoryItem, HistoryTask, DocumentInfo } from '@app/core/services/case-file.service';
+import { decodeFileName } from '@app/core/utils/encoding.utils';
 
 export interface HistoryDetailData extends HistoryItem {
   task: HistoryTask | null;
@@ -51,11 +52,6 @@ export class HistoryDetailComponent {
   }
 
   DecodeName(name: string | undefined): string {
-    if (!name) return '';
-    try {
-      return decodeURIComponent(escape(name));
-    } catch {
-      return name;
-    }
+    return decodeFileName(name);
   }
 }

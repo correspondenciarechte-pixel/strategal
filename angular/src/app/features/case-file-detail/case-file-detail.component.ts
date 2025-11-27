@@ -15,6 +15,7 @@ import { FileVersionsComponent } from '@app/shared/components/file-versions/file
 import { ClientCasesTabComponent } from '@app/shared/components/client-cases-tab/client-cases-tab.component';
 import { HistoryDetailComponent, HistoryDetailData } from '@app/shared/components/history-detail/history-detail.component';
 import { FormsModule } from '@angular/forms';
+import { decodeFileName } from '@app/core/utils/encoding.utils';
 
 @Component({
   selector: 'app-case-file-detail',
@@ -344,12 +345,7 @@ export class CaseFileDetailComponent implements OnInit {
   }
 
   protected DecodeName(name: string | undefined): string {
-    if (!name) return '';
-    try {
-      return decodeURIComponent(escape(name));
-    } catch {
-      return name;
-    }
+    return decodeFileName(name);
   }
 
   private CheckCanChangeRoom(): void {
