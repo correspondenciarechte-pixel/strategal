@@ -71,6 +71,12 @@ export class SidebarComponent implements AfterViewInit {
                     route: '/tasks'
                 },
                 {
+                    id: 'avisos',
+                    name: 'Avisos',
+                    icon: 'bi-bell',
+                    route: '/notifications'
+                },
+                {
                     id: 'clients',
                     name: 'Clientes',
                     icon: 'bi-people',

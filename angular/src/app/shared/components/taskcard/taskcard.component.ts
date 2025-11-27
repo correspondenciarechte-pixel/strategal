@@ -154,6 +154,20 @@ export class TaskcardComponent implements OnInit, AfterViewInit, OnDestroy {
       
       if ((this.templateData as any).parsedTaskData) {
         this.LoadFromSavedTaskData((this.templateData as any).parsedTaskData); 
+      } else if (this.mode === 'use-template' && this.templateData.documentLinks?.length) {
+        if (this.documentosApoyo.length === 0) {
+          this.documentosApoyo = this.templateData.documentLinks.map((docLink) => ({
+            id: docLink.fileName,
+            label: docLink.label || docLink.fileName,
+            checked: false,
+            editing: false,
+            file: null,
+            fileName: docLink.fileName,
+            isRequirement: false,
+            url: docLink.url 
+          }));
+          this.cdr.detectChanges();
+        }
       }
     }
   }
@@ -852,8 +866,19 @@ private async BuildTaskDataFromForm(formData: any): Promise<any> {
       return;
     }
 
-    const documentosApoyoWithObservations = taskData.documentosApoyoWithObservations;
-    const { documentosApoyoWithObservations: _, ...cleanTaskData } = taskData;
+    // Si hay documentosApoyo (archivos descargados de plantilla), convertirlos al formato esperado
+    let documentosApoyoWithObservations = taskData.documentosApoyoWithObservations;
+    
+    if (!documentosApoyoWithObservations && taskData.documentosApoyo && Array.isArray(taskData.documentosApoyo) && taskData.documentosApoyo.length > 0) {
+      // Convertir archivos de plantilla al formato documentosApoyoWithObservations
+      documentosApoyoWithObservations = taskData.documentosApoyo.map((file: File) => ({
+        file: file,
+        observations: '' // Sin observaciones por defecto para documentos de plantilla
+      }));
+    }
+
+    // Limpiar taskData eliminando campos que no deben enviarse en el DTO
+    const { documentosApoyoWithObservations: _, documentosApoyo: __, ...cleanTaskData } = taskData;
 
     this.taskService.CreateTaskForCaseFileWithFiles(caseId, cleanTaskData, documentosApoyoWithObservations).subscribe({
       next: (response) => this.HandleTaskSubmitSuccess({ data: response, message: 'Tarea creada correctamente' }),
