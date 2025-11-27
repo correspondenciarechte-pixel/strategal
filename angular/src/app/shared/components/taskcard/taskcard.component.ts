@@ -11,6 +11,7 @@ import { CreateTaskDto } from '../../../core/models/task.model';
 import { ToastService } from '../../../core/services/toast.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { TaskTemplate } from '../task-template/task-template.component';
+import { decodeFileName } from '@app/core/utils/encoding.utils';
 
 interface Requisito {
   id: string;
@@ -867,16 +868,9 @@ private async BuildTaskDataFromForm(formData: any): Promise<any> {
       return;
     }
 
-    // Si hay documentosApoyo (archivos descargados de plantilla), convertirlos al formato esperado
-    let documentosApoyoWithObservations = taskData.documentosApoyoWithObservations;
-    
-    if (!documentosApoyoWithObservations && taskData.documentosApoyo && Array.isArray(taskData.documentosApoyo) && taskData.documentosApoyo.length > 0) {
-      // Convertir archivos de plantilla al formato documentosApoyoWithObservations
-      documentosApoyoWithObservations = taskData.documentosApoyo.map((file: File) => ({
-        file: file,
-        observations: '' // Sin observaciones por defecto para documentos de plantilla
-      }));
-    }
+    // Usar documentosApoyoWithObservations que ya viene procesado desde BuildTaskData
+    // Esto incluye los labels de los documentos de plantilla como observaciones
+    const documentosApoyoWithObservations = taskData.documentosApoyoWithObservations;
 
     // Limpiar taskData eliminando campos que no deben enviarse en el DTO
     const { documentosApoyoWithObservations: _, documentosApoyo: __, ...cleanTaskData } = taskData;
@@ -1002,6 +996,10 @@ private SaveTaskDataToTemplate(taskData: any): void {
    * @param caseNumber - El número de expediente a normalizar
    * @returns string | null - El número normalizado o null si está vacío
    */
+  protected DecodeFileName(name: string | undefined | null): string {
+    return decodeFileName(name);
+  }
+
   private NormalizeCaseNumber(caseNumber: string | null | undefined): string | null {
     if (caseNumber === null || caseNumber === undefined) {
       return null;

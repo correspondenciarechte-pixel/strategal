@@ -367,7 +367,7 @@
                            class="form-control form-control-sm" 
                            [value]="documento.label"
                            [id]="'edit-input-documentos-apoyo-' + i"
-                           placeholder="Nombre del documento"
+                           placeholder="Descripción del documento"
                            #editDocInput
                            (blur)="SaveEdit(i, editDocInput.value, 'documentos-apoyo')"
                            (keyup.enter)="SaveEdit(i, editDocInput.value, 'documentos-apoyo')"
@@ -390,7 +390,7 @@
                 <div class="document-file-section">
                   <div *ngIf="documento.fileName" class="file-attached">
                     <i class="bi bi-file-earmark-check text-success"></i>
-                    <span class="file-name">{{ documento.fileName }}</span>
+                    <span class="file-name">{{ DecodeFileName(documento.fileName) }}</span>
                     <button type="button" 
                             class="btn-icon btn-icon-sm" 
                             (click)="RemoveFile(documento.id)"
