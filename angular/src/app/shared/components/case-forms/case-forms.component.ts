@@ -701,13 +701,20 @@ export class CaseFormsComponent implements OnInit, OnChanges {
 
   private async CreateCaseFile(formData: FormData): Promise<void> {
     try {
-      const response = await firstValueFrom(this.apiService.Post('case-files', formData));
-      this.toastService.ShowSuccess('Expediente creado exitosamente');
-      this.caseCreated.emit(response.data);
-      this.CloseModal();
-      this.ResetForm();
-    } catch (error) {
-      this.toastService.ShowError('Error al crear el expediente');
+      const response: any = await firstValueFrom(this.apiService.Post('case-files', formData));
+      
+      if (response.created === false) {
+        this.toastService.ShowWarning('El expediente ya existe. No se creó un nuevo expediente.');
+        console.warn('Expediente ya existente:', response.data);
+      } else {
+        this.toastService.ShowSuccess('Expediente creado exitosamente');
+        this.caseCreated.emit(response.data);
+        this.CloseModal();
+        this.ResetForm();
+      }
+    } catch (error: any) {
+      const errorMessage = error?.error?.message || error?.message || 'Error al crear el expediente';
+      this.toastService.ShowError(errorMessage);
       console.error('Error al crear el expediente:', error);
     } finally {
       this.isSubmitting = false;

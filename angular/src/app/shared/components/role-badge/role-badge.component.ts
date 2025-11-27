@@ -71,7 +71,9 @@ export class RoleBadgeComponent {
 
     protected GetRoleIcon(): string {
         if (!this.showIcon) return '';
-        return this.roleService.GetRoleIcon(this.role);
+        const icon = this.roleService.GetRoleIcon(this.role);
+        // Asegurar que el icono tenga la clase base 'bi'
+        return icon.startsWith('bi-') ? `bi ${icon}` : icon;
     }
 
     protected GetDisplayText(): string {

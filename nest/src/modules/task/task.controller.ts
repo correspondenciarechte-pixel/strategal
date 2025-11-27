@@ -62,12 +62,19 @@ export class TasksController {
 
     @Patch(':id/evaluate')
     @UseGuards(JwtAuthGuard)
+    @UseInterceptors(AnyFilesInterceptor())
+    @ApiConsumes('multipart/form-data', 'application/json')
     EvaluateTask(
       @Param('id', ParseIntPipe) id: number,
-      @Body() evaluateTaskDto: EvaluateTaskDto,
+      @Body() body: any,
+      @UploadedFiles() files: Express.Multer.File[],
       @Req() request: CustomRequest,
     ) {
-      return this.tasksService.EvaluateTask(id, evaluateTaskDto, request.user);
+      const evaluateTaskDto: EvaluateTaskDto = {
+        statusTaskId: typeof body.statusTaskId === 'string' ? parseInt(body.statusTaskId, 10) : body.statusTaskId,
+        comments: body.comments || undefined
+      };
+      return this.tasksService.EvaluateTask(id, evaluateTaskDto, request.user, files || []);
     }
 
 
