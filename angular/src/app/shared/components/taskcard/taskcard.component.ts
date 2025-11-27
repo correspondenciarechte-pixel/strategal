@@ -76,6 +76,9 @@ export class TaskcardComponent implements OnInit, AfterViewInit, OnDestroy {
   instrucciones: Instruccion[] = [];
   politicasProcedimientos: PoliticasProcedimientos | null = null;
   
+  // Almacenar labels originales para detectar cambios
+  private originalDocumentLabels: Map<string, string> = new Map();
+  
   // Stepper properties
   currentStep: number = 1;
   totalSteps: number = 4;
@@ -925,12 +928,22 @@ private SaveTaskDataToTemplate(taskData: any): void {
   
   const taskDataJson = JSON.stringify(taskData);
   
-  // Preparar labels actualizados de documentos existentes
+  // Preparar labels actualizados SOLO de documentos que realmente cambiaron
   const updatedLabels = this.documentosApoyo
-    .filter(doc => doc.fileName && !doc.file) // Solo documentos existentes, no nuevos archivos
+    .filter(doc => {
+      // Solo documentos existentes, no nuevos archivos
+      if (!doc.fileName || doc.file) return false;
+      
+      // Comparar con el label original para detectar cambios
+      const originalLabel = this.originalDocumentLabels.get(doc.fileName);
+      const currentLabel = doc.label || doc.fileName;
+      
+      // Incluir solo si el label cambió
+      return originalLabel !== currentLabel;
+    })
     .map(doc => ({
-      fileName: doc.fileName,
-      label: doc.label || doc.fileName
+      fileName: doc.fileName!,
+      label: doc.label || doc.fileName!
     }));
   
   this.apiService.Put(`task-templates/${this.templateData.id}/taskdata`, { taskData: taskDataJson }).subscribe({
@@ -939,9 +952,16 @@ private SaveTaskDataToTemplate(taskData: any): void {
         const hasFileChanges = this.documentosApoyo.some(doc => doc.file) || this.removedDocumentFileNames.length > 0;
         const hasLabelChanges = updatedLabels.length > 0;
         
-        // Siempre sincronizar labels si hay cambios, incluso sin cambios de archivos
+        // Sincronizar labels si hay cambios reales, incluso sin cambios de archivos
         if (hasFileChanges || hasLabelChanges) {
           await this.UploadTemplateDocuments(updatedLabels);
+          
+          // Actualizar los labels originales después de guardar exitosamente
+          if (hasLabelChanges) {
+            updatedLabels.forEach(updated => {
+              this.originalDocumentLabels.set(updated.fileName, updated.label);
+            });
+          }
         }
         
         this.HandleTaskSubmitSuccess({ data: response.data, message: 'Tarea guardada en plantilla correctamente' });
@@ -1139,6 +1159,12 @@ private SaveTaskDataToTemplate(taskData: any): void {
     }
 
     if (this.templateData?.documentLinks?.length) {
+  // Guardar labels originales de la plantilla para comparar cambios después
+  this.originalDocumentLabels.clear();
+  this.templateData.documentLinks.forEach(docLink => {
+    this.originalDocumentLabels.set(docLink.fileName, docLink.label || docLink.fileName);
+  });
+  
   if (this.documentosApoyo.length === 0) {
     // Cargar documentos desde la plantilla
     this.documentosApoyo = this.templateData.documentLinks.map((docLink) => ({
@@ -1260,9 +1286,16 @@ private SaveTaskDataToTemplate(taskData: any): void {
       this.documentosApoyo = response.data.documentLinks.map((docLink: any) => {
         // Usar el label de la respuesta, pero preservar el editado si existe
         const preservedLabel = labelMap.get(docLink.fileName);
+        const finalLabel = preservedLabel || docLink.label || docLink.fileName;
+        
+        // Actualizar los labels originales con los valores guardados
+        if (docLink.fileName) {
+          this.originalDocumentLabels.set(docLink.fileName, finalLabel);
+        }
+        
         return {
           id: docLink.fileName,
-          label: preservedLabel || docLink.label || docLink.fileName,
+          label: finalLabel,
           checked: false,
           editing: false,
           file: null,

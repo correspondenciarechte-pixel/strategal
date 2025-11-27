@@ -1,6 +1,6 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, HttpCode, HttpStatus, UseGuards, ParseIntPipe, Req, Query, UseInterceptors, UploadedFiles, UploadedFile, UnauthorizedException, UsePipes, ValidationPipe, BadRequestException, PipeTransform, ArgumentMetadata, Injectable } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, HttpCode, HttpStatus, UseGuards, ParseIntPipe, Req, Query, UseInterceptors, UploadedFiles, UploadedFile, UnauthorizedException, UsePipes, ValidationPipe, BadRequestException, PipeTransform, ArgumentMetadata, Injectable, Logger } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiQuery, ApiConsumes, ApiBearerAuth } from '@nestjs/swagger';
-import { AnyFilesInterceptor } from '@nestjs/platform-express';
+import { AnyFilesInterceptor, FilesInterceptor } from '@nestjs/platform-express';
 import { JwtAuthGuard } from '../user-access-tokens/jwt.guard';
 import { TasksService } from './task.service';
 import { Task } from './task.entity';
@@ -27,6 +27,8 @@ class NoValidationPipe implements PipeTransform {
 @ApiBearerAuth() 
 @Controller('tasks')
 export class TasksController {
+  private readonly logger = new Logger(TasksController.name);
+  
   constructor(private readonly tasksService: TasksService) {}
 
 
@@ -72,40 +74,66 @@ export class TasksController {
     @UseInterceptors(AnyFilesInterceptor())
     @UsePipes(new NoValidationPipe())
     @ApiConsumes('multipart/form-data', 'application/json')
+    @ApiOperation({ summary: 'Evaluate a task' })
+    @ApiResponse({ status: 200, description: 'Task evaluated successfully' })
+    @ApiResponse({ status: 400, description: 'Bad request - invalid data' })
     EvaluateTask(
       @Param('id', ParseIntPipe) id: number,
       @UploadedFiles() files: Express.Multer.File[],
+      @Body() body: any,
       @Req() request: CustomRequest,
     ) {
-      const body = request.body || {};
-      
-      if (!body || !body.statusTaskId) {
-        throw new BadRequestException('statusTaskId is required');
-      }
-      
-      let statusTaskId: number;
-      
-      if (typeof body.statusTaskId === 'string') {
-        statusTaskId = parseInt(body.statusTaskId, 10);
-        if (isNaN(statusTaskId)) {
-          throw new BadRequestException('statusTaskId must be a valid number');
+      try {
+        const formData = body || request.body || {};
+        const contentType = request.get('content-type') || '';
+        
+        // Log para diagnóstico en producción
+        this.logger.warn(`[EVALUATE TASK ${id}] Content-Type: ${contentType}, Body keys: ${Object.keys(formData).join(', ')}, Body: ${JSON.stringify(formData)}, Files count: ${files?.length || 0}`);
+        
+        // Obtener statusTaskId del formData
+        const statusTaskIdValue = formData.statusTaskId;
+        
+        if (statusTaskIdValue === undefined || statusTaskIdValue === null || statusTaskIdValue === '') {
+          this.logger.error(`[EVALUATE TASK ${id}] statusTaskId is missing. FormData: ${JSON.stringify(formData)}, Request body: ${JSON.stringify(request.body)}`);
+          throw new BadRequestException('statusTaskId is required. Please check that the form data is being sent correctly.');
         }
-      } else if (typeof body.statusTaskId === 'number') {
-        statusTaskId = body.statusTaskId;
-      } else {
-        throw new BadRequestException('statusTaskId must be a valid number');
+        
+        let statusTaskId: number;
+        
+        if (typeof statusTaskIdValue === 'string') {
+          const parsed = parseInt(statusTaskIdValue, 10);
+          if (isNaN(parsed)) {
+            this.logger.error(`Task ${id} evaluation failed: statusTaskId is not a valid number. Received: ${statusTaskIdValue}`);
+            throw new BadRequestException(`statusTaskId must be a valid number, received: ${statusTaskIdValue}`);
+          }
+          statusTaskId = parsed;
+        } else if (typeof statusTaskIdValue === 'number') {
+          statusTaskId = statusTaskIdValue;
+        } else {
+          this.logger.error(`Task ${id} evaluation failed: statusTaskId has invalid type. Received type: ${typeof statusTaskIdValue}, value: ${statusTaskIdValue}`);
+          throw new BadRequestException(`statusTaskId must be a valid number, received type: ${typeof statusTaskIdValue}`);
+        }
+        
+        if (statusTaskId < 1 || !Number.isInteger(statusTaskId)) {
+          throw new BadRequestException('statusTaskId must be a positive integer greater than 0');
+        }
+        
+        const comments = formData.comments;
+        const commentsValue = typeof comments === 'string' ? comments.trim() : undefined;
+        
+        const evaluateTaskDto: EvaluateTaskDto = {
+          statusTaskId,
+          comments: commentsValue || undefined
+        };
+        
+        return this.tasksService.EvaluateTask(id, evaluateTaskDto, request.user, files || []);
+      } catch (error) {
+        if (error instanceof BadRequestException) {
+          throw error;
+        }
+        this.logger.error(`Error evaluating task ${id}: ${error.message}`, error.stack);
+        throw new BadRequestException(`Error evaluating task: ${error.message}`);
       }
-      
-      if (statusTaskId < 1 || !Number.isInteger(statusTaskId)) {
-        throw new BadRequestException('statusTaskId must be a positive integer greater than 0');
-      }
-      
-      const evaluateTaskDto: EvaluateTaskDto = {
-        statusTaskId,
-        comments: body.comments || undefined
-      };
-      
-      return this.tasksService.EvaluateTask(id, evaluateTaskDto, request.user, files || []);
     }
 
 

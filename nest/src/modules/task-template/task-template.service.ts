@@ -93,10 +93,16 @@ export class TaskTemplateService {
     fs.mkdirSync(templateFolder, { recursive: true });
   }
 
-  if (updatedLabels && updatedLabels.length > 0 && template.documentLinks?.length) {
+  if (!template.documentLinks) {
+    template.documentLinks = [];
+  }
+
+  if (updatedLabels && updatedLabels.length > 0 && template.documentLinks.length > 0) {
+    let hasLabelChanges = false;
     template.documentLinks = template.documentLinks.map(doc => {
       const labelUpdate = updatedLabels.find(ul => ul.fileName === doc.fileName);
-      if (labelUpdate) {
+      if (labelUpdate && labelUpdate.label !== doc.label) {
+        hasLabelChanges = true;
         return {
           ...doc,
           label: labelUpdate.label
@@ -104,9 +110,13 @@ export class TaskTemplateService {
       }
       return doc;
     });
+    
+    if (hasLabelChanges) {
+      console.log(`✅ Actualizando ${updatedLabels.length} label(s) para plantilla ${id}`);
+    }
   }
 
-  if (removedIds.length > 0 && template.documentLinks?.length) {
+  if (removedIds.length > 0 && template.documentLinks.length > 0) {
     template.documentLinks = template.documentLinks.filter(doc => {
       const shouldRemove = removedIds.includes(doc.fileName) || 
                           removedIds.includes(doc.label);
@@ -146,9 +156,12 @@ export class TaskTemplateService {
     });
 
     template.documentLinks = [...(template.documentLinks || []), ...newDocumentLinks];
+    console.log(`✅ Agregados ${files.length} archivo(s) nuevo(s) a plantilla ${id}`);
   }
 
-  return await this.taskTemplateRepository.save(template);
+  const savedTemplate = await this.taskTemplateRepository.save(template);
+  console.log(`✅ Plantilla ${id} guardada exitosamente. Documentos: ${savedTemplate.documentLinks?.length || 0}`);
+  return savedTemplate;
 }
 
 /**
