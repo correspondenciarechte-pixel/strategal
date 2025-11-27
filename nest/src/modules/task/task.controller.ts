@@ -83,19 +83,14 @@ export class TasksController {
       @Req() request: CustomRequest,
     ) {
       try {
-        // AnyFilesInterceptor parsea todos los campos del formulario en request.body
-        // Filtrar solo los archivos reales de todos los campos parseados
         const allFiles = files || [];
         const actualFiles = allFiles.filter(file => file && file.fieldname && file.buffer);
         
-        // Obtener el body que multer parseó (todos los campos del formulario)
         const body = request.body || {};
         const contentType = request.get('content-type') || '';
         
-        // Log para diagnóstico completo
         this.logger.warn(`[EVALUATE TASK ${id}] Content-Type: ${contentType}, Body keys: ${Object.keys(body).join(', ')}, Body: ${JSON.stringify(body)}, All files count: ${allFiles?.length || 0}, Actual files: ${actualFiles.length}`);
         
-        // Obtener statusTaskId del body parseado por multer
         const statusTaskIdValue = body.statusTaskId;
         
         if (statusTaskIdValue === undefined || statusTaskIdValue === null || statusTaskIdValue === '') {
@@ -105,7 +100,6 @@ export class TasksController {
         
         let statusTaskId: number;
         
-        // Convertir a número si viene como string (común en multipart/form-data)
         if (typeof statusTaskIdValue === 'string') {
           const parsed = parseInt(statusTaskIdValue, 10);
           if (isNaN(parsed)) {
@@ -124,7 +118,6 @@ export class TasksController {
           throw new BadRequestException('statusTaskId must be a positive integer greater than 0');
         }
         
-        // Obtener comentarios del body
         const comments = body.comments || '';
         const commentsValue = typeof comments === 'string' ? comments.trim() : undefined;
         

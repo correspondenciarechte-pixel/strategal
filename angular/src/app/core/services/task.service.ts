@@ -181,7 +181,11 @@ export class TaskService {
       .filter(doc => doc.file && doc.file instanceof File)
       .map(doc => ({
         file: doc.file as File,
-        observations: doc.label || ''
+        // Si no hay observaciones explícitas, mandamos vacío.
+        // Nunca usamos label ni fileName como observación.
+        observations: typeof doc.observations === 'string'
+          ? doc.observations
+          : ''
       }));
   }
 
@@ -312,9 +316,9 @@ export class TaskService {
       : this.ProcessSupportDocuments(documentosApoyo);
 
     const documentosApoyoWithObservations = templateId 
-      ? processedDocuments.map((file, index) => ({
+      ? processedDocuments.map((file) => ({
           file,
-          observations: documentosApoyo[index]?.label || documentosApoyo[index]?.fileName || ''
+          observations: '' 
         }))
       : this.ProcessSupportDocumentsWithObservations(documentosApoyo);
 

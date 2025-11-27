@@ -21,6 +21,8 @@ interface Requisito {
   fileName: string;
   editing: boolean;
   isRequirement?: boolean; 
+  isFromTemplate?: boolean;
+  observations?: string;
   url?: string;
 }
 
@@ -176,6 +178,8 @@ export class TaskcardComponent implements OnInit, AfterViewInit, OnDestroy {
             file: null,
             fileName: docLink.fileName,
             isRequirement: false,
+            isFromTemplate: true,
+            observations: '',
             url: docLink.url 
           }));
           this.cdr.detectChanges();
@@ -934,7 +938,39 @@ private SaveTaskDataToTemplate(taskData: any): void {
     return;
   }
   
-  const taskDataJson = JSON.stringify(taskData);
+  // Limpiar taskData para la plantilla - solo guardar campos que el usuario agregó
+  // No guardar campos específicos de tarea como caseId, assignedToId, assignedById, etc.
+  const cleanTaskData: any = {};
+  
+  // Campos que SÍ deben guardarse en la plantilla (solo si existen y tienen valor)
+  if (taskData.title && taskData.title.trim()) {
+    cleanTaskData.title = taskData.title.trim();
+  }
+  if (taskData.description && taskData.description.trim()) {
+    cleanTaskData.description = taskData.description.trim();
+  }
+  if (taskData.priorityId) {
+    cleanTaskData.priorityId = taskData.priorityId;
+  }
+  if (taskData.dueDate) {
+    cleanTaskData.dueDate = taskData.dueDate;
+  }
+  if (taskData.politicasProcedimientos && taskData.politicasProcedimientos.trim()) {
+    cleanTaskData.politicasProcedimientos = taskData.politicasProcedimientos.trim();
+  }
+  if (taskData.instructions && Array.isArray(taskData.instructions) && taskData.instructions.length > 0) {
+    cleanTaskData.instructions = taskData.instructions;
+  }
+  
+  // NO guardar en la plantilla (campos que NO deben estar en el JSON):
+  // - caseId (específico de cada tarea)
+  // - assignedToId (específico de cada tarea)
+  // - assignedById (específico de cada tarea)
+  // - politicasFileName (metadata, no necesario)
+  // - documentosApoyoWithObservations (se guardan en documentLinks por separado)
+  // - documentosApoyo (se guardan en documentLinks por separado)
+  
+  const taskDataJson = JSON.stringify(cleanTaskData);
   
   // Asegurar que los labels originales estén inicializados si no lo están
   if (this.originalDocumentLabels.size === 0) {
@@ -1218,6 +1254,8 @@ private SaveTaskDataToTemplate(taskData: any): void {
       file: null,
       fileName: docLink.fileName,
       isRequirement: false,
+      isFromTemplate: true,
+      observations: '',
       url: docLink.url 
     }));
   } else {
