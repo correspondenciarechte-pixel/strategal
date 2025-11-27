@@ -57,11 +57,12 @@
             <!-- Normal expanded view -->
             <div class="nav-folder-items">
                 @for (item of folder.items; track $index) {
-                <a [routerLink]="item.route" 
+                <a [routerLink]="item.queryParams ? null : item.route" 
                    routerLinkActive="nav-item-active"
                    [routerLinkActiveOptions]="{exact: item.route === '/dashboard'}"
+                   [class.nav-item-active]="IsRouteActive(item.route, item.queryParams)"
                    class="nav-item" 
-                   (click)="NavigateTo(item.route); CloseMobileMenu()">
+                   (click)="OnItemClick(item, $event)">
                     <div class="nav-item-icon">
                         <i [class]="'bi ' + item.icon"></i>
                     </div>
@@ -80,13 +81,13 @@
             @if (isCollapsed()) {
                 <div class="nav-folder-items-simple">
                     @for (item of folder.items; track $index) {
-                        <a [routerLink]="item.route" 
+                        <a [routerLink]="item.queryParams ? null : item.route" 
                            routerLinkActive="nav-item-active"
                            class="nav-item-collapsed" 
                            [title]="item.name"
                            data-bs-toggle="tooltip"
                            data-bs-placement="right"
-                           (click)="NavigateTo(item.route); CloseMobileMenu()">
+                           (click)="OnItemClick(item, $event)">
                             <i [class]="'bi ' + item.icon" class="nav-item-icon-collapsed"></i>
                         </a>
                     }
