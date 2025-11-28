@@ -134,5 +134,19 @@ export class SubWorkflowService {
     }
     return this.apiService.Post<any>('sub-workflow-tracking-case-file/status', formData);
   }
+
+  CreateTableChange(data: {
+    caseFileId: number;
+    toTrackingTableId: number;
+    fromTrackingTableId?: number;
+    fromTrackingHeaderId?: number;
+    toTrackingHeaderId?: number;
+    fromTableName?: string;
+    toTableName: string;
+    fromHeaderName?: string;
+    comments?: string;
+  }): Observable<ApiResponse<any>> {
+    return this.apiService.Post<any>('sub-workflow-tracking-case-file/table-change', data);
+  }
 }
 

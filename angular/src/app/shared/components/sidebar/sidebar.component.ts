@@ -2,9 +2,12 @@ import { CommonModule } from '@angular/common';
 import { Component, computed, inject, signal, OnInit, AfterViewInit } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { firstValueFrom, forkJoin } from 'rxjs';
 import { AuthService } from '@app/core/services/auth.service';
 import { RoleService } from '@app/core/services/role.service';
 import { SidebarService } from '@app/core/services/sidebar.service';
+import { CaseFileService, SubjectSummary } from '@app/core/services/case-file.service';
+import { SubWorkflowService, SubWorkflowTableSummary } from '@app/core/services/sub-workflow.service';
 
 interface SidebarFolder {
     id: string;
@@ -21,6 +24,7 @@ interface SidebarItem {
     name: string;
     icon: string;
     route: string;
+    queryParams?: Record<string, any>;
     requiredPermission?: string;
     minRole?: 'User' | 'Moderator' | 'Admin' | 'SuperAdmin';
     badge?: string;
@@ -34,11 +38,15 @@ interface SidebarItem {
     templateUrl: './sidebar.component.html',
     styleUrls: ['./sidebar.component.scss']
 })
-export class SidebarComponent implements AfterViewInit {
+export class SidebarComponent implements OnInit, AfterViewInit {
     private readonly authService = inject(AuthService);
     protected readonly roleService = inject(RoleService);
     private readonly sidebarService = inject(SidebarService);
     private readonly router = inject(Router);
+    private readonly caseFileService = inject(CaseFileService);
+    private readonly subWorkflowService = inject(SubWorkflowService);
+    
+    protected readonly isLoadingSubjects = signal<boolean>(false);
 
     protected readonly isCollapsed = this.sidebarService.isCollapsed;
     protected readonly isMobileMenuOpen = this.sidebarService.isMobileMenuOpen;
@@ -75,12 +83,38 @@ export class SidebarComponent implements AfterViewInit {
                     name: 'Notificaciones',
                     icon: 'bi bi-bell',
                     route: '/dashboard/Notifications', 
-                },    
+                },
+                {   
+                    id: 'tareas',
+                    name: 'Tareas',
+                    icon: 'bi-list-check',
+                    route: '/tasks'
+                },
+                {
+                    id: 'avisos',
+                    name: 'Avisos',
+                    icon: 'bi-bell',
+                    route: '/notifications'
+                },
                 {
                     id: 'clients',
                     name: 'Clientes',
                     icon: 'bi-people',
                     route: '/clients'
+                }
+            ]
+        },
+        {
+            id: 'Expedientes',
+            name: 'Expedientes',
+            icon: 'bi-file-earmark-text',
+            expanded: true,
+            items: [
+                {
+                    id: 'boletines',
+                    name: 'Todos los boletines',
+                    icon: 'bi-journal-text',
+                    route: '/boletines'
                 }
             ]
         },
@@ -220,12 +254,37 @@ export class SidebarComponent implements AfterViewInit {
         );
     }
 
-    protected NavigateTo(route: string): void {
-        this.router.navigate([route]);
+    protected NavigateTo(route: string, queryParams?: Record<string, any>): void {
+        if (queryParams) {
+            this.router.navigate([route], { queryParams });
+        } else {
+            this.router.navigate([route]);
+        }
     }
 
-    protected IsRouteActive(route: string): boolean {
-        return this.router.url === route || this.router.url.startsWith(route + '/');
+    protected OnItemClick(item: SidebarItem, event: Event): void {
+        if (item.queryParams) {
+            event.preventDefault();
+            this.NavigateTo(item.route, item.queryParams);
+            this.CloseMobileMenu();
+        } else {
+            this.CloseMobileMenu();
+        }
+    }
+
+    protected IsRouteActive(route: string, queryParams?: Record<string, any>): boolean {
+        const currentUrl = this.router.url.split('?')[0]; // Obtener la ruta sin query params
+        const isRouteMatch = currentUrl === route || currentUrl.startsWith(route + '/');
+        
+        if (!queryParams || !isRouteMatch) {
+            return isRouteMatch;
+        }
+        
+        // Verificar si los query params coinciden
+        const currentParams = this.router.parseUrl(this.router.url).queryParams;
+        return Object.keys(queryParams).every(key => 
+            currentParams[key] && String(currentParams[key]) === String(queryParams[key])
+        );
     }
 
     private HasAccess(minRole?: 'User' | 'Moderator' | 'Admin' | 'SuperAdmin'): boolean {
@@ -268,8 +327,167 @@ export class SidebarComponent implements AfterViewInit {
         }
     }
 
+    private GetShortAuthorityName(authorityName: string): string {
+        if (authorityName.includes(' - ')) {
+            const beforeDash = authorityName.split(' - ')[0].trim();
+            if (beforeDash.length <= 15) {
+                return beforeDash;
+            }
+            return this.GenerateAcronym(authorityName);
+        }
+        return this.GenerateAcronym(authorityName);
+    }
+
+    private GenerateAcronym(text: string): string {
+        const excludeWords = ['de', 'del', 'la', 'las', 'los', 'el', 'y', 'e', 'a', 'al', 'en', 'por', 'para'];
+        
+        const words = text
+            .split(/[\s\-]+/)
+            .filter(word => {
+                const normalized = word.toLowerCase().trim();
+                return normalized.length > 0 && !excludeWords.includes(normalized);
+            });
+        
+        const acronym = words
+            .slice(0, 5)
+            .map(word => {
+                if (word.length <= 4 && word === word.toUpperCase()) {
+                    return word;
+                }
+                return word.charAt(0).toUpperCase();
+            })
+            .join('');
+        
+        if (acronym.length === 0) {
+            return text.substring(0, 5).toUpperCase();
+        }
+        
+        return acronym;
+    }
+
+    ngOnInit(): void {
+        this.LoadSubjectsAndTables();
+    }
+
     ngAfterViewInit(): void {
         this.InitializeTooltips();
+    }
+
+    private LoadSubjectsAndTables(): void {
+        this.isLoadingSubjects.set(true);
+        this.caseFileService.GetSubjectsAndAuthoritiesSummaryAll().subscribe({
+            next: (response) => {
+                if (response.success && response.data) {
+                    const subjects = response.data;
+                    this.LoadTablesForSubjects(subjects);
+                } else {
+                    this.isLoadingSubjects.set(false);
+                }
+            },
+            error: (error) => {
+                console.error('Error cargando materias:', error);
+                this.isLoadingSubjects.set(false);
+            }
+        });
+    }
+
+    private async LoadTablesForSubjects(subjects: SubjectSummary[]): Promise<void> {
+        try {
+            const tableObservables = subjects.map(subject => 
+                this.subWorkflowService.GetTables({ subjectId: subject.id })
+            );
+
+            const responses = await firstValueFrom(forkJoin(tableObservables));
+
+            const subjectFolders: SidebarFolder[] = subjects.map((subject, index) => {
+                const tablesResponse = responses[index];
+                const tables: SubWorkflowTableSummary[] = 
+                    tablesResponse?.success && tablesResponse?.data ? tablesResponse.data : [];
+
+                const items: SidebarItem[] = [
+                    {
+                        id: `subject-${subject.id}`,
+                        name: 'Principal',
+                        icon: 'bi-folder',
+                        route: `/subject/${subject.id}`
+                    }
+                ];
+
+                // Agregar rutas estáticas de "Información de Expedientes" y "Seguimiento de Expedientes" para cada autoridad
+                (subject.authorities || []).forEach((authority) => {
+                    const shortName = this.GetShortAuthorityName(authority.name);
+                    
+                    // Información de Expedientes
+                    items.push({
+                        id: `info-${subject.id}-${authority.id}`,
+                        name: `Info. Expedientes - ${shortName}`,
+                        icon: 'bi-file-earmark-text',
+                        route: `/subject/${subject.id}/authority/${authority.id}/cases`,
+                        queryParams: {
+                            authorityId: authority.id,
+                            authorityName: authority.name,
+                            subjectName: subject.name
+                        }
+                    });
+
+                    // Seguimiento de Expedientes
+                    items.push({
+                        id: `tracking-${subject.id}-${authority.id}`,
+                        name: `Seguimiento - ${shortName}`,
+                        icon: 'bi-calendar-check',
+                        route: `/subject/${subject.id}/authority/${authority.id}/tracking`,
+                        queryParams: {
+                            authorityId: authority.id,
+                            authorityName: authority.name,
+                            subjectName: subject.name
+                        }
+                    });
+                });
+
+                // Agregar las tablas de sub-workflow
+                tables.forEach((table) => {
+                    items.push({
+                        id: `table-${table.id}`,
+                        name: table.tableName || 'Tabla sin nombre',
+                        icon: 'bi-table',
+                        route: '/sub-workflow',
+                        queryParams: {
+                            subjectId: subject.id,
+                            tableId: table.id,
+                            tableName: table.tableName,
+                            subjectName: subject.name
+                        }
+                    });
+                });
+
+                return {
+                    id: `subject-folder-${subject.id}`,
+                    name: subject.name,
+                    icon: 'bi-book',
+                    expanded: false,
+                    items: items
+                };
+            });
+
+            // Agregar las materias a los folders existentes
+            this.sidebarFolders.update((folders) => {
+                // Eliminar folders de materias antiguos si existen
+                const filteredFolders = folders.filter(f => !f.id.startsWith('subject-folder-'));
+                // Insertar las materias después de "Expedientes"
+                const expedientesIndex = filteredFolders.findIndex(f => f.id === 'Expedientes');
+                if (expedientesIndex >= 0) {
+                    filteredFolders.splice(expedientesIndex + 1, 0, ...subjectFolders);
+                } else {
+                    filteredFolders.push(...subjectFolders);
+                }
+                return filteredFolders;
+            });
+
+            this.isLoadingSubjects.set(false);
+        } catch (error) {
+            console.error('Error cargando tablas:', error);
+            this.isLoadingSubjects.set(false);
+        }
     }
 
     private InitializeTooltips(): void {

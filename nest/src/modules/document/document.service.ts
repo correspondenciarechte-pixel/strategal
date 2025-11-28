@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException, Inject } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { Repository, In, IsNull } from 'typeorm';
 import { Document } from './document.entity';
 import { DocumentType } from '../document-type/document-type.entity';
 import { FilesService } from '../file/file.service';
@@ -50,27 +50,67 @@ export class DocumentsService {
     }
 
     if (file && data.caseFile && documentType) {
-      const fileName = file.originalname || 'archivo_sin_nombre';
-      
-      documentFather = await this.documentsRepository.findOne({
-        where: {
-          documentType: { id: documentType.id },
-          caseFile: { id: data.caseFile.id },
-          file: {
-            name: fileName
-          }
-        },
-        relations: ['file'],
-        order: { createdAt: 'ASC' }
-      });
+      const originalFileName = file.originalname || 'archivo_sin_nombre';
 
-      if (documentFather) {
-        const versionsCount = await this.documentsRepository.count({
+      const isTrackingDocument = documentType.name === 'Seguimiento';
+
+      if (!isTrackingDocument) {
+        const newTaskId = data.task?.id || null;
+        const uploadBatchId = (data as any).uploadBatchId ?? null;
+
+        const allowedTypeIds: number[] = [documentType.id];
+
+        const whereBaseCondition: any = {
+          documentType: { id: In(allowedTypeIds) },
+          caseFile: { id: data.caseFile.id },
+          version: 1,
+        };
+
+        if (newTaskId !== null) {
+          whereBaseCondition.task = { id: newTaskId };
+        } else {
+          whereBaseCondition.task = IsNull();
+        }
+
+        if (uploadBatchId !== null) {
+          whereBaseCondition.uploadBatchId = uploadBatchId;
+        } else {
+          whereBaseCondition.uploadBatchId = IsNull();
+        }
+
+        documentFather = await this.documentsRepository.findOne({
           where: {
-            documentFather: { id: documentFather.id }
-          }
+            ...whereBaseCondition,
+            file: {
+              originalFileName: originalFileName,
+            },
+          },
+          relations: ['file', 'task', 'documentType'],
+          order: { createdAt: 'ASC' },
         });
-        version = versionsCount + 2; 
+
+        if (!documentFather) {
+          documentFather = await this.documentsRepository.findOne({
+            where: {
+              ...whereBaseCondition,
+              file: {
+                name: originalFileName,
+              },
+            },
+            relations: ['file', 'task', 'documentType'],
+            order: { createdAt: 'ASC' },
+          });
+        }
+
+
+        if (documentFather) {
+          const versionsCount = await this.documentsRepository.count({
+            where: {
+              documentFather: { id: documentFather.id },
+            },
+          });
+          version = versionsCount + 2;
+        }
       }
     }
 
@@ -104,21 +144,23 @@ export class DocumentsService {
     return savedDocument;
   }
 
-  /**
-   * Obtiene todas las versiones de un archivo específico por su nombre
-   * @param caseFileId ID del expediente
-   * @param fileName Nombre del archivo
-   * @returns Promise<Document[]> Array de documentos con el archivo (versiones)
-   */
+
   async GetFileVersions(caseFileId: number, fileName: string): Promise<Document[]> {
     const fatherDocument = await this.documentsRepository.findOne({
-      where: {
-        caseFile: { id: caseFileId },
-        file: { name: fileName },
-        version: 1
-      },
-      relations: ['file', 'uploadedBy'],
-      order: { createdAt: 'ASC' }
+      where: [
+        {
+          caseFile: { id: caseFileId },
+          file: { originalFileName: fileName },
+          version: 1,
+        },
+        {
+          caseFile: { id: caseFileId },
+          file: { name: fileName },
+          version: 1,
+        },
+      ],
+      relations: ['file', 'uploadedBy', 'documentType', 'task'],
+      order: { createdAt: 'ASC' },
     });
 
     if (!fatherDocument) {
@@ -130,28 +172,105 @@ export class DocumentsService {
         { id: fatherDocument.id },
         { documentFather: { id: fatherDocument.id } }
       ],
-      relations: ['file', 'uploadedBy'],
+      relations: ['file', 'uploadedBy', 'documentType', 'task'],
       order: { createdAt: 'DESC' }
     });
 
-    return allVersions;
+    const fatherDocumentTypeId = fatherDocument.documentType?.id || null;
+    const fatherTaskId = fatherDocument.task?.id || null;
+    const fatherFileName =
+      fatherDocument.file?.originalFileName || fatherDocument.file?.name || '';
+
+    const validVersions = allVersions.filter((version) => {
+      const versionDocumentTypeId = version.documentType?.id || null;
+      const versionTaskId = version.task?.id || null;
+      const versionFileName =
+        version.file?.originalFileName || version.file?.name || '';
+
+      if (versionDocumentTypeId !== fatherDocumentTypeId) {
+        return false;
+      }
+
+      if (versionTaskId !== fatherTaskId) {
+        return false;
+      }
+
+      if (versionFileName !== fatherFileName) {
+        return false;
+      }
+
+      return true;
+    });
+
+    return validVersions;
   }
+
 
   async GetFileVersionsByDocumentId(caseFileId: number, documentId: number): Promise<Document[]> {
     const baseDoc = await this.documentsRepository.findOne({
       where: { id: documentId, caseFile: { id: caseFileId } },
-      relations: ['documentFather']
+      relations: ['documentFather', 'file', 'documentType', 'task']
     });
+    
     if (!baseDoc) return [];
+    
     const fatherId = baseDoc.documentFather?.id || baseDoc.id;
+    
+    const fatherDocument = await this.documentsRepository.findOne({
+      where: { id: fatherId },
+      relations: ['file', 'documentType', 'task']
+    });
+    
+    if (!fatherDocument) return [];
+    
     const allVersions = await this.documentsRepository.find({
       where: [
         { id: fatherId, caseFile: { id: caseFileId } },
         { documentFather: { id: fatherId }, caseFile: { id: caseFileId } }
       ],
-      relations: ['file', 'uploadedBy'],
+      relations: ['file', 'uploadedBy', 'documentType', 'task'],
       order: { createdAt: 'DESC' }
     });
-    return allVersions;
+
+
+    const fatherDocumentTypeId = fatherDocument.documentType?.id || null;
+    const fatherTaskId = fatherDocument.task?.id || null;
+    const fatherFileName =
+      fatherDocument.file?.originalFileName || fatherDocument.file?.name || '';
+
+    const validVersions = allVersions.filter((version) => {
+      const versionDocumentTypeId = version.documentType?.id || null;
+      const versionTaskId = version.task?.id || null;
+      const versionFileName =
+        version.file?.originalFileName || version.file?.name || '';
+
+      // Validar mismo tipo de documento
+      if (versionDocumentTypeId !== fatherDocumentTypeId) {
+        return false;
+      }
+
+      // Validar mismo slot (mismo taskId o ambos null)
+      if (versionTaskId !== fatherTaskId) {
+        return false;
+      }
+
+      // Validar mismo nombre de archivo (normalizado)
+      if (versionFileName !== fatherFileName) {
+        return false;
+      }
+
+      return true;
+    });
+
+    return validVersions;
   }
+
+  async update(id: number, data: Partial<Document>): Promise<Document> {
+    await this.documentsRepository.update(id, data);
+    return this.documentsRepository.findOne({ 
+      where: { id },
+      relations: ['file', 'documentType', 'caseFile', 'task', 'uploadedBy']
+    });
+  }
+
 }

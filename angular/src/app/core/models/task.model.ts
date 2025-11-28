@@ -127,6 +127,11 @@ export interface TaskDocument {
     id: number;
     name: string;
   };
+  uploadedBy?: {
+    id: number;
+    firstName: string;
+    lastName: string;
+  };
 }
 
 export interface TaskFile {

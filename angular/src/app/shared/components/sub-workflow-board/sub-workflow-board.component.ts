@@ -639,9 +639,9 @@ export class SubWorkflowBoardComponent implements OnInit, OnDestroy {
     }
 
     this.ExitEditMode(table);
-    const statusRequests = this.BuildStatusRequests(table);
+    const { statusRequests, tableChangeRequests } = this.BuildStatusRequests(table);
     const caseNumberRequests = this.caseNumberUpdates.length > 0 ? [this.PersistCaseNumberUpdates()] : [];
-    const allRequests = [...statusRequests, ...caseNumberRequests];
+    const allRequests = [...statusRequests, ...tableChangeRequests, ...caseNumberRequests];
 
     if (allRequests.length === 0) {
       alert('No se pudo procesar ningún registro.');
@@ -656,12 +656,51 @@ export class SubWorkflowBoardComponent implements OnInit, OnDestroy {
     this.UpdateTableState(table);
   }
 
-  private BuildStatusRequests(table: SubWorkflowTableState) {
+  private BuildStatusRequests(table: SubWorkflowTableState): {
+    statusRequests: Observable<any>[];
+    tableChangeRequests: Observable<any>[];
+  } {
     const processedRecords = this.ProcessRecordsWithDefaultTable(table);
+    const statusRequests: Observable<any>[] = [];
+    const tableChangeRequests: Observable<any>[] = [];
+    const tableChangesMap = new Map<string, { caseFileId: number; toTrackingTableId: number; fromTrackingTableId?: number; fromTableName: string; toTableName: string; comments?: string }>();
 
-    return processedRecords
-      .map(record => this.CreateStatusRequest(record, table))
-      .filter((req): req is Observable<any> => req !== null);
+    for (const record of processedRecords) {
+      // Si el record tiene un subWorkflowTableId diferente de la tabla actual, es un movimiento
+      if (record.subWorkflowTableId && record.subWorkflowTableId !== table.id) {
+        // Es un movimiento a otra tabla - crear cambio de tabla
+        const tableKey = `${record.caseFileId}-${record.subWorkflowTableId}`;
+        if (!tableChangesMap.has(tableKey)) {
+          const targetTable = this.subWorkflowTables().find(t => t.id === record.subWorkflowTableId);
+          tableChangesMap.set(tableKey, {
+            caseFileId: record.caseFileId,
+            toTrackingTableId: record.subWorkflowTableId,
+            fromTrackingTableId: table.id, // Agregar el ID de la tabla origen
+            fromTableName: table.tableName,
+            toTableName: targetTable?.tableName || 'Tabla desconocida',
+            comments: record.comentariosTexto || undefined,
+          });
+        }
+        // NO crear status porque el header actual no pertenece a la tabla destino
+        continue;
+      }
+
+      // Si está en la tabla actual o no tiene subWorkflowTableId, crear status normalmente
+      const statusRequest = this.CreateStatusRequest(record, table);
+      if (statusRequest) {
+        statusRequests.push(statusRequest);
+      }
+    }
+
+    // Crear requests para cambios de tabla
+    const tableChangeRequestsArray = Array.from(tableChangesMap.values()).map(change =>
+      this.subWorkflowService.CreateTableChange(change)
+    );
+
+    return {
+      statusRequests,
+      tableChangeRequests: tableChangeRequestsArray,
+    };
   }
 
   private ProcessRecordsWithDefaultTable(table: SubWorkflowTableState): EditRecord[] {

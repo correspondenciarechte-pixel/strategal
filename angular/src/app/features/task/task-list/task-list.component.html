@@ -28,7 +28,7 @@
                    <span class="task-status-pill pill-review">Por revisar</span>
                  }
                  @if (ShouldShowAssignedPill(task)) {
-                   <span class="task-status-pill pill-assigned">Asignada</span>
+                   <span class="task-status-pill" [class]="IsAssignedToCurrentUser(task) ? 'pill-assigned-to-me' : 'pill-assigned'">Asignada</span>
                  }
               </div>
                 <p class="task-title">{{ task.title }}</p>

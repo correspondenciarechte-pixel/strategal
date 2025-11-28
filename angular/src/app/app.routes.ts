@@ -90,8 +90,12 @@ export const routes: Routes = [
         canActivate: [authGuard],
         loadComponent: () => import('./features/case-file-detail/case-file-detail.component').then(m => m.CaseFileDetailComponent)
     },
-
-     {
+    {
+        path: 'boletines',
+        canActivate: [authGuard],
+        loadComponent: () => import('./features/boletines-page/boletines-page.component').then(m => m.BoletinesPageComponent)
+    },
+    {
         path: 'tracking-board-page',
         loadComponent: () => import('./features/tracking-board-page/tracking-board-page.component').then(m => m.TrackingBoardPageComponent)
     },
@@ -99,5 +103,4 @@ export const routes: Routes = [
         path: '**',
         loadComponent: () => import('./features/not-found/not-found.component').then(m => m.NotFoundComponent)
     },
-   
 ]; 
