@@ -860,7 +860,6 @@ export class SeedService implements OnModuleInit {
         { roomName: 'Sala Documentación Jurídica Administrativo 3', roomNumber: 3, subjectName: 'ADMINISTRATIVO' },
     ];
 
-    // Combinar todas las salas (SIN LABORAL)
     const roomsData = [
         ...roomsPropiedadIntelectual,
         ...roomsMercantil,
