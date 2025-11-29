@@ -79,6 +79,12 @@ export class SidebarComponent implements OnInit, AfterViewInit {
                     route: '/dashboard/task-template', 
                 },
                 {
+                    id: 'clients',
+                    name: 'Clientes',
+                    icon: 'bi-people',
+                    route: '/clients'
+                },
+                {
                     id: 'notifications',
                     name: 'Notificaciones',
                     icon: 'bi bi-bell',

@@ -6,6 +6,7 @@ import { TrackingHeader } from './entities/tracking-header.entity';
 import { CaseFile } from '../case-file/case-file.entity';
 import { DocumentsService } from '../document/document.service';
 import { OverdueCasesService } from '../overdue-cases/overdue-cases.service';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 
 interface TrackingRecordInput {
   trackingRecordId?: number;
@@ -33,6 +34,7 @@ export class TrackingCaseFilesService {
     private readonly caseFileRepository: Repository<CaseFile>,
     private readonly documentsService: DocumentsService,
     private readonly overdueCasesService: OverdueCasesService,
+    private readonly eventEmitter: EventEmitter2,
   ) {}
 
  
@@ -64,7 +66,6 @@ export class TrackingCaseFilesService {
     const savedRecords: TrackingCaseFile[] = [];
 
     for (const record of records) {
-      
       if (!record.caseFileId || !record.trackingHeaderId) {
         this.logger.warn(
           `Registro omitido: caseFileId (${record.caseFileId}) o trackingHeaderId (${record.trackingHeaderId}) están indefinidos.`,
@@ -76,6 +77,7 @@ export class TrackingCaseFilesService {
       try {
         const caseFile = await this.caseFileRepository.findOne({
           where: { id: record.caseFileId },
+          relations: ['subject', 'authority'] // Importante para NotificationRules
         });
 
         if (!caseFile) {
@@ -125,7 +127,7 @@ export class TrackingCaseFilesService {
             relations: ['caseFile', 'trackingHeader', 'document'],
             order: { createdAt: 'DESC' },
           });
-          
+
           if (tracking) {
             this.logger.log(`Encontrado seguimiento existente: ID ${tracking.id} para Case ${record.caseFileId}, Header ${record.trackingHeaderId}`);
           }
@@ -134,7 +136,6 @@ export class TrackingCaseFilesService {
         let uploadedDocumentId: number | null = null;
         if (record.fileIndex !== undefined && files[record.fileIndex]) {
           const file = files[record.fileIndex];
-
           const uploadedDoc = await this.documentsService.CreateWithType(
             {
               documentTypeName: 'Seguimiento',
@@ -145,7 +146,6 @@ export class TrackingCaseFilesService {
             record.caseFileId,
             userId,
           );
-
           uploadedDocumentId = uploadedDoc.id;
         }
 
@@ -159,11 +159,13 @@ export class TrackingCaseFilesService {
             tracking.document = { id: uploadedDocumentId } as any;
           }
           tracking = await this.trackingRepository.save(tracking);
+          
           tracking = await this.trackingRepository.findOne({
             where: { id: tracking.id },
             relations: ['caseFile', 'trackingHeader', 'document', 'document.file', 'document.documentType'],
           });
-          this.logger.log(`Actualizado: Case ${record.caseFileId}, Header ${record.trackingHeaderId}, Tipo: ${resolvedValueType}${uploadedDocumentId ? `, Documento ${uploadedDocumentId}` : ''}, Documento cargado: ${tracking?.document ? 'Sí' : 'No'}`);
+          
+          this.logger.log(`Actualizado: Case ${record.caseFileId}, Header ${record.trackingHeaderId}`);
         } else {
           tracking = this.trackingRepository.create({
             caseFile: { id: record.caseFileId } as any,
@@ -178,14 +180,30 @@ export class TrackingCaseFilesService {
               : null,
           });
           tracking = await this.trackingRepository.save(tracking);
+          
           tracking = await this.trackingRepository.findOne({
             where: { id: tracking.id },
             relations: ['caseFile', 'trackingHeader', 'document', 'document.file', 'document.documentType'],
           });
         }
 
-        savedRecords.push(tracking);
-      } catch (error) {
+        if (tracking) {
+          this.eventEmitter.emit('workflow.value_updated', {
+            tableId: 'tracking',
+            headerId: tracking.trackingHeader.id,
+            caseFileId: tracking.caseFile.id,
+            subjectId: caseFile.subject?.id,
+            authId: caseFile.authority?.id,
+            newValue: tracking.valueText || tracking.trackingDate,
+            userId: userId,
+            numeroExpediente: caseFile.caseNumber,
+            nombreCliente: 'Cliente' 
+          });
+        }
+
+        savedRecords.push(tracking!);
+
+      } catch (error: any) {
         this.logger.error(
           `Error al procesar registro para CaseFile ${record.caseFileId}: ${error.message}`,
           error.stack,
@@ -194,7 +212,6 @@ export class TrackingCaseFilesService {
       }
     }
 
-    // Verificar estado de rezago para los casos actualizados (de forma asíncrona, sin bloquear)
     const uniqueCaseFileIds = [...new Set(records.map(r => r.caseFileId))];
     this.VerifyOverdueStatusForCases(uniqueCaseFileIds).catch(error => {
       this.logger.error('Error al verificar estado de rezago después de guardar:', error);

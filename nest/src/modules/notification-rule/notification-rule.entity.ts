@@ -37,4 +37,19 @@ export class NotificationRule {
 
   @Column({ type: 'datetime', nullable: true })
   LastTriggerAt: Date;
+
+  @Column({ type: 'int', nullable: true })
+  TableId: number;
+
+  @Column({ type: 'int', nullable: true })
+  HeaderId: number;
+
+  @Column({ type: 'boolean', default: false })
+  IsTrackingTable: boolean;
+
+  @Column({ type: 'int', nullable: true })
+  DaysBeforeLag: number;
+
+  @Column({ type: 'int', nullable: true })
+  DaysAfterLag: number;
 }

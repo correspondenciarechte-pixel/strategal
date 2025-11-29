@@ -5,7 +5,18 @@ export class CreateNotificationRuleDto {
   SubjectId: number;
 
   @IsNumber()
-  AuthId: number;
+  AuthId: number; 
+
+  @IsOptional()
+  @IsNumber()
+  TableId?: number;
+
+  @IsOptional()
+  @IsNumber()
+  HeaderId?: number;
+
+  @IsBoolean()
+  IsTrackingTable: boolean;
 
   @IsOptional()
   @IsBoolean()
@@ -21,15 +32,24 @@ export class CreateNotificationRuleDto {
 
   @IsOptional()
   @IsString()
-  Frequency?: string;
+  Frequency?: string;   
 
   @IsOptional()
   @IsString()
-  EventKey?: string;
+  EventKey?: string;   
+
+  @IsOptional()
+  @IsNumber()
+  DaysBeforeLag?: number;
+
+  @IsOptional()
+  @IsNumber()
+  DaysAfterLag?: number;
 
   @IsArray()
   @IsString({ each: true })
   Channel: string[];
+
   @IsString()
   Template: string;
 
