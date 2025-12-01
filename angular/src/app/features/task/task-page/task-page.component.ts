@@ -141,7 +141,7 @@ private BuildCurrentFilters(): TaskFilters {
   const filters: TaskFilters = {
     page: this.currentPage,
     limit: this.tasksPerPage,
-    sortBy: 'createdAt',
+    sortBy: 'priority',
     sortOrder: 'DESC'
   };
 
