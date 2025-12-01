@@ -1,15 +1,39 @@
 <div class="notification-rules-container">
-  
-  <div class="page-header">
-    <h1>Avisos Automáticos</h1>
-    <button class="btn btn-primary" (click)="OpenCreateModal()">
-      <i class="bi bi-plus-circle"></i> Crear Aviso Automático
-    </button>
+  <!-- Filters section -->
+  <div class="filters-section">
+    <div class="row align-items-center">
+      <div class="col-md-3">
+        <select class="form-select filter-select" [value]="selectedTriggerType" (change)="OnTriggerTypeFilterChange($event)">
+          <option value="all">Todos los tipos</option>
+          <option value="evento">Evento</option>
+          <option value="periodico">Periódico</option>
+        </select>
+      </div>
+      <div class="col-md-3">
+        <select class="form-select filter-select" [value]="selectedSubjectId" (change)="OnSubjectFilterChange($event)">
+          <option [value]="null">Todas las materias</option>
+          <option *ngFor="let subject of Subjects" [value]="subject.id">
+            {{ subject.name }}
+          </option>
+        </select>
+      </div>
+      <div class="col-md-3">
+        <select class="form-select filter-select" [value]="selectedAuthId" (change)="OnAuthorityFilterChange($event)">
+          <option [value]="null">Todas las autoridades</option>
+          <option *ngFor="let auth of Authorities" [value]="auth.id">
+            {{ auth.name }}
+          </option>
+        </select>
+      </div>
+      <div class="col-md-3 text-end">
+        <span class="results-count">{{ totalRules }} resultados</span>
+      </div>
+    </div>
   </div>
 
-  <div class="table-card">
+  <div class="table-container">
     <div class="table-responsive">
-      <table class="rules-table">
+      <table class="table tasks-table">
         <thead>
           <tr>
             <th>ID</th>
@@ -26,7 +50,7 @@
           </tr>
         </thead>
         <tbody>
-          <tr *ngFor="let rule of Rules">
+          <tr *ngFor="let rule of paginatedRules" class="task-row">
             <td>{{ rule.Id }}</td>
             <td>{{ GetSubjectName(rule.SubjectId) }}</td>
             <td class="authority-cell">{{ GetAuthorityName(rule.AuthId) }}</td>
@@ -42,35 +66,129 @@
                 Al cambiar tabla
               </span>
               <span *ngIf="rule.TriggerType === 2">
-                {{ rule.DaysBeforeLag ? rule.DaysBeforeLag + 'd antes' : (rule.DaysAfterLag + 'd después') }}
+                <span *ngIf="HasValidDaysBeforeLag(rule)">
+                  {{ rule.DaysBeforeLag }}d antes
+                </span>
+                <span *ngIf="!HasValidDaysBeforeLag(rule) && HasValidDaysAfterLag(rule)">
+                  {{ rule.DaysAfterLag }}d después
+                </span>
+                <span *ngIf="!HasValidDaysBeforeLag(rule) && !HasValidDaysAfterLag(rule)">
+                  -
+                </span>
               </span>
             </td>
             <td>{{ GetRecipientsText(rule) }}</td>
             <td>{{ GetChannelsText(rule.Channel) }}</td>
             <td>
-              <label class="toggle-switch-table">
-                <input type="checkbox" [checked]="rule.IsActive" (change)="ToggleRuleStatus(rule)">
+              <label class="toggle-switch-table" (click)="$event.stopPropagation()">
+                <input type="checkbox" [checked]="rule.IsActive" (click)="ToggleRuleStatus(rule, $event); $event.stopPropagation()">
                 <span class="toggle-slider-table"></span>
               </label>
             </td>
             <td class="actions-cell">
-              <button class="btn-icon btn-edit" (click)="OpenEditModal(rule)" title="Editar">
+              <button class="btn-icon btn-edit" (click)="OpenEditModal(rule); $event.stopPropagation()" title="Editar">
                 <i class="bi bi-pencil-fill"></i>
               </button>
-              <button class="btn-icon btn-delete" (click)="DeleteRule(rule.Id!)" title="Eliminar">
+              <button class="btn-icon btn-delete" (click)="DeleteRule(rule.Id!); $event.stopPropagation()" title="Eliminar">
                 <i class="bi bi-trash-fill"></i>
               </button>
             </td>
           </tr>
-          <tr *ngIf="Rules.length === 0">
+          <tr *ngIf="paginatedRules.length === 0" class="task-row">
             <td colspan="11" class="empty-state">
               <i class="bi bi-inbox"></i>
-              <p>No hay reglas creadas</p>
-              <button class="btn btn-primary" (click)="OpenCreateModal()">Crear primera regla</button>
+              <p *ngIf="Rules.length === 0">No hay reglas creadas</p>
+              <p *ngIf="Rules.length > 0">No hay reglas que coincidan con los filtros seleccionados</p>
+              <button *ngIf="Rules.length === 0" class="btn btn-primary" (click)="OpenCreateModal()">Crear primera regla</button>
             </td>
           </tr>
         </tbody>
       </table>
+    </div>
+
+    <!-- Pagination Section -->
+    <div *ngIf="totalRules > 0" class="pagination-section">
+      <div class="row align-items-center">
+        <!-- Items per page selector -->
+        <div class="col-md-3">
+          <div class="page-size-selector">
+            <label for="pageSize" class="form-label mb-0">Items por página:</label>
+            <select 
+              id="pageSize"
+              class="form-select form-select-sm" 
+              (change)="OnPageSizeChange($event)">
+              <option *ngFor="let size of pageSizeOptions" [value]="size" [selected]="size === rulesPerPage">{{ size }}</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Page info -->
+        <div class="col-md-3">
+          <div class="page-info">
+            Mostrando <strong>{{ GetStartIndex() }}</strong> - <strong>{{ GetEndIndex() }}</strong> de <strong>{{ totalRules }}</strong>
+          </div>
+        </div>
+
+        <!-- Pagination controls -->
+        <div class="col-md-6">
+          <nav aria-label="Paginación de reglas">
+            <ul class="pagination justify-content-end mb-0">
+              <!-- First page button -->
+              <li class="page-item" [class.disabled]="currentPage === 1">
+                <button 
+                  class="page-link" 
+                  (click)="GoToFirstPage()"
+                  [disabled]="currentPage === 1"
+                  aria-label="Primera página">
+                  <i class="fas fa-angle-double-left"></i>
+                </button>
+              </li>
+
+              <!-- Previous page button -->
+              <li class="page-item" [class.disabled]="currentPage === 1">
+                <button 
+                  class="page-link" 
+                  (click)="GoToPreviousPage()"
+                  [disabled]="currentPage === 1"
+                  aria-label="Página anterior">
+                  <i class="fas fa-angle-left"></i>
+                </button>
+              </li>
+
+              <!-- Page numbers -->
+              <li *ngFor="let page of GetPageNumbers()" class="page-item" [class.active]="page === currentPage">
+                <button 
+                  class="page-link" 
+                  (click)="GoToPage(page)">
+                  {{ page }}
+                </button>
+              </li>
+
+              <!-- Next page button -->
+              <li class="page-item" [class.disabled]="currentPage === totalPages">
+                <button 
+                  class="page-link" 
+                  (click)="GoToNextPage()"
+                  [disabled]="currentPage === totalPages"
+                  aria-label="Página siguiente">
+                  <i class="fas fa-angle-right"></i>
+                </button>
+              </li>
+
+              <!-- Last page button -->
+              <li class="page-item" [class.disabled]="currentPage === totalPages">
+                <button 
+                  class="page-link" 
+                  (click)="GoToLastPage()"
+                  [disabled]="currentPage === totalPages"
+                  aria-label="Última página">
+                  <i class="fas fa-angle-double-right"></i>
+                </button>
+              </li>
+            </ul>
+          </nav>
+        </div>
+      </div>
     </div>
   </div>
 

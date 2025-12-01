@@ -14,8 +14,5 @@ export const DASHBOARD_ROUTES: Routes = [
         path: 'task-template',
         loadComponent: () => import('../task/task-template-page/task-template-page.component').then(m => m.TaskTemplatePageComponent)
     },
-    {
-        path: 'Notifications',
-        loadComponent: () => import('../../shared/components/notification-rule-form/notification-rule-form.component').then(m => m.NotificationRuleFormComponent)
-    },
+
 ];

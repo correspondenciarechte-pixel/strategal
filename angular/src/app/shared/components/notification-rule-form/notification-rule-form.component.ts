@@ -1,4 +1,4 @@
-import { Component, OnInit, ViewEncapsulation, ChangeDetectorRef, ChangeDetectionStrategy } from '@angular/core';
+import { Component, OnInit, ViewEncapsulation, ChangeDetectorRef, ChangeDetectionStrategy, inject } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { ReactiveFormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
@@ -6,6 +6,7 @@ import { firstValueFrom } from 'rxjs';
 import { ApiService } from '../../../core/services/api.service';
 import { NotificationRulesService } from '../../../core/services/notification-rules.service';
 import { NotificationRule } from '../../../core/services/notification-rules.service';
+import { ToastService } from '../../../core/services/toast.service';
 
 interface Authority {
   id: number;
@@ -60,45 +61,27 @@ export class NotificationRuleFormComponent implements OnInit {
   ShowModal = false;
   IsEditMode = false;
   EditingRuleId?: number;
-  
-  readonly MockRules: NotificationRule[] = [
-    {
-      Id: -1,
-      SubjectId: 2,
-      AuthId: 1,
-      TableId: null,
-      HeaderId: null,
-      IsTrackingTable: true,
-      IsSendToUsers: false,
-      IsSendToClients: true,
-      TriggerType: 1,
-      Channel: ['mail', 'platform'],
-      Template: 'Hola {nombreCliente}, su expediente {numeroExpediente} está en Admisión',
-      IsActive: true
-    },
-    {
-      Id: -2,
-      SubjectId: 3,
-      AuthId: 7,
-      TableId: 1,
-      HeaderId: 5,
-      IsTrackingTable: false,
-      IsSendToUsers: true,
-      IsSendToClients: false,
-      TriggerType: 2,
-      DaysBeforeLag: 5,
-      Channel: ['mail'],
-      Template: 'Recordatorio de rezago',
-      IsActive: false
-    }
-  ];
 
   Rules: NotificationRule[] = [];
+  filteredRules: NotificationRule[] = [];
+  paginatedRules: NotificationRule[] = [];
   
   Subjects: Subject[] = [];
 
   Authorities: Authority[] = [];
   FilteredAuthorities: Authority[] = [];
+
+  // Filtros
+  selectedTriggerType: string = 'all';
+  selectedSubjectId: number | null = null;
+  selectedAuthId: number | null = null;
+
+  // Paginación
+  currentPage: number = 1;
+  rulesPerPage: number = 10;
+  totalPages: number = 0;
+  totalRules: number = 0;
+  pageSizeOptions: number[] = [5, 10, 25, 50, 100];
 
   WorkflowTables: WorkflowTable[] = [];
   FilteredTables: any[] = [];
@@ -126,6 +109,8 @@ export class NotificationRuleFormComponent implements OnInit {
 
   readonly TRACKING_TABLE_ID = 'tracking';
 
+  private readonly toastService = inject(ToastService);
+
   constructor(
     private fb: FormBuilder,
     private apiService: ApiService,
@@ -133,10 +118,10 @@ export class NotificationRuleFormComponent implements OnInit {
     private rulesService: NotificationRulesService
   ) {}
 
-  ngOnInit(): void {
+  async ngOnInit(): Promise<void> {
     this.InitForm();
-    this.LoadSubjects();
-    this.LoadRules();
+    await this.LoadSubjects();
+    await this.LoadRules();
   }
 
   InitForm(): void {
@@ -173,17 +158,177 @@ export class NotificationRuleFormComponent implements OnInit {
     });
   }
 
+  private normalizeNumberValue(value: any): number | undefined {
+    if (value === null || value === undefined || value === '' || value === 'null' || value === 'undefined') {
+      return undefined;
+    }
+    const numValue = Number(value);
+    return isNaN(numValue) ? undefined : numValue;
+  }
+
 async LoadRules(): Promise<void> {
     try {
       const response: any = await firstValueFrom(this.rulesService.GetAll());
       const dbRules = Array.isArray(response) ? response : (response.data || []);
-      this.Rules = [...this.MockRules, ...dbRules];
       
+      // Normalizar los datos del backend
+      this.Rules = dbRules.map((rule: any) => ({
+        ...rule,
+        DaysBeforeLag: this.normalizeNumberValue(rule.DaysBeforeLag),
+        DaysAfterLag: this.normalizeNumberValue(rule.DaysAfterLag),
+        TableId: this.normalizeNumberValue(rule.TableId),
+        HeaderId: this.normalizeNumberValue(rule.HeaderId),
+      }));
+      
+      // Cargar autoridades únicas de las reglas (después de cargar materias)
+      if (this.Subjects.length > 0) {
+        await this.LoadAllAuthoritiesFromRules();
+      }
+      
+      this.ApplyFilters();
       this.cdr.markForCheck();
     } catch (error) {
-      this.Rules = [...this.MockRules]; 
+      console.error('Error loading notification rules:', error);
+      this.Rules = [];
+      this.filteredRules = [];
+      this.paginatedRules = [];
+      this.totalRules = 0;
+      this.totalPages = 0;
       this.cdr.markForCheck();
     }
+  }
+
+  ApplyFilters(): void {
+    let filtered = [...this.Rules];
+
+    // Filtro por tipo de trigger
+    if (this.selectedTriggerType !== 'all') {
+      const triggerType = this.selectedTriggerType === 'evento' ? 1 : 2;
+      filtered = filtered.filter(rule => rule.TriggerType === triggerType);
+    }
+
+    // Filtro por materia
+    if (this.selectedSubjectId !== null) {
+      filtered = filtered.filter(rule => rule.SubjectId === this.selectedSubjectId);
+    }
+
+    // Filtro por autoridad
+    if (this.selectedAuthId !== null) {
+      filtered = filtered.filter(rule => rule.AuthId === this.selectedAuthId);
+    }
+
+    this.filteredRules = filtered;
+    this.totalRules = filtered.length;
+    this.totalPages = Math.ceil(this.totalRules / this.rulesPerPage);
+    
+    // Aplicar paginación
+    this.ApplyPagination();
+  }
+
+  ApplyPagination(): void {
+    const startIndex = (this.currentPage - 1) * this.rulesPerPage;
+    const endIndex = startIndex + this.rulesPerPage;
+    this.paginatedRules = this.filteredRules.slice(startIndex, endIndex);
+  }
+
+  OnTriggerTypeFilterChange(event: Event): void {
+    const target = event.target as HTMLSelectElement;
+    this.selectedTriggerType = target.value;
+    this.currentPage = 1;
+    this.ApplyFilters();
+  }
+
+  OnSubjectFilterChange(event: Event): void {
+    const target = event.target as HTMLSelectElement;
+    this.selectedSubjectId = target.value ? parseInt(target.value, 10) : null;
+    this.currentPage = 1;
+    this.ApplyFilters();
+  }
+
+  OnAuthorityFilterChange(event: Event): void {
+    const target = event.target as HTMLSelectElement;
+    this.selectedAuthId = target.value ? parseInt(target.value, 10) : null;
+    this.currentPage = 1;
+    this.ApplyFilters();
+  }
+
+  // Métodos de paginación
+  GoToFirstPage(): void {
+    if (this.currentPage !== 1) {
+      this.currentPage = 1;
+      this.ApplyPagination();
+    }
+  }
+
+  GoToLastPage(): void {
+    if (this.currentPage !== this.totalPages) {
+      this.currentPage = this.totalPages;
+      this.ApplyPagination();
+    }
+  }
+
+  GoToPreviousPage(): void {
+    if (this.currentPage > 1) {
+      this.currentPage--;
+      this.ApplyPagination();
+    }
+  }
+
+  GoToNextPage(): void {
+    if (this.currentPage < this.totalPages) {
+      this.currentPage++;
+      this.ApplyPagination();
+    }
+  }
+
+  GoToPage(page: number): void {
+    if (page >= 1 && page <= this.totalPages && page !== this.currentPage) {
+      this.currentPage = page;
+      this.ApplyPagination();
+    }
+  }
+
+  OnPageSizeChange(event: Event): void {
+    const target = event.target as HTMLSelectElement;
+    const newPageSize = parseInt(target.value, 10);
+    
+    if (newPageSize !== this.rulesPerPage) {
+      this.rulesPerPage = newPageSize;
+      this.currentPage = 1;
+      this.ApplyFilters();
+    }
+  }
+
+  GetPageNumbers(): number[] {
+    const pages: number[] = [];
+    const maxPagesToShow = 5;
+    const halfPages = Math.floor(maxPagesToShow / 2);
+
+    let startPage = Math.max(1, this.currentPage - halfPages);
+    let endPage = Math.min(this.totalPages, this.currentPage + halfPages);
+
+    if (this.currentPage <= halfPages) {
+      endPage = Math.min(maxPagesToShow, this.totalPages);
+    }
+
+    if (this.currentPage > this.totalPages - halfPages) {
+      startPage = Math.max(1, this.totalPages - maxPagesToShow + 1);
+    }
+
+    for (let i = startPage; i <= endPage; i++) {
+      pages.push(i);
+    }
+
+    return pages;
+  }
+
+  GetStartIndex(): number {
+    return this.totalRules === 0 ? 0 : (this.currentPage - 1) * this.rulesPerPage + 1;
+  }
+
+  GetEndIndex(): number {
+    const endIndex = this.currentPage * this.rulesPerPage;
+    return Math.min(endIndex, this.totalRules);
   }
 
   async LoadSubjects(): Promise<void> {
@@ -204,6 +349,135 @@ async LoadRules(): Promise<void> {
       this.Subjects = [];
       this.cdr.markForCheck();
     }
+  }
+
+  async LoadAllAuthoritiesFromRules(): Promise<void> {
+    // Extraer IDs únicos de autoridades de las reglas
+    const authorityIds = new Set<number>();
+    this.Rules.forEach(rule => {
+      if (rule.AuthId) {
+        authorityIds.add(rule.AuthId);
+      }
+    });
+
+    // Cargar autoridades de todas las materias para tener los nombres completos
+    const allAuthorities = new Map<number, string>();
+    
+    for (const subject of this.Subjects) {
+      try {
+        const response = await firstValueFrom(
+          this.apiService.Get<any>(`Authorities/GetAllAuthoritiesBySubjectId/${subject.id}`)
+        );
+        const authorities = response?.data || (Array.isArray(response) ? response : []);
+        
+        authorities.forEach((auth: any) => {
+          if (authorityIds.has(auth.id) && !allAuthorities.has(auth.id)) {
+            allAuthorities.set(auth.id, auth.name);
+          }
+        });
+      } catch (error) {
+        // Continuar con la siguiente materia si hay error
+        console.warn(`Error loading authorities for subject ${subject.id}:`, error);
+      }
+    }
+
+    // Actualizar la lista de autoridades
+    allAuthorities.forEach((name, id) => {
+      if (!this.Authorities.find(a => a.id === id)) {
+        this.Authorities.push({ id, name });
+      }
+    });
+
+    // Ordenar por nombre
+    this.Authorities.sort((a, b) => a.name.localeCompare(b.name));
+    this.cdr.markForCheck();
+  }
+
+  async LoadAllTablesAndHeadersFromRules(): Promise<void> {
+    // Extraer combinaciones únicas de (subjectId, authId) para reglas que no sean tracking
+    const workflowTableKeys = new Set<string>();
+    const trackingTableKeys = new Set<string>();
+    
+    this.Rules.forEach(rule => {
+      const key = `${rule.SubjectId}-${rule.AuthId || 'null'}`;
+      if (rule.IsTrackingTable) {
+        trackingTableKeys.add(key);
+      } else if (rule.TableId) {
+        workflowTableKeys.add(key);
+      }
+    });
+
+    // Cargar tablas de workflow
+    for (const key of workflowTableKeys) {
+      const [subjectIdStr, authIdStr] = key.split('-');
+      const subjectId = parseInt(subjectIdStr, 10);
+      const authId = authIdStr === 'null' ? null : parseInt(authIdStr, 10);
+      
+      try {
+        let params: any = { subjectId };
+        if (authId) {
+          params.authorityId = authId;
+        }
+
+        const response = await firstValueFrom(
+          this.apiService.Get<any>('SubWorkflowTables', params)
+        );
+        
+        const tables = (response && response.data) ? response.data : (Array.isArray(response) ? response : []);
+        
+        // Agregar tablas que no estén ya en WorkflowTables
+        tables.forEach((table: any) => {
+          if (!this.WorkflowTables.find(t => t.id === table.id)) {
+            this.WorkflowTables.push({
+              id: table.id,
+              tableName: table.tableName,
+              description: table.description,
+              isActive: table.isActive,
+              headers: table.headers || []
+            });
+          }
+        });
+      } catch (error) {
+        console.warn(`Error loading workflow tables for subject ${subjectId}, auth ${authId}:`, error);
+      }
+    }
+
+    // Cargar headers de tracking
+    for (const key of trackingTableKeys) {
+      const [subjectIdStr, authIdStr] = key.split('-');
+      const subjectId = parseInt(subjectIdStr, 10);
+      const authId = authIdStr === 'null' ? null : parseInt(authIdStr, 10);
+      
+      try {
+        let params: any = { subjectId };
+        if (authId) {
+          params.authorityId = authId;
+        }
+
+        const response = await firstValueFrom(
+          this.apiService.Get<TrackingHeader[]>('TrackingCaseFile/headers', params)
+        );
+        
+        const headers = (response && response.data) ? response.data : (Array.isArray(response) ? response : []);
+        
+        // Agregar headers que no estén ya en TrackingHeaders
+        headers.forEach((header: any) => {
+          if (!this.TrackingHeaders.find(h => h.id === header.id)) {
+            this.TrackingHeaders.push({
+              id: header.id,
+              headerName: header.headerName,
+              displayOrder: header.displayOrder,
+              color: header.color,
+              lagDays: header.lagDays
+            });
+          }
+        });
+      } catch (error) {
+        console.warn(`Error loading tracking headers for subject ${subjectId}, auth ${authId}:`, error);
+      }
+    }
+
+    this.cdr.markForCheck();
   }
 
   async OnSubjectChange(): Promise<void> {
@@ -541,12 +815,19 @@ async LoadRules(): Promise<void> {
     }
 
     const formValue = this.RuleForm.value;
-    let frequencyValue = formValue.frequency;
-    if (formValue.triggerType === 2 && formValue.frequency === 'custom') {
+
+    let frequencyValue: string | undefined = undefined;
+    if (formValue.triggerType === 2) {
+      if (formValue.frequency === 'custom') {
         const month = formValue.customMonth || '*';
         const day = formValue.customDay || '*';
         const hour = formValue.customHour || '0';
         frequencyValue = `0 ${hour} ${day} ${month} *`;
+      } else if (formValue.frequency && formValue.frequency !== 'custom') {
+        frequencyValue = formValue.frequency;
+      } else {
+        frequencyValue = '0 9 * * *';
+      }
     }
     
     const channels: string[] = [];
@@ -565,7 +846,7 @@ async LoadRules(): Promise<void> {
       IsSendToClients: formValue.isSendToClients,
       TriggerType: formValue.triggerType,
       EventKey: formValue.triggerType === 1 ? formValue.eventKey : undefined,
-      Frequency: formValue.triggerType === 2 ? frequencyValue : undefined,
+      Frequency: frequencyValue,
       DaysBeforeLag: formValue.triggerType === 2 && formValue.lagTimeType === 'before' ? formValue.lagDays : undefined,
       DaysAfterLag: formValue.triggerType === 2 && formValue.lagTimeType === 'after' ? formValue.lagDays : undefined,
       Channel: channels,
@@ -576,36 +857,84 @@ async LoadRules(): Promise<void> {
     try {
       if (this.IsEditMode && this.EditingRuleId) {
         await firstValueFrom(this.rulesService.Update(this.EditingRuleId, rule));
-        alert('Regla actualizada correctamente');
+        this.toastService.ShowSuccess('Regla actualizada correctamente', 'Éxito');
       } else {
         await firstValueFrom(this.rulesService.Create(rule));
-        alert('Regla creada correctamente');
+        this.toastService.ShowSuccess('Regla creada correctamente', 'Éxito');
       }
 
       await this.LoadRules();
+      this.ApplyFilters();
       
       this.CloseModal();
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error al guardar:', error);
-      alert('Ocurrió un error al guardar la regla. Revisa la consola.');
+      const errorMessage = error?.message || error?.error?.message || 'Ocurrió un error al guardar la regla';
+      this.toastService.ShowError(errorMessage, 'Error al guardar');
     }
   }
 
-  ToggleRuleStatus(rule: NotificationRule): void {
-    rule.IsActive = !rule.IsActive;
+  async ToggleRuleStatus(rule: NotificationRule, event?: Event): Promise<void> {
+    if (event) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+
+    if (!rule.Id) {
+      console.error('No se puede actualizar una regla sin ID');
+      this.toastService.ShowError('No se puede actualizar una regla sin ID', 'Error');
+      return;
+    }
+
+    // Obtener el nuevo estado del checkbox (invertir el estado actual)
+    const newStatus = !rule.IsActive;
+    const previousStatus = rule.IsActive;
+
+    console.log('ToggleRuleStatus llamado:', { ruleId: rule.Id, newStatus, previousStatus });
+
+    // Actualizar estado localmente primero (optimistic update)
+    rule.IsActive = newStatus;
     this.cdr.markForCheck();
+
+    try {
+      console.log('Llamando al backend para actualizar estado...');
+      // Actualizar en el backend solo el campo IsActive
+      const response = await firstValueFrom(
+        this.rulesService.Update(rule.Id, { IsActive: newStatus } as NotificationRule)
+      );
+      console.log('Respuesta del backend:', response);
+      
+      // Recargar las reglas para asegurar sincronización
+      await this.LoadRules();
+      this.ApplyFilters();
+      
+      this.toastService.ShowSuccess(
+        `Regla ${newStatus ? 'activada' : 'desactivada'} correctamente`,
+        'Estado actualizado'
+      );
+    } catch (error: any) {
+      console.error('Error al actualizar el estado de la regla:', error);
+      // Revertir el cambio si falla
+      rule.IsActive = previousStatus;
+      this.cdr.markForCheck();
+      
+      const errorMessage = error?.message || error?.error?.message || 'Error al actualizar el estado de la regla';
+      this.toastService.ShowError(errorMessage, 'Error al actualizar estado');
+    }
   }
 
   async DeleteRule(ruleId: number): Promise<void> {
     if (confirm('¿Estás seguro de que deseas eliminar esta regla?')) {
       try {
         await firstValueFrom(this.rulesService.Delete(ruleId));
-        alert('Regla eliminada correctamente');
+        this.toastService.ShowSuccess('Regla eliminada correctamente', 'Éxito');
         
         await this.LoadRules();
-      } catch (error) {
+        this.ApplyFilters();
+      } catch (error: any) {
         console.error('Error eliminando:', error);
-        alert('Error al eliminar la regla.');
+        const errorMessage = error?.message || error?.error?.message || 'Error al eliminar la regla';
+        this.toastService.ShowError(errorMessage, 'Error al eliminar');
       }
     }
   }
@@ -651,6 +980,22 @@ async LoadRules(): Promise<void> {
     if (channels.includes('mail')) labels.push('Email');
     if (channels.includes('platform')) labels.push('Plataforma');
     return labels.join(', ') || '-';
+  }
+
+  HasValidDaysBeforeLag(rule: NotificationRule): boolean {
+    const value = rule.DaysBeforeLag;
+    if (value === null || value === undefined) return false;
+    if (typeof value === 'string' && value === '') return false;
+    const numValue = Number(value);
+    return !isNaN(numValue);
+  }
+
+  HasValidDaysAfterLag(rule: NotificationRule): boolean {
+    const value = rule.DaysAfterLag;
+    if (value === null || value === undefined) return false;
+    if (typeof value === 'string' && value === '') return false;
+    const numValue = Number(value);
+    return !isNaN(numValue);
   }
 
   get IsTriggerTypeEvent(): boolean {
