@@ -1,0 +1,22 @@
+<div class="notification-rules-page-container">
+  <app-breadcrumb></app-breadcrumb>
+  <app-page-container>
+    <app-page-header
+      [title]="pageTitle"
+      [subtitle]="pageSubtitle">
+
+      <ng-container ngProjectAs=".action-buttons-header">
+        <div class="action-buttons-header">
+          <button class="btn btn-primary" (click)="rulesForm.OpenCreateModal()">
+            <i class="bi bi-plus-circle"></i> Crear Aviso Automático
+          </button>
+        </div>
+      </ng-container>
+
+      <app-notification-rule-form #rulesForm></app-notification-rule-form>
+
+    </app-page-header>
+  </app-page-container>
+</div>
+
+

@@ -111,7 +111,14 @@ export const routes: Routes = [
         ]
     },
     {
+        path: 'scheduled-notifications',
+        canActivate: [authGuard],
+        loadComponent: () => import('./features/notifications/notification-rules-page.component').then(m => m.NotificationRulesPageComponent)
+    },
+    {
         path: '**',
         loadComponent: () => import('./features/not-found/not-found.component').then(m => m.NotFoundComponent)
     },
+
+
 ]; 

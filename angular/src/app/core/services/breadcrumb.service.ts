@@ -310,7 +310,8 @@ export class BreadcrumbService {
       '/configuraciones': 'Configuraciones',
       '/tools': 'Herramientas',
       '/tasks': 'Tareas',
-      '/notifications': 'Notificaciones',
+      '/notifications': 'Avisos',
+      '/scheduled-notifications': 'Avisos Programados',
       '/privacy-policy': 'Política de Privacidad'
     };
 

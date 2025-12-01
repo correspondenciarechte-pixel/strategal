@@ -66,8 +66,8 @@ services:
       SEED_ONLY_IF_EMPTY: ${SEED_ONLY_IF_EMPTY:-true}
       SEED_DELAY: ${SEED_DELAY:-5000}
       SEED_LOG_LEVEL: ${SEED_LOG_LEVEL:-info}
-      SENDGRID_API_KEY: "***REMOVED***"
-      SENDGRID_EMAIL_FROM: "esteban.cardenas@jarabesoft.com"
+      SENDGRID_API_KEY: ${SENDGRID_API_KEY}
+      SENDGRID_EMAIL_FROM: ${SENDGRID_EMAIL_FROM}
     depends_on:
       mysql_db:
         condition: service_healthy

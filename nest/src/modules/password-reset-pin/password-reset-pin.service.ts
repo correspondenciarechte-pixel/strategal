@@ -45,7 +45,7 @@ export class PasswordResetPinService {
                 </div>
             `;
 
-            const result = await this.mailService.sendEmail(email, subject, text, html);
+            const result = await this.mailService.SendEmail([email], subject, text, html);
             return result;
         } catch (error) {
             console.error('Error enviando PIN por email:', error);
