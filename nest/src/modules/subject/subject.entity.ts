@@ -11,8 +11,8 @@ export class Subject {
   @Column({ type: 'varchar' })
   name: string;
 
-  @OneToMany(() => Room, room => room.subject)
-  rooms: Room[];
+  @OneToMany('Room', (room: any) => room.subject)
+  rooms: any[];
 
   @OneToMany(() => CaseFile, caseFile => caseFile.subject)
   caseFiles: CaseFile[];
