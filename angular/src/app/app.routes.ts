@@ -99,6 +99,17 @@ export const routes: Routes = [
         path: 'tracking-board-page',
         loadComponent: () => import('./features/tracking-board-page/tracking-board-page.component').then(m => m.TrackingBoardPageComponent)
     },
+    { 
+        path: 'configuraciones',
+        data: { breadcrumb: 'Configuraciones' }, 
+        children: [
+            {
+                path: 'salas',
+                loadComponent: () => import('./shared/components/room/room.component').then(m => m.RoomComponent),
+                data: { breadcrumb: 'Salas' } 
+            }
+        ]
+    },
     {
         path: '**',
         loadComponent: () => import('./features/not-found/not-found.component').then(m => m.NotFoundComponent)

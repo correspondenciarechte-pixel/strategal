@@ -307,6 +307,7 @@ export class BreadcrumbService {
       '/users': 'Usuarios',
       '/reports': 'Reportes',
       '/settings': 'Configuración',
+      '/configuraciones': 'Configuraciones',
       '/tools': 'Herramientas',
       '/tasks': 'Tareas',
       '/notifications': 'Notificaciones',

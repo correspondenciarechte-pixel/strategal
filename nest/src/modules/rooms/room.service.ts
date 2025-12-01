@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Room } from './room.entity';
@@ -11,13 +11,75 @@ export class RoomService {
     private readonly roomRepository: Repository<Room>,
   ) {}
 
-  async Create(roomName: string, roomNumber: number, subject: Subject): Promise<Room> {
+  async Create(
+    roomName: string,
+    roomNumber: number,
+    subjectParam: number | Subject,
+  ): Promise<Room> {
+    const subjectId =
+      typeof subjectParam === 'number' ? subjectParam : subjectParam.id;
+
+    const existingRoom = await this.roomRepository
+      .createQueryBuilder('room')
+      .where('room.roomNumber = :roomNumber', { roomNumber })
+      .andWhere('room.subjectId = :subjectId', { subjectId })
+      .andWhere('room.deletedAt IS NULL')
+      .getOne();
+
+    if (existingRoom) {
+      throw new BadRequestException(
+        'Ya existe una sala con ese número para esta materia.',
+      );
+    }
+
+    const subject = { id: subjectId } as Subject;
+
     const room = this.roomRepository.create({
       roomName,
       roomNumber,
       subject,
     });
     return await this.roomRepository.save(room);
+  }
+
+  async Update(id: number, data: Partial<Room>): Promise<Room> {
+    const room = await this.roomRepository.preload({
+      id: id,
+      ...data,
+    });
+
+    if (!room) {
+      throw new NotFoundException(`Room con ID ${id} no encontrada`);
+    }
+
+    // Intentar obtener subjectId desde el payload (si viene)
+    const subjectId = (data as any)?.subjectId;
+
+    if (subjectId && room.roomNumber) {
+      const existingRoom = await this.roomRepository
+        .createQueryBuilder('room')
+        .where('room.roomNumber = :roomNumber', { roomNumber: room.roomNumber })
+        .andWhere('room.subjectId = :subjectId', { subjectId })
+        .andWhere('room.id != :id', { id })
+        .andWhere('room.deletedAt IS NULL')
+        .getOne();
+
+      if (existingRoom) {
+        throw new BadRequestException(
+          'Ya existe una sala con ese número para esta materia.',
+        );
+      }
+    }
+
+    return await this.roomRepository.save(room);
+  }
+
+  async SoftDelete(id: number): Promise<void> {
+    const result = await this.roomRepository.softDelete(id);
+    
+    if (result.affected === 0) {
+      throw new NotFoundException(`Room con ID ${id} no encontrada para eliminar`);
+    }
   }
 
   async FindByName(name: string): Promise<Room | null> {
@@ -58,9 +120,11 @@ export class RoomService {
   }
 
   async FindAll(): Promise<Room[]> {
-    return await this.roomRepository.find({
-      relations: ['subject'],
-      order: { roomNumber: 'ASC' },
-    });
+    const rooms = await this.roomRepository
+      .createQueryBuilder('room')
+      .leftJoinAndSelect('room.subject', 'subject')
+      .orderBy('room.roomNumber', 'ASC')
+      .getMany();
+    return rooms;
   }
 }

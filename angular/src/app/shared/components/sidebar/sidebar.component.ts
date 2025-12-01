@@ -128,6 +128,22 @@ export class SidebarComponent implements OnInit, AfterViewInit {
                     minRole: 'Admin'
                 }
             ]
+        },
+        {
+            id: 'system-config',
+            name: 'Configuraciones',
+            icon: 'bi-gear-fill', 
+            expanded: false,
+            minRole: 'Moderator', 
+            items: [
+                {
+                    id: 'rooms-config',
+                    name: 'Salas',
+                    icon: 'bi-tools', 
+                    route: '/configuraciones/salas', 
+                    minRole: 'Moderator'
+                }
+            ]
         }
         // ⚠️ Commented out - Not currently in use
         // {
