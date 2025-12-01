@@ -316,30 +316,47 @@ export class SeedService implements OnModuleInit {
         const authoritiesData = [
             // PROPIEDAD INTELECTUAL (IMPI)
             { name: 'IMPI - Instituto Mexicano de la Propiedad Industrial', subjectName: 'PROPIEDAD INTELECTUAL', type: 'Federal' },
+            { name: 'INDAUTOR ', subjectName: 'PROPIEDAD INTELECTUAL', type: 'Federal' },
+            { name: 'Internacional', subjectName: 'PROPIEDAD INTELECTUAL', type: 'Internacional' },
+            { name: 'Documentación Jurídica', subjectName: 'PROPIEDAD INTELECTUAL', type: 'Genérica' },
             
             // MERCANTIL
             { name: 'CD Estatal - Juicios Civiles y Mercantiles', subjectName: 'MERCANTIL', type: 'Estatal' },
+            { name: 'Documentación Jurídica', subjectName: 'MERCANTIL', type: 'Genérica' },
             
             // LABORAL
             { name: 'Junta de Conciliación y Arbitraje', subjectName: 'LABORAL', type: 'Estatal' },
             { name: 'Tribunal Federal de Justicia Administrativa', subjectName: 'LABORAL', type: 'Federal' },
+            { name: 'Centro Federal de Conciliación y Registro Laboral', subjectName: 'LABORAL', type: 'Federal' },
+            { name: 'Secretaría del Trabajo y Previsión Social', subjectName: 'LABORAL', type: 'Federal' },
+            { name: 'Tribunales Laborales Estatales', subjectName: 'LABORAL', type: 'Estatal' },
+            { name: 'Tribunales Laborales Federales', subjectName: 'LABORAL', type: 'Federal' },
+            { name: 'Documentación Jurídica', subjectName: 'LABORAL', type: 'Genérica' },
             
             // FAMILIAR
             { name: 'CD Estatal - Juicios Familiares', subjectName: 'FAMILIAR', type: 'Estatal' },
+            { name: 'Documentación Jurídica', subjectName: 'FAMILIAR', type: 'Genérica' },
             
             // CORPORATIVO
             { name: 'Secretaría de Economía', subjectName: 'CORPORATIVO/IGUALAS', type: 'Federal' },
             { name: 'SAT - Servicio de Administración Tributaria', subjectName: 'CORPORATIVO/IGUALAS', type: 'Federal' },
             { name: 'CNBV - Comisión Nacional Bancaria y de Valores', subjectName: 'CORPORATIVO/IGUALAS', type: 'Federal' },
+            { name: 'Control Corporativo', subjectName: 'CORPORATIVO/IGUALAS', type: 'Estatal' },
+            { name: 'Empresas Clientes', subjectName: 'CORPORATIVO/IGUALAS', type: 'Estatal' },
+            { name: 'Documentación Jurídica', subjectName: 'CORPORATIVO/IGUALAS', type: 'Genérica' },
             
             // CIVIL
             { name: 'CD Estatal - Juicios Civiles y Mercantiles', subjectName: 'CIVIL', type: 'Estatal' },
             { name: 'Registro Público de la Propiedad', subjectName: 'CIVIL', type: 'Estatal' },
             { name: 'Notarías Públicas', subjectName: 'CIVIL', type: 'Estatal' },
+            { name: 'Control de Arrendamientos', subjectName: 'CIVIL', type: 'Estatal' },
+            { name: 'Seguimiento de Escrituraciones', subjectName: 'CIVIL', type: 'Estatal' },
+            { name: 'Documentación Jurídica', subjectName: 'CIVIL', type: 'Genérica' },
             
             // AMPARO
             { name: 'CD Judicial Federal', subjectName: 'AMPARO', type: 'Federal' },
             { name: 'Suprema Corte de Justicia de la Nación', subjectName: 'AMPARO', type: 'Federal' },
+            { name: 'Documentación Jurídica', subjectName: 'AMPARO', type: 'Genérica' },
             
             // ADMINISTRATIVO
             { name: 'TJAJAL - Tribunal de Justicia Administrativa del Estado de Jalisco', subjectName: 'ADMINISTRATIVO', type: 'Estatal' },
@@ -347,7 +364,9 @@ export class SeedService implements OnModuleInit {
             
             // OTROS
             { name: 'Procuraduría General de la República', subjectName: 'OTROS', type: 'Federal' },
-            { name: 'Comisión Nacional de los Derechos Humanos', subjectName: 'OTROS', type: 'Federal' }
+            { name: 'Comisión Nacional de los Derechos Humanos', subjectName: 'OTROS', type: 'Estatal' },
+            { name: 'Procedimientos Otras Autoridades', subjectName: 'ADMINISTRATIVO', type: 'Estatal' },
+            { name: 'Documentación Jurídica', subjectName: 'ADMINISTRATIVO', type: 'Genérica' },
         ];
 
         for (const authorityData of authoritiesData) {
@@ -757,13 +776,98 @@ export class SeedService implements OnModuleInit {
         }
     }
     private async seedRooms(): Promise<void> {
-    const roomsData = [
-
+    // PROPIEDAD INTELECTUAL
+    const roomsPropiedadIntelectual = [
         { roomName: 'Primera sala IMPI', roomNumber: 1, subjectName: 'PROPIEDAD INTELECTUAL' },
         { roomName: 'Segunda sala IMPI', roomNumber: 2, subjectName: 'PROPIEDAD INTELECTUAL' },
         { roomName: 'Tercera sala IMPI', roomNumber: 3, subjectName: 'PROPIEDAD INTELECTUAL' },
         { roomName: 'Cuarta sala IMPI', roomNumber: 4, subjectName: 'PROPIEDAD INTELECTUAL' },
         { roomName: 'Quinta sala IMPI', roomNumber: 5, subjectName: 'PROPIEDAD INTELECTUAL' },
+    ];
+
+    // MERCANTIL
+    const roomsMercantil = [
+        { roomName: 'CD Estatal - Juicios Civiles y Mercantiles 1', roomNumber: 1, subjectName: 'MERCANTIL' },
+        { roomName: 'CD Estatal - Juicios Civiles y Mercantiles 2', roomNumber: 2, subjectName: 'MERCANTIL' },
+        { roomName: 'CD Estatal - Juicios Civiles y Mercantiles 3', roomNumber: 3, subjectName: 'MERCANTIL' },
+        { roomName: 'Sala Documentación Jurídica Mercantil 1', roomNumber: 1, subjectName: 'MERCANTIL' },
+        { roomName: 'Sala Documentación Jurídica Mercantil 2', roomNumber: 2, subjectName: 'MERCANTIL' },
+        { roomName: 'Sala Documentación Jurídica Mercantil 3', roomNumber: 3, subjectName: 'MERCANTIL' },
+    ];
+
+    // FAMILIAR
+    const roomsFamiliar = [
+        { roomName: 'Sala CD Estatal - Juicios Familiares 1', roomNumber: 1, subjectName: 'FAMILIAR' },
+        { roomName: 'Sala CD Estatal - Juicios Familiares 2', roomNumber: 2, subjectName: 'FAMILIAR' },
+        { roomName: 'Sala CD Estatal - Juicios Familiares 3', roomNumber: 3, subjectName: 'FAMILIAR' },
+        { roomName: 'Sala Documentación Jurídica Familiar 1', roomNumber: 1, subjectName: 'FAMILIAR' },
+        { roomName: 'Sala Documentación Jurídica Familiar 2', roomNumber: 2, subjectName: 'FAMILIAR' },
+        { roomName: 'Sala Documentación Jurídica Familiar 3', roomNumber: 3, subjectName: 'FAMILIAR' },
+    ];
+
+    // CORPORATIVO/IGUALAS
+    const roomsCorporativo = [
+        { roomName: 'Sala Control Corporativo 1', roomNumber: 1, subjectName: 'CORPORATIVO/IGUALAS' },
+        { roomName: 'Sala Control Corporativo 2', roomNumber: 2, subjectName: 'CORPORATIVO/IGUALAS' },
+        { roomName: 'Sala Control Corporativo 3', roomNumber: 3, subjectName: 'CORPORATIVO/IGUALAS' },
+        { roomName: 'Sala Empresas Clientes 1', roomNumber: 1, subjectName: 'CORPORATIVO/IGUALAS' },
+        { roomName: 'Sala Empresas Clientes 2', roomNumber: 2, subjectName: 'CORPORATIVO/IGUALAS' },
+        { roomName: 'Sala Empresas Clientes 3', roomNumber: 3, subjectName: 'CORPORATIVO/IGUALAS' },
+        { roomName: 'Sala Documentación Jurídica Corporativo 1', roomNumber: 1, subjectName: 'CORPORATIVO/IGUALAS' },
+        { roomName: 'Sala Documentación Jurídica Corporativo 2', roomNumber: 2, subjectName: 'CORPORATIVO/IGUALAS' },
+        { roomName: 'Sala Documentación Jurídica Corporativo 3', roomNumber: 3, subjectName: 'CORPORATIVO/IGUALAS' },
+    ];
+
+    // CIVIL
+    const roomsCivil = [
+        { roomName: 'Sala Control de Arrendamientos 1', roomNumber: 1, subjectName: 'CIVIL' },
+        { roomName: 'Sala Control de Arrendamientos 2', roomNumber: 2, subjectName: 'CIVIL' },
+        { roomName: 'Sala Control de Arrendamientos 3', roomNumber: 3, subjectName: 'CIVIL' },
+        { roomName: 'Sala Seguimiento de Escrituraciones 1', roomNumber: 1, subjectName: 'CIVIL' },
+        { roomName: 'Sala Seguimiento de Escrituraciones 2', roomNumber: 2, subjectName: 'CIVIL' },
+        { roomName: 'Sala Seguimiento de Escrituraciones 3', roomNumber: 3, subjectName: 'CIVIL' },
+        { roomName: 'Sala CD Estatal - Juicios Civiles y Mercantiles 1', roomNumber: 1, subjectName: 'CIVIL' },
+        { roomName: 'Sala CD Estatal - Juicios Civiles y Mercantiles 2', roomNumber: 2, subjectName: 'CIVIL' },
+        { roomName: 'Sala CD Estatal - Juicios Civiles y Mercantiles 3', roomNumber: 3, subjectName: 'CIVIL' },
+        { roomName: 'Sala Documentación Jurídica Civil 1', roomNumber: 1, subjectName: 'CIVIL' },
+        { roomName: 'Sala Documentación Jurídica Civil 2', roomNumber: 2, subjectName: 'CIVIL' },
+        { roomName: 'Sala Documentación Jurídica Civil 3', roomNumber: 3, subjectName: 'CIVIL' },
+    ];
+
+    // AMPARO
+    const roomsAmparo = [
+        { roomName: 'Sala CD Judicial Federal 1', roomNumber: 1, subjectName: 'AMPARO' },
+        { roomName: 'Sala CD Judicial Federal 2', roomNumber: 2, subjectName: 'AMPARO' },
+        { roomName: 'Sala CD Judicial Federal 3', roomNumber: 3, subjectName: 'AMPARO' },
+        { roomName: 'Sala Documentación Jurídica Amparo 1', roomNumber: 1, subjectName: 'AMPARO' },
+        { roomName: 'Sala Documentación Jurídica Amparo 2', roomNumber: 2, subjectName: 'AMPARO' },
+        { roomName: 'Sala Documentación Jurídica Amparo 3', roomNumber: 3, subjectName: 'AMPARO' },
+    ];
+
+    // ADMINISTRATIVO
+    const roomsAdministrativo = [
+        { roomName: 'Sala TIJAL 1', roomNumber: 1, subjectName: 'ADMINISTRATIVO' },
+        { roomName: 'Sala TIJAL 2', roomNumber: 2, subjectName: 'ADMINISTRATIVO' },
+        { roomName: 'Sala TIJAL 3', roomNumber: 3, subjectName: 'ADMINISTRATIVO' },
+        { roomName: 'Sala TFJA 1', roomNumber: 1, subjectName: 'ADMINISTRATIVO' },
+        { roomName: 'Sala TFJA 2', roomNumber: 2, subjectName: 'ADMINISTRATIVO' },
+        { roomName: 'Sala TFJA 3', roomNumber: 3, subjectName: 'ADMINISTRATIVO' },
+        { roomName: 'Sala Procedimientos Otras Autoridades 1', roomNumber: 1, subjectName: 'ADMINISTRATIVO' },
+        { roomName: 'Sala Procedimientos Otras Autoridades 2', roomNumber: 2, subjectName: 'ADMINISTRATIVO' },
+        { roomName: 'Sala Procedimientos Otras Autoridades 3', roomNumber: 3, subjectName: 'ADMINISTRATIVO' },
+        { roomName: 'Sala Documentación Jurídica Administrativo 1', roomNumber: 1, subjectName: 'ADMINISTRATIVO' },
+        { roomName: 'Sala Documentación Jurídica Administrativo 2', roomNumber: 2, subjectName: 'ADMINISTRATIVO' },
+        { roomName: 'Sala Documentación Jurídica Administrativo 3', roomNumber: 3, subjectName: 'ADMINISTRATIVO' },
+    ];
+
+    const roomsData = [
+        ...roomsPropiedadIntelectual,
+        ...roomsMercantil,
+        ...roomsFamiliar,
+        ...roomsCorporativo,
+        ...roomsCivil,
+        ...roomsAmparo,
+        ...roomsAdministrativo,
     ];
 
     for (const roomData of roomsData) {
