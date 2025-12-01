@@ -19,8 +19,40 @@
       
     </div>
 
-    <div class="rooms-content">
+    <div class="rooms-content table-container">
       
+      <div class="filters-section mb-3">
+        <div class="row align-items-center">
+          <div class="col-md-6">
+            <div class="search-container">
+              <i class="bi bi-search search-icon"></i>
+              <input 
+                type="text" 
+                class="form-control search-input" 
+                placeholder="Buscar por nombre, número o materia..."
+                (input)="OnSearchChange($any($event.target).value)">
+            </div>
+          </div>
+          <div class="col-md-4">
+            <select
+              class="form-select filter-select"
+              (change)="OnSubjectFilterChange($any($event.target).value)">
+              <option value="0">Todas las materias</option>
+              @for (subject of subjects; track subject.id) {
+                <option [value]="subject.id">
+                  {{ subject.name }}
+                </option>
+              }
+            </select>
+          </div>
+          <div class="col-md-2 text-end">
+            <span class="results-count">
+              {{ FilteredRooms.length }} resultados
+            </span>
+          </div>
+        </div>
+      </div>
+
       @if (isLoading) {
         <div class="text-center my-5">
           <div class="spinner-border text-primary" role="status">
@@ -30,8 +62,9 @@
       } 
       
       @else {
-        <div class="table-responsive bg-white shadow-sm rounded">
-          <table class="table table-hover mb-0">
+      <div class="table-divider"></div>
+      <div class="table-responsive">
+          <table class="table tasks-table">
             <thead class="table-light">
               <tr>
                 <th>Nombre de la Sala</th>
@@ -42,12 +75,14 @@
               </tr>
             </thead>
             <tbody>
-              @for (room of rooms; track room.id) {
+              @for (room of PaginatedRooms; track room.id) {
                 <tr>
                   <td>{{ room.roomName }}</td>
                   <td>{{ room.roomNumber }}</td>
                   <td>
-                    {{ (room.subject?.name | titlecase) || 'Sin asignar' }}
+                    {{
+                      (room.subject?.name || room.materia || 'Sin asignar') | titlecase
+                    }}
                   </td>
                   <td>{{ room.createdAt | date:'short' }}</td>
                   <td class="text-center">
@@ -68,7 +103,7 @@
                       </div>
                       <h5 class="text-muted">No hay salas registradas</h5>
                       <p class="text-muted small">
-                        Haz clic en "Nueva Sala" para agregar una.
+                        Ajusta los filtros o haz clic en "Nueva Sala" para agregar una.
                       </p>
                     </div>
                   </td>
@@ -77,6 +112,64 @@
             </tbody>
           </table>
         </div>
+
+        @if (FilteredRooms.length > 0) {
+          <div class="pagination-section">
+            <div class="row align-items-center">
+              <div class="col-md-3">
+                <div class="page-info">
+                  Mostrando <strong>{{ PageStart }}</strong> - <strong>{{ PageEnd }}</strong> de <strong>{{ FilteredRooms.length }}</strong>
+                </div>
+              </div>
+
+              <div class="col-md-9">
+                <nav aria-label="Paginación de salas">
+                  <ul class="pagination justify-content-end mb-0">
+                    <li class="page-item" [class.disabled]="currentPage === 1">
+                      <button 
+                        class="page-link" 
+                        (click)="ChangePage(1)"
+                        [disabled]="currentPage === 1"
+                        aria-label="Primera página">
+                        <i class="fas fa-angle-double-left"></i>
+                      </button>
+                    </li>
+
+                    <li class="page-item" [class.disabled]="currentPage === 1">
+                      <button 
+                        class="page-link" 
+                        (click)="ChangePage(currentPage - 1)"
+                        [disabled]="currentPage === 1"
+                        aria-label="Página anterior">
+                        <i class="fas fa-angle-left"></i>
+                      </button>
+                    </li>
+
+                    @for (page of GetPageNumbers(); track page) {
+                      <li class="page-item" [class.active]="page === currentPage">
+                        <button 
+                          class="page-link" 
+                          (click)="ChangePage(page)">
+                          {{ page }}
+                        </button>
+                      </li>
+                    }
+
+                    <li class="page-item" [class.disabled]="currentPage === TotalPages">
+                      <button 
+                        class="page-link" 
+                        (click)="ChangePage(TotalPages)"
+                        [disabled]="currentPage === TotalPages"
+                        aria-label="Última página">
+                        <i class="fas fa-angle-double-right"></i>
+                      </button>
+                    </li>
+                  </ul>
+                </nav>
+              </div>
+            </div>
+          </div>
+        }
       }
     </div>
 
@@ -85,10 +178,17 @@
 
 @if (showModal) {
   <div class="modal d-block" tabindex="-1" style="background-color: rgba(0,0,0,0.5);">
-    <div class="modal-dialog">
-      <div class="modal-content">
-        <div class="modal-header">
-          <h5 class="modal-title">{{ isEditing ? 'Editar Sala' : 'Nueva Sala' }}</h5>
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+      <div class="modal-content shadow-lg border-0 rounded-3">
+        <div class="modal-header border-0 pb-0">
+          <div>
+            <h5 class="modal-title mb-0">
+              {{ isEditing ? 'Editar Sala' : 'Nueva Sala' }}
+            </h5>
+            <small class="text-muted">
+              Completa la información para administrar las salas del catálogo.
+            </small>
+          </div>
           <button type="button" class="btn-close" (click)="CloseModal()"></button>
         </div>
         <div class="modal-body">
@@ -104,13 +204,13 @@
             </div>
 
             <div class="row">
-              <div class="col-md-6 mb-3">
+              <div class="col-md-4 mb-3">
                 <label class="form-label">Número</label>
                 <input type="number" class="form-control" formControlName="roomNumber"
                        [class.is-invalid]="submitted && f['roomNumber'].errors">
               </div>
 
-              <div class="col-md-6 mb-3">
+              <div class="col-md-8 mb-3">
                 <label class="form-label">Materia</label>
                 <select class="form-select" formControlName="subjectId"
                         [class.is-invalid]="submitted && f['subjectId'].errors">
@@ -125,9 +225,11 @@
               </div>
             </div>
 
-            <div class="modal-footer px-0 pb-0 pt-3">
-              <button type="button" class="btn btn-secondary" (click)="CloseModal()">Cancelar</button>
-              <button type="submit" class="btn btn-primary">{{ isEditing ? 'Actualizar' : 'Guardar' }}</button>
+            <div class="modal-footer border-0 px-0 pb-0 pt-3">
+              <button type="button" class="btn btn-outline-secondary" (click)="CloseModal()">Cancelar</button>
+              <button type="submit" class="btn btn-primary">
+                {{ isEditing ? 'Actualizar' : 'Guardar' }}
+              </button>
             </div>
           </form>
         </div>

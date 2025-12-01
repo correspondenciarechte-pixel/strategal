@@ -17,6 +17,6 @@ export class SubjectService {
   constructor() { }
 
   GetAll(): Observable<ApiResponse<Subject[]>> {
-    return this.apiService.Get<Subject[]>('subjects');
+    return this.apiService.Get<Subject[]>('subjects/GetAllSubjects');
   }
 }

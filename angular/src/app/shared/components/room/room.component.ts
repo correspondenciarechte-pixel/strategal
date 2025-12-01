@@ -9,6 +9,7 @@ import { PageHeaderComponent } from '../page-header/page-header.component';
 import { PageContainerComponent } from '../page-container/page-container.component';
 import { ApiResponse } from '@app/core/models/api-response.model';
 import { SubjectService, Subject } from 'src/app/core/services/subject.service';
+import { ToastService } from 'src/app/core/services/toast.service';
 
 @Component({
   selector: 'app-rooms',
@@ -30,11 +31,16 @@ export class RoomComponent implements OnInit {
   isEditing: boolean = false;
   roomForm: FormGroup;
   submitted: boolean = false;
+  searchTerm: string = '';
+  selectedSubjectId: number | null = null;
+  currentPage: number = 1;
+  pageSize: number = 10;
 
   constructor(
     private fb: FormBuilder,
     private roomService: RoomService,
     private subjectService: SubjectService,
+    private toastService: ToastService,
     private cdr: ChangeDetectorRef,
     private router: Router
   ) {
@@ -54,9 +60,13 @@ this.roomForm = this.fb.group({
   LoadSubjects(): void {
     this.subjectService.GetAll().subscribe({
       next: (response: any) => {
-        this.subjects = response.data || []; 
+        const data = response?.data?.data ?? response?.data ?? [];
+        this.subjects = Array.isArray(data) ? data : [];
       },
-      error: (err) => console.error('Error cargando materias', err)
+      error: (err) => {
+        console.error('Error cargando materias', err);
+        this.subjects = [];
+      }
     });
   }
 
@@ -77,12 +87,105 @@ this.roomForm = this.fb.group({
           } else {
             this.rooms = [];
           }
+          this.currentPage = 1;
         },
         error: (err) => {
           console.error(err);
           this.rooms = [];
         }
       });
+  }
+  OnSearchChange(term: string): void {
+    this.searchTerm = term.trim().toLowerCase();
+    this.currentPage = 1;
+  }
+
+  OnSubjectFilterChange(subjectId: string): void {
+    const parsed = Number(subjectId);
+    this.selectedSubjectId = isNaN(parsed) || parsed === 0 ? null : parsed;
+    this.currentPage = 1;
+  }
+
+  ChangePage(page: number): void {
+    const totalPages = this.TotalPages;
+    if (page < 1 || page > totalPages) return;
+    this.currentPage = page;
+  }
+
+  get FilteredRooms(): Room[] {
+    let filtered = [...this.rooms];
+
+    if (this.searchTerm) {
+      filtered = filtered.filter((room) => {
+        const name = room.roomName?.toLowerCase() || '';
+        const number = room.roomNumber?.toString() || '';
+        const subjectName = room.subject?.name?.toLowerCase() || '';
+
+        return (
+          name.includes(this.searchTerm) ||
+          number.includes(this.searchTerm) ||
+          subjectName.includes(this.searchTerm)
+        );
+      });
+    }
+
+    if (this.selectedSubjectId) {
+      filtered = filtered.filter(
+        (room) => room.subjectId === this.selectedSubjectId || room.subject?.id === this.selectedSubjectId
+      );
+    }
+
+    return filtered;
+  }
+
+  get PaginatedRooms(): Room[] {
+    const start = (this.currentPage - 1) * this.pageSize;
+    return this.FilteredRooms.slice(start, start + this.pageSize);
+  }
+
+  get TotalPages(): number {
+    return Math.max(1, Math.ceil(this.FilteredRooms.length / this.pageSize));
+  }
+
+  GetPageNumbers(): number[] {
+    const pages: number[] = [];
+    const totalPages = this.TotalPages;
+    const maxPagesToShow = 5;
+    const halfPages = Math.floor(maxPagesToShow / 2);
+
+    let startPage = Math.max(1, this.currentPage - halfPages);
+    let endPage = Math.min(totalPages, this.currentPage + halfPages);
+
+    if (this.currentPage <= halfPages) {
+      endPage = Math.min(maxPagesToShow, totalPages);
+    }
+
+    if (this.currentPage > totalPages - halfPages) {
+      startPage = Math.max(1, totalPages - maxPagesToShow + 1);
+    }
+
+    for (let i = startPage; i <= endPage; i++) {
+      pages.push(i);
+    }
+
+    return pages;
+  }
+
+  get PageStart(): number {
+    if (this.FilteredRooms.length === 0) {
+      return 0;
+    }
+    return (this.currentPage - 1) * this.pageSize + 1;
+  }
+
+  get PageEnd(): number {
+    if (this.FilteredRooms.length === 0) {
+      return 0;
+    }
+    const candidate = this.currentPage * this.pageSize;
+    return candidate > this.FilteredRooms.length
+      ? this.FilteredRooms.length
+      : candidate;
   }
 
   OpenCreateModal(): void {
@@ -119,22 +222,28 @@ this.roomForm = this.fb.group({
     if (this.isEditing && roomData.id) {
       this.roomService.Update(roomData.id, roomData).subscribe({
         next: () => {
+          this.toastService.ShowSuccess('Sala actualizada correctamente', 'Éxito');
           this.LoadRooms();
           this.CloseModal();
         },
         error: (err: any) => {
           console.error(err);
+          const message = err?.error?.message || 'Error al actualizar la sala';
+          this.toastService.ShowError(message, 'Error');
           this.isLoading = false;
         }
       });
     } else {
       this.roomService.Create(roomData).subscribe({
         next: () => {
+          this.toastService.ShowSuccess('Sala creada correctamente', 'Éxito');
           this.LoadRooms();
           this.CloseModal();
         },
         error: (err: any) => {
           console.error(err);
+          const message = err?.error?.message || 'Error al crear la sala';
+          this.toastService.ShowError(message, 'Error');
           this.isLoading = false;
         }
       });

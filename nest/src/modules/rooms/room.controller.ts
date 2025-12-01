@@ -23,8 +23,8 @@ export class RoomController {
   }
 
   @Post()
-  async Create(@Body() body: { roomName: string; roomNumber: number; subject: Subject }) {
-    return await this.roomService.Create(body.roomName, body.roomNumber, body.subject);
+  async Create(@Body() body: { roomName: string; roomNumber: number; subjectId: number }) {
+    return await this.roomService.Create(body.roomName, body.roomNumber, body.subjectId);
   }
 
   @Patch(':id')
