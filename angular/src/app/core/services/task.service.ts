@@ -71,7 +71,12 @@ export class TaskService {
   }
 
   GetMyTasks(): Observable<Task[]> {
-    return this.GetMyTasksFiltered({ excludeCompleted: true, limit: 10 }).pipe(
+    return this.GetMyTasksFiltered({ 
+      excludeCompleted: true, 
+      limit: 10,
+      sortBy: 'priority',
+      sortOrder: 'DESC'
+    }).pipe(
       map(response => response.tasks)
     );
   }
@@ -102,6 +107,7 @@ export class TaskService {
     if (filters.limit) params['limit'] = filters.limit.toString();
     if (filters.sortBy) params['sortBy'] = filters.sortBy;
     if (filters.sortOrder) params['sortOrder'] = filters.sortOrder;
+    if (filters.excludeCompleted !== undefined) params['excludeCompleted'] = String(filters.excludeCompleted);
 
     return params;
   }
