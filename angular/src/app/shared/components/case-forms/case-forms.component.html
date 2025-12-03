@@ -1,8 +1,8 @@
-<div class="modal-overlay" *ngIf="isVisible" (click)="CloseModal()">
-  <div class="modal-content" (click)="$event.stopPropagation()">
-    <div class="modal-header">
+<div class="modal-overlay" *ngIf="isVisible" (click)="OnBackdropClick($event)">
+  <div class="modal-content" (click)="PreventModalClose($event)" (mousedown)="PreventModalClose($event)">
+  <div class="modal-header">
       <h4 class="modal-title">{{ isEditMode ? 'Editar expediente' : 'Crear expediente nuevo' }}</h4>
-      <button type="button" class="btn-close" (click)="CloseModal()">
+        <button type="button" class="btn-close" (click)="CloseModal(true)">
         <span class="material-symbols-outlined">close</span>
       </button>
     </div>
@@ -361,7 +361,7 @@
       <button 
         type="button" 
         class="btn btn-outline-secondary" 
-        (click)="CloseModal()"
+        (click)="OnCancel()"
         [disabled]="isSubmitting">
         Cancelar
       </button>
