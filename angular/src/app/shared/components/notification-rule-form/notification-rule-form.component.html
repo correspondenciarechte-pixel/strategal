@@ -1,0 +1,433 @@
+<div class="notification-rules-container">
+  <!-- Filters section -->
+  <div class="filters-section">
+    <div class="row align-items-center">
+      <div class="col-md-3">
+        <select class="form-select filter-select" [value]="selectedTriggerType" (change)="OnTriggerTypeFilterChange($event)">
+          <option value="all">Todos los tipos</option>
+          <option value="evento">Evento</option>
+          <option value="periodico">Periódico</option>
+        </select>
+      </div>
+      <div class="col-md-3">
+        <select class="form-select filter-select" [value]="selectedSubjectId" (change)="OnSubjectFilterChange($event)">
+          <option [value]="null">Todas las materias</option>
+          <option *ngFor="let subject of Subjects" [value]="subject.id">
+            {{ subject.name }}
+          </option>
+        </select>
+      </div>
+      <div class="col-md-3">
+        <select class="form-select filter-select" [value]="selectedAuthId" (change)="OnAuthorityFilterChange($event)">
+          <option [value]="null">Todas las autoridades</option>
+          <option *ngFor="let auth of Authorities" [value]="auth.id">
+            {{ auth.name }}
+          </option>
+        </select>
+      </div>
+      <div class="col-md-3 text-end">
+        <span class="results-count">{{ totalRules }} resultados</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="table-container">
+    <div class="table-responsive">
+      <table class="table tasks-table">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Materia</th>
+            <th>Autoridad</th>
+            <th>Tabla</th>
+            <th>Header</th>
+            <th>Tipo</th>
+            <th>Acción/Periodo</th>
+            <th>A quiénes</th>
+            <th>Canales</th>
+            <th>Estado</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let rule of paginatedRules" class="task-row">
+            <td>{{ rule.Id }}</td>
+            <td>{{ GetSubjectName(rule.SubjectId) }}</td>
+            <td class="authority-cell">{{ GetAuthorityName(rule.AuthId) }}</td>
+            <td>{{ GetTableName(rule) }}</td>
+            <td>{{ GetHeaderName(rule) }}</td>
+            <td>
+              <span class="badge" [class.badge-event]="rule.TriggerType === 1" [class.badge-periodic]="rule.TriggerType === 2">
+                {{ rule.TriggerType === 1 ? 'Evento' : 'Periódico' }}
+              </span>
+            </td>
+            <td class="action-cell">
+              <span *ngIf="rule.TriggerType === 1">
+                Al cambiar tabla
+              </span>
+              <span *ngIf="rule.TriggerType === 2">
+                <span *ngIf="HasValidDaysBeforeLag(rule)">
+                  {{ rule.DaysBeforeLag }}d antes
+                </span>
+                <span *ngIf="!HasValidDaysBeforeLag(rule) && HasValidDaysAfterLag(rule)">
+                  {{ rule.DaysAfterLag }}d después
+                </span>
+                <span *ngIf="!HasValidDaysBeforeLag(rule) && !HasValidDaysAfterLag(rule)">
+                  -
+                </span>
+              </span>
+            </td>
+            <td>{{ GetRecipientsText(rule) }}</td>
+            <td>{{ GetChannelsText(rule.Channel) }}</td>
+            <td>
+              <label class="toggle-switch-table" (click)="$event.stopPropagation()">
+                <input type="checkbox" [checked]="rule.IsActive" (click)="ToggleRuleStatus(rule, $event); $event.stopPropagation()">
+                <span class="toggle-slider-table"></span>
+              </label>
+            </td>
+            <td class="actions-cell">
+              <button class="btn-icon btn-edit" (click)="OpenEditModal(rule); $event.stopPropagation()" title="Editar">
+                <i class="bi bi-pencil-fill"></i>
+              </button>
+              <button class="btn-icon btn-delete" (click)="DeleteRule(rule.Id!); $event.stopPropagation()" title="Eliminar">
+                <i class="bi bi-trash-fill"></i>
+              </button>
+            </td>
+          </tr>
+          <tr *ngIf="paginatedRules.length === 0" class="task-row">
+            <td colspan="11" class="empty-state">
+              <i class="bi bi-inbox"></i>
+              <p *ngIf="Rules.length === 0">No hay reglas creadas</p>
+              <p *ngIf="Rules.length > 0">No hay reglas que coincidan con los filtros seleccionados</p>
+              <button *ngIf="Rules.length === 0" class="btn btn-primary" (click)="OpenCreateModal()">Crear primera regla</button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Pagination Section -->
+    <div *ngIf="totalRules > 0" class="pagination-section">
+      <div class="row align-items-center">
+        <!-- Items per page selector -->
+        <div class="col-md-3">
+          <div class="page-size-selector">
+            <label for="pageSize" class="form-label mb-0">Items por página:</label>
+            <select 
+              id="pageSize"
+              class="form-select form-select-sm" 
+              (change)="OnPageSizeChange($event)">
+              <option *ngFor="let size of pageSizeOptions" [value]="size" [selected]="size === rulesPerPage">{{ size }}</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Page info -->
+        <div class="col-md-3">
+          <div class="page-info">
+            Mostrando <strong>{{ GetStartIndex() }}</strong> - <strong>{{ GetEndIndex() }}</strong> de <strong>{{ totalRules }}</strong>
+          </div>
+        </div>
+
+        <!-- Pagination controls -->
+        <div class="col-md-6">
+          <nav aria-label="Paginación de reglas">
+            <ul class="pagination justify-content-end mb-0">
+              <!-- First page button -->
+              <li class="page-item" [class.disabled]="currentPage === 1">
+                <button 
+                  class="page-link" 
+                  (click)="GoToFirstPage()"
+                  [disabled]="currentPage === 1"
+                  aria-label="Primera página">
+                  <i class="fas fa-angle-double-left"></i>
+                </button>
+              </li>
+
+              <!-- Previous page button -->
+              <li class="page-item" [class.disabled]="currentPage === 1">
+                <button 
+                  class="page-link" 
+                  (click)="GoToPreviousPage()"
+                  [disabled]="currentPage === 1"
+                  aria-label="Página anterior">
+                  <i class="fas fa-angle-left"></i>
+                </button>
+              </li>
+
+              <!-- Page numbers -->
+              <li *ngFor="let page of GetPageNumbers()" class="page-item" [class.active]="page === currentPage">
+                <button 
+                  class="page-link" 
+                  (click)="GoToPage(page)">
+                  {{ page }}
+                </button>
+              </li>
+
+              <!-- Next page button -->
+              <li class="page-item" [class.disabled]="currentPage === totalPages">
+                <button 
+                  class="page-link" 
+                  (click)="GoToNextPage()"
+                  [disabled]="currentPage === totalPages"
+                  aria-label="Página siguiente">
+                  <i class="fas fa-angle-right"></i>
+                </button>
+              </li>
+
+              <!-- Last page button -->
+              <li class="page-item" [class.disabled]="currentPage === totalPages">
+                <button 
+                  class="page-link" 
+                  (click)="GoToLastPage()"
+                  [disabled]="currentPage === totalPages"
+                  aria-label="Última página">
+                  <i class="fas fa-angle-double-right"></i>
+                </button>
+              </li>
+            </ul>
+          </nav>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" *ngIf="ShowModal" (click)="CloseModal()">
+    <div class="modal-container" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h2>{{ IsEditMode ? 'Editar Regla de Notificación' : 'Nueva Regla de Notificación' }}</h2>
+        <button class="btn-close" (click)="CloseModal()">
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <form [formGroup]="RuleForm" (ngSubmit)="OnSubmit()">
+          
+          <div class="form-section">
+            <h3>Información Básica</h3>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="subjectId" class="form-label">Materia *</label>
+                <select id="subjectId" formControlName="subjectId">
+                  <option [ngValue]="null" disabled>Selecciona una materia...</option>
+                  <option *ngFor="let subject of Subjects" [ngValue]="subject.id">
+                    {{ subject.name }}
+                  </option>
+                </select>
+                <div class="error-message" *ngIf="RuleForm.get('subjectId')?.invalid && RuleForm.get('subjectId')?.touched">
+                  Debes seleccionar una materia
+                </div>
+              </div>
+              <div class="form-group">
+                <label for="authId" class="form-label">Autoridad *</label>
+                <select id="authId" formControlName="authId" [disabled]="IsLoadingAuthorities || !RuleForm.get('subjectId')?.value">
+                  <option [ngValue]="null" disabled>Selecciona una autoridad...</option>
+                  <option *ngIf="IsLoadingAuthorities" [ngValue]="''" disabled>Cargando autoridades...</option>
+                  <option *ngFor="let auth of FilteredAuthorities" [ngValue]="auth.id">
+                    {{ auth.name }}
+                  </option>
+                </select>
+                <small class="form-text text-muted">
+                  <i class="bi bi-info-circle"></i> Selecciona una autoridad para habilitar las tablas
+                </small>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="tableId" class="form-label">Tabla *</label>
+                <select 
+                  id="tableId" 
+                  formControlName="tableId" 
+                  [disabled]="IsTableSelectDisabled"
+                  [class.select-disabled]="IsTableSelectDisabled">
+                  <option [ngValue]="null" disabled>Selecciona una tabla...</option>
+                  <option *ngIf="IsLoadingTables" [ngValue]="''" disabled>Cargando tablas...</option>
+                  <option *ngIf="IsCheckingTrackingHeaders" [ngValue]="''" disabled>Verificando disponibilidad...</option>
+                  <option *ngFor="let table of FilteredTables" [ngValue]="table.id">
+                    {{ table.tableName }}
+                  </option>
+                </select>
+                <small *ngIf="ShowNoTrackingHeadersMessage" class="form-text text-warning">
+                  <i class="bi bi-exclamation-triangle"></i> Esta autoridad no tiene tablas de seguimiento
+                </small>
+                <div class="error-message" *ngIf="RuleForm.get('tableId')?.invalid && RuleForm.get('tableId')?.touched && !IsTableSelectDisabled">
+                  Debes seleccionar una tabla
+                </div>
+              </div>
+              <div class="form-group">
+                <label for="headerId" class="form-label">Header *</label>
+                <select 
+                  id="headerId" 
+                  formControlName="headerId" 
+                  [disabled]="IsHeaderSelectDisabled"
+                  [class.select-disabled]="IsHeaderSelectDisabled">
+                  <option [ngValue]="null" disabled>Selecciona un header...</option>
+                  <option *ngIf="IsLoadingHeaders" [ngValue]="''" disabled>Cargando headers...</option>
+                  <option *ngIf="IsCheckingTrackingHeaders" [ngValue]="''" disabled>Verificando disponibilidad...</option>
+                  <option *ngFor="let header of FilteredHeaders" [ngValue]="header.id">
+                    {{ header.headerName }}
+                  </option>
+                </select>
+                <small *ngIf="ShowNoTrackingHeadersMessage" class="form-text text-warning">
+                  <i class="bi bi-exclamation-triangle"></i> Esta autoridad no tiene headers de seguimiento
+                </small>
+                <div class="error-message" *ngIf="RuleForm.get('headerId')?.invalid && RuleForm.get('headerId')?.touched && !IsHeaderSelectDisabled">
+                  Debes seleccionar un header
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-section">
+            <h3>Tipo de Disparador</h3>
+            <div class="radio-group">
+              <label class="radio-option">
+                <input type="radio" formControlName="triggerType" [value]="1" name="triggerType">
+                <div class="radio-content">
+                  <span>Evento</span>
+                  <small>Se dispara cuando ocurre un cambio en la tabla</small>
+                </div>
+              </label>
+              <label class="radio-option">
+                <input type="radio" formControlName="triggerType" [value]="2" name="triggerType">
+                <div class="radio-content">
+                  <span>Periódico</span>
+                  <small>Se dispara en función del rezago configurado</small>
+                </div>
+              </label>
+            </div>  
+          </div>
+
+          <div class="form-section" *ngIf="IsTriggerTypePeriodic">
+            <h3>Configuración de Rezago</h3>
+            <div class="form-row lag-config-row">
+              <div class="form-group lag-radio-group">
+                <div class="radio-group lag-time-radio">
+                  <label class="radio-option">
+                    <input type="radio" formControlName="lagTimeType" value="before" name="lagTimeType">
+                    <div class="radio-content">
+                      <span>Antes del rezago</span>
+                      <small>Notificar preventivamente antes de que se cumpla el plazo</small>
+                    </div>
+                  </label>
+                  <label class="radio-option">
+                    <input type="radio" formControlName="lagTimeType" value="after" name="lagTimeType">
+                    <div class="radio-content">
+                      <span>Después del rezago</span>
+                      <small>Notificar cuando ya se ha cumplido el plazo</small>
+                    </div>
+                  </label>
+                </div>
+              </div>
+              <div class="form-group lag-days-input">
+                <label for="lagDays" class="form-label">
+                  Número de días {{ RuleForm.get('lagTimeType')?.value === 'before' ? 'antes' : 'después' }} *
+                </label>
+                <input 
+                  id="lagDays" 
+                  type="number" 
+                  formControlName="lagDays" 
+                  min="0" 
+                  placeholder="Ej: 5">
+                <small class="form-text">
+                  {{ RuleForm.get('lagTimeType')?.value === 'before' 
+                    ? 'Se enviará la notificación X días antes de que se cumpla el rezago' 
+                    : 'Se enviará la notificación X días después de que se haya cumplido el rezago' }}
+                </small>
+              
+              </div>
+            </div>
+          </div>
+
+          <div class="form-section">
+            <h3>Destinatarios</h3>
+            <div class="checkbox-group">
+              <label class="checkbox-option">
+                <input type="checkbox" formControlName="isSendToUsers" id="isSendToUsers">
+                <span><i class="bi bi-person-fill"></i> Enviar a Usuarios</span>
+              </label>
+              <label class="checkbox-option">
+                <input type="checkbox" formControlName="isSendToClients" id="isSendToClients">
+                <span><i class="bi bi-people-fill"></i> Enviar a Clientes</span>
+              </label>
+            </div>
+            <div class="error-message" *ngIf="!HasAtLeastOneRecipient && (RuleForm.get('isSendToUsers')?.touched || RuleForm.get('isSendToClients')?.touched)">
+              Debes seleccionar al menos un destinatario
+            </div>
+          </div>
+
+          <div class="form-section">
+            <h3>Canal de Notificación</h3>
+            <div class="checkbox-group">
+              <label class="checkbox-option">
+                <input type="checkbox" formControlName="channelEmail" id="channelEmail">
+                <span><i class="bi bi-envelope-fill"></i> Email</span>
+              </label>
+              <label class="checkbox-option">
+                <input type="checkbox" formControlName="channelPlatform" id="channelPlatform">
+                <span><i class="bi bi-bell-fill"></i> Plataforma</span>
+              </label>
+            </div>
+            <div class="error-message" *ngIf="!HasAtLeastOneChannel && (RuleForm.get('channelEmail')?.touched || RuleForm.get('channelPlatform')?.touched)">
+              Debes seleccionar al menos un canal
+            </div>
+          </div>
+
+          <div class="form-section">
+            <div class="template-header">
+              <label for="templateTextarea" class="form-label">Plantilla del Mensaje *</label>
+              <button type="button" class="btn-variables" (click)="ToggleVariablesHelper()">
+                <i class="bi bi-code-square"></i> Variables disponibles
+              </button>
+            </div>
+            
+            <div class="variables-helper" *ngIf="ShowVariablesHelper">
+              <h4>Variables Disponibles</h4>
+              <p class="helper-description">Haz clic en una variable para insertarla en el mensaje</p>
+              <div class="variables-list">
+                <div *ngFor="let variable of TemplateVariables" 
+                     class="variable-item" 
+                     (click)="InsertVariable(variable.Key)">
+                  <code>{{ variable.Key }}</code>
+                  <small>{{ variable.Description }}</small>
+                </div>
+              </div>
+            </div>
+
+            <textarea 
+              id="templateTextarea"
+              formControlName="template" 
+              class="template-textarea" 
+              rows="8"
+              placeholder="Escribe el mensaje de la notificación..."></textarea>
+
+            <div class="error-message" *ngIf="RuleForm.get('template')?.invalid && RuleForm.get('template')?.touched">
+              La plantilla del mensaje es requerida
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <div class="form-actions-left">
+              <label class="toggle-switch">
+                <input type="checkbox" formControlName="isActive" id="isActive">
+                <span class="toggle-slider"></span>
+                <span class="toggle-label">{{ RuleForm.get('isActive')?.value ? 'Activa' : 'Inactiva' }}</span>
+              </label>
+            </div>
+            <div class="form-actions-right">
+              <button type="button" class="btn btn-secondary" (click)="OnCancel()">
+                Cancelar
+              </button>
+              <button type="submit" class="btn btn-primary" [disabled]="RuleForm.invalid || !HasAtLeastOneRecipient || !HasAtLeastOneChannel">
+                {{ IsEditMode ? 'Actualizar' : 'Guardar' }} Regla
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+</div>

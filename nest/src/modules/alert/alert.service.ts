@@ -106,7 +106,7 @@ export class AlertsService {
           ? `Estimado abogado ${nameOrUsername}, se le ha asignado el expediente ${task?.title}. Revise su panel para más detalles.`
           : `Estimado abogado ${nameOrUsername}, se le ha asignado la tarea ${task?.title}. Revise su panel para más detalles.`;
 
-        await this.mailService.sendEmail(user.email, subject, message);
+        await this.mailService.SendEmail([user.email], subject, message);
       }
     } catch (error) {
       this.logger.error(`Error sending email notification: ${error.message}`, error.stack);
@@ -152,8 +152,8 @@ export class AlertsService {
     try {
       if (user.email) {
         const nameOrUsername = user.firstName || user.username || '';
-        await this.mailService.sendEmail(
-          user.email,
+        await this.mailService.SendEmail(
+          [user.email],
           'Asignación de Expediente - Strategal',
           `Estimado abogado ${nameOrUsername}, se le ha asignado el expediente ${caseFile?.caseNumber || caseFileId}. Revise su panel para más detalles.`
         );
@@ -237,7 +237,7 @@ export class AlertsService {
           <p>Saludos,<br>Equipo Strategal</p>
         `;
 
-        await this.mailService.sendEmail(user.email, subject, message, htmlMessage);
+        await this.mailService.SendEmail([user.email], subject, message, htmlMessage);
       }
     } catch (error) {
       this.logger.error(`Error sending overdue cases email notification: ${error.message}`, error.stack);

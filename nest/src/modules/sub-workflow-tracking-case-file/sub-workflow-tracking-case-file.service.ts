@@ -11,6 +11,7 @@ import { CreateSubWorkflowStatusDto } from './dto/create-sub-workflow-status.dto
 import { CreateSubWorkflowTableChangeDto } from './dto/create-sub-workflow-table-change.dto';
 import { DocumentsService } from '../document/document.service';
 import { OverdueCasesService } from '../overdue-cases/overdue-cases.service';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 
 interface FetchTableDataParams {
   tableId?: number;
@@ -80,6 +81,7 @@ export class SubWorkflowTrackingCaseFileService {
     private readonly trackingHeaderRepository: Repository<TrackingHeader>,
     private readonly documentsService: DocumentsService,
     private readonly overdueCasesService: OverdueCasesService,
+    private readonly eventEmitter: EventEmitter2,
   ) {}
 
   async FetchTableData(params: FetchTableDataParams): Promise<SubWorkflowTableData> {
@@ -541,6 +543,20 @@ export class SubWorkflowTrackingCaseFileService {
       dto.comments,
     );
 
+    this.eventEmitter.emit('workflow.value_updated', {
+        tableId: trackingTable.id,     
+        headerId: trackingHeader.id, 
+        caseFileId: caseFile.id,
+        
+        subjectId: caseFile.subject?.id,
+        authId: caseFile.authority?.id,
+        
+        newValue: normalizedValues.valueText || normalizedValues.trackingDate,
+        userId: userId,
+        numeroExpediente: caseFile.caseNumber,
+        nombreCliente: 'Cliente'
+    });
+
     await this.CreateTableChangeIfNeeded(
       lastChange,
       previousTracking,
@@ -565,7 +581,7 @@ export class SubWorkflowTrackingCaseFileService {
       this.subWorkflowTableRepository.findOne({ where: { id: dto.trackingTableId } }),
       this.subWorkflowHeaderRepository.findOne({ 
         where: { id: dto.trackingHeaderId },
-        relations: ['trackingTable']
+       relations: ['subject', 'authority']
       }),
     ]);
 

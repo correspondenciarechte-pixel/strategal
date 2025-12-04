@@ -376,7 +376,10 @@ async CreateMultipleTasksForCaseFile(caseFileId: number, tasksData: CreateTaskDt
           statusTask: { name: Not('Completada') }
         }
       ],
-      order: { createdAt: 'DESC' },
+      order: { 
+        priority: { order: 'ASC' },
+        createdAt: 'DESC' 
+      },
       take: 10
     };
 
@@ -452,14 +455,19 @@ async CreateMultipleTasksForCaseFile(caseFileId: number, tasksData: CreateTaskDt
       queryBuilder.andWhere('task.createdAt <= :customEndDate', { customEndDate: filters.endDate });
     }
 
-    const sortBy = filters.sortBy || 'createdAt';
+    const sortBy = filters.sortBy;
     const sortOrder = filters.sortOrder || 'DESC';
 
-    const allowedSortFields = ['createdAt', 'updatedAt', 'title', 'priority', 'dueDate'];
-    if (allowedSortFields.includes(sortBy)) {
+    const allowedSortFields = ['createdAt', 'updatedAt', 'title', 'dueDate'];
+
+    if (sortBy === 'priority') {
+      queryBuilder.orderBy('priority.order', sortOrder);
+      queryBuilder.addOrderBy('task.createdAt', 'DESC');
+    } else if (sortBy && allowedSortFields.includes(sortBy)) {
       queryBuilder.orderBy(`task.${sortBy}`, sortOrder);
     } else {
-      queryBuilder.orderBy('task.createdAt', 'DESC');
+      queryBuilder.orderBy('priority.order', 'DESC');
+      queryBuilder.addOrderBy('task.createdAt', 'DESC');
     }
 
     const page = filters.page || 1;

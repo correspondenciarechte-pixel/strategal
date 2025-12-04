@@ -73,6 +73,18 @@ export class SidebarComponent implements OnInit, AfterViewInit {
                     route: '/dashboard'
                 },
                 {
+                    id: 'task-template',
+                    name: 'Plantilla de Tarea',
+                    icon: 'bi-file-earmark-plus',
+                    route: '/dashboard/task-template', 
+                },
+                {
+                    id: 'clients',
+                    name: 'Clientes',
+                    icon: 'bi-people',
+                    route: '/clients'
+                },
+                {   
                     id: 'tareas',
                     name: 'Tareas',
                     icon: 'bi-list-check',
@@ -83,32 +95,12 @@ export class SidebarComponent implements OnInit, AfterViewInit {
                     name: 'Avisos',
                     icon: 'bi-bell',
                     route: '/notifications'
-                },
-                {
-                    id: 'clients',
-                    name: 'Clientes',
-                    icon: 'bi-people',
-                    route: '/clients'
-                }
-            ]
-        },
-        {
-            id: 'Expedientes',
-            name: 'Expedientes',
-            icon: 'bi-file-earmark-text',
-            expanded: true,
-            items: [
-                {
-                    id: 'boletines',
-                    name: 'Todos los boletines',
-                    icon: 'bi-journal-text',
-                    route: '/boletines'
                 }
             ]
         },
         {
             id: 'administration',
-            name: 'Gestión de Usuarios',
+            name: 'Gestión de sistema',
             icon: 'bi-people',
             expanded: false,
             minRole: 'Admin',
@@ -126,9 +118,38 @@ export class SidebarComponent implements OnInit, AfterViewInit {
                     icon: 'bi-person-plus',
                     route: '/users/create',
                     minRole: 'Admin'
+                },
+                {
+                    id: 'rooms-config',
+                    name: 'Salas',
+                    icon: 'bi-tools', 
+                    route: '/configuraciones/salas', 
+                    minRole: 'Moderator'
+                },
+                {
+                    id: 'notifications-scheduled',
+                    name: 'Avisos Programados',
+                    icon: 'bi bi-calendar-check',
+                    route: '/scheduled-notifications', 
+                },
+            ]
+        },
+        {
+            id: 'Expedientes',
+            name: 'Expedientes',
+            icon: 'bi-file-earmark-text',
+            expanded: true,
+            items: [
+                {
+                    id: 'boletines',
+                    name: 'Todos los boletines',
+                    icon: 'bi-journal-text',
+                    route: '/boletines'
                 }
             ]
         }
+        
+       
         // ⚠️ Commented out - Not currently in use
         // {
         //     id: 'settings',

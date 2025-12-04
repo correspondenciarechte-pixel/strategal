@@ -42,7 +42,7 @@
                 role="button" 
                 data-bs-toggle="dropdown" 
                 aria-expanded="false">
-                    <span class="badge bg-light text-dark me-2 px-3 py-2 rounded-pill">{{ userRoleDisplay() }}</span>
+                    <span class="badge bg-light text-dark me-2 px-3 py-2 rounded-pill">{{ userFullName() }}</span>
                     <div class="user-initials-circle bg-success text-white d-flex align-items-center justify-content-center">
                         {{ GetUserInitials() }}
                     </div>
@@ -85,7 +85,7 @@
                     <div class="user-initials-circle bg-success text-white d-flex align-items-center justify-content-center">
                         {{ GetUserInitials() }}
                     </div>
-                    <span class="badge bg-light text-dark ms-2 px-2 py-1 rounded-pill d-none d-sm-inline">{{ userRoleDisplay() }}</span>
+                    <span class="badge bg-light text-dark ms-2 px-2 py-1 rounded-pill d-none d-sm-inline">{{ userFullName() }}</span>
                 </a>
                 <ul class="dropdown-menu dropdown-menu-end shadow-lg border-0" aria-labelledby="userDropdownMobile">
                     <li>
