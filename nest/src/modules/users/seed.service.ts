@@ -516,7 +516,25 @@ export class SeedService implements OnModuleInit {
             { headerName: 'Sentencia', authorityId: scjn?.id || 11, subjectId: amparoSubjectId, color: '#85C1E2', displayOrder: 8, lagDays: 30 },
         ];
 
-        const allHeaders = [...tjajalHeaders, ...tfjaHeaders, ...impiHeaders, ...cdJudicialFederalHeaders, ...scjnHeaders];
+        const arrendamientoAuth = await this.authorityService.FindByName('Control de Arrendamientos');
+        const civilSubjectId = 6; 
+
+        const arrendamientoHeaders = [
+            { headerName: 'ID', authorityId: arrendamientoAuth?.id, subjectId: civilSubjectId, color: null, displayOrder: 1, lagDays: null },
+            { headerName: 'Expediente', authorityId: arrendamientoAuth?.id, subjectId: civilSubjectId, color: null, displayOrder: 2, lagDays: null },
+            // COLUMNAS NUEVAS
+            { headerName: 'Arrendador', authorityId: arrendamientoAuth?.id, subjectId: civilSubjectId, color: null, displayOrder: 3, lagDays: null },
+            { headerName: 'Arrendatario', authorityId: arrendamientoAuth?.id, subjectId: civilSubjectId, color: null, displayOrder: 4, lagDays: null },
+            // COLUMNAS EXTRAS
+            { headerName: 'Ubicación', authorityId: arrendamientoAuth?.id, subjectId: civilSubjectId, color: null, displayOrder: 5, lagDays: null },
+            { headerName: 'Observaciones', authorityId: arrendamientoAuth?.id, subjectId: civilSubjectId, color: null, displayOrder: 6, lagDays: null },
+            { headerName: 'Firma de Contrato', authorityId: arrendamientoAuth?.id, subjectId: civilSubjectId, color: '#4ECDC4', displayOrder: 7, lagDays: null },
+            { headerName: 'Renovación', authorityId: arrendamientoAuth?.id, subjectId: civilSubjectId, color: '#F7DC6F', displayOrder: 8, lagDays: 365 },
+            { headerName: 'Terminación', authorityId: arrendamientoAuth?.id, subjectId: civilSubjectId, color: '#FF6B6B', displayOrder: 9, lagDays: null },
+        ];
+
+
+        const allHeaders = [...tjajalHeaders, ...tfjaHeaders, ...impiHeaders, ...cdJudicialFederalHeaders, ...scjnHeaders, ...arrendamientoHeaders];
 
         for (const headerData of allHeaders) {
             const existingHeader = await this.trackingHeaderRepository.findOne({

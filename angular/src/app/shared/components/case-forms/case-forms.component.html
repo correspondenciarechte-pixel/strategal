@@ -56,6 +56,28 @@
           </div>
         </div>
 
+        @if (isLeaseAuthority) {
+          <div class="row mb-3">
+            <div class="col-md-12">
+              <div class="card bg-light border-0">
+                <div class="card-body py-2">
+                  <label class="form-label fw-bold mb-2">Rol del Cliente en el Contrato:</label>
+                  <div class="d-flex gap-4">
+                    <div class="form-check">
+                      <input class="form-check-input" type="radio" id="roleLandlord" [value]="true" formControlName="isLandlord">
+                      <label class="form-check-label" for="roleLandlord">Arrendador</label>
+                    </div>
+                    <div class="form-check">
+                      <input class="form-check-input" type="radio" id="roleTenant" [value]="false" formControlName="isLandlord">
+                      <label class="form-check-label" for="roleTenant">Arrendatario</label>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        }
+
           @if (IsAmparoSelected()) {
             <div class="row mb-3">
               <div class="col-md-6">

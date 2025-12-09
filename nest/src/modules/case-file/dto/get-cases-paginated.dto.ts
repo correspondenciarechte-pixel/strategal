@@ -52,4 +52,12 @@ export class GetCasesPaginatedDto {
     return value;
   })
   isOverdue?: boolean;
+
+  @IsOptional()
+  @Transform(({ value }) => {
+    if (value === 'true') return true;
+    if (value === 'false') return false;
+    return value;
+  })
+  isLandlord: boolean | null; 
 }

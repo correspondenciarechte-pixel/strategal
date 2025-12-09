@@ -167,6 +167,7 @@ export class CaseFilesService {
       subject: subject,
       authority: authority,
       client: clientToAssign,
+      isLandlord: caseFileData.isLandlord,
       isDirectAppeal: isAmparo ? (caseFileData.isDirectAppeal ?? null) : null,
     });
 
@@ -391,7 +392,8 @@ export class CaseFilesService {
       clientId: request.clientId,
       newClient: request.newClient,
       isDirectAppeal: request.isDirectAppeal,
-      sourceCaseNumber: request.sourceCaseNumber
+      sourceCaseNumber: request.sourceCaseNumber,
+      isLandlord: request.isLandlord,
     };
   }
 

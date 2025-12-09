@@ -38,6 +38,7 @@ interface CaseFileForEdit {
   client: { id: number; name: string; email: string; phoneNumber: string };
   assignedUsers: Array<{ id: number; firstName: string; lastName: string; email: string }>;
   isDirectAppeal?: boolean | null;
+  isLandlord?: boolean | null;
 }
 
 interface Room {
@@ -92,6 +93,7 @@ export class CaseFormsComponent implements OnInit, OnChanges {
   protected filteredRooms: Room[] = [];
   protected isLoadingRooms: boolean = false;
   protected locationOptions: string[] = ['Presencial', 'En línea'];
+  protected isLeaseAuthority: boolean = false;
 
   constructor() {
     this.caseForm = this.fb.group({
@@ -109,13 +111,35 @@ export class CaseFormsComponent implements OnInit, OnChanges {
       isDirectAppeal: [null],
       sourceCaseNumber: [''],
       newClientAddress: [{ value: '', disabled: true }],
+      isLandlord: [null]
     });
   }
 
   ngOnInit(): void {
     if (this.isVisible) {
       this.InitializeComponent();
+      this.caseForm.get('authorityId')?.valueChanges.subscribe(id => {
+      this.CheckIfLeaseAuthority(id);
+    });
     }
+  }
+
+  private CheckIfLeaseAuthority(authorityId?: string | number): void {
+    const subjectId = this.caseForm.get('subjectId')?.value;
+    const subject = this.subjects.find(s => s.id == subjectId);
+
+    if (subject && subject.name.trim().toLowerCase() === 'civil') {
+      this.isLeaseAuthority = true;
+
+      if (this.caseForm.get('isLandlord')?.value === null && !this.isEditMode) {
+        this.caseForm.get('isLandlord')?.setValue(true);
+      }
+    } else {
+      this.isLeaseAuthority = false;
+      this.caseForm.get('isLandlord')?.setValue(null);
+    }
+    
+    this.cdr.detectChanges();
   }
 
   ngOnChanges(changes: SimpleChanges): void {
@@ -215,6 +239,7 @@ export class CaseFormsComponent implements OnInit, OnChanges {
         authorityId: caseData.authority?.id || '',
         isDirectAppeal: caseData.isDirectAppeal ?? null,
         roomId: caseData.room?.id || '',
+        isLandlord: caseData.isLandlord ?? null
       });
 
       if (caseData.subject?.id) {
@@ -222,6 +247,13 @@ export class CaseFormsComponent implements OnInit, OnChanges {
         this.LoadAuthorities(),
         this.LoadRooms() 
       ]);
+      
+      if (caseData.authority?.id) {
+           const loadedAuth = this.authorities.find(a => a.id === caseData.authority?.id);
+           if (loadedAuth && loadedAuth.name.toLowerCase().includes('arrendamiento')) {
+             this.isLeaseAuthority = true;
+           }
+        }
     }
 
       if (caseData.client) {
@@ -523,6 +555,8 @@ export class CaseFormsComponent implements OnInit, OnChanges {
   protected async OnSubjectChange(): Promise<void> {
   this.caseForm.get('authorityId')?.setValue('');
   this.caseForm.get('roomId')?.setValue('');
+
+  this.CheckIfLeaseAuthority();
   
   await Promise.all([
     this.LoadAuthorities(),
@@ -580,6 +614,10 @@ export class CaseFormsComponent implements OnInit, OnChanges {
   
     if (formValues.authorityId) {
       formData.append('authorityId', formValues.authorityId.toString());
+    }
+
+    if (this.isLeaseAuthority && formValues.isLandlord !== null && formValues.isLandlord !== undefined) {
+      formData.append('isLandlord', formValues.isLandlord.toString());
     }
     
     if (this.isEditMode && formValues.clientId) {
