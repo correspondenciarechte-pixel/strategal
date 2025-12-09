@@ -892,16 +892,32 @@ export class SeedService implements OnModuleInit {
         const subject = await this.subjectService.FindByName(roomData.subjectName);
         
         if (subject) {
-        const existingRoom = await this.roomService.FindByName(roomData.roomName);
-        
-        if (!existingRoom) {
-            await this.roomService.Create(roomData.roomName, roomData.roomNumber, subject);
-            this.logger.log(`   Creada sala: ${roomData.roomName} (${roomData.subjectName})`);
+            const existingRoomByNumber = await this.roomRepository
+                .createQueryBuilder('room')
+                .where('room.roomNumber = :roomNumber', { roomNumber: roomData.roomNumber })
+                .andWhere('room.subjectId = :subjectId', { subjectId: subject.id })
+                .andWhere('room.deletedAt IS NULL')
+                .getOne();
+
+            if (existingRoomByNumber) {
+                this.logger.log(`   Sala ya existe con número ${roomData.roomNumber} para materia ${roomData.subjectName}: ${existingRoomByNumber.roomName}`);
+                continue;
+            }
+
+            const existingRoomByName = await this.roomService.FindByName(roomData.roomName);
+            
+            if (!existingRoomByName) {
+                try {
+                    await this.roomService.Create(roomData.roomName, roomData.roomNumber, subject);
+                    this.logger.log(`   Creada sala: ${roomData.roomName} (${roomData.subjectName})`);
+                } catch (error) {
+                    this.logger.warn(`   Error al crear sala ${roomData.roomName}: ${error.message}`);
+                }
+            } else {
+                this.logger.log(`   Sala ya existe: ${roomData.roomName}`);
+            }
         } else {
-            this.logger.log(`   Sala ya existe: ${roomData.roomName}`);
-        }
-        } else {
-        this.logger.warn(`   Materia no encontrada para sala: ${roomData.roomName} - ${roomData.subjectName}`);
+            this.logger.warn(`   Materia no encontrada para sala: ${roomData.roomName} - ${roomData.subjectName}`);
         }
     }
     }
