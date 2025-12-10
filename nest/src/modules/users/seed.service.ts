@@ -889,43 +889,44 @@ export class SeedService implements OnModuleInit {
     ];
 
     for (const roomData of roomsData) {
-            const subject = await this.subjectService.FindByName(roomData.subjectName);
-            if (subject) {
-                const existingRoom = await this.roomRepository.findOne({
-                    where: [
-                        { roomNumber: roomData.roomNumber, subject: { id: subject.id } },
-                        { roomName: roomData.roomName, subject: { id: subject.id } }
-                    ]
-                });
+        const subject = await this.subjectService.FindByName(roomData.subjectName);
+        
+        if (subject) {
+            const existingRoom = await this.roomRepository.findOne({
+                where: [
+                    { roomNumber: roomData.roomNumber, subject: { id: subject.id } },
+                    { roomName: roomData.roomName, subject: { id: subject.id } }
+                ]
+            });
 
-                if (!existingRoom) {
-                    try {
-                        const newRoom = this.roomRepository.create({
-                            roomName: roomData.roomName,
-                            roomNumber: roomData.roomNumber,
-                            subject: subject
-                        });
-                        await this.roomRepository.save(newRoom);
-                        this.logger.log(`      Creada sala: ${roomData.roomName} (Num: ${roomData.roomNumber})`);
-                    } catch (error) {
-                        this.logger.warn(`      No se pudo crear la sala ${roomData.roomName}: ${error.message}`);
-                    }
-                } else {
-                    if (existingRoom.roomName !== roomData.roomName) {
-                         existingRoom.roomName = roomData.roomName;
-                         await this.roomRepository.save(existingRoom);
-                         this.logger.log(`      Actualizado nombre de sala ${roomData.roomNumber}: ${roomData.roomName}`);
-                    } else {
-                         this.logger.log(`      Sala ya existe: ${roomData.roomName} (Num: ${roomData.roomNumber})`);
-                    }
+            if (!existingRoom) {
+                try {
+                    const newRoom = this.roomRepository.create({
+                        roomName: roomData.roomName,
+                        roomNumber: roomData.roomNumber,
+                        subject: subject
+                    });
+                    await this.roomRepository.save(newRoom);
+                    this.logger.log(`      Creada sala: ${roomData.roomName} (Num: ${roomData.roomNumber})`);
+                } catch (error) {
+                    this.logger.warn(`      No se pudo crear la sala ${roomData.roomName}: ${error.message}`);
                 }
             } else {
-                this.logger.warn(`      No se encontró la materia para la sala: ${roomData.roomName}`);
+                // Si existe pero el nombre es diferente, actualizamos el nombre
+                if (existingRoom.roomName !== roomData.roomName) {
+                     existingRoom.roomName = roomData.roomName;
+                     await this.roomRepository.save(existingRoom);
+                     this.logger.log(`      Actualizado nombre de sala ${roomData.roomNumber}: ${roomData.roomName}`);
+                } else {
+                     this.logger.log(`      Sala ya existe: ${roomData.roomName} (Num: ${roomData.roomNumber})`);
+                }
             }
+        } else {
+            this.logger.warn(`      No se encontró la materia para la sala: ${roomData.roomName}`);
         }
     }
+    }
+
 }
-
-
 
 

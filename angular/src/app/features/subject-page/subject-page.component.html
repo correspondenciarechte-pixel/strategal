@@ -16,10 +16,9 @@
           [delayedCases]="subjectData().overdueCases || 0">
         </app-subject-header>
 
-
-        <div class="authorities-grid">
-          @for (authority of subjectData().authorities; track authority.id) {
-            @if (subjectData().name === 'ADMINISTRATIVO') {
+        @if (subjectData().name === 'ADMINISTRATIVO') {
+          <div class="authorities-grid">
+            @for (authority of subjectData().authorities; track authority.id) {
               <app-authority-stats-card
                 [authorityName]="authority.name"
                 [authorityType]="authority.type"
@@ -27,11 +26,11 @@
                 [delayedCount]="authority.overdueCases || 0"
                 (cardClicked)="OnSelectAuthority(authority.id, authority.name)">
               </app-authority-stats-card>
-            } @else {
-              <app-room-stats [subjectId]="subjectId"></app-room-stats>
             }
-          }
-        </div> 
+          </div>
+        } @else {
+          <app-room-stats [subjectId]="subjectId"></app-room-stats>
+        } 
 
         <div class="cards-calendar">
           <div class="cards-grid">
