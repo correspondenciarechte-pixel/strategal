@@ -303,6 +303,7 @@ export class CaseFilesService {
           'caseFile.lastUpdateDate',
           'caseFile.statusColor',
           'caseFile.observations',
+          'caseFile.isLandlord',
           'client.id',
           'client.name'
         ]);
@@ -723,6 +724,7 @@ export class CaseFilesService {
           'caseFile.lastUpdateDate',
           'caseFile.statusColor',
           'caseFile.isOverdue',
+          'caseFile.isLandlord',
           'subject.id',
           'subject.name',
           'authority.id',
@@ -824,6 +826,7 @@ export class CaseFilesService {
           'caseFile.isOverdue',
           'subject.id',        
           'subject.name',
+          'caseFile.isLandlord',
           'client.id',
           'client.name'
         ]);
