@@ -91,7 +91,7 @@ export const routes: Routes = [
         loadComponent: () => import('./features/case-file-detail/case-file-detail.component').then(m => m.CaseFileDetailComponent)
     },
     {
-        path: 'boletines',
+        path: 'expedientes',
         canActivate: [authGuard],
         loadComponent: () => import('./features/boletines-page/boletines-page.component').then(m => m.BoletinesPageComponent)
     },

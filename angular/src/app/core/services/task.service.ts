@@ -322,10 +322,16 @@ export class TaskService {
       : this.ProcessSupportDocuments(documentosApoyo);
 
     const documentosApoyoWithObservations = templateId 
-      ? processedDocuments.map((file) => ({
-          file,
-          observations: '' 
-        }))
+      ? processedDocuments.map((file, index) => {
+          const originalDoc = documentosApoyo[index];
+          
+          const observations = originalDoc?.label || originalDoc?.fileName || '';
+          
+          return {
+            file,
+            observations: observations
+          };
+        })
       : this.ProcessSupportDocumentsWithObservations(documentosApoyo);
 
     const formData: CreateTaskFormData = {

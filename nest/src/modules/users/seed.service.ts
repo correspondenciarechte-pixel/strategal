@@ -52,21 +52,21 @@ export class SeedService implements OnModuleInit {
     async onModuleInit() {
         const config = getSeedConfig();
 
-        if (!config.enabled || !config.autoSeedOnStartup) {
-            this.logger.log('Seeding automatico deshabilitado');
-            return;
-        }
+        // if (!config.enabled || !config.autoSeedOnStartup) {
+        //     this.logger.log('Seeding automatico deshabilitado');
+        //     return;
+        // }
 
-        await this.delay(config.delayBeforeSeeding);
+        // await this.delay(config.delayBeforeSeeding);
 
-        if (config.seedOnlyIfEmpty) {
-            const hasData = await this.checkIfSeedingIsNeeded();
+        // if (config.seedOnlyIfEmpty) {
+        //     const hasData = await this.checkIfSeedingIsNeeded();
 
-            if (hasData) {
-                this.logger.log('Base de datos ya tiene datos. Saltando seeding...');
-                return;
-            }
-        }
+        //     if (hasData) {
+        //         this.logger.log('Base de datos ya tiene datos. Saltando seeding...');
+        //         return;
+        //     }
+        // }
 
         await this.runSeeding();
     }
@@ -516,7 +516,25 @@ export class SeedService implements OnModuleInit {
             { headerName: 'Sentencia', authorityId: scjn?.id || 11, subjectId: amparoSubjectId, color: '#85C1E2', displayOrder: 8, lagDays: 30 },
         ];
 
-        const allHeaders = [...tjajalHeaders, ...tfjaHeaders, ...impiHeaders, ...cdJudicialFederalHeaders, ...scjnHeaders];
+        const arrendamientoAuth = await this.authorityService.FindByName('Control de Arrendamientos');
+        const civilSubjectId = 6; 
+
+        const arrendamientoHeaders = [
+            { headerName: 'ID', authorityId: arrendamientoAuth?.id, subjectId: civilSubjectId, color: null, displayOrder: 1, lagDays: null },
+            { headerName: 'Expediente', authorityId: arrendamientoAuth?.id, subjectId: civilSubjectId, color: null, displayOrder: 2, lagDays: null },
+            // COLUMNAS NUEVAS
+            { headerName: 'Arrendador', authorityId: arrendamientoAuth?.id, subjectId: civilSubjectId, color: null, displayOrder: 3, lagDays: null },
+            { headerName: 'Arrendatario', authorityId: arrendamientoAuth?.id, subjectId: civilSubjectId, color: null, displayOrder: 4, lagDays: null },
+            // COLUMNAS EXTRAS
+            { headerName: 'Ubicación', authorityId: arrendamientoAuth?.id, subjectId: civilSubjectId, color: null, displayOrder: 5, lagDays: null },
+            { headerName: 'Observaciones', authorityId: arrendamientoAuth?.id, subjectId: civilSubjectId, color: null, displayOrder: 6, lagDays: null },
+            { headerName: 'Firma de Contrato', authorityId: arrendamientoAuth?.id, subjectId: civilSubjectId, color: '#4ECDC4', displayOrder: 7, lagDays: null },
+            { headerName: 'Renovación', authorityId: arrendamientoAuth?.id, subjectId: civilSubjectId, color: '#F7DC6F', displayOrder: 8, lagDays: 365 },
+            { headerName: 'Terminación', authorityId: arrendamientoAuth?.id, subjectId: civilSubjectId, color: '#FF6B6B', displayOrder: 9, lagDays: null },
+        ];
+
+
+        const allHeaders = [...tjajalHeaders, ...tfjaHeaders, ...impiHeaders, ...cdJudicialFederalHeaders, ...scjnHeaders, ...arrendamientoHeaders];
 
         for (const headerData of allHeaders) {
             const existingHeader = await this.trackingHeaderRepository.findOne({
@@ -874,22 +892,41 @@ export class SeedService implements OnModuleInit {
         const subject = await this.subjectService.FindByName(roomData.subjectName);
         
         if (subject) {
-        const existingRoom = await this.roomService.FindByName(roomData.roomName);
-        
-        if (!existingRoom) {
-            await this.roomService.Create(roomData.roomName, roomData.roomNumber, subject);
-            this.logger.log(`   Creada sala: ${roomData.roomName} (${roomData.subjectName})`);
+            const existingRoom = await this.roomRepository.findOne({
+                where: [
+                    { roomNumber: roomData.roomNumber, subject: { id: subject.id } },
+                    { roomName: roomData.roomName, subject: { id: subject.id } }
+                ]
+            });
+
+            if (!existingRoom) {
+                try {
+                    const newRoom = this.roomRepository.create({
+                        roomName: roomData.roomName,
+                        roomNumber: roomData.roomNumber,
+                        subject: subject
+                    });
+                    await this.roomRepository.save(newRoom);
+                    this.logger.log(`      Creada sala: ${roomData.roomName} (Num: ${roomData.roomNumber})`);
+                } catch (error) {
+                    this.logger.warn(`      No se pudo crear la sala ${roomData.roomName}: ${error.message}`);
+                }
+            } else {
+                // Si existe pero el nombre es diferente, actualizamos el nombre
+                if (existingRoom.roomName !== roomData.roomName) {
+                     existingRoom.roomName = roomData.roomName;
+                     await this.roomRepository.save(existingRoom);
+                     this.logger.log(`      Actualizado nombre de sala ${roomData.roomNumber}: ${roomData.roomName}`);
+                } else {
+                     this.logger.log(`      Sala ya existe: ${roomData.roomName} (Num: ${roomData.roomNumber})`);
+                }
+            }
         } else {
-            this.logger.log(`   Sala ya existe: ${roomData.roomName}`);
-        }
-        } else {
-        this.logger.warn(`   Materia no encontrada para sala: ${roomData.roomName} - ${roomData.subjectName}`);
+            this.logger.warn(`      No se encontró la materia para la sala: ${roomData.roomName}`);
         }
     }
     }
+
 }
-
-
-
 
 

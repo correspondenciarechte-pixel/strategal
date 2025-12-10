@@ -26,6 +26,7 @@ interface CaseFile {
   isOverdue?: boolean;
   subject?: { id: number; name: string };
   client?: { id: number; name: string };
+  isLandlord?: boolean | null;
 }
 
 type TrackingCellView = TrackingCellEntry & {
@@ -252,7 +253,25 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
     const normalizedCaseNumber = caseFile.caseNumber?.trim() || '';
 
     this.trackingHeaders.forEach(header => {
-      const entries = trackingMap[header.headerName] || [];
+      let entries = trackingMap[header.headerName] || [];
+
+    if (entries.length === 0) { 
+        let val = '';
+
+        if (header.headerName === 'Arrendador') {
+           if (caseFile.isLandlord === true) val = caseFile.client?.name || '';
+           else if (caseFile.isLandlord === false) val = 'Contraparte';
+           else val = '-'; 
+        } 
+        else if (header.headerName === 'Arrendatario') {
+           if (caseFile.isLandlord === false) val = caseFile.client?.name || '';
+           else if (caseFile.isLandlord === true) val = 'Contraparte';
+           else val = '-';
+        }
+
+        if (val) entries = [this.CreateVirtualEntry(caseFile.id, header.id, val)];
+      }
+
       cellEntries[header.headerName] = entries.map(entry => this.CreateCellView(entry));
     });
 
@@ -268,6 +287,18 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
       _caseNumberInput: normalizedCaseNumber,
       _originalCaseNumber: normalizedCaseNumber || null,
     };
+  }
+
+  private CreateVirtualEntry(caseId: number, headerId: number, text: string): any {
+      return {
+          caseFileId: caseId,
+          trackingHeaderId: headerId,
+          valueType: 'TEXT',
+          valueText: text,
+          displayValue: text,
+          createdAt: new Date().toISOString(),
+          isNew: false 
+      };
   }
 
   private ResetTableData(): void {

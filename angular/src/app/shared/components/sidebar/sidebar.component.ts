@@ -73,12 +73,6 @@ export class SidebarComponent implements OnInit, AfterViewInit {
                     route: '/dashboard'
                 },
                 {
-                    id: 'task-template',
-                    name: 'Plantilla de Tarea',
-                    icon: 'bi-file-earmark-plus',
-                    route: '/dashboard/task-template', 
-                },
-                {
                     id: 'clients',
                     name: 'Clientes',
                     icon: 'bi-people',
@@ -141,10 +135,10 @@ export class SidebarComponent implements OnInit, AfterViewInit {
             expanded: true,
             items: [
                 {
-                    id: 'boletines',
-                    name: 'Todos los boletines',
+                    id: 'Expedientes',
+                    name: 'Todos los expedientes',
                     icon: 'bi-journal-text',
-                    route: '/boletines'
+                    route: '/expedientes'
                 }
             ]
         }

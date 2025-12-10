@@ -167,6 +167,7 @@ export class CaseFilesService {
       subject: subject,
       authority: authority,
       client: clientToAssign,
+      isLandlord: caseFileData.isLandlord,
       isDirectAppeal: isAmparo ? (caseFileData.isDirectAppeal ?? null) : null,
     });
 
@@ -302,6 +303,7 @@ export class CaseFilesService {
           'caseFile.lastUpdateDate',
           'caseFile.statusColor',
           'caseFile.observations',
+          'caseFile.isLandlord',
           'client.id',
           'client.name'
         ]);
@@ -391,7 +393,8 @@ export class CaseFilesService {
       clientId: request.clientId,
       newClient: request.newClient,
       isDirectAppeal: request.isDirectAppeal,
-      sourceCaseNumber: request.sourceCaseNumber
+      sourceCaseNumber: request.sourceCaseNumber,
+      isLandlord: request.isLandlord,
     };
   }
 
@@ -721,6 +724,7 @@ export class CaseFilesService {
           'caseFile.lastUpdateDate',
           'caseFile.statusColor',
           'caseFile.isOverdue',
+          'caseFile.isLandlord',
           'subject.id',
           'subject.name',
           'authority.id',
@@ -822,6 +826,7 @@ export class CaseFilesService {
           'caseFile.isOverdue',
           'subject.id',        
           'subject.name',
+          'caseFile.isLandlord',
           'client.id',
           'client.name'
         ]);
