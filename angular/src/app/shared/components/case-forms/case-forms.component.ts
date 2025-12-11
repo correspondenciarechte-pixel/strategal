@@ -38,6 +38,7 @@ interface CaseFileForEdit {
   client: { id: number; name: string; email: string; phoneNumber: string };
   assignedUsers: Array<{ id: number; firstName: string; lastName: string; email: string }>;
   isDirectAppeal?: boolean | null;
+  isLandlord?: boolean | null;
 }
 
 interface Room {
@@ -92,6 +93,7 @@ export class CaseFormsComponent implements OnInit, OnChanges {
   protected filteredRooms: Room[] = [];
   protected isLoadingRooms: boolean = false;
   protected locationOptions: string[] = ['Presencial', 'En línea'];
+  protected isLeaseAuthority: boolean = false;
 
   constructor() {
     this.caseForm = this.fb.group({
@@ -109,13 +111,35 @@ export class CaseFormsComponent implements OnInit, OnChanges {
       isDirectAppeal: [null],
       sourceCaseNumber: [''],
       newClientAddress: [{ value: '', disabled: true }],
+      isLandlord: [null]
     });
   }
 
   ngOnInit(): void {
     if (this.isVisible) {
       this.InitializeComponent();
+      this.caseForm.get('authorityId')?.valueChanges.subscribe(id => {
+      this.CheckIfLeaseAuthority(id);
+    });
     }
+  }
+
+  private CheckIfLeaseAuthority(authorityId?: string | number): void {
+    const subjectId = this.caseForm.get('subjectId')?.value;
+    const subject = this.subjects.find(s => s.id == subjectId);
+
+    if (subject && subject.name.trim().toLowerCase() === 'civil') {
+      this.isLeaseAuthority = true;
+
+      if (this.caseForm.get('isLandlord')?.value === null && !this.isEditMode) {
+        this.caseForm.get('isLandlord')?.setValue(true);
+      }
+    } else {
+      this.isLeaseAuthority = false;
+      this.caseForm.get('isLandlord')?.setValue(null);
+    }
+    
+    this.cdr.detectChanges();
   }
 
   ngOnChanges(changes: SimpleChanges): void {
@@ -135,9 +159,36 @@ export class CaseFormsComponent implements OnInit, OnChanges {
     if (this.isEditMode && this.caseFileId) {
       await this.LoadCaseFileForEdit(this.caseFileId);
     } else {
-      // Preseleccionar al usuario actual cuando se crea un caso nuevo
-      this.PreselectCurrentUser();
+      const savedDraft = localStorage.getItem('CaseFormDraft');
+      
+      if (savedDraft) {
+        this.LoadDraftData(JSON.parse(savedDraft));
+      } else {
+        this.PreselectCurrentUser();
+      }
     }
+  }
+
+  private async LoadDraftData(draft: any): Promise<void> {
+    this.caseForm.patchValue(draft.formValues);
+    const subjectId = this.caseForm.get('subjectId')?.value;
+    if (subjectId) {
+      await Promise.all([
+        this.LoadAuthorities(), 
+        this.LoadRooms()       
+      ]);
+    }
+    if (draft.selectedUsers && draft.selectedUsers.length > 0) {
+      this.selectedUsers = draft.selectedUsers;
+    } else {
+      this.PreselectCurrentUser(); 
+    }
+    this.clientSearchQuery = draft.clientSearchQuery || '';
+    this.isClientSelected = draft.isClientSelected;
+    this.EnableNewClientFields(!this.isClientSelected && this.clientSearchQuery.length > 0);
+    
+    this.caseForm.markAsDirty();
+    this.cdr.detectChanges();
   }
 
   private async LoadInitialData(): Promise<void> {
@@ -165,16 +216,14 @@ export class CaseFormsComponent implements OnInit, OnChanges {
   private PreselectCurrentUser(): void {
     const currentUser = this.authService.GetCurrentUser();
     if (currentUser && !this.isEditMode) {
-      // Convertir el usuario actual al formato esperado por selectedUsers
       const userForSelection: User = {
         id: currentUser.id,
         firstName: currentUser.firstName,
         lastName: currentUser.lastName,
         email: currentUser.email,
-        username: currentUser.email // Usar email como username si no está disponible
+        username: currentUser.email
       };
       
-      // Verificar que el usuario no esté ya seleccionado
       if (!this.selectedUsers.find(u => u.id === userForSelection.id)) {
         this.selectedUsers.push(userForSelection);
         const userIdControl = this.caseForm.get('userId');
@@ -215,6 +264,7 @@ export class CaseFormsComponent implements OnInit, OnChanges {
         authorityId: caseData.authority?.id || '',
         isDirectAppeal: caseData.isDirectAppeal ?? null,
         roomId: caseData.room?.id || '',
+        isLandlord: caseData.isLandlord ?? null
       });
 
       if (caseData.subject?.id) {
@@ -222,6 +272,13 @@ export class CaseFormsComponent implements OnInit, OnChanges {
         this.LoadAuthorities(),
         this.LoadRooms() 
       ]);
+      
+      if (caseData.authority?.id) {
+           const loadedAuth = this.authorities.find(a => a.id === caseData.authority?.id);
+           if (loadedAuth && loadedAuth.name.toLowerCase().includes('arrendamiento')) {
+             this.isLeaseAuthority = true;
+           }
+        }
     }
 
       if (caseData.client) {
@@ -523,6 +580,8 @@ export class CaseFormsComponent implements OnInit, OnChanges {
   protected async OnSubjectChange(): Promise<void> {
   this.caseForm.get('authorityId')?.setValue('');
   this.caseForm.get('roomId')?.setValue('');
+
+  this.CheckIfLeaseAuthority();
   
   await Promise.all([
     this.LoadAuthorities(),
@@ -535,7 +594,6 @@ export class CaseFormsComponent implements OnInit, OnChanges {
   protected OnSubmit(): void {
     this.UpdateClientValidators();
     
-    // Validar que al menos un usuario esté seleccionado
     if (this.selectedUsers.length === 0) {
       const userIdControl = this.caseForm.get('userId');
       if (userIdControl) {
@@ -580,6 +638,10 @@ export class CaseFormsComponent implements OnInit, OnChanges {
   
     if (formValues.authorityId) {
       formData.append('authorityId', formValues.authorityId.toString());
+    }
+
+    if (this.isLeaseAuthority && formValues.isLandlord !== null && formValues.isLandlord !== undefined) {
+      formData.append('isLandlord', formValues.isLandlord.toString());
     }
     
     if (this.isEditMode && formValues.clientId) {
@@ -708,7 +770,9 @@ export class CaseFormsComponent implements OnInit, OnChanges {
         console.warn('Expediente ya existente:', response.data);
       } else {
         this.toastService.ShowSuccess('Expediente creado exitosamente');
+        localStorage.removeItem('CaseFormDraft');
         this.caseCreated.emit(response.data);
+        this.isSubmitting = true;
         this.CloseModal();
         this.ResetForm();
       }
@@ -741,10 +805,26 @@ export class CaseFormsComponent implements OnInit, OnChanges {
     }
   }
 
-  protected CloseModal(): void {
-    this.isVisible = false;
-    this.isVisibleChange.emit(false);
-    this.ResetForm();
+  protected CloseModal(saveDraft: boolean = true): void {
+  if (saveDraft && this.caseForm.dirty && !this.isSubmitting) {
+    const draftData = {
+      formValues: this.caseForm.getRawValue(),
+      selectedUsers: this.selectedUsers,
+      clientSearchQuery: this.clientSearchQuery,
+      isClientSelected: this.isClientSelected
+    };
+    localStorage.setItem('CaseFormDraft', JSON.stringify(draftData));
+  } else {
+    localStorage.removeItem('CaseFormDraft');
+  }
+
+  this.isVisible = false;
+  this.isVisibleChange.emit(false);
+  this.ResetForm();
+}
+
+  public OnCancel(): void {
+    this.CloseModal(false);
   }
 
   private ResetForm(): void {
@@ -765,7 +845,6 @@ export class CaseFormsComponent implements OnInit, OnChanges {
     this.EnableNewClientFields(false); 
     this.locationOptions = ['Presencial', 'En línea'];
     
-    // Preseleccionar al usuario actual después de resetear (solo si no está en modo edición)
     if (!this.isEditMode) {
       this.PreselectCurrentUser();
     }
@@ -827,4 +906,24 @@ export class CaseFormsComponent implements OnInit, OnChanges {
     this.cdr.detectChanges();
   }
 }
+
+  public PreventModalClose(event: MouseEvent): void {
+    event.stopPropagation();
+  }
+
+  public OnBackdropClick(event: MouseEvent): void {
+    const target = event.target as HTMLElement;
+    const currentTarget = event.currentTarget as HTMLElement;
+
+    if (target !== currentTarget) {
+      return;
+    }
+
+    const selection = window.getSelection();
+    if (selection && selection.toString().length > 0) {
+      return;
+    }
+
+    this.CloseModal();
+  }
 }

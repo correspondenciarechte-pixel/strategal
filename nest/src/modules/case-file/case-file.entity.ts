@@ -9,6 +9,8 @@ import { Subject } from '../subject/subject.entity';
 import { Authority } from '../authority/authority.entity';
 import { TrackingCaseFile } from '../TrackingCaseFile/entities/tracking-case-file.entity';
 import { Room } from '../rooms/room.entity';
+import { IsOptional } from 'class-validator';
+import { Transform } from 'class-transformer';
 
 @Entity('CaseFiles')
 @Index(['caseNumber'])
@@ -41,7 +43,15 @@ export class CaseFile {
   })
   users: User[];
 
-
+    @IsOptional()
+    @Transform(({ value }) => {
+      if (value === 'true') return true;
+      if (value === 'false') return false;
+      return value;
+    })
+  @Column({ type: 'boolean', nullable: true, default: null })
+  isLandlord: boolean | null; 
+  
   @Column({ type: 'varchar', nullable: true })
   caseNumber: string | null;
 

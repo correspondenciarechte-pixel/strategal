@@ -160,10 +160,14 @@ export class TaskTemplateService {
 
       fs.writeFileSync(filePath, file.buffer);
 
+      const labelUpdate = updatedLabels?.find(ul => ul.fileName === file.originalname);
+      const documentLabel = labelUpdate?.label || file.originalname;
+
+
       return {
         url: filePath,
         fileName: file.originalname,
-        label: file.originalname,
+        label: documentLabel,
       };
     });
 

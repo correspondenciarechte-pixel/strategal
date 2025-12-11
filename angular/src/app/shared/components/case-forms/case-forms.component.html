@@ -1,8 +1,8 @@
-<div class="modal-overlay" *ngIf="isVisible" (click)="CloseModal()">
-  <div class="modal-content" (click)="$event.stopPropagation()">
-    <div class="modal-header">
+<div class="modal-overlay" *ngIf="isVisible" (click)="OnBackdropClick($event)">
+  <div class="modal-content" (click)="PreventModalClose($event)" (mousedown)="PreventModalClose($event)">
+  <div class="modal-header">
       <h4 class="modal-title">{{ isEditMode ? 'Editar expediente' : 'Crear expediente nuevo' }}</h4>
-      <button type="button" class="btn-close" (click)="CloseModal()">
+        <button type="button" class="btn-close" (click)="CloseModal(true)">
         <span class="material-symbols-outlined">close</span>
       </button>
     </div>
@@ -55,6 +55,28 @@
             }
           </div>
         </div>
+
+        @if (isLeaseAuthority) {
+          <div class="row mb-3">
+            <div class="col-md-12">
+              <div class="card bg-light border-0">
+                <div class="card-body py-2">
+                  <label class="form-label fw-bold mb-2">Rol del Cliente en el Contrato:</label>
+                  <div class="d-flex gap-4">
+                    <div class="form-check">
+                      <input class="form-check-input" type="radio" id="roleLandlord" [value]="true" formControlName="isLandlord">
+                      <label class="form-check-label" for="roleLandlord">Arrendador</label>
+                    </div>
+                    <div class="form-check">
+                      <input class="form-check-input" type="radio" id="roleTenant" [value]="false" formControlName="isLandlord">
+                      <label class="form-check-label" for="roleTenant">Arrendatario</label>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        }
 
           @if (IsAmparoSelected()) {
             <div class="row mb-3">
@@ -361,7 +383,7 @@
       <button 
         type="button" 
         class="btn btn-outline-secondary" 
-        (click)="CloseModal()"
+        (click)="OnCancel()"
         [disabled]="isSubmitting">
         Cancelar
       </button>

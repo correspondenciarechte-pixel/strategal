@@ -53,6 +53,7 @@ export interface CaseFileInformation {
   users: CaseFileUser[];
   location: string;
   observations: string; 
+  isLandlord?: boolean | null;
 }
 
 export interface PaginatedCaseFileResponse {

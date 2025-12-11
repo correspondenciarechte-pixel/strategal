@@ -91,9 +91,12 @@
   max-width: min(100%, 1680px);
   width: 100%;
   box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
 
   > * {
-    margin-bottom: 0.75rem; 
+    margin-bottom: 0; 
   }
   
   > *:last-child {

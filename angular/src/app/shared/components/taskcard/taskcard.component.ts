@@ -991,11 +991,11 @@ private SaveTaskDataToTemplate(taskData: any): void {
     }
     console.log('[SaveTaskDataToTemplate] Labels originales inicializados:', Array.from(this.originalDocumentLabels.entries()));
   }
+
+  const updatedLabels: Array<{ fileName: string; label: string }> = [];
   
-  // Preparar labels actualizados SOLO de documentos que realmente cambiaron
-  const updatedLabels = this.documentosApoyo
+  const existingDocLabels = this.documentosApoyo
     .filter(doc => {
-      // Solo documentos existentes, no nuevos archivos
       if (!doc.fileName || doc.file) return false;
       
       // Comparar con el label original para detectar cambios
@@ -1022,6 +1022,16 @@ private SaveTaskDataToTemplate(taskData: any): void {
       fileName: doc.fileName!,
       label: doc.label || doc.fileName!
     }));
+  
+  // Labels de archivos nuevos (con archivo pendiente de subir)
+  const newDocLabels = this.documentosApoyo
+    .filter(doc => doc.file && doc.fileName)
+    .map(doc => ({
+      fileName: doc.fileName!, // Nombre del archivo original
+      label: doc.label || doc.fileName! // Label editado por el usuario
+    }));
+  
+  updatedLabels.push(...existingDocLabels, ...newDocLabels);
   
   console.log('[SaveTaskDataToTemplate] Labels actualizados a enviar:', updatedLabels);
   
@@ -1326,14 +1336,28 @@ private SaveTaskDataToTemplate(taskData: any): void {
   
   // Usar updatedLabels si se proporciona explícitamente (incluso si es array vacío),
   // de lo contrario, calcular desde documentosApoyo
-  const labelsToUpdate = updatedLabels !== undefined 
-    ? updatedLabels 
-    : this.documentosApoyo
-        .filter(doc => doc.fileName && !doc.file) // Solo documentos existentes, no nuevos
-        .map(doc => ({
-          fileName: doc.fileName!,
-          label: doc.label || doc.fileName!
-        }));
+  let labelsToUpdate: Array<{ fileName: string; label: string }> = [];
+  
+  if (updatedLabels !== undefined) {
+    labelsToUpdate = updatedLabels;
+  } else {
+    const existingDocLabels = this.documentosApoyo
+      .filter(doc => doc.fileName && !doc.file) // Solo documentos existentes, no nuevos
+      .map(doc => ({
+        fileName: doc.fileName!,
+        label: doc.label || doc.fileName!
+      }));
+    
+    // Incluir labels de archivos nuevos (usando el fileName del archivo como clave)
+    const newDocLabels = newDocs
+      .filter(doc => doc.file && doc.fileName)
+      .map(doc => ({
+        fileName: doc.fileName!, // Este es el nombre del archivo original (file.name)
+        label: doc.label || doc.fileName! // El label editado por el usuario
+      }));
+    
+    labelsToUpdate = [...existingDocLabels, ...newDocLabels];
+  }
   
   console.log('[UploadTemplateDocuments] Labels a actualizar:', labelsToUpdate);
 
