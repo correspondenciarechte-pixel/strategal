@@ -13,13 +13,8 @@ import { BreadcrumbService } from '@app/core/services/breadcrumb.service';
 import { SubWorkflowService, SubWorkflowTableSummary } from '@app/core/services/sub-workflow.service';
 import { RoomStatsComponent } from '../../shared/components/room-stats/room-stats.component';
 import { AuthorityStatsCardComponent } from './components/authority-stats-card/authority-stats-card.component';
-
-interface DashboardCard {
-  title: string;
-  description: string;
-  route: string;
-  queryParams?: Record<string, any>;
-}
+import { forkJoin } from 'rxjs';
+import { SubjectService, DashboardCard } from '@app/core/services/subject.service';
 
 @Component({
   selector: 'app-subject-page',
@@ -46,6 +41,7 @@ export class SubjectPageComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly subWorkflowService = inject(SubWorkflowService);
   private readonly breadcrumbService = inject(BreadcrumbService);
+  private readonly subjectService = inject(SubjectService);
 
   protected readonly subjectData = signal<SubjectSummary>({
     id: 0,
@@ -85,79 +81,59 @@ export class SubjectPageComponent implements OnInit {
       return;
     }
     
-    this.caseFileService.GetSubjectsAndAuthoritiesSummaryAll().subscribe({
-      next: (response) => {
-        if (response.success && response.data) {
-          const current = response.data.find((s: SubjectSummary) => 
+    forkJoin({
+      config: this.subjectService.GetVisibleSubjects(),
+      stats: this.caseFileService.GetSubjectsAndAuthoritiesSummaryAll()
+    }).subscribe({
+      next: ({ config, stats }) => {
+        if (stats.success && stats.data) {
+          
+          const currentStats = stats.data.find((s: SubjectSummary) => 
             Number(s.id) === Number(this.subjectId)
           );
-          
-          if (current) {
-            this.subjectData.set(current);
-            // ✅ Actualizar etiqueta del breadcrumb con el nombre de la materia
+
+          if (currentStats) {
+            let allowedAuthorityIds: number[] = [];
+
+            if (config.success && config.data) {
+              const configSubject = (config.data as any[]).find((s: any) => Number(s.id) === Number(this.subjectId));
+              
+              if (configSubject && configSubject.authorities) {
+                allowedAuthorityIds = configSubject.authorities.map((a: any) => Number(a.id));
+              }
+            }
+
+            const filteredAuthorities = (currentStats.authorities || []).filter(auth => 
+              allowedAuthorityIds.includes(Number(auth.id))
+            );
+
+            this.subjectData.set({
+              ...currentStats,
+              authorities: filteredAuthorities
+            });
+
             const currentUrl = `/subject/${this.subjectId}`;
-            this.breadcrumbService.SetCustomLabel(currentUrl, current.name);
-            // Cargar tablas de sub-workflows para todas las materias
-            this.LoadSubWorkflowTables();
+            this.breadcrumbService.SetCustomLabel(currentUrl, currentStats.name);
+
           } else {
-            this.toastService.ShowError(`No se encontró la materia con ID ${this.subjectId}`);
+            this.toastService.ShowError(`No se encontró la materia solicitada.`);
           }
         }
         this.isLoading.set(false);
       },
       error: (error) => {
-        this.toastService.ShowError('Error al cargar información de la materia');
+        console.error(error);
+        this.toastService.ShowError('Error al cargar datos');
         this.isLoading.set(false);
       }
     });
   }
 
   get combinedCards(): DashboardCard[] {
-    const subject = this.subjectData();
-    const cards: DashboardCard[] = [];
-
-    const infoCards: DashboardCard[] = (subject.authorities || []).map(a => ({
-      title: 'Información de Expedientes',
-      description: `${a.name}`,
-      route: `/subject/${this.subjectId}/authority/${a.id}/cases`,
-      queryParams: { authorityId: a.id, authorityName: a.name, subjectName: subject.name },
-    }));
-
-    const trackingCards: DashboardCard[] = (subject.authorities || []).map(a => ({
-      title: 'Seguimiento de Expedientes',
-      description: `${a.name}`,
-      route: `/subject/${this.subjectId}/authority/${a.id}/tracking`,
-      queryParams: { authorityId: a.id, authorityName: a.name, subjectName: subject.name },
-    }));
-
-    const subWorkflowCards: DashboardCard[] = this.subWorkflowTables().map((table: any) => {
-      const queryParams: Record<string, any> = {
-        subjectName: subject.name,
-        subjectId: this.subjectId,
-      };
-
-      if (table.id && table.id > 0) {
-        queryParams['tableId'] = table.id;
-      }
-
-      if (table.tableName) {
-        queryParams['tableName'] = table.tableName;
-      }
-
-      // Si la tabla tiene authorityId, agregarlo a los query params
-      if (table.authorityId) {
-        queryParams['authorityId'] = table.authorityId;
-      }
-
-      return {
-        title: table.tableName ?? 'Tabla de Sub-workflow',
-        description: table.description ?? 'Seguimiento de casos',
-        route: '/sub-workflow',
-        queryParams,
-      };
-    });
-
-    return [...cards, ...infoCards, ...trackingCards, ...subWorkflowCards];
+    return this.subjectService.GetDashboardCards(
+      this.subjectData(), 
+      this.subjectId
+    );
   }
 
   public OnSelectAuthority(authorityId: number, authorityName: string): void {
@@ -171,32 +147,4 @@ export class SubjectPageComponent implements OnInit {
     ], { queryParams: { authorityId, authorityName, subjectName } });
   }
 
-  private LoadSubWorkflowTables(): void {
-    if (this.loadingSubWorkflowTables()) {
-      return;
-    }
-
-    this.loadingSubWorkflowTables.set(true);
-    this.subWorkflowService.GetTables({ subjectId: this.subjectId }).subscribe({
-      next: (response) => {
-        const allTables = response.success && response.data ? response.data : [];
-        const subjectAuthorities = this.subjectData().authorities || [];
-        const authorityIds = subjectAuthorities.map(a => a.id);
-        
-        const filteredTables = allTables.filter((table: any) => {
-          if (!table.authorityId) {
-            return true;
-          }
-          return authorityIds.includes(table.authorityId);
-        });
-        
-        this.subWorkflowTables.set(filteredTables);
-      },
-      error: (error) => {
-        console.error('Error cargando tablas de sub-workflows', error);
-        this.subWorkflowTables.set([]);
-      },
-      complete: () => this.loadingSubWorkflowTables.set(false),
-    });
-  }
 }
