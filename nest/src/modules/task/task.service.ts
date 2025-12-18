@@ -28,6 +28,7 @@ export class TasksService {
   
   private readonly STATUS_COMPLETADA = 'Completada';
   private readonly STATUS_CON_COMENTARIOS = 'Con Comentarios';
+  private readonly ALLOWED_ROLES = ['Gerente', 'Socio', 'Abogado'];
 
   constructor(
     @InjectRepository(Task)
@@ -54,6 +55,19 @@ export class TasksService {
     @InjectRepository(TaskComments)
     private taskCommentRepository: Repository<TaskComments>,
   ) {}
+
+  async AssignTaskToSelf(taskId: number, userId: number): Promise<Task> {
+    const user = await this.usersRepository.findOne({ 
+      where: { id: userId }, 
+      relations: ['role'] 
+    });
+
+    if (!user || !this.ALLOWED_ROLES.includes(user.role?.name)) {
+      throw new ForbiddenException('Only Managers, Partners or Lawyers can assign tasks to themselves.');
+    }
+
+    return await this.AssignTaskToUser(taskId, userId);
+  }
 
   private async GetDefaultStatus(): Promise<StatusTask> {
     const defaultStatus = await this.statusTaskRepository.findOne({
@@ -541,31 +555,32 @@ async CreateMultipleTasksForCaseFile(caseFileId: number, tasksData: CreateTaskDt
     return this.tasksRepository.save(task);
   }
 
-  async UploadDocumentAndReview(
-    taskId: number,
-    file: Express.Multer.File,
-    userPayload: CustomRequest['user']
-  ): Promise<Task> {
+    async UploadDocumentAndReview(
+      taskId: number,
+      file: Express.Multer.File,
+      userPayload: CustomRequest['user']
+    ): Promise<Task> {
 
-    const task = await this.FindTaskById(taskId);
-    if (!task.caseFile) {
-      throw new BadRequestException(`La tarea ${taskId} no está asociada a ningún expediente.`);
-    }
-
-    const submittingUser = await this.usersRepository.findOne({
-      where: { id: userPayload.id },
-      relations: ['role'],
-    });
-
-    if (!submittingUser) {
-      throw new NotFoundException(`Usuario con ID ${userPayload.id} no encontrado.`);
-    }
-
-    if (submittingUser.role?.name === 'Abogado') {
-      if (!task.assignedTo || task.assignedTo.id !== submittingUser.id) {
-        throw new ForbiddenException('Solo el abogado asignado puede entregar la tarea.');
+      const task = await this.FindTaskById(taskId);
+      if (!task.caseFile) {
+        throw new BadRequestException(`La tarea ${taskId} no está asociada a ningún expediente.`);
       }
-    }
+
+      const submittingUser = await this.usersRepository.findOne({
+        where: { id: userPayload.id },
+        relations: ['role'],
+      });
+
+      if (!submittingUser) {
+        throw new NotFoundException(`Usuario con ID ${userPayload.id} no encontrado.`);
+      }
+
+      const roleName = submittingUser.role?.name;
+      const rolesPermitidos = ['Auxiliar Juridico', 'Abogado', 'Gerente', 'Socio'];
+      
+      if (!rolesPermitidos.includes(roleName)) {
+        throw new ForbiddenException('Tu rol no tiene permisos para realizar entregas en el sistema.');
+      }
 
     const createdDocument = await this.documentsService.CreateWithType(
       {
@@ -634,8 +649,17 @@ async CreateMultipleTasksForCaseFile(caseFileId: number, tasksData: CreateTaskDt
     return this.tasksRepository.save(task);
   }
 
-async EvaluateTask(id: number, evaluateTaskDto: EvaluateTaskDto, user: any, files: Express.Multer.File[] = []): Promise<Task> {
+  async EvaluateTask(id: number, evaluateTaskDto: EvaluateTaskDto, user: any, files: Express.Multer.File[] = []): Promise<Task> {
     
+    const reviewer = await this.usersRepository.findOne({
+      where: { id: user.id },
+      relations: ['role']
+    });
+
+    if (!reviewer || !this.ALLOWED_ROLES.includes(reviewer.role?.name)) {
+      throw new ForbiddenException('You do not have permission to review tasks.');
+    }
+
     const task = await this.tasksRepository.findOne({
       where: { id },
       relations: [

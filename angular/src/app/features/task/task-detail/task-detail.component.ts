@@ -450,26 +450,23 @@ export class TaskDetailComponent implements OnInit {
 
   protected CanAttachFile(): boolean {
     const currentTask = this.task();
-    if (!currentTask?.statusTask?.name) return false;
+    const statusName = currentTask?.statusTask?.name;
+    const role = this.userRole ?? '';
+
+    const isTaskActive = statusName !== 'Completada' && statusName !== 'Entregada';
+    if (!isTaskActive) return false;
+    const rolesConPermiso = ['Abogado', 'Gerente', 'Socio', 'Auxiliar Juridico'];
     
-    const statusName = currentTask.statusTask.name;
-    const isAssignedOrWithComments = statusName === TaskDetailComponent.TASK_STATUS.ASIGNADA || 
-                                      statusName === TaskDetailComponent.TASK_STATUS.CON_COMENTARIOS;
-    
-    if (this.userRole === 'Gerente') {
-      return false;
+    if (rolesConPermiso.includes(role) || this.IsCurrentUserAssignedToTask()) {
+      return true;
     }
 
-    if (this.userRole === 'Abogado') {
-      return this.IsCurrentUserAssignedToTask() && isAssignedOrWithComments;
-    }
-
-    return isAssignedOrWithComments;
+    return this.IsCurrentUserAssignedToTask();
   }
 
 
   protected CanUploadSupportDocuments(): boolean {
-    if (this.userRole === 'Gerente') {
+    if (this.userRole === 'Gerente' || this.userRole === 'Socio') {
       return true;
     }
 
@@ -481,27 +478,26 @@ export class TaskDetailComponent implements OnInit {
   }
 
   protected CanReviewTask(): boolean {
-    if (this.userRole === 'Gerente') {
-      return true;
-    }
+    const role = this.userRole ?? '';
+    if (role === 'Gerente' || role === 'Socio') return true;
 
-    if (this.userRole === 'Abogado') {
-      return !this.IsCurrentUserAssignedToTask();
+    if (role === 'Abogado' && !this.IsCurrentUserAssignedToTask()) {
+      return true;
     }
 
     return false;
   }
 
   protected CanDeliverTask(): boolean {
-    if (this.userRole === 'Gerente') {
-      return false;
-    }
+    const currentTask = this.task();
+    const statusName = currentTask?.statusTask?.name;
+    const role = this.userRole ?? ''; 
 
-    if (this.userRole === 'Abogado') {
-      return this.IsCurrentUserAssignedToTask();
-    }
+    if (statusName === 'Entregada' || statusName === 'Completada') return false;
 
-    return true;
+    const rolesConPermiso = ['Abogado', 'Gerente', 'Socio', 'Auxiliar Juridico'];
+    
+    return rolesConPermiso.includes(role) || this.IsCurrentUserAssignedToTask();
   }
 
 
