@@ -6,10 +6,14 @@ import { Subject } from './subject.entity';
 export class SubjectController {
   constructor(private readonly subjectService: SubjectService) {}
 
-
   @Get('GetAllSubjects')
   GetAllSubjects(): Promise<Subject[]> {
     return this.subjectService.GetAll();
+  }
+
+  @Get('GetVisibleSubjects')
+  GetVisibleSubjects(): Promise<Subject[]> {
+    return this.subjectService.GetSubjectsWithConfiguredHeaders();
   }
 
 }

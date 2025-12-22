@@ -63,7 +63,9 @@
                 [disabled]="IsButtonDisabled()"> 
                 Revisar Tarea
               </button>
-            } @else if (CanDeliverTask()) {
+            }
+
+            @if (CanDeliverTask()) {
               <button 
                 class="btn-complete" 
                 (click)="OnSendToReview()"
@@ -245,10 +247,12 @@
                 Adjuntar archivo
               </button>
 
-              <div *ngIf="selectedFile()" class="file-selected-info">
-                <p>Archivo seleccionado: <strong>{{ selectedFile()?.name }}</strong></p>
-              </div>
-            } 
+              @if (selectedFile()) {
+                <div class="file-selected-info">
+                  <p>Archivo seleccionado: <strong>{{ selectedFile()?.name }}</strong></p>
+                </div>
+              }
+            }
           </div> <!-- Close column-center -->
 
           <div class="column-right">
