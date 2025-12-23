@@ -40,7 +40,7 @@ export class TasksController {
   @ApiResponse({ status: 403, description: 'Forbidden resource' })
   @ApiResponse({ status: 404, description: 'Task not found' })
   @UseGuards(JwtAuthGuard, RoleGuard)
-  @Role('Abogado', 'Auxiliar jurídico')
+  @Role('Auxiliar Juridico', 'Abogado', 'Gerente', 'Socio')
   @UseInterceptors(FileInterceptor('file'))
   async UploadAndReview(
     @Param('id', ParseIntPipe) id: number,
@@ -275,6 +275,17 @@ export class TasksController {
   @UseGuards(JwtAuthGuard)
   async GetTasksForCaseFile(@Param('CaseFileId', ParseIntPipe) caseFileId: number) {
     return this.tasksService.FindTasksByCaseFileId(caseFileId);
+  }
+
+  @Patch(':id/assign-self')
+  @ApiOperation({ summary: 'Allows Gerente, Socio, or Abogado to assign a task to themselves' })
+  @UseGuards(JwtAuthGuard, RoleGuard)
+  @Role('Gerente', 'Socio', 'Abogado')
+  async AssignTaskToSelf(
+    @Param('id', ParseIntPipe) id: number,
+    @Req() request: CustomRequest,
+  ): Promise<Task> {
+    return this.tasksService.AssignTaskToSelf(id, request.user.id);
   }
 
   
