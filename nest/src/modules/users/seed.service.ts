@@ -9,6 +9,7 @@ import * as bcrypt from 'bcryptjs';
 import { RoleService } from '../role/role.service';
 import { StatusTaskService } from '../status-task/status-task.service';
 import { SubjectService } from '../subject/subject.service';
+import { Subject } from '../subject/subject.entity';
 import { Authority } from '../authority/authority.entity';
 import { PriorityService } from '../priority/priority.service';
 import { DocumentTypeService } from '../document-type/document-type.service';
@@ -290,6 +291,14 @@ export class SeedService implements OnModuleInit {
         await this.runSeeding();
     }
 
+    private NormalizeSeedKey(value: string): string {
+        return value
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .replace(/[^A-Z0-9]/gi, '')
+            .toUpperCase();
+    }
+
     private async seedSubjects(): Promise<Map<string, number>> {
         const subjectsData = [
             { name: 'PROPIEDAD INTELECTUAL' },
@@ -304,17 +313,24 @@ export class SeedService implements OnModuleInit {
         ];
 
         const subjectIds = new Map<string, number>();
+        const existingSubjects = await this.subjectService.GetAll();
+        const existingByNormalized = new Map<string, Subject>();
+        existingSubjects.forEach(subject => {
+            existingByNormalized.set(this.NormalizeSeedKey(subject.name), subject);
+        });
 
         for (const subjectData of subjectsData) {
-            let subject = await this.subjectService.FindByName(subjectData.name);
+            const normalizedName = this.NormalizeSeedKey(subjectData.name);
+            let subject = existingByNormalized.get(normalizedName) ?? await this.subjectService.FindByName(subjectData.name);
             if (!subject) {
                 subject = await this.subjectService.Create(subjectData.name);
                 this.logger.log(`   Creada materia: ${subjectData.name}`);
+                existingByNormalized.set(normalizedName, subject);
             } else {
                 this.logger.log(`   Materia ya existe: ${subjectData.name}`);
             }
 
-            subjectIds.set(subjectData.name, subject.id);
+            subjectIds.set(normalizedName, subject.id);
         }
 
         return subjectIds;
@@ -372,7 +388,7 @@ export class SeedService implements OnModuleInit {
         const authorityIds = new Map<string, number>();
 
         for (const authorityData of authoritiesData) {
-            const subjectId = subjectIds.get(authorityData.subjectName);
+            const subjectId = subjectIds.get(this.NormalizeSeedKey(authorityData.subjectName));
             if (!subjectId) {
                 this.logger.warn(`   Materia no encontrada para autoridad: ${authorityData.name} - ${authorityData.subjectName}`);
                 continue;
@@ -384,6 +400,14 @@ export class SeedService implements OnModuleInit {
             });
 
             if (!authority) {
+                const candidates = await this.authorityRepository.find({
+                    where: { subject: { id: subjectId } },
+                });
+                const normalizedAuthority = this.NormalizeSeedKey(authorityData.name);
+                authority = candidates.find(candidate => this.NormalizeSeedKey(candidate.name) === normalizedAuthority) ?? null;
+            }
+
+            if (!authority) {
                 authority = this.authorityRepository.create({
                     name: authorityData.name,
                     type: authorityData.type,
@@ -393,6 +417,10 @@ export class SeedService implements OnModuleInit {
                 this.logger.log(`   Creada autoridad: ${authorityData.name} (${authorityData.subjectName})`);
             } else {
                 let needsSave = false;
+                if (authority.name !== authorityData.name) {
+                    authority.name = authorityData.name;
+                    needsSave = true;
+                }
                 if (authority.type !== authorityData.type) {
                     authority.type = authorityData.type;
                     needsSave = true;
@@ -410,7 +438,7 @@ export class SeedService implements OnModuleInit {
                 }
             }
 
-            authorityIds.set(authorityData.name, authority.id);
+            authorityIds.set(this.NormalizeSeedKey(authorityData.name), authority.id);
         }
 
         return authorityIds;
@@ -457,7 +485,7 @@ export class SeedService implements OnModuleInit {
 
     private async seedTrackingHeaders(subjectIds: Map<string, number>, authorityIds: Map<string, number>): Promise<void> {
         const getSubjectId = (name: string): number | null => {
-            const id = subjectIds.get(name);
+            const id = subjectIds.get(this.NormalizeSeedKey(name));
             if (!id) {
                 this.logger.warn(`   Materia no encontrada para tracking headers: ${name}`);
                 return null;
@@ -466,7 +494,7 @@ export class SeedService implements OnModuleInit {
         };
 
         const getAuthorityId = (name: string): number | null => {
-            const id = authorityIds.get(name);
+            const id = authorityIds.get(this.NormalizeSeedKey(name));
             if (!id) {
                 this.logger.warn(`   Autoridad no encontrada para tracking headers: ${name}`);
                 return null;
@@ -1539,13 +1567,13 @@ export class SeedService implements OnModuleInit {
 
         for (const data of definitions) {
             
-            const subjectId = subjectIds.get(data.subjectName);
+            const subjectId = subjectIds.get(this.NormalizeSeedKey(data.subjectName));
             if (!subjectId) {
                 this.logger.warn(`   Materia no encontrada: ${data.subjectName}. Saltando tabla ${data.tableName}.`);
                 continue;
             }
 
-            const authorityId = data.authorityName ? authorityIds.get(data.authorityName) ?? null : null;
+            const authorityId = data.authorityName ? authorityIds.get(this.NormalizeSeedKey(data.authorityName)) ?? null : null;
             if (data.authorityName && !authorityId) {
                 this.logger.warn(`   Autoridad no encontrada: ${data.authorityName}. Saltando tabla ${data.tableName}.`);
                 continue;
@@ -1741,7 +1769,7 @@ export class SeedService implements OnModuleInit {
     ];
 
     for (const roomData of roomsData) {
-        const subjectId = subjectIds.get(roomData.subjectName);
+        const subjectId = subjectIds.get(this.NormalizeSeedKey(roomData.subjectName));
         
         if (subjectId) {
             const existingRoom = await this.roomRepository.findOne({
