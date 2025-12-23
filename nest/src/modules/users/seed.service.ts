@@ -9,7 +9,7 @@ import * as bcrypt from 'bcryptjs';
 import { RoleService } from '../role/role.service';
 import { StatusTaskService } from '../status-task/status-task.service';
 import { SubjectService } from '../subject/subject.service';
-import { AuthoritiesService } from '../authority/authority.service';
+import { Authority } from '../authority/authority.entity';
 import { PriorityService } from '../priority/priority.service';
 import { DocumentTypeService } from '../document-type/document-type.service';
 import { TrackingHeader } from '../TrackingCaseFile/entities/tracking-header.entity';
@@ -34,7 +34,6 @@ export class SeedService implements OnModuleInit {
         private readonly rolesService: RoleService,
         private readonly statusTaskService: StatusTaskService,
         private readonly subjectService: SubjectService,
-        private readonly authorityService: AuthoritiesService,
         private readonly priorityService: PriorityService,
         private readonly documentTypeService: DocumentTypeService,
         @InjectRepository(TrackingHeader)
@@ -45,6 +44,8 @@ export class SeedService implements OnModuleInit {
         private readonly subWorkflowHeaderRepository: Repository<SubWorkflowHeader>,
         @InjectRepository(Room)
         private readonly roomRepository: Repository<Room>,
+        @InjectRepository(Authority)
+        private readonly authorityRepository: Repository<Authority>,
         private readonly roomService: RoomService,
 
 
@@ -247,10 +248,10 @@ export class SeedService implements OnModuleInit {
             this.logger.log(`Estados de tareas creados: ${taskStatuses.join(', ')}`);
 
             this.logger.log('Creando materias...');
-            await this.seedSubjects();
+            const subjectIds = await this.seedSubjects();
 
             this.logger.log('Creando autoridades...');
-            await this.seedAuthorities();
+            const authorityIds = await this.seedAuthorities(subjectIds);
 
             this.logger.log('Creando prioridades...');
             await this.seedPriorities();
@@ -259,13 +260,13 @@ export class SeedService implements OnModuleInit {
             await this.seedDocumentTypes();
 
             this.logger.log('Creando tracking headers...');
-            await this.seedTrackingHeaders();
+            await this.seedTrackingHeaders(subjectIds, authorityIds);
 
             this.logger.log('Creando tablas de sub-workflows y headers configurables...');
-            await this.seedSubWorkflowTrackingTablesAndHeaders();
+            await this.seedSubWorkflowTrackingTablesAndHeaders(subjectIds, authorityIds);
 
             this.logger.log('Creando salas...');
-            await this.seedRooms();
+            await this.seedRooms(subjectIds);
 
             this.logger.log('Seeding automatico completado exitosamente!');
             this.logger.log('');
@@ -289,7 +290,7 @@ export class SeedService implements OnModuleInit {
         await this.runSeeding();
     }
 
-    private async seedSubjects(): Promise<void> {
+    private async seedSubjects(): Promise<Map<string, number>> {
         const subjectsData = [
             { name: 'PROPIEDAD INTELECTUAL' },
             { name: 'MERCANTIL' },
@@ -302,94 +303,117 @@ export class SeedService implements OnModuleInit {
             { name: 'OTROS' }
         ];
 
+        const subjectIds = new Map<string, number>();
+
         for (const subjectData of subjectsData) {
-            const existingSubject = await this.subjectService.FindByName(subjectData.name);
-            if (!existingSubject) {
-                await this.subjectService.Create(subjectData.name);
+            let subject = await this.subjectService.FindByName(subjectData.name);
+            if (!subject) {
+                subject = await this.subjectService.Create(subjectData.name);
                 this.logger.log(`   Creada materia: ${subjectData.name}`);
             } else {
                 this.logger.log(`   Materia ya existe: ${subjectData.name}`);
             }
+
+            subjectIds.set(subjectData.name, subject.id);
         }
+
+        return subjectIds;
     }
 
-    private async seedAuthorities(): Promise<void> {
+    private async seedAuthorities(subjectIds: Map<string, number>): Promise<Map<string, number>> {
         const authoritiesData = [
             // PROPIEDAD INTELECTUAL (IMPI)
-            { name: 'IMPI - Instituto Mexicano de la Propiedad Industrial', subjectName: 'PROPIEDAD INTELECTUAL', type: 'Federal' },
-            { name: 'INDAUTOR ', subjectName: 'PROPIEDAD INTELECTUAL', type: 'Federal' },
-            { name: 'Internacional', subjectName: 'PROPIEDAD INTELECTUAL', type: 'Internacional' },
-            { name: 'Documentación Jurídica', subjectName: 'PROPIEDAD INTELECTUAL', type: 'Genérica' },
+            { name: 'IMPI', subjectName: 'PROPIEDAD INTELECTUAL', type: 'Federal' },
+            { name: 'INDAUTOR', subjectName: 'PROPIEDAD INTELECTUAL', type: 'Federal' },
+            { name: 'INTERNACIONAL', subjectName: 'PROPIEDAD INTELECTUAL', type: 'INTERNACIONAL' },
+            { name: 'DOCUMENTACION JURIDICA', subjectName: 'PROPIEDAD INTELECTUAL', type: 'Generica' },
             
             // MERCANTIL
-            { name: 'CD Estatal - Juicios Civiles y Mercantiles', subjectName: 'MERCANTIL', type: 'Estatal' },
-            { name: 'Documentación Jurídica', subjectName: 'MERCANTIL', type: 'Genérica' },
+            { name: 'CD JUDICIAL ESTATAL - JUICIOS CIVILES Y MERCANTILES', subjectName: 'MERCANTIL', type: 'Estatal' },
+            { name: 'DOCUMENTACION JURIDICA', subjectName: 'MERCANTIL', type: 'Generica' },
             
             // LABORAL
-            { name: 'Junta de Conciliación y Arbitraje', subjectName: 'LABORAL', type: 'Estatal' },
-            { name: 'Tribunal Federal de Justicia Administrativa', subjectName: 'LABORAL', type: 'Federal' },
-            { name: 'Centro Federal de Conciliación y Registro Laboral', subjectName: 'LABORAL', type: 'Federal' },
-            { name: 'Secretaría del Trabajo y Previsión Social', subjectName: 'LABORAL', type: 'Federal' },
-            { name: 'Tribunales Laborales Estatales', subjectName: 'LABORAL', type: 'Estatal' },
-            { name: 'Tribunales Laborales Federales', subjectName: 'LABORAL', type: 'Federal' },
-            { name: 'Documentación Jurídica', subjectName: 'LABORAL', type: 'Genérica' },
+            { name: 'CENTRO FEDERAL DE CONCILIACION Y REGISTRO LABORAL', subjectName: 'LABORAL', type: 'Federal' },
+            { name: 'SECRETARIA DEL TRABAJO Y PREVISION SOCIAL', subjectName: 'LABORAL', type: 'Federal' },
+            { name: 'TRIBUNALES LABORALES ESTATALES', subjectName: 'LABORAL', type: 'Estatal' },
+            { name: 'TRIBUNALES LABORALES FEDERALES', subjectName: 'LABORAL', type: 'Federal' },
+            { name: 'DOCUMENTACION JURIDICA', subjectName: 'LABORAL', type: 'Generica' },
             
             // FAMILIAR
-            { name: 'CD Estatal - Juicios Familiares', subjectName: 'FAMILIAR', type: 'Estatal' },
-            { name: 'Documentación Jurídica', subjectName: 'FAMILIAR', type: 'Genérica' },
+            { name: 'CD JUDICIAL ESTATAL - JUICIOS FAMILIARES', subjectName: 'FAMILIAR', type: 'Estatal' },
+            { name: 'DOCUMENTACION JURIDICA', subjectName: 'FAMILIAR', type: 'Generica' },
             
-            // CORPORATIVO
-            { name: 'Secretaría de Economía', subjectName: 'CORPORATIVO/IGUALAS', type: 'Federal' },
-            { name: 'SAT - Servicio de Administración Tributaria', subjectName: 'CORPORATIVO/IGUALAS', type: 'Federal' },
-            { name: 'CNBV - Comisión Nacional Bancaria y de Valores', subjectName: 'CORPORATIVO/IGUALAS', type: 'Federal' },
-            { name: 'Control Corporativo', subjectName: 'CORPORATIVO/IGUALAS', type: 'Estatal' },
-            { name: 'Empresas Clientes', subjectName: 'CORPORATIVO/IGUALAS', type: 'Estatal' },
-            { name: 'Documentación Jurídica', subjectName: 'CORPORATIVO/IGUALAS', type: 'Genérica' },
+            // CORPORATIVO/IGUALAS
+            { name: 'CONTROL CORPORATIVO', subjectName: 'CORPORATIVO/IGUALAS', type: 'Estatal' },
+            { name: 'EMPRESAS CLIENTES', subjectName: 'CORPORATIVO/IGUALAS', type: 'Estatal' },
+            { name: 'DOCUMENTACION JURIDICA', subjectName: 'CORPORATIVO/IGUALAS', type: 'Generica' },
             
             // CIVIL
-            { name: 'CD Estatal - Juicios Civiles y Mercantiles', subjectName: 'CIVIL', type: 'Estatal' },
-            { name: 'Registro Público de la Propiedad', subjectName: 'CIVIL', type: 'Estatal' },
-            { name: 'Notarías Públicas', subjectName: 'CIVIL', type: 'Estatal' },
-            { name: 'Control de Arrendamientos', subjectName: 'CIVIL', type: 'Estatal' },
-            { name: 'Seguimiento de Escrituraciones', subjectName: 'CIVIL', type: 'Estatal' },
-            { name: 'Documentación Jurídica', subjectName: 'CIVIL', type: 'Genérica' },
-            { name: 'JUZGADOS FORÁNEOS', subjectName: 'CIVIL', type: 'Genérica' },
-
+            { name: 'CONTROL DE ARRENDAMIENTOS', subjectName: 'CIVIL', type: 'Estatal' },
+            { name: 'SEGUIMIENTO DE ESCRITURACIONES', subjectName: 'CIVIL', type: 'Estatal' },
+            { name: 'CD JUDICIAL ESTATAL - JUICIOS CIVILES Y MERCANTILES', subjectName: 'CIVIL', type: 'Estatal' },
+            { name: 'DOCUMENTACION JURIDICA', subjectName: 'CIVIL', type: 'Generica' },
             
             // AMPARO
-            { name: 'CD Judicial Federal', subjectName: 'AMPARO', type: 'Federal' },
-            { name: 'Suprema Corte de Justicia de la Nación', subjectName: 'AMPARO', type: 'Federal' },
-            { name: 'Documentación Jurídica', subjectName: 'AMPARO', type: 'Genérica' },
+            { name: 'CD JUDICIAL FEDERAL', subjectName: 'AMPARO', type: 'Federal' },
+            { name: 'DOCUMENTACION JURIDICA', subjectName: 'AMPARO', type: 'Generica' },
             
             // ADMINISTRATIVO
-            { name: 'TJAJAL - Tribunal de Justicia Administrativa del Estado de Jalisco', subjectName: 'ADMINISTRATIVO', type: 'Estatal' },
-            { name: 'TFJA - Tribunal Federal de Justicia Administrativa', subjectName: 'ADMINISTRATIVO', type: 'Federal' },
+            { name: 'TJAJAL', subjectName: 'ADMINISTRATIVO', type: 'Estatal' },
+            { name: 'TFJA', subjectName: 'ADMINISTRATIVO', type: 'Federal' },
+            { name: 'PROCEDIMIENTOS OTRAS AUTORIDADES', subjectName: 'ADMINISTRATIVO', type: 'Estatal' },
+            { name: 'DOCUMENTACION JURIDICA', subjectName: 'ADMINISTRATIVO', type: 'Generica' },
             
             // OTROS
-            { name: 'Procuraduría General de la República', subjectName: 'OTROS', type: 'Federal' },
-            { name: 'Comisión Nacional de los Derechos Humanos', subjectName: 'OTROS', type: 'Estatal' },
-            { name: 'Procedimientos Otras Autoridades', subjectName: 'ADMINISTRATIVO', type: 'Estatal' },
-            { name: 'Documentación Jurídica', subjectName: 'ADMINISTRATIVO', type: 'Genérica' },
+            { name: 'Procuradur?a General de la Rep?blica', subjectName: 'OTROS', type: 'Federal' },
+            { name: 'Comisi?n Nacional de los Derechos Humanos', subjectName: 'OTROS', type: 'Estatal' },
         ];
 
+        const authorityIds = new Map<string, number>();
+
         for (const authorityData of authoritiesData) {
-            const existingAuthority = await this.authorityService.FindByName(authorityData.name);
-            if (!existingAuthority) {
-                const subject = await this.subjectService.FindByName(authorityData.subjectName);
-                if (subject) {
-                    await this.authorityService.Create({
-                        name: authorityData.name,
-                        type: authorityData.type,
-                        subject: subject
-                    });
-                    this.logger.log(`   Creada autoridad: ${authorityData.name} (${authorityData.subjectName})`);
-                } else {
-                    this.logger.warn(`   Materia no encontrada para autoridad: ${authorityData.name} - ${authorityData.subjectName}`);
-                }
-            } else {
-                this.logger.log(`   Autoridad ya existe: ${authorityData.name}`);
+            const subjectId = subjectIds.get(authorityData.subjectName);
+            if (!subjectId) {
+                this.logger.warn(`   Materia no encontrada para autoridad: ${authorityData.name} - ${authorityData.subjectName}`);
+                continue;
             }
+
+            let authority = await this.authorityRepository.findOne({
+                where: { name: authorityData.name },
+                relations: ['subject'],
+            });
+
+            if (!authority) {
+                authority = this.authorityRepository.create({
+                    name: authorityData.name,
+                    type: authorityData.type,
+                    subject: { id: subjectId } as any,
+                });
+                authority = await this.authorityRepository.save(authority);
+                this.logger.log(`   Creada autoridad: ${authorityData.name} (${authorityData.subjectName})`);
+            } else {
+                let needsSave = false;
+                if (authority.type !== authorityData.type) {
+                    authority.type = authorityData.type;
+                    needsSave = true;
+                }
+                if (!authority.subject || authority.subject.id !== subjectId) {
+                    authority.subject = { id: subjectId } as any;
+                    needsSave = true;
+                }
+
+                if (needsSave) {
+                    authority = await this.authorityRepository.save(authority);
+                    this.logger.log(`   Actualizada autoridad: ${authorityData.name} (${authorityData.subjectName})`);
+                } else {
+                    this.logger.log(`   Autoridad ya existe: ${authorityData.name}`);
+                }
+            }
+
+            authorityIds.set(authorityData.name, authority.id);
         }
+
+        return authorityIds;
     }
 
     private async seedPriorities(): Promise<void> {
@@ -431,111 +455,137 @@ export class SeedService implements OnModuleInit {
     }
 
 
-    private async seedTrackingHeaders(): Promise<void> {
-        const tjajal = await this.authorityService.FindByName('TJAJAL - Tribunal de Justicia Administrativa del Estado de Jalisco');
-        const tfja = await this.authorityService.FindByName('TFJA - Tribunal Federal de Justicia Administrativa');
-         const impi = await this.authorityService.FindByName('IMPI - Instituto Mexicano de la Propiedad Industrial');
-        const cdJudicialFederal = await this.authorityService.FindByName('CD Judicial Federal');
-        const scjn = await this.authorityService.FindByName('Suprema Corte de Justicia de la Nación');
-        
-        const administrativoSubjectId = 8;
-        const propiedadIntelectualSubjectId = 1;
-        const amparoSubjectId = 7;
+    private async seedTrackingHeaders(subjectIds: Map<string, number>, authorityIds: Map<string, number>): Promise<void> {
+        const getSubjectId = (name: string): number | null => {
+            const id = subjectIds.get(name);
+            if (!id) {
+                this.logger.warn(`   Materia no encontrada para tracking headers: ${name}`);
+                return null;
+            }
+            return id;
+        };
 
+        const getAuthorityId = (name: string): number | null => {
+            const id = authorityIds.get(name);
+            if (!id) {
+                this.logger.warn(`   Autoridad no encontrada para tracking headers: ${name}`);
+                return null;
+            }
+            return id;
+        };
 
+        const administrativoSubjectId = getSubjectId('ADMINISTRATIVO');
+        const propiedadIntelectualSubjectId = getSubjectId('PROPIEDAD INTELECTUAL');
+        const amparoSubjectId = getSubjectId('AMPARO');
+        const civilSubjectId = getSubjectId('CIVIL');
 
-        const tjajalHeaders = [
-            { headerName: 'ID', authorityId: tjajal?.id || 13, subjectId: administrativoSubjectId, color: null, displayOrder: 1, lagDays: null },
-            { headerName: 'Expediente', authorityId: tjajal?.id || 13, subjectId: administrativoSubjectId, color: null, displayOrder: 2, lagDays: null },
-            { headerName: 'Nombre del cliente', authorityId: tjajal?.id || 13, subjectId: administrativoSubjectId, color: null, displayOrder: 3, lagDays: null },
-            { headerName: 'Ubicación', authorityId: tjajal?.id || 13, subjectId: administrativoSubjectId, color: null, displayOrder: 4, lagDays: null },
-            { headerName: 'Observaciones', authorityId: tjajal?.id || 13, subjectId: administrativoSubjectId, color: null, displayOrder: 5, lagDays: null },
-            { headerName: 'Promos pendientes', authorityId: tjajal?.id || 13, subjectId: administrativoSubjectId, color: '#FF6B6B', displayOrder: 6, lagDays: 5 },
-            { headerName: 'Admisión', authorityId: tjajal?.id || 13, subjectId: administrativoSubjectId, color: '#4ECDC4', displayOrder: 7, lagDays: 15 },
-            { headerName: 'Aclaración de Admisión', authorityId: tjajal?.id || 13, subjectId: administrativoSubjectId, color: '#45B7D1', displayOrder: 8, lagDays: 10 },
-            { headerName: 'Contestación', authorityId: tjajal?.id || 13, subjectId: administrativoSubjectId, color: '#FFA07A', displayOrder: 9, lagDays: 20 },
-            { headerName: 'Ampliación', authorityId: tjajal?.id || 13, subjectId: administrativoSubjectId, color: '#98D8C8', displayOrder: 10, lagDays: 10 },
-            { headerName: 'Admisión Contestación', authorityId: tjajal?.id || 13, subjectId: administrativoSubjectId, color: '#F7DC6F', displayOrder: 11, lagDays: 15 },
-            { headerName: 'Alegatos', authorityId: tjajal?.id || 13, subjectId: administrativoSubjectId, color: '#BB8FCE', displayOrder: 12, lagDays: 10 },
-            { headerName: 'Sentencia', authorityId: tjajal?.id || 13, subjectId: administrativoSubjectId, color: '#85C1E2', displayOrder: 13, lagDays: 30 },
-            { headerName: 'Aclaración de Sentencia', authorityId: tjajal?.id || 13, subjectId: administrativoSubjectId, color: '#F8B739', displayOrder: 14, lagDays: 10 },
-            { headerName: 'Voluntarios', authorityId: tjajal?.id || 13, subjectId: administrativoSubjectId, color: '#52BE80', displayOrder: 15, lagDays: 15 },
-        ];
+        const tjajalId = getAuthorityId('TJAJAL');
+        const tfjaId = getAuthorityId('TFJA');
+        const impiId = getAuthorityId('IMPI');
+        const cdJudicialFederalId = getAuthorityId('CD JUDICIAL FEDERAL');
+        const scjnId = getAuthorityId('Suprema Corte de Justicia de la Naci?n');
+        const arrendamientoId = getAuthorityId('CONTROL DE ARRENDAMIENTOS');
 
-        const tfjaHeaders = [
-            { headerName: 'ID', authorityId: tfja?.id || 14, subjectId: administrativoSubjectId, color: null, displayOrder: 1, lagDays: null },
-            { headerName: 'Expediente', authorityId: tfja?.id || 14, subjectId: administrativoSubjectId, color: null, displayOrder: 2, lagDays: null },
-            { headerName: 'Nombre del cliente', authorityId: tfja?.id || 14, subjectId: administrativoSubjectId, color: null, displayOrder: 3, lagDays: null },
-            { headerName: 'Actor', authorityId: tfja?.id || 14, subjectId: administrativoSubjectId, color: null, displayOrder: 4, lagDays: null },
-            { headerName: 'Observaciones', authorityId: tfja?.id || 14, subjectId: administrativoSubjectId, color: null, displayOrder: 5, lagDays: null },
-            { headerName: 'Promos pendientes', authorityId: tfja?.id || 14, subjectId: administrativoSubjectId, color: '#FF6B6B', displayOrder: 6, lagDays: 5 },
-            { headerName: 'Admisión', authorityId: tfja?.id || 14, subjectId: administrativoSubjectId, color: '#4ECDC4', displayOrder: 7, lagDays: 15 },
-            { headerName: 'Suspensión', authorityId: tfja?.id || 14, subjectId: administrativoSubjectId, color: '#9B59B6', displayOrder: 8, lagDays: 10 },
-            { headerName: 'Cierre de instrucción', authorityId: tfja?.id || 14, subjectId: administrativoSubjectId, color: '#E67E22', displayOrder: 9, lagDays: 20 },
-            { headerName: 'Incidente de suspensión', authorityId: tfja?.id || 14, subjectId: administrativoSubjectId, color: '#3498DB', displayOrder: 10, lagDays: 10 },
-            { headerName: 'Contestación', authorityId: tfja?.id || 14, subjectId: administrativoSubjectId, color: '#FFA07A', displayOrder: 11, lagDays: 20 },
-            { headerName: 'Ampliación', authorityId: tfja?.id || 14, subjectId: administrativoSubjectId, color: '#98D8C8', displayOrder: 12, lagDays: 10 },
-        ];
+        const tjajalHeaders = administrativoSubjectId && tjajalId
+            ? [
+                { headerName: 'ID', authorityId: tjajalId, subjectId: administrativoSubjectId, color: null, displayOrder: 1, lagDays: null },
+                { headerName: 'Expediente', authorityId: tjajalId, subjectId: administrativoSubjectId, color: null, displayOrder: 2, lagDays: null },
+                { headerName: 'Nombre del cliente', authorityId: tjajalId, subjectId: administrativoSubjectId, color: null, displayOrder: 3, lagDays: null },
+                { headerName: 'Ubicaci?n', authorityId: tjajalId, subjectId: administrativoSubjectId, color: null, displayOrder: 4, lagDays: null },
+                { headerName: 'Observaciones', authorityId: tjajalId, subjectId: administrativoSubjectId, color: null, displayOrder: 5, lagDays: null },
+                { headerName: 'Promos pendientes', authorityId: tjajalId, subjectId: administrativoSubjectId, color: '#FF6B6B', displayOrder: 6, lagDays: 5 },
+                { headerName: 'Admisi?n', authorityId: tjajalId, subjectId: administrativoSubjectId, color: '#4ECDC4', displayOrder: 7, lagDays: 15 },
+                { headerName: 'Aclaraci?n de Admisi?n', authorityId: tjajalId, subjectId: administrativoSubjectId, color: '#45B7D1', displayOrder: 8, lagDays: 10 },
+                { headerName: 'Contestaci?n', authorityId: tjajalId, subjectId: administrativoSubjectId, color: '#FFA07A', displayOrder: 9, lagDays: 20 },
+                { headerName: 'Ampliaci?n', authorityId: tjajalId, subjectId: administrativoSubjectId, color: '#98D8C8', displayOrder: 10, lagDays: 10 },
+                { headerName: 'Admisi?n Contestaci?n', authorityId: tjajalId, subjectId: administrativoSubjectId, color: '#F7DC6F', displayOrder: 11, lagDays: 15 },
+                { headerName: 'Alegatos', authorityId: tjajalId, subjectId: administrativoSubjectId, color: '#BB8FCE', displayOrder: 12, lagDays: 10 },
+                { headerName: 'Sentencia', authorityId: tjajalId, subjectId: administrativoSubjectId, color: '#85C1E2', displayOrder: 13, lagDays: 30 },
+                { headerName: 'Aclaraci?n de Sentencia', authorityId: tjajalId, subjectId: administrativoSubjectId, color: '#F8B739', displayOrder: 14, lagDays: 10 },
+                { headerName: 'Voluntarios', authorityId: tjajalId, subjectId: administrativoSubjectId, color: '#52BE80', displayOrder: 15, lagDays: 15 },
+            ]
+            : [];
 
-        const impiHeaders = [
-            { headerName: 'ID', authorityId: impi?.id || 1, subjectId: propiedadIntelectualSubjectId, color: null, displayOrder: 1, lagDays: null },
-            { headerName: 'Nombre del cliente', authorityId: impi?.id || 1, subjectId: propiedadIntelectualSubjectId, color: null, displayOrder: 2, lagDays: null },
-            { headerName: 'Expediente', authorityId: impi?.id || 1, subjectId: propiedadIntelectualSubjectId, color: null, displayOrder: 3, lagDays: null },
-            { headerName: 'Titular', authorityId: impi?.id || 1, subjectId: propiedadIntelectualSubjectId, color: null, displayOrder: 4, lagDays: null },
-            { headerName: 'N° Marca', authorityId: impi?.id || 1, subjectId: propiedadIntelectualSubjectId, color: null, displayOrder: 5, lagDays: null },
-            { headerName: 'Signo distintivo / Denominacción', authorityId: impi?.id || 1, subjectId: propiedadIntelectualSubjectId, color: null, displayOrder: 6, lagDays: null },
-            { headerName: 'Presentación', authorityId: impi?.id || 1, subjectId: propiedadIntelectualSubjectId, color: '#E67E22', displayOrder: 7, lagDays: 10 },
-            { headerName: 'Gaceta', authorityId: impi?.id || 1, subjectId: propiedadIntelectualSubjectId, color: '#E67E22', displayOrder: 8, lagDays: 15 },
-            { headerName: 'Oposición', authorityId: impi?.id || 1, subjectId: propiedadIntelectualSubjectId, color: '#FF6B6B', displayOrder: 9, lagDays: 5 },
-            { headerName: 'Notif Estudio Forma', authorityId: impi?.id || 1, subjectId: propiedadIntelectualSubjectId, color: '#FF6B6B', displayOrder: 10, lagDays: 10 },
-            { headerName: 'Contestación', authorityId: impi?.id || 1, subjectId: propiedadIntelectualSubjectId, color: null, displayOrder: 11, lagDays: 20 },
-            { headerName: 'Notif Estudio Fondo', authorityId: impi?.id || 1, subjectId: propiedadIntelectualSubjectId, color: '#FF6B6B', displayOrder: 12, lagDays: 10 },
-            { headerName: 'Contestación', authorityId: impi?.id || 1, subjectId: propiedadIntelectualSubjectId, color: null, displayOrder: 13, lagDays: 20 },
-            { headerName: 'Alegatos', authorityId: impi?.id || 1, subjectId: propiedadIntelectualSubjectId, color: null, displayOrder: 14, lagDays: 10 },
-            { headerName: 'Resolución', authorityId: impi?.id || 1, subjectId: propiedadIntelectualSubjectId, color: '#F7DC6F', displayOrder: 15, lagDays: 30 },
-            { headerName: 'Ticket', authorityId: impi?.id || 1, subjectId: propiedadIntelectualSubjectId, color: '#FF6B6B', displayOrder: 16, lagDays: 5 },
-            { headerName: 'Fecha', authorityId: impi?.id || 1, subjectId: propiedadIntelectualSubjectId, color: '#FF6B6B', displayOrder: 17, lagDays: null },
-        ];
+        const tfjaHeaders = administrativoSubjectId && tfjaId
+            ? [
+                { headerName: 'ID', authorityId: tfjaId, subjectId: administrativoSubjectId, color: null, displayOrder: 1, lagDays: null },
+                { headerName: 'Expediente', authorityId: tfjaId, subjectId: administrativoSubjectId, color: null, displayOrder: 2, lagDays: null },
+                { headerName: 'Nombre del cliente', authorityId: tfjaId, subjectId: administrativoSubjectId, color: null, displayOrder: 3, lagDays: null },
+                { headerName: 'Actor', authorityId: tfjaId, subjectId: administrativoSubjectId, color: null, displayOrder: 4, lagDays: null },
+                { headerName: 'Observaciones', authorityId: tfjaId, subjectId: administrativoSubjectId, color: null, displayOrder: 5, lagDays: null },
+                { headerName: 'Promos pendientes', authorityId: tfjaId, subjectId: administrativoSubjectId, color: '#FF6B6B', displayOrder: 6, lagDays: 5 },
+                { headerName: 'Admisi?n', authorityId: tfjaId, subjectId: administrativoSubjectId, color: '#4ECDC4', displayOrder: 7, lagDays: 15 },
+                { headerName: 'Suspensi?n', authorityId: tfjaId, subjectId: administrativoSubjectId, color: '#9B59B6', displayOrder: 8, lagDays: 10 },
+                { headerName: 'Cierre de instrucci?n', authorityId: tfjaId, subjectId: administrativoSubjectId, color: '#E67E22', displayOrder: 9, lagDays: 20 },
+                { headerName: 'Incidente de suspensi?n', authorityId: tfjaId, subjectId: administrativoSubjectId, color: '#3498DB', displayOrder: 10, lagDays: 10 },
+                { headerName: 'Contestaci?n', authorityId: tfjaId, subjectId: administrativoSubjectId, color: '#FFA07A', displayOrder: 11, lagDays: 20 },
+                { headerName: 'Ampliaci?n', authorityId: tfjaId, subjectId: administrativoSubjectId, color: '#98D8C8', displayOrder: 12, lagDays: 10 },
+            ]
+            : [];
 
-        const cdJudicialFederalHeaders = [
-            { headerName: 'Expediente', authorityId: cdJudicialFederal?.id || 12, subjectId: amparoSubjectId, color: null, displayOrder: 1, lagDays: null },
-            { headerName: 'Nombre del cliente', authorityId: cdJudicialFederal?.id || 12, subjectId: amparoSubjectId, color: null, displayOrder: 2, lagDays: null },
-            { headerName: 'Ubicación', authorityId: cdJudicialFederal?.id || 12, subjectId: amparoSubjectId, color: null, displayOrder: 3, lagDays: null },
-            { headerName: 'Observaciones', authorityId: cdJudicialFederal?.id || 12, subjectId: amparoSubjectId, color: null, displayOrder: 4, lagDays: null },
-            { headerName: 'Admisión', authorityId: cdJudicialFederal?.id || 12, subjectId: amparoSubjectId, color: '#4ECDC4', displayOrder: 5, lagDays: 15 },
-            { headerName: 'Contestación', authorityId: cdJudicialFederal?.id || 12, subjectId: amparoSubjectId, color: '#FFA07A', displayOrder: 6, lagDays: 20 },
-            { headerName: 'Alegatos', authorityId: cdJudicialFederal?.id || 12, subjectId: amparoSubjectId, color: '#BB8FCE', displayOrder: 7, lagDays: 10 },
-            { headerName: 'Sentencia', authorityId: cdJudicialFederal?.id || 12, subjectId: amparoSubjectId, color: '#85C1E2', displayOrder: 8, lagDays: 30 },
-        ];
+        const impiHeaders = propiedadIntelectualSubjectId && impiId
+            ? [
+                { headerName: 'ID', authorityId: impiId, subjectId: propiedadIntelectualSubjectId, color: null, displayOrder: 1, lagDays: null },
+                { headerName: 'Nombre del cliente', authorityId: impiId, subjectId: propiedadIntelectualSubjectId, color: null, displayOrder: 2, lagDays: null },
+                { headerName: 'Expediente', authorityId: impiId, subjectId: propiedadIntelectualSubjectId, color: null, displayOrder: 3, lagDays: null },
+                { headerName: 'Titular', authorityId: impiId, subjectId: propiedadIntelectualSubjectId, color: null, displayOrder: 4, lagDays: null },
+                { headerName: 'N? Marca', authorityId: impiId, subjectId: propiedadIntelectualSubjectId, color: null, displayOrder: 5, lagDays: null },
+                { headerName: 'Signo distintivo / Denominacci?n', authorityId: impiId, subjectId: propiedadIntelectualSubjectId, color: null, displayOrder: 6, lagDays: null },
+                { headerName: 'Presentaci?n', authorityId: impiId, subjectId: propiedadIntelectualSubjectId, color: '#E67E22', displayOrder: 7, lagDays: 10 },
+                { headerName: 'Gaceta', authorityId: impiId, subjectId: propiedadIntelectualSubjectId, color: '#E67E22', displayOrder: 8, lagDays: 15 },
+                { headerName: 'Oposici?n', authorityId: impiId, subjectId: propiedadIntelectualSubjectId, color: '#FF6B6B', displayOrder: 9, lagDays: 5 },
+                { headerName: 'Notif Estudio Forma', authorityId: impiId, subjectId: propiedadIntelectualSubjectId, color: '#FF6B6B', displayOrder: 10, lagDays: 10 },
+                { headerName: 'Contestaci?n', authorityId: impiId, subjectId: propiedadIntelectualSubjectId, color: null, displayOrder: 11, lagDays: 20 },
+                { headerName: 'Notif Estudio Fondo', authorityId: impiId, subjectId: propiedadIntelectualSubjectId, color: '#FF6B6B', displayOrder: 12, lagDays: 10 },
+                { headerName: 'Contestaci?n', authorityId: impiId, subjectId: propiedadIntelectualSubjectId, color: null, displayOrder: 13, lagDays: 20 },
+                { headerName: 'Alegatos', authorityId: impiId, subjectId: propiedadIntelectualSubjectId, color: null, displayOrder: 14, lagDays: 10 },
+                { headerName: 'Resoluci?n', authorityId: impiId, subjectId: propiedadIntelectualSubjectId, color: '#F7DC6F', displayOrder: 15, lagDays: 30 },
+                { headerName: 'Ticket', authorityId: impiId, subjectId: propiedadIntelectualSubjectId, color: '#FF6B6B', displayOrder: 16, lagDays: 5 },
+                { headerName: 'Fecha', authorityId: impiId, subjectId: propiedadIntelectualSubjectId, color: '#FF6B6B', displayOrder: 17, lagDays: null },
+            ]
+            : [];
 
-        const scjnHeaders = [
-            { headerName: 'Expediente', authorityId: scjn?.id || 11, subjectId: amparoSubjectId, color: null, displayOrder: 1, lagDays: null },
-            { headerName: 'Nombre del cliente', authorityId: scjn?.id || 11, subjectId: amparoSubjectId, color: null, displayOrder: 2, lagDays: null },
-            { headerName: 'Ubicación', authorityId: scjn?.id || 11, subjectId: amparoSubjectId, color: null, displayOrder: 3, lagDays: null },
-            { headerName: 'Observaciones', authorityId: scjn?.id || 11, subjectId: amparoSubjectId, color: null, displayOrder: 4, lagDays: null },
-            { headerName: 'Admisión', authorityId: scjn?.id || 11, subjectId: amparoSubjectId, color: '#4ECDC4', displayOrder: 5, lagDays: 15 },
-            { headerName: 'Contestación', authorityId: scjn?.id || 11, subjectId: amparoSubjectId, color: '#FFA07A', displayOrder: 6, lagDays: 20 },
-            { headerName: 'Alegatos', authorityId: scjn?.id || 11, subjectId: amparoSubjectId, color: '#BB8FCE', displayOrder: 7, lagDays: 10 },
-            { headerName: 'Sentencia', authorityId: scjn?.id || 11, subjectId: amparoSubjectId, color: '#85C1E2', displayOrder: 8, lagDays: 30 },
-        ];
+        const cdJudicialFederalHeaders = amparoSubjectId && cdJudicialFederalId
+            ? [
+                { headerName: 'Expediente', authorityId: cdJudicialFederalId, subjectId: amparoSubjectId, color: null, displayOrder: 1, lagDays: null },
+                { headerName: 'Nombre del cliente', authorityId: cdJudicialFederalId, subjectId: amparoSubjectId, color: null, displayOrder: 2, lagDays: null },
+                { headerName: 'Ubicaci?n', authorityId: cdJudicialFederalId, subjectId: amparoSubjectId, color: null, displayOrder: 3, lagDays: null },
+                { headerName: 'Observaciones', authorityId: cdJudicialFederalId, subjectId: amparoSubjectId, color: null, displayOrder: 4, lagDays: null },
+                { headerName: 'Admisi?n', authorityId: cdJudicialFederalId, subjectId: amparoSubjectId, color: '#4ECDC4', displayOrder: 5, lagDays: 15 },
+                { headerName: 'Contestaci?n', authorityId: cdJudicialFederalId, subjectId: amparoSubjectId, color: '#FFA07A', displayOrder: 6, lagDays: 20 },
+                { headerName: 'Alegatos', authorityId: cdJudicialFederalId, subjectId: amparoSubjectId, color: '#BB8FCE', displayOrder: 7, lagDays: 10 },
+                { headerName: 'Sentencia', authorityId: cdJudicialFederalId, subjectId: amparoSubjectId, color: '#85C1E2', displayOrder: 8, lagDays: 30 },
+            ]
+            : [];
 
-        const arrendamientoAuth = await this.authorityService.FindByName('Control de Arrendamientos');
-        const civilSubjectId = 6; 
+        const scjnHeaders = amparoSubjectId && scjnId
+            ? [
+                { headerName: 'Expediente', authorityId: scjnId, subjectId: amparoSubjectId, color: null, displayOrder: 1, lagDays: null },
+                { headerName: 'Nombre del cliente', authorityId: scjnId, subjectId: amparoSubjectId, color: null, displayOrder: 2, lagDays: null },
+                { headerName: 'Ubicaci?n', authorityId: scjnId, subjectId: amparoSubjectId, color: null, displayOrder: 3, lagDays: null },
+                { headerName: 'Observaciones', authorityId: scjnId, subjectId: amparoSubjectId, color: null, displayOrder: 4, lagDays: null },
+                { headerName: 'Admisi?n', authorityId: scjnId, subjectId: amparoSubjectId, color: '#4ECDC4', displayOrder: 5, lagDays: 15 },
+                { headerName: 'Contestaci?n', authorityId: scjnId, subjectId: amparoSubjectId, color: '#FFA07A', displayOrder: 6, lagDays: 20 },
+                { headerName: 'Alegatos', authorityId: scjnId, subjectId: amparoSubjectId, color: '#BB8FCE', displayOrder: 7, lagDays: 10 },
+                { headerName: 'Sentencia', authorityId: scjnId, subjectId: amparoSubjectId, color: '#85C1E2', displayOrder: 8, lagDays: 30 },
+            ]
+            : [];
 
-        const arrendamientoHeaders = [
-            { headerName: 'ID', authorityId: arrendamientoAuth?.id, subjectId: civilSubjectId, color: null, displayOrder: 1, lagDays: null },
-            { headerName: 'Expediente', authorityId: arrendamientoAuth?.id, subjectId: civilSubjectId, color: null, displayOrder: 2, lagDays: null },
-            // COLUMNAS NUEVAS
-            { headerName: 'Arrendador', authorityId: arrendamientoAuth?.id, subjectId: civilSubjectId, color: null, displayOrder: 3, lagDays: null },
-            { headerName: 'Arrendatario', authorityId: arrendamientoAuth?.id, subjectId: civilSubjectId, color: null, displayOrder: 4, lagDays: null },
-            // COLUMNAS EXTRAS
-            { headerName: 'Ubicación', authorityId: arrendamientoAuth?.id, subjectId: civilSubjectId, color: null, displayOrder: 5, lagDays: null },
-            { headerName: 'Observaciones', authorityId: arrendamientoAuth?.id, subjectId: civilSubjectId, color: null, displayOrder: 6, lagDays: null },
-            { headerName: 'Firma de Contrato', authorityId: arrendamientoAuth?.id, subjectId: civilSubjectId, color: '#4ECDC4', displayOrder: 7, lagDays: null },
-            { headerName: 'Renovación', authorityId: arrendamientoAuth?.id, subjectId: civilSubjectId, color: '#F7DC6F', displayOrder: 8, lagDays: 365 },
-            { headerName: 'Terminación', authorityId: arrendamientoAuth?.id, subjectId: civilSubjectId, color: '#FF6B6B', displayOrder: 9, lagDays: null },
-        ];
-
+        const arrendamientoHeaders = civilSubjectId && arrendamientoId
+            ? [
+                { headerName: 'ID', authorityId: arrendamientoId, subjectId: civilSubjectId, color: null, displayOrder: 1, lagDays: null },
+                { headerName: 'Expediente', authorityId: arrendamientoId, subjectId: civilSubjectId, color: null, displayOrder: 2, lagDays: null },
+                // COLUMNAS NUEVAS
+                { headerName: 'Arrendador', authorityId: arrendamientoId, subjectId: civilSubjectId, color: null, displayOrder: 3, lagDays: null },
+                { headerName: 'Arrendatario', authorityId: arrendamientoId, subjectId: civilSubjectId, color: null, displayOrder: 4, lagDays: null },
+                // COLUMNAS EXTRAS
+                { headerName: 'Ubicaci?n', authorityId: arrendamientoId, subjectId: civilSubjectId, color: null, displayOrder: 5, lagDays: null },
+                { headerName: 'Observaciones', authorityId: arrendamientoId, subjectId: civilSubjectId, color: null, displayOrder: 6, lagDays: null },
+                { headerName: 'Firma de Contrato', authorityId: arrendamientoId, subjectId: civilSubjectId, color: '#4ECDC4', displayOrder: 7, lagDays: null },
+                { headerName: 'Renovaci?n', authorityId: arrendamientoId, subjectId: civilSubjectId, color: '#F7DC6F', displayOrder: 8, lagDays: 365 },
+                { headerName: 'Terminaci?n', authorityId: arrendamientoId, subjectId: civilSubjectId, color: '#FF6B6B', displayOrder: 9, lagDays: null },
+            ]
+            : [];
 
         const allHeaders = [...tjajalHeaders, ...tfjaHeaders, ...impiHeaders, ...cdJudicialFederalHeaders, ...scjnHeaders, ...arrendamientoHeaders];
 
@@ -567,7 +617,7 @@ export class SeedService implements OnModuleInit {
                     existingHeader.displayOrder = headerData.displayOrder;
                     needsUpdate = true;
                 }
-                // Actualizar lagDays si no está configurado o es diferente
+                // Actualizar lagDays si no est? configurado o es diferente
                 if (headerData.lagDays !== null && existingHeader.lagDays !== headerData.lagDays) {
                     existingHeader.lagDays = headerData.lagDays;
                     needsUpdate = true;
@@ -582,9 +632,12 @@ export class SeedService implements OnModuleInit {
         }
     }
 
-    private async seedSubWorkflowTrackingTablesAndHeaders(): Promise<void> {
+    private async seedSubWorkflowTrackingTablesAndHeaders(
+        subjectIds: Map<string, number>,
+        authorityIds: Map<string, number>,
+    ): Promise<void> {
         
-        const whiteColor = '#FFFFFF'
+        const whiteColor = '#FFFFFF';
 
         const definitions = [
             // --- PROPIEDAD INTELECTUAL ---
@@ -592,7 +645,7 @@ export class SeedService implements OnModuleInit {
                 tableName: 'IMPI - Monitoreo Declaración de uso',
                 description: 'Monitoreo',
                 subjectName: 'PROPIEDAD INTELECTUAL',
-                authorityName: 'IMPI - Instituto Mexicano de la Propiedad Industrial',
+                authorityName: 'IMPI',
                 headers: [
                     { headerName: 'ID', displayOrder: 1, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
                     { headerName: 'Asunto', displayOrder: 2, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
@@ -612,7 +665,7 @@ export class SeedService implements OnModuleInit {
                 tableName: 'IMPI -Monitoreo Renovación',
                 description: 'Monitoreo',
                 subjectName: 'PROPIEDAD INTELECTUAL',
-                authorityName: 'IMPI - Instituto Mexicano de la Propiedad Industrial',
+                authorityName: 'IMPI',
                 headers: [
                     { headerName: 'ID', displayOrder: 1, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
                     { headerName: 'Asunto', displayOrder: 2, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
@@ -632,7 +685,7 @@ export class SeedService implements OnModuleInit {
                 tableName: 'IMPI - Negativas/desistimientos',
                 description: 'Monitoreo',
                 subjectName: 'PROPIEDAD INTELECTUAL',
-                authorityName: 'IMPI - Instituto Mexicano de la Propiedad Industrial',
+                authorityName: 'IMPI',
                 headers: [
                     { headerName: 'ID', displayOrder: 1, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
                     { headerName: 'Asunto', displayOrder: 2, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
@@ -652,7 +705,7 @@ export class SeedService implements OnModuleInit {
                 tableName: 'IMPI - Monitoreo En conflicto',
                 description: 'Monitoreo',
                 subjectName: 'PROPIEDAD INTELECTUAL',
-                authorityName: 'IMPI - Instituto Mexicano de la Propiedad Industrial',
+                authorityName: 'IMPI',
                 headers: [
                     { headerName: 'ID', displayOrder: 1, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
                     { headerName: 'Asunto', displayOrder: 2, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
@@ -672,7 +725,7 @@ export class SeedService implements OnModuleInit {
                 tableName: 'IMPI - Seguimiento',
                 description: 'Lista de casos activos y su progreso',
                 subjectName: 'PROPIEDAD INTELECTUAL',
-                authorityName: 'IMPI - Instituto Mexicano de la Propiedad Industrial',
+                authorityName: 'IMPI',
                 headers: [
                     { headerName: 'ID', displayOrder: 1, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
                     { headerName: 'Asunto', displayOrder: 2, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
@@ -700,7 +753,7 @@ export class SeedService implements OnModuleInit {
                 tableName: 'INDAUTOR',
                 description: 'Monitoreo',
                 subjectName: 'PROPIEDAD INTELECTUAL',
-                authorityName: 'INDAUTOR ',
+                authorityName: 'INDAUTOR',
                 headers: [
                     { headerName: 'ID', displayOrder: 1, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
                     { headerName: 'Expediente', displayOrder: 2, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
@@ -716,7 +769,7 @@ export class SeedService implements OnModuleInit {
                 tableName: 'INTERNACIONAL - Seguimiento',
                 description: 'Lista de casos activos y su progreso',
                 subjectName: 'PROPIEDAD INTELECTUAL',
-                authorityName: 'Internacional',
+                authorityName: 'INTERNACIONAL',
                 headers: [
                     { headerName: 'ID', displayOrder: 1, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
                     { headerName: 'Asunto', displayOrder: 2, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
@@ -736,7 +789,7 @@ export class SeedService implements OnModuleInit {
                 tableName: 'INTERNACIONAL - Monitoreo mantenimiento',
                 description: 'Monitoreo',
                 subjectName: 'PROPIEDAD INTELECTUAL',
-                authorityName: 'Internacional',
+                authorityName: 'INTERNACIONAL',
                 headers: [
                     { headerName: 'ID', displayOrder: 1, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
                     { headerName: 'Asunto', displayOrder: 2, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
@@ -775,7 +828,7 @@ export class SeedService implements OnModuleInit {
                 tableName: 'CD JUDICIAL ESTATAL - JUICIOS MERCANTILES - Seguimiento',
                 description: 'Lista de casos activos y su progreso',
                 subjectName: 'MERCANTIL',
-                authorityName: 'CD Estatal - Juicios Civiles y Mercantiles',
+                authorityName: 'CD JUDICIAL ESTATAL - JUICIOS CIVILES Y MERCANTILES',
                 headers: [
                     { headerName: 'ID', displayOrder: 1, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
                     { headerName: 'Expediente', displayOrder: 2, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
@@ -800,7 +853,7 @@ export class SeedService implements OnModuleInit {
                 tableName: 'CD JUDICIAL ESTATAL - JUICIOS MERCANTILES - Información de expedientes',
                 description: 'Monitoreo',
                 subjectName: 'MERCANTIL',
-                authorityName: 'CD Estatal - Juicios Civiles y Mercantiles',
+                authorityName: 'CD JUDICIAL ESTATAL - JUICIOS CIVILES Y MERCANTILES',
                 headers: [
                     { headerName: 'ID', displayOrder: 1, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
                     { headerName: 'Expediente', displayOrder: 2, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
@@ -921,7 +974,7 @@ export class SeedService implements OnModuleInit {
                 tableName: 'CD JUDICIAL ESTATAL - JUICIOS FAMILIARES - Seguimiento',
                 description: 'Lista de casos activos y su progreso',
                 subjectName: 'FAMILIAR',
-                authorityName: 'CD Estatal - Juicios Familiares',
+                authorityName: 'CD JUDICIAL ESTATAL - JUICIOS FAMILIARES',
                 headers: [
                     { headerName: 'ID', displayOrder: 1, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
                     { headerName: 'Expediente', displayOrder: 2, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
@@ -936,7 +989,7 @@ export class SeedService implements OnModuleInit {
                 tableName: 'CD JUDICIAL ESTATAL - JUICIOS FAMILIARES - Información de expedientes',
                 description: 'Monitoreo',
                 subjectName: 'FAMILIAR',
-                authorityName: 'CD Estatal - Juicios Familiares',
+                authorityName: 'CD JUDICIAL ESTATAL - JUICIOS FAMILIARES',
                 headers: [
                     { headerName: 'ID', displayOrder: 1, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
                     { headerName: 'Expediente', displayOrder: 2, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
@@ -974,7 +1027,7 @@ export class SeedService implements OnModuleInit {
                 tableName: 'CONTROL CORPORATIVO - Seguimiento',
                 description: 'Lista de casos activos y su progreso',
                 subjectName: 'CORPORATIVO/IGUALAS',
-                authorityName: 'Control Corporativo',
+                authorityName: 'CONTROL CORPORATIVO',
                 headers: [
                     { headerName: 'ID', displayOrder: 1, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
                     { headerName: 'Expediente', displayOrder: 2, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
@@ -1003,7 +1056,7 @@ export class SeedService implements OnModuleInit {
                 tableName: 'EMPRESAS CLIENTES',
                 description: 'Monitoreo',
                 subjectName: 'CORPORATIVO/IGUALAS',
-                authorityName: 'Empresas Clientes',
+                authorityName: 'EMPRESAS CLIENTES',
                 headers: [
                     { headerName: 'ID', displayOrder: 1, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
                     { headerName: 'Asunto', displayOrder: 2, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
@@ -1037,7 +1090,7 @@ export class SeedService implements OnModuleInit {
                 tableName: 'Control de arrendamientos',
                 description: 'Monitoreo',
                 subjectName: 'CIVIL',
-                authorityName: 'Control de Arrendamientos',
+                authorityName: 'CONTROL DE ARRENDAMIENTOS',
                 headers: [
                     { headerName: 'ID', displayOrder: 1, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
                     { headerName: 'Nombre del cliente', displayOrder: 2, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
@@ -1058,7 +1111,7 @@ export class SeedService implements OnModuleInit {
                 tableName: 'Seguimiento de escrituraciones',
                 description: 'Lista de casos activos y su progreso',
                 subjectName: 'CIVIL',
-                authorityName: 'Seguimiento de Escrituraciones',
+                authorityName: 'SEGUIMIENTO DE ESCRITURACIONES',
                 headers: [
                     { headerName: 'ID', displayOrder: 1, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
                     { headerName: 'Nombre del cliente', displayOrder: 2, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
@@ -1085,7 +1138,7 @@ export class SeedService implements OnModuleInit {
                 tableName: 'CD JUDICIAL ESTATAL - JUICIOS CIVILES - Seguimiento',
                 description: 'Lista de casos activos y su progreso',
                 subjectName: 'CIVIL',
-                authorityName: 'CD Estatal - Juicios Civiles y Mercantiles',
+                authorityName: 'CD JUDICIAL ESTATAL - JUICIOS CIVILES Y MERCANTILES',
                 headers: [
                     { headerName: 'ID', displayOrder: 1, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
                     { headerName: 'Expediente', displayOrder: 2, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
@@ -1110,7 +1163,7 @@ export class SeedService implements OnModuleInit {
                 tableName: 'CD JUDICIAL ESTATAL - JUICIOS CIVILES - Información de expedientes',
                 description: 'Monitoreo',
                 subjectName: 'CIVIL',
-                authorityName: 'CD Estatal - Juicios Civiles y Mercantiles',
+                authorityName: 'CD JUDICIAL ESTATAL - JUICIOS CIVILES Y MERCANTILES',
                 headers: [
                     { headerName: 'ID', displayOrder: 1, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
                     { headerName: 'Expediente', displayOrder: 2, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
@@ -1148,7 +1201,7 @@ export class SeedService implements OnModuleInit {
                 tableName: 'CD JUDICIAL FEDERAL - Seguimiento Amparo Directo',
                 description: 'Lista de casos activos y su progreso',
                 subjectName: 'AMPARO',
-                authorityName: 'CD Judicial Federal',
+                authorityName: 'CD JUDICIAL FEDERAL',
                 headers: [
                     { headerName: 'ID', displayOrder: 1, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
                     { headerName: 'Expediente', displayOrder: 2, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
@@ -1171,7 +1224,7 @@ export class SeedService implements OnModuleInit {
                 tableName: 'CD JUDICIAL FEDERAL - Seguimiento Amparo Indirecto',
                 description: 'Lista de casos activos y su progreso',
                 subjectName: 'AMPARO',
-                authorityName: 'CD Judicial Federal',
+                authorityName: 'CD JUDICIAL FEDERAL',
                 headers: [
                     { headerName: 'ID', displayOrder: 1, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
                     { headerName: 'Expediente', displayOrder: 2, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
@@ -1195,7 +1248,7 @@ export class SeedService implements OnModuleInit {
                 tableName: 'CD JUDICIAL FEDERAL - Información de expedientes',
                 description: 'Monitoreo',
                 subjectName: 'AMPARO',
-                authorityName: 'CD Judicial Federal',
+                authorityName: 'CD JUDICIAL FEDERAL',
                 headers: [
                     { headerName: 'ID', displayOrder: 1, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
                     { headerName: 'Expediente', displayOrder: 2, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
@@ -1232,7 +1285,7 @@ export class SeedService implements OnModuleInit {
                 tableName: 'TJAJAL - Seguimiento',
                 description: 'Lista de casos activos y su progreso',
                 subjectName: 'ADMINISTRATIVO',
-                authorityName: 'TJAJAL - Tribunal de Justicia Administrativa del Estado de Jalisco',
+                authorityName: 'TJAJAL',
                 headers: [
                     { headerName: 'ID', displayOrder: 1, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
                     { headerName: 'Expediente', displayOrder: 2, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
@@ -1264,7 +1317,7 @@ export class SeedService implements OnModuleInit {
                 tableName: 'Pendientes de cumplimiento',
                 description: 'Lista de casos activos y su progreso en TJAJAL',
                 subjectName: 'ADMINISTRATIVO',
-                authorityName: 'TJAJAL - Tribunal de Justicia Administrativa del Estado de Jalisco',
+                authorityName: 'TJAJAL',
                 headers: [
                     { headerName: 'ID', displayOrder: 1, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
                     { headerName: 'Expediente', displayOrder: 2, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
@@ -1299,7 +1352,7 @@ export class SeedService implements OnModuleInit {
                 tableName: 'TFJA - Seguimiento',
                 description: 'Lista de casos activos y su progreso',
                 subjectName: 'ADMINISTRATIVO',
-                authorityName: 'TFJA - Tribunal Federal de Justicia Administrativa',
+                authorityName: 'TFJA',
                 headers: [
                     { headerName: 'ID', displayOrder: 1, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
                     { headerName: 'Expediente', displayOrder: 2, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
@@ -1342,7 +1395,7 @@ export class SeedService implements OnModuleInit {
                 tableName: 'TJAJAL - Seguimiento Sala Superior',
                 description: 'Lista de casos activos y su progreso',
                 subjectName: 'ADMINISTRATIVO',
-                authorityName: 'TJAJAL - Tribunal de Justicia Administrativa del Estado de Jalisco',
+                authorityName: 'TJAJAL',
                 headers: [
                     { headerName: 'ID', displayOrder: 1, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
                     { headerName: 'Expediente de origen', displayOrder: 2, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
@@ -1363,7 +1416,7 @@ export class SeedService implements OnModuleInit {
                 tableName: 'TJAJAL - Información de expedientes',
                 description: 'Monitoreo',
                 subjectName: 'ADMINISTRATIVO',
-                authorityName: 'TJAJAL - Tribunal de Justicia Administrativa del Estado de Jalisco',
+                authorityName: 'TJAJAL',
                 headers: [
                     { headerName: 'ID', displayOrder: 1, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
                     { headerName: 'Expediente', displayOrder: 2, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
@@ -1384,7 +1437,7 @@ export class SeedService implements OnModuleInit {
                 tableName: 'TFJA - Seguimiento Sala Regional',
                 description: 'Lista de casos activos y su progreso',
                 subjectName: 'ADMINISTRATIVO',
-                authorityName: 'TFJA - Tribunal Federal de Justicia Administrativa',
+                authorityName: 'TFJA',
                 headers: [
                     { headerName: 'ID', displayOrder: 1, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
                     { headerName: 'Expediente de origen', displayOrder: 2, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
@@ -1405,7 +1458,7 @@ export class SeedService implements OnModuleInit {
                 tableName: 'TFJA - Información de expedientes',
                 description: 'Monitoreo',
                 subjectName: 'ADMINISTRATIVO',
-                authorityName: 'TFJA - Tribunal Federal de Justicia Administrativa',
+                authorityName: 'TFJA',
                 headers: [
                     { headerName: 'ID', displayOrder: 1, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
                     { headerName: 'Expediente', displayOrder: 2, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
@@ -1441,7 +1494,7 @@ export class SeedService implements OnModuleInit {
             {
                 tableName: 'Documentación jurídica no clasificada en lo anterior',
                 description: 'Monitoreo',
-                subjectName: 'OTRO', 
+                subjectName: 'OTROS', 
                 authorityName: null,
                 headers: [
                     { headerName: 'ID', displayOrder: 1, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
@@ -1462,16 +1515,16 @@ export class SeedService implements OnModuleInit {
         ];
 
         const redAuthoritiesList = [
-            { tableName: 'IMPI', authorityName: 'IMPI - Instituto Mexicano de la Propiedad Industrial', subjectName: 'PROPIEDAD INTELECTUAL' },
-            { tableName: 'CD JUDICIAL ESTATAL - JUICIOS CIVILES Y MERCANTILES', authorityName: 'CD Estatal - Juicios Civiles y Mercantiles', subjectName: 'MERCANTIL' },
-            { tableName: 'CD JUDICIAL ESTATAL - JUICIOS FAMILIARES', authorityName: 'CD Estatal - Juicios Familiares', subjectName: 'FAMILIARES' },
-            { tableName: 'CONTROL CORPORATIVO', authorityName: 'Control Corporativo', subjectName: 'CORPORATIVO/IGUALAS' },
-            { tableName: 'CONTROL DE ARRENDAMIENTOS', authorityName: 'Control de Arrendamientos', subjectName: 'CIVIL' },
-            { tableName: 'SEGUIMIENTO DE ESCRITURACIONES', authorityName: 'Seguimiento de Escrituraciones', subjectName: 'CIVIL' },
-            { tableName: 'CD JUDICIAL ESTATAL - JUICIOS CIVILES Y MERCANTILES', authorityName: 'CD Estatal - Juicios Civiles y Mercantiles', subjectName: 'CIVIL' },
-            { tableName: 'CD JUDICIAL FEDERAL', authorityName: 'CD Judicial Federal', subjectName: 'AMPARO' },
-            { tableName: 'TJAJAL', authorityName: 'TJAJAL - Tribunal de Justicia Administrativa del Estado de Jalisco', subjectName: 'ADMINISTRATIVO' },
-            { tableName: 'TFJA', authorityName: 'TFJA - Tribunal Federal de Justicia Administrativa', subjectName: 'ADMINISTRATIVO' },
+            { tableName: 'IMPI', authorityName: 'IMPI', subjectName: 'PROPIEDAD INTELECTUAL' },
+            { tableName: 'CD JUDICIAL ESTATAL - JUICIOS CIVILES Y MERCANTILES', authorityName: 'CD JUDICIAL ESTATAL - JUICIOS CIVILES Y MERCANTILES', subjectName: 'MERCANTIL' },
+            { tableName: 'CD JUDICIAL ESTATAL - JUICIOS FAMILIARES', authorityName: 'CD JUDICIAL ESTATAL - JUICIOS FAMILIARES', subjectName: 'FAMILIAR' },
+            { tableName: 'CONTROL CORPORATIVO', authorityName: 'CONTROL CORPORATIVO', subjectName: 'CORPORATIVO/IGUALAS' },
+            { tableName: 'CONTROL DE ARRENDAMIENTOS', authorityName: 'CONTROL DE ARRENDAMIENTOS', subjectName: 'CIVIL' },
+            { tableName: 'SEGUIMIENTO DE ESCRITURACIONES', authorityName: 'SEGUIMIENTO DE ESCRITURACIONES', subjectName: 'CIVIL' },
+            { tableName: 'CD JUDICIAL ESTATAL - JUICIOS CIVILES Y MERCANTILES', authorityName: 'CD JUDICIAL ESTATAL - JUICIOS CIVILES Y MERCANTILES', subjectName: 'CIVIL' },
+            { tableName: 'CD JUDICIAL FEDERAL', authorityName: 'CD JUDICIAL FEDERAL', subjectName: 'AMPARO' },
+            { tableName: 'TJAJAL', authorityName: 'TJAJAL', subjectName: 'ADMINISTRATIVO' },
+            { tableName: 'TFJA', authorityName: 'TFJA', subjectName: 'ADMINISTRATIVO' },
         ];
 
         redAuthoritiesList.forEach(simpleAuth => {
@@ -1486,19 +1539,16 @@ export class SeedService implements OnModuleInit {
 
         for (const data of definitions) {
             
-            const subject = await this.subjectService.FindByName(data.subjectName);
-            if (!subject) {
+            const subjectId = subjectIds.get(data.subjectName);
+            if (!subjectId) {
                 this.logger.warn(`   Materia no encontrada: ${data.subjectName}. Saltando tabla ${data.tableName}.`);
                 continue;
             }
 
-            let authority = null;
-            if (data.authorityName) {
-                authority = await this.authorityService.FindByName(data.authorityName);
-                if (!authority) {
-                    this.logger.warn(`   Autoridad no encontrada: ${data.authorityName}. Saltando tabla ${data.tableName}.`);
-                    continue;
-                }
+            const authorityId = data.authorityName ? authorityIds.get(data.authorityName) ?? null : null;
+            if (data.authorityName && !authorityId) {
+                this.logger.warn(`   Autoridad no encontrada: ${data.authorityName}. Saltando tabla ${data.tableName}.`);
+                continue;
             }
 
             let table = await this.subWorkflowTableRepository.findOne({
@@ -1509,8 +1559,8 @@ export class SeedService implements OnModuleInit {
                 table = this.subWorkflowTableRepository.create({
                     tableName: data.tableName,
                     description: data.description,
-                    authority: authority ? { id: authority.id } : null,
-                    subject: { id: subject.id } as any,
+                    authority: authorityId ? { id: authorityId } as any : null,
+                    subject: { id: subjectId } as any,
                 });
                 table = await this.subWorkflowTableRepository.save(table);
                 this.logger.log(`   Creada tabla: ${data.tableName} (Materia: ${data.subjectName})`);
@@ -1521,13 +1571,13 @@ export class SeedService implements OnModuleInit {
                     needsSave = true;
                 }
                 const currentAuthId = table.authority?.id ?? null;
-                const newAuthId = authority?.id ?? null;
+                const newAuthId = authorityId ?? null;
                 if (currentAuthId !== newAuthId) {
-                    table.authority = authority ? { id: authority.id } as any : null;
+                    table.authority = authorityId ? { id: authorityId } as any : null;
                     needsSave = true;
                 }
-                if (!table.subject || table.subject.id !== subject.id) {
-                    table.subject = { id: subject.id } as any;
+                if (!table.subject || table.subject.id !== subjectId) {
+                    table.subject = { id: subjectId } as any;
                     needsSave = true;
                 }
                 
@@ -1543,7 +1593,7 @@ export class SeedService implements OnModuleInit {
                         headerName: headerData.headerName,
                         trackingTable: { id: table.id },
                     },
-                    relations: ['trackingTable'],
+                    relations: ['trackingTable', 'authority', 'subject'],
                 });
 
                 if (!existingHeader) {
@@ -1551,8 +1601,8 @@ export class SeedService implements OnModuleInit {
                         trackingTable: table,
                         headerName: headerData.headerName,
                         displayOrder: headerData.displayOrder,
-                        authority: authority ? { id: authority.id } : null,
-                        subject: { id: subject.id } as any,
+                        authority: authorityId ? { id: authorityId } as any : null,
+                        subject: { id: subjectId } as any,
                         lagDays: headerData.lagDays ?? null,
                         color: whiteColor,
                         valueMode: headerData.valueMode,
@@ -1569,9 +1619,13 @@ export class SeedService implements OnModuleInit {
                         updateHeader = true;
                     }
                     const currentHeaderAuthId = existingHeader.authority?.id ?? null;
-                    const newHeaderAuthId = authority?.id ?? null;
+                    const newHeaderAuthId = authorityId ?? null;
                     if (currentHeaderAuthId !== newHeaderAuthId) {
-                        existingHeader.authority = authority ? { id: authority.id } as any : null;
+                        existingHeader.authority = authorityId ? { id: authorityId } as any : null;
+                        updateHeader = true;
+                    }
+                    if (!existingHeader.subject || existingHeader.subject.id !== subjectId) {
+                        existingHeader.subject = { id: subjectId } as any;
                         updateHeader = true;
                     }
                     if (existingHeader.color !== whiteColor) {
@@ -1591,7 +1645,7 @@ export class SeedService implements OnModuleInit {
         }
     }
 
-    private async seedRooms(): Promise<void> {
+    private async seedRooms(subjectIds: Map<string, number>): Promise<void> {
     // PROPIEDAD INTELECTUAL
     const roomsPropiedadIntelectual = [
         { roomName: 'Primera sala IMPI', roomNumber: 1, subjectName: 'PROPIEDAD INTELECTUAL' },
@@ -1603,9 +1657,9 @@ export class SeedService implements OnModuleInit {
 
     // MERCANTIL
     const roomsMercantil = [
-        { roomName: 'CD Estatal - Juicios Civiles y Mercantiles 1', roomNumber: 1, subjectName: 'MERCANTIL' },
-        { roomName: 'CD Estatal - Juicios Civiles y Mercantiles 2', roomNumber: 2, subjectName: 'MERCANTIL' },
-        { roomName: 'CD Estatal - Juicios Civiles y Mercantiles 3', roomNumber: 3, subjectName: 'MERCANTIL' },
+        { roomName: 'CD JUDICIAL ESTATAL - JUICIOS CIVILES Y MERCANTILES 1', roomNumber: 1, subjectName: 'MERCANTIL' },
+        { roomName: 'CD JUDICIAL ESTATAL - JUICIOS CIVILES Y MERCANTILES 2', roomNumber: 2, subjectName: 'MERCANTIL' },
+        { roomName: 'CD JUDICIAL ESTATAL - JUICIOS CIVILES Y MERCANTILES 3', roomNumber: 3, subjectName: 'MERCANTIL' },
         { roomName: 'Sala Documentación Jurídica Mercantil 1', roomNumber: 1, subjectName: 'MERCANTIL' },
         { roomName: 'Sala Documentación Jurídica Mercantil 2', roomNumber: 2, subjectName: 'MERCANTIL' },
         { roomName: 'Sala Documentación Jurídica Mercantil 3', roomNumber: 3, subjectName: 'MERCANTIL' },
@@ -1613,9 +1667,9 @@ export class SeedService implements OnModuleInit {
 
     // FAMILIAR
     const roomsFamiliar = [
-        { roomName: 'Sala CD Estatal - Juicios Familiares 1', roomNumber: 1, subjectName: 'FAMILIAR' },
-        { roomName: 'Sala CD Estatal - Juicios Familiares 2', roomNumber: 2, subjectName: 'FAMILIAR' },
-        { roomName: 'Sala CD Estatal - Juicios Familiares 3', roomNumber: 3, subjectName: 'FAMILIAR' },
+        { roomName: 'Sala CD JUDICIAL ESTATAL - JUICIOS FAMILIARES 1', roomNumber: 1, subjectName: 'FAMILIAR' },
+        { roomName: 'Sala CD JUDICIAL ESTATAL - JUICIOS FAMILIARES 2', roomNumber: 2, subjectName: 'FAMILIAR' },
+        { roomName: 'Sala CD JUDICIAL ESTATAL - JUICIOS FAMILIARES 3', roomNumber: 3, subjectName: 'FAMILIAR' },
         { roomName: 'Sala Documentación Jurídica Familiar 1', roomNumber: 1, subjectName: 'FAMILIAR' },
         { roomName: 'Sala Documentación Jurídica Familiar 2', roomNumber: 2, subjectName: 'FAMILIAR' },
         { roomName: 'Sala Documentación Jurídica Familiar 3', roomNumber: 3, subjectName: 'FAMILIAR' },
@@ -1623,12 +1677,12 @@ export class SeedService implements OnModuleInit {
 
     // CORPORATIVO/IGUALAS
     const roomsCorporativo = [
-        { roomName: 'Sala Control Corporativo 1', roomNumber: 1, subjectName: 'CORPORATIVO/IGUALAS' },
-        { roomName: 'Sala Control Corporativo 2', roomNumber: 2, subjectName: 'CORPORATIVO/IGUALAS' },
-        { roomName: 'Sala Control Corporativo 3', roomNumber: 3, subjectName: 'CORPORATIVO/IGUALAS' },
-        { roomName: 'Sala Empresas Clientes 1', roomNumber: 1, subjectName: 'CORPORATIVO/IGUALAS' },
-        { roomName: 'Sala Empresas Clientes 2', roomNumber: 2, subjectName: 'CORPORATIVO/IGUALAS' },
-        { roomName: 'Sala Empresas Clientes 3', roomNumber: 3, subjectName: 'CORPORATIVO/IGUALAS' },
+        { roomName: 'Sala CONTROL CORPORATIVO 1', roomNumber: 1, subjectName: 'CORPORATIVO/IGUALAS' },
+        { roomName: 'Sala CONTROL CORPORATIVO 2', roomNumber: 2, subjectName: 'CORPORATIVO/IGUALAS' },
+        { roomName: 'Sala CONTROL CORPORATIVO 3', roomNumber: 3, subjectName: 'CORPORATIVO/IGUALAS' },
+        { roomName: 'Sala EMPRESAS CLIENTES 1', roomNumber: 1, subjectName: 'CORPORATIVO/IGUALAS' },
+        { roomName: 'Sala EMPRESAS CLIENTES 2', roomNumber: 2, subjectName: 'CORPORATIVO/IGUALAS' },
+        { roomName: 'Sala EMPRESAS CLIENTES 3', roomNumber: 3, subjectName: 'CORPORATIVO/IGUALAS' },
         { roomName: 'Sala Documentación Jurídica Corporativo 1', roomNumber: 1, subjectName: 'CORPORATIVO/IGUALAS' },
         { roomName: 'Sala Documentación Jurídica Corporativo 2', roomNumber: 2, subjectName: 'CORPORATIVO/IGUALAS' },
         { roomName: 'Sala Documentación Jurídica Corporativo 3', roomNumber: 3, subjectName: 'CORPORATIVO/IGUALAS' },
@@ -1636,15 +1690,15 @@ export class SeedService implements OnModuleInit {
 
     // CIVIL
     const roomsCivil = [
-        { roomName: 'Sala Control de Arrendamientos 1', roomNumber: 1, subjectName: 'CIVIL' },
-        { roomName: 'Sala Control de Arrendamientos 2', roomNumber: 2, subjectName: 'CIVIL' },
-        { roomName: 'Sala Control de Arrendamientos 3', roomNumber: 3, subjectName: 'CIVIL' },
-        { roomName: 'Sala Seguimiento de Escrituraciones 1', roomNumber: 1, subjectName: 'CIVIL' },
-        { roomName: 'Sala Seguimiento de Escrituraciones 2', roomNumber: 2, subjectName: 'CIVIL' },
-        { roomName: 'Sala Seguimiento de Escrituraciones 3', roomNumber: 3, subjectName: 'CIVIL' },
-        { roomName: 'Sala CD Estatal - Juicios Civiles y Mercantiles 1', roomNumber: 1, subjectName: 'CIVIL' },
-        { roomName: 'Sala CD Estatal - Juicios Civiles y Mercantiles 2', roomNumber: 2, subjectName: 'CIVIL' },
-        { roomName: 'Sala CD Estatal - Juicios Civiles y Mercantiles 3', roomNumber: 3, subjectName: 'CIVIL' },
+        { roomName: 'Sala CONTROL DE ARRENDAMIENTOS 1', roomNumber: 1, subjectName: 'CIVIL' },
+        { roomName: 'Sala CONTROL DE ARRENDAMIENTOS 2', roomNumber: 2, subjectName: 'CIVIL' },
+        { roomName: 'Sala CONTROL DE ARRENDAMIENTOS 3', roomNumber: 3, subjectName: 'CIVIL' },
+        { roomName: 'Sala SEGUIMIENTO DE ESCRITURACIONES 1', roomNumber: 1, subjectName: 'CIVIL' },
+        { roomName: 'Sala SEGUIMIENTO DE ESCRITURACIONES 2', roomNumber: 2, subjectName: 'CIVIL' },
+        { roomName: 'Sala SEGUIMIENTO DE ESCRITURACIONES 3', roomNumber: 3, subjectName: 'CIVIL' },
+        { roomName: 'Sala CD JUDICIAL ESTATAL - JUICIOS CIVILES Y MERCANTILES 1', roomNumber: 1, subjectName: 'CIVIL' },
+        { roomName: 'Sala CD JUDICIAL ESTATAL - JUICIOS CIVILES Y MERCANTILES 2', roomNumber: 2, subjectName: 'CIVIL' },
+        { roomName: 'Sala CD JUDICIAL ESTATAL - JUICIOS CIVILES Y MERCANTILES 3', roomNumber: 3, subjectName: 'CIVIL' },
         { roomName: 'Sala Documentación Jurídica Civil 1', roomNumber: 1, subjectName: 'CIVIL' },
         { roomName: 'Sala Documentación Jurídica Civil 2', roomNumber: 2, subjectName: 'CIVIL' },
         { roomName: 'Sala Documentación Jurídica Civil 3', roomNumber: 3, subjectName: 'CIVIL' },
@@ -1652,9 +1706,9 @@ export class SeedService implements OnModuleInit {
 
     // AMPARO
     const roomsAmparo = [
-        { roomName: 'Sala CD Judicial Federal 1', roomNumber: 1, subjectName: 'AMPARO' },
-        { roomName: 'Sala CD Judicial Federal 2', roomNumber: 2, subjectName: 'AMPARO' },
-        { roomName: 'Sala CD Judicial Federal 3', roomNumber: 3, subjectName: 'AMPARO' },
+        { roomName: 'Sala CD JUDICIAL FEDERAL 1', roomNumber: 1, subjectName: 'AMPARO' },
+        { roomName: 'Sala CD JUDICIAL FEDERAL 2', roomNumber: 2, subjectName: 'AMPARO' },
+        { roomName: 'Sala CD JUDICIAL FEDERAL 3', roomNumber: 3, subjectName: 'AMPARO' },
         { roomName: 'Sala Documentación Jurídica Amparo 1', roomNumber: 1, subjectName: 'AMPARO' },
         { roomName: 'Sala Documentación Jurídica Amparo 2', roomNumber: 2, subjectName: 'AMPARO' },
         { roomName: 'Sala Documentación Jurídica Amparo 3', roomNumber: 3, subjectName: 'AMPARO' },
@@ -1668,9 +1722,9 @@ export class SeedService implements OnModuleInit {
         { roomName: 'Sala TFJA 1', roomNumber: 1, subjectName: 'ADMINISTRATIVO' },
         { roomName: 'Sala TFJA 2', roomNumber: 2, subjectName: 'ADMINISTRATIVO' },
         { roomName: 'Sala TFJA 3', roomNumber: 3, subjectName: 'ADMINISTRATIVO' },
-        { roomName: 'Sala Procedimientos Otras Autoridades 1', roomNumber: 1, subjectName: 'ADMINISTRATIVO' },
-        { roomName: 'Sala Procedimientos Otras Autoridades 2', roomNumber: 2, subjectName: 'ADMINISTRATIVO' },
-        { roomName: 'Sala Procedimientos Otras Autoridades 3', roomNumber: 3, subjectName: 'ADMINISTRATIVO' },
+        { roomName: 'Sala PROCEDIMIENTOS OTRAS AUTORIDADES 1', roomNumber: 1, subjectName: 'ADMINISTRATIVO' },
+        { roomName: 'Sala PROCEDIMIENTOS OTRAS AUTORIDADES 2', roomNumber: 2, subjectName: 'ADMINISTRATIVO' },
+        { roomName: 'Sala PROCEDIMIENTOS OTRAS AUTORIDADES 3', roomNumber: 3, subjectName: 'ADMINISTRATIVO' },
         { roomName: 'Sala Documentación Jurídica Administrativo 1', roomNumber: 1, subjectName: 'ADMINISTRATIVO' },
         { roomName: 'Sala Documentación Jurídica Administrativo 2', roomNumber: 2, subjectName: 'ADMINISTRATIVO' },
         { roomName: 'Sala Documentación Jurídica Administrativo 3', roomNumber: 3, subjectName: 'ADMINISTRATIVO' },
@@ -1687,13 +1741,13 @@ export class SeedService implements OnModuleInit {
     ];
 
     for (const roomData of roomsData) {
-        const subject = await this.subjectService.FindByName(roomData.subjectName);
+        const subjectId = subjectIds.get(roomData.subjectName);
         
-        if (subject) {
+        if (subjectId) {
             const existingRoom = await this.roomRepository.findOne({
                 where: [
-                    { roomNumber: roomData.roomNumber, subject: { id: subject.id } },
-                    { roomName: roomData.roomName, subject: { id: subject.id } }
+                    { roomNumber: roomData.roomNumber, subject: { id: subjectId } },
+                    { roomName: roomData.roomName, subject: { id: subjectId } }
                 ]
             });
 
@@ -1702,7 +1756,7 @@ export class SeedService implements OnModuleInit {
                     const newRoom = this.roomRepository.create({
                         roomName: roomData.roomName,
                         roomNumber: roomData.roomNumber,
-                        subject: subject
+                        subject: { id: subjectId } as any
                     });
                     await this.roomRepository.save(newRoom);
                     this.logger.log(`      Creada sala: ${roomData.roomName} (Num: ${roomData.roomNumber})`);
