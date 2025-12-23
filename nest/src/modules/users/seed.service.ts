@@ -13,6 +13,7 @@ import { AuthoritiesService } from '../authority/authority.service';
 import { PriorityService } from '../priority/priority.service';
 import { DocumentTypeService } from '../document-type/document-type.service';
 import { TrackingHeader } from '../TrackingCaseFile/entities/tracking-header.entity';
+import { TrackingHeaderValueMode } from '../TrackingCaseFile/entities/tracking-header.entity';
 import { SubWorkflowTable } from '../sub-workflow-tables/entities/sub-workflow-table.entity';
 import { SubWorkflowHeader } from '../sub-workflow-tables/entities/sub-workflow-header.entity';
 import { RoomService } from '../rooms/room.service';
@@ -352,6 +353,8 @@ export class SeedService implements OnModuleInit {
             { name: 'Control de Arrendamientos', subjectName: 'CIVIL', type: 'Estatal' },
             { name: 'Seguimiento de Escrituraciones', subjectName: 'CIVIL', type: 'Estatal' },
             { name: 'Documentación Jurídica', subjectName: 'CIVIL', type: 'Genérica' },
+            { name: 'JUZGADOS FORÁNEOS', subjectName: 'CIVIL', type: 'Genérica' },
+
             
             // AMPARO
             { name: 'CD Judicial Federal', subjectName: 'AMPARO', type: 'Federal' },
@@ -580,164 +583,961 @@ export class SeedService implements OnModuleInit {
     }
 
     private async seedSubWorkflowTrackingTablesAndHeaders(): Promise<void> {
-        const impi = await this.authorityService.FindByName('IMPI - Instituto Mexicano de la Propiedad Industrial');
-        const propiedadIntelectualSubject = await this.subjectService.FindByName('PROPIEDAD INTELECTUAL');
-        const tjajal = await this.authorityService.FindByName('TJAJAL - Tribunal de Justicia Administrativa del Estado de Jalisco');
-        const administrativoSubject = await this.subjectService.FindByName('ADMINISTRATIVO');
+        
+        const whiteColor = '#FFFFFF'
 
-        const tables = [];
+        const definitions = [
+            // --- PROPIEDAD INTELECTUAL ---
+           {
+                tableName: 'IMPI - Monitoreo Declaración de uso',
+                description: 'Monitoreo',
+                subjectName: 'PROPIEDAD INTELECTUAL',
+                authorityName: 'IMPI - Instituto Mexicano de la Propiedad Industrial',
+                headers: [
+                    { headerName: 'ID', displayOrder: 1, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Asunto', displayOrder: 2, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Clase', displayOrder: 3, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT }, // Números -> TEXT
+                    { headerName: 'Signo distintivo', displayOrder: 4, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Titular', displayOrder: 5, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Contacto', displayOrder: 6, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Expediente', displayOrder: 7, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Número de registro', displayOrder: 8, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Fecha de concesión', displayOrder: 9, lagDays: null, valueMode: TrackingHeaderValueMode.DATE },
+                    { headerName: 'Fecha de inicio de declaración', displayOrder: 10, lagDays: null, valueMode: TrackingHeaderValueMode.DATE },
+                    { headerName: 'Fecha límite de declaración', displayOrder: 11, lagDays: null, valueMode: TrackingHeaderValueMode.DATE },
+                    { headerName: 'Estatus', displayOrder: 12, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                ]
+            },
+            {
+                tableName: 'IMPI -Monitoreo Renovación',
+                description: 'Monitoreo',
+                subjectName: 'PROPIEDAD INTELECTUAL',
+                authorityName: 'IMPI - Instituto Mexicano de la Propiedad Industrial',
+                headers: [
+                    { headerName: 'ID', displayOrder: 1, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Asunto', displayOrder: 2, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Clase', displayOrder: 3, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Signo distintivo', displayOrder: 4, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Titular', displayOrder: 5, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Contacto', displayOrder: 6, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Expediente', displayOrder: 7, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Número de registro', displayOrder: 8, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Fecha de terminación', displayOrder: 9, lagDays: null, valueMode: TrackingHeaderValueMode.DATE },
+                    { headerName: 'Fecha de renovación', displayOrder: 10, lagDays: null, valueMode: TrackingHeaderValueMode.DATE },
+                    { headerName: 'Fecha límite de renovación', displayOrder: 11, lagDays: null, valueMode: TrackingHeaderValueMode.DATE },
+                    { headerName: 'Estatus', displayOrder: 12, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                ]
+            },
+            {
+                tableName: 'IMPI - Negativas/desistimientos',
+                description: 'Monitoreo',
+                subjectName: 'PROPIEDAD INTELECTUAL',
+                authorityName: 'IMPI - Instituto Mexicano de la Propiedad Industrial',
+                headers: [
+                    { headerName: 'ID', displayOrder: 1, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Asunto', displayOrder: 2, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Clase', displayOrder: 3, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Signo distintivo', displayOrder: 4, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Titular', displayOrder: 5, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Contacto', displayOrder: 6, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Expediente', displayOrder: 7, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Número de registro', displayOrder: 8, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Fecha de resolución', displayOrder: 9, lagDays: null, valueMode: TrackingHeaderValueMode.DATE },
+                    { headerName: 'Fecha de notificación', displayOrder: 10, lagDays: null, valueMode: TrackingHeaderValueMode.DATE },
+                    { headerName: 'Sentido', displayOrder: 11, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Observaciones', displayOrder: 12, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                ]
+            },
+            {
+                tableName: 'IMPI - Monitoreo En conflicto',
+                description: 'Monitoreo',
+                subjectName: 'PROPIEDAD INTELECTUAL',
+                authorityName: 'IMPI - Instituto Mexicano de la Propiedad Industrial',
+                headers: [
+                    { headerName: 'ID', displayOrder: 1, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Asunto', displayOrder: 2, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Clase', displayOrder: 3, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Signo distintivo', displayOrder: 4, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Titular', displayOrder: 5, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Contacto', displayOrder: 6, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Expediente', displayOrder: 7, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Número de registro', displayOrder: 8, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Marca en conflicto', displayOrder: 9, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Vigencia', displayOrder: 10, lagDays: null, valueMode: TrackingHeaderValueMode.DATE },
+                    { headerName: 'Fecha limite declaración', displayOrder: 11, lagDays: null, valueMode: TrackingHeaderValueMode.DATE },
+                    { headerName: 'Observaciones', displayOrder: 12, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                ]
+            },
+            {
+                tableName: 'IMPI - Seguimiento',
+                description: 'Lista de casos activos y su progreso',
+                subjectName: 'PROPIEDAD INTELECTUAL',
+                authorityName: 'IMPI - Instituto Mexicano de la Propiedad Industrial',
+                headers: [
+                    { headerName: 'ID', displayOrder: 1, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Asunto', displayOrder: 2, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Clase', displayOrder: 3, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Signo distintivo', displayOrder: 4, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Titular', displayOrder: 5, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Contacto', displayOrder: 6, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Cuenta PASE', displayOrder: 7, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Observaciones', displayOrder: 8, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Expediente', displayOrder: 9, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Presentación', displayOrder: 10, lagDays: 180, valueMode: TrackingHeaderValueMode.DATE }, // Implica fecha de presentación
+                    { headerName: 'Gaceta', displayOrder: 11, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Notificación Estudio de forma', displayOrder: 12, lagDays: null, valueMode: TrackingHeaderValueMode.DATE },
+                    { headerName: 'Contestación', displayOrder: 13, lagDays: null, valueMode: TrackingHeaderValueMode.DATE },
+                    { headerName: 'Notificación Oposición', displayOrder: 14, lagDays: null, valueMode: TrackingHeaderValueMode.DATE },
+                    { headerName: 'Notificación Estudio de fondo', displayOrder: 15, lagDays: null, valueMode: TrackingHeaderValueMode.DATE },
+                    { headerName: 'Contestación', displayOrder: 16, lagDays: null, valueMode: TrackingHeaderValueMode.DATE },
+                    { headerName: 'Alegatos', displayOrder: 17, lagDays: null, valueMode: TrackingHeaderValueMode.DATE },
+                    { headerName: 'Resolución', displayOrder: 18, lagDays: null, valueMode: TrackingHeaderValueMode.DATE },
+                    { headerName: 'Ticket y fecha', displayOrder: 19, lagDays: null, valueMode: TrackingHeaderValueMode.BOTH },
+                    { headerName: 'Estatus', displayOrder: 20, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                ]
+            },
+            {
+                tableName: 'INDAUTOR',
+                description: 'Monitoreo',
+                subjectName: 'PROPIEDAD INTELECTUAL',
+                authorityName: 'INDAUTOR ',
+                headers: [
+                    { headerName: 'ID', displayOrder: 1, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Expediente', displayOrder: 2, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Asunto', displayOrder: 3, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Nombre del cliente', displayOrder: 4, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Contacto', displayOrder: 5, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Honorarios', displayOrder: 6, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Observaciones', displayOrder: 7, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Estatus', displayOrder: 8, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                ]
+            },
+            {
+                tableName: 'INTERNACIONAL - Seguimiento',
+                description: 'Lista de casos activos y su progreso',
+                subjectName: 'PROPIEDAD INTELECTUAL',
+                authorityName: 'Internacional',
+                headers: [
+                    { headerName: 'ID', displayOrder: 1, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Asunto', displayOrder: 2, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Clase', displayOrder: 3, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Signo distintivo', displayOrder: 4, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Titular', displayOrder: 5, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Contacto', displayOrder: 6, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Observaciones', displayOrder: 7, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Expediente', displayOrder: 8, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Fecha de presentación', displayOrder: 9, lagDays: null, valueMode: TrackingHeaderValueMode.DATE },
+                    { headerName: 'Última actuación', displayOrder: 10, lagDays: null, valueMode: TrackingHeaderValueMode.DATE },
+                    { headerName: 'Próximo seguimiento', displayOrder: 11, lagDays: null, valueMode: TrackingHeaderValueMode.DATE },
+                    { headerName: 'Estatus', displayOrder: 12, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                ]
+            },
+            {
+                tableName: 'INTERNACIONAL - Monitoreo mantenimiento',
+                description: 'Monitoreo',
+                subjectName: 'PROPIEDAD INTELECTUAL',
+                authorityName: 'Internacional',
+                headers: [
+                    { headerName: 'ID', displayOrder: 1, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Asunto', displayOrder: 2, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Clase', displayOrder: 3, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Signo distintivo', displayOrder: 4, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Titular', displayOrder: 5, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Contacto', displayOrder: 6, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Expediente', displayOrder: 7, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Fecha de presentación', displayOrder: 8, lagDays: null, valueMode: TrackingHeaderValueMode.DATE },
+                    { headerName: 'Fecha de terminación', displayOrder: 9, lagDays: null, valueMode: TrackingHeaderValueMode.DATE },
+                    { headerName: 'Próximo mantenimiento', displayOrder: 10, lagDays: null, valueMode: TrackingHeaderValueMode.DATE },
+                    { headerName: 'Fecha límite próximo mantenimiento', displayOrder: 11, lagDays: null, valueMode: TrackingHeaderValueMode.DATE },
+                    { headerName: 'Estatus', displayOrder: 12, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                ]
+            },
+            {
+                tableName: 'Documentación jurídica (PROPIEDAD INTELECTUAL)',
+                description: 'Monitoreo',
+                subjectName: 'PROPIEDAD INTELECTUAL',
+                authorityName: 'Documentación Jurídica',
+                headers: [
+                    { headerName: 'ID', displayOrder: 1, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Asunto', displayOrder: 2, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Nombre del cliente', displayOrder: 3, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Contacto', displayOrder: 4, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Honorarios', displayOrder: 5, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Observaciones', displayOrder: 6, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Estatus', displayOrder: 7, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                ]
+            },
 
-        // Agregar tablas de sub-workflow para materia PROPIEDAD INTELECTUAL
-        if (impi && propiedadIntelectualSubject) {
-            tables.push(
-                {
-                    tableName: 'Monitoreo Declaración de uso',
-                    description: 'Lista de casos activos y su progreso',
-                    authorityId: null,
-                    subjectId: propiedadIntelectualSubject.id,
-                    headers: [
-                        { headerName: 'ID', displayOrder: 1, lagDays: null },
-                        { headerName: 'Nombre del cliente', displayOrder: 2, lagDays: null },
-                        { headerName: 'Expediente', displayOrder: 3, lagDays: null },
-                        { headerName: 'Titular', displayOrder: 4, lagDays: null },
-                        { headerName: 'N° Marca', displayOrder: 5, lagDays: null },
-                        { headerName: 'Signo distintivo', displayOrder: 6, lagDays: null },
-                        { headerName: 'Contacto', displayOrder: 7, lagDays: null },
-                        { headerName: 'Exp. Registro', displayOrder: 8, lagDays: null },
-                        { headerName: 'Fecha de concesión', displayOrder: 9, lagDays: null },
-                        { headerName: 'Fecha de inicio de declaración de uso 3a', displayOrder: 10, lagDays: 10 },
-                        { headerName: 'Fecha límite de declaración de uso 3m', displayOrder: 11, lagDays: 5 },
-                        { headerName: 'Sentido', displayOrder: 12, lagDays: null },
-                    ],
-                },
-                {
-                    tableName: 'Monitoreo renovación',
-                    description: 'Lista de casos activos y su progreso',
-                    authorityId: null,
-                    subjectId: propiedadIntelectualSubject.id,
-                    headers: [
-                        { headerName: 'ID', displayOrder: 1, lagDays: null },
-                        { headerName: 'Nombre del cliente', displayOrder: 2, lagDays: null },
-                        { headerName: 'Expediente', displayOrder: 3, lagDays: null },
-                        { headerName: 'Titular', displayOrder: 4, lagDays: null },
-                        { headerName: 'N° Marca', displayOrder: 5, lagDays: null },
-                        { headerName: 'Signo distintivo', displayOrder: 6, lagDays: null },
-                        { headerName: 'Contacto', displayOrder: 7, lagDays: null },
-                        { headerName: 'Fecha de terminación', displayOrder: 8, lagDays: null },
-                        { headerName: 'Fecha de renovación 6m', displayOrder: 9, lagDays: 10 },
-                        { headerName: 'Fecha límite de renovación 6m', displayOrder: 10, lagDays: 5 },
-                        { headerName: 'Sentido', displayOrder: 11, lagDays: null },
-                    ],
-                },
-                {
-                    tableName: 'Negativas de desistimientos',
-                    description: 'Lista de casos activos y su progreso',
-                    authorityId: null,
-                    subjectId: propiedadIntelectualSubject.id,
-                    headers: [
-                        { headerName: 'ID', displayOrder: 1, lagDays: null },
-                        { headerName: 'Nombre del cliente', displayOrder: 2, lagDays: null },
-                        { headerName: 'Expediente', displayOrder: 3, lagDays: null },
-                        { headerName: 'Titular', displayOrder: 4, lagDays: null },
-                        { headerName: 'N° Marca', displayOrder: 5, lagDays: null },
-                        { headerName: 'Signo distintivo', displayOrder: 6, lagDays: null },
-                        { headerName: 'Contacto', displayOrder: 7, lagDays: null },
-                        { headerName: 'Exp. Registro', displayOrder: 8, lagDays: null },
-                        { headerName: 'Fecha de resolución', displayOrder: 9, lagDays: 15 },
-                        { headerName: 'Fecha de notificación', displayOrder: 10, lagDays: 10 },
-                        { headerName: 'Sentido', displayOrder: 11, lagDays: null },
-                        { headerName: 'Observaciones', displayOrder: 12, lagDays: null },
-                    ],
-                },
-                {
-                    tableName: 'Monitoreo En conflicto',
-                    description: 'Lista de casos activos y su progreso',
-                    authorityId: null,
-                    subjectId: propiedadIntelectualSubject.id,
-                    headers: [
-                        { headerName: 'ID', displayOrder: 1, lagDays: null },
-                        { headerName: 'Nombre del cliente', displayOrder: 2, lagDays: null },
-                        { headerName: 'Expediente', displayOrder: 3, lagDays: null },
-                        { headerName: 'Titular', displayOrder: 4, lagDays: null },
-                        { headerName: 'N° Marca', displayOrder: 5, lagDays: null },
-                        { headerName: 'Estatus', displayOrder: 6, lagDays: null },
-                        { headerName: 'Novedad', displayOrder: 7, lagDays: 5 },
-                        { headerName: 'En conflicto con', displayOrder: 8, lagDays: null },
-                        { headerName: 'Última revisión', displayOrder: 9, lagDays: 10 },
-                    ],
-                },
-            );
-        } else {
-            this.logger.warn('   No se encontró la autoridad IMPI o la materia PROPIEDAD INTELECTUAL. Saltando creación de tablas de sub-workflows para PROPIEDAD INTELECTUAL.');
-        }
+            // =========================================================
+            // MERCANTIL
+            // =========================================================
+            {
+                tableName: 'CD JUDICIAL ESTATAL - JUICIOS MERCANTILES - Seguimiento',
+                description: 'Lista de casos activos y su progreso',
+                subjectName: 'MERCANTIL',
+                authorityName: 'CD Estatal - Juicios Civiles y Mercantiles',
+                headers: [
+                    { headerName: 'ID', displayOrder: 1, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Expediente', displayOrder: 2, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Juzgado', displayOrder: 3, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Asunto', displayOrder: 4, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Nombre del cliente', displayOrder: 5, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Observaciones', displayOrder: 6, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Promociones o audiencias pendientes', displayOrder: 7, lagDays: null, valueMode: TrackingHeaderValueMode.BOTH },
+                    { headerName: 'Admisión', displayOrder: 8, lagDays: 20, valueMode: TrackingHeaderValueMode.DATE },
+                    { headerName: 'Prevención', displayOrder: 9, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Emplazamiento', displayOrder: 10, lagDays: null, valueMode: TrackingHeaderValueMode.DATE },
+                    { headerName: 'Contestación', displayOrder: 11, lagDays: null, valueMode: TrackingHeaderValueMode.DATE },
+                    { headerName: 'Desahogo de vista', displayOrder: 12, lagDays: null, valueMode: TrackingHeaderValueMode.DATE },
+                    { headerName: 'Pruebas y alegatos', displayOrder: 13, lagDays: null, valueMode: TrackingHeaderValueMode.DATE },
+                    { headerName: 'Sentencia', displayOrder: 14, lagDays: null, valueMode: TrackingHeaderValueMode.DATE },
+                    { headerName: 'Causa Estado', displayOrder: 15, lagDays: null, valueMode: TrackingHeaderValueMode.DATE },
+                    { headerName: 'Ejecución', displayOrder: 16, lagDays: null, valueMode: TrackingHeaderValueMode.DATE },
+                    { headerName: 'Estatus', displayOrder: 17, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                ]
+            },
+            {
+                tableName: 'CD JUDICIAL ESTATAL - JUICIOS MERCANTILES - Información de expedientes',
+                description: 'Monitoreo',
+                subjectName: 'MERCANTIL',
+                authorityName: 'CD Estatal - Juicios Civiles y Mercantiles',
+                headers: [
+                    { headerName: 'ID', displayOrder: 1, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Expediente', displayOrder: 2, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Juzgado', displayOrder: 3, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Asunto', displayOrder: 4, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Parte', displayOrder: 5, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Nombre del cliente', displayOrder: 6, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Contacto', displayOrder: 7, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Autorizados', displayOrder: 8, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Devolución de documentos', displayOrder: 9, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Honorarios', displayOrder: 10, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Estatus', displayOrder: 11, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                ]
+            },
+            {
+                tableName: 'Documentación jurídica (MERCANTIL)',
+                description: 'Monitoreo',
+                subjectName: 'MERCANTIL',
+                authorityName: 'Documentación Jurídica',
+                headers: [
+                    { headerName: 'ID', displayOrder: 1, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Asunto', displayOrder: 2, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Nombre del cliente', displayOrder: 3, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Contacto', displayOrder: 4, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Honorarios', displayOrder: 5, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Observaciones', displayOrder: 6, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Estatus', displayOrder: 7, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                ]
+            },
 
-        // Agregar tablas de sub-workflow para materia ADMINISTRATIVO
-        if (tjajal && administrativoSubject) {
-            tables.push({
+            // =========================================================
+            // LABORAL
+            // =========================================================
+            {
+                tableName: 'Conciliaciones y registros',
+                description: 'Monitoreo',
+                subjectName: 'LABORAL',
+                authorityName: 'Centro Federal de Conciliación y Registro Laboral',
+                headers: [
+                    { headerName: 'ID', displayOrder: 1, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Expediente', displayOrder: 2, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Asunto', displayOrder: 3, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Nombre del cliente', displayOrder: 4, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Contacto', displayOrder: 5, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Honorarios', displayOrder: 6, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Observaciones', displayOrder: 7, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Estatus', displayOrder: 8, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                ]
+            },
+            {
+                tableName: 'Inspecciones',
+                description: 'Monitoreo',
+                subjectName: 'LABORAL',
+                authorityName: 'Secretaría del Trabajo y Previsión Social',
+                headers: [
+                    { headerName: 'ID', displayOrder: 1, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Expediente', displayOrder: 2, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Asunto', displayOrder: 3, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Nombre del cliente', displayOrder: 4, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Contacto', displayOrder: 5, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Honorarios', displayOrder: 6, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Observaciones', displayOrder: 7, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Estatus', displayOrder: 8, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                ]
+            },
+            {
+                tableName: 'Juicios laborales estatales',
+                description: 'Lista de casos activos y su progreso',
+                subjectName: 'LABORAL',
+                authorityName: 'Tribunales Laborales Estatales',
+                headers: [
+                    { headerName: 'ID', displayOrder: 1, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Expediente', displayOrder: 2, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Asunto', displayOrder: 3, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Nombre del cliente', displayOrder: 4, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Contacto', displayOrder: 5, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Honorarios', displayOrder: 6, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Observaciones', displayOrder: 7, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Estatus', displayOrder: 8, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                ]
+            },
+            {
+                tableName: 'Juicios laborales federales',
+                description: 'Lista de casos activos y su progreso',
+                subjectName: 'LABORAL',
+                authorityName: 'Tribunales Laborales Federales',
+                headers: [
+                    { headerName: 'ID', displayOrder: 1, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Expediente', displayOrder: 2, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Asunto', displayOrder: 3, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Nombre del cliente', displayOrder: 4, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Contacto', displayOrder: 5, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Honorarios', displayOrder: 6, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Observaciones', displayOrder: 7, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Estatus', displayOrder: 8, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                ]
+            },
+            {
+                tableName: 'Documentación jurídica (LABORAL)',
+                description: 'Monitoreo',
+                subjectName: 'LABORAL',
+                authorityName: 'Documentación Jurídica',
+                headers: [
+                    { headerName: 'ID', displayOrder: 1, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Asunto', displayOrder: 2, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Nombre del cliente', displayOrder: 3, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Contacto', displayOrder: 4, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Honorarios', displayOrder: 5, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Observaciones', displayOrder: 6, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Estatus', displayOrder: 7, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                ]
+            },
+
+            // =========================================================
+            // FAMILIAR
+            // =========================================================
+            {
+                tableName: 'CD JUDICIAL ESTATAL - JUICIOS FAMILIARES - Seguimiento',
+                description: 'Lista de casos activos y su progreso',
+                subjectName: 'FAMILIAR',
+                authorityName: 'CD Estatal - Juicios Familiares',
+                headers: [
+                    { headerName: 'ID', displayOrder: 1, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Expediente', displayOrder: 2, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Juzgado', displayOrder: 3, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Asunto', displayOrder: 4, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Nombre del cliente', displayOrder: 5, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Observaciones', displayOrder: 6, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Estatus', displayOrder: 7, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                ]
+            },
+            {
+                tableName: 'CD JUDICIAL ESTATAL - JUICIOS FAMILIARES - Información de expedientes',
+                description: 'Monitoreo',
+                subjectName: 'FAMILIAR',
+                authorityName: 'CD Estatal - Juicios Familiares',
+                headers: [
+                    { headerName: 'ID', displayOrder: 1, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Expediente', displayOrder: 2, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Juzgado', displayOrder: 3, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Asunto', displayOrder: 4, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Parte', displayOrder: 5, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Nombre del cliente', displayOrder: 6, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Contacto', displayOrder: 7, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Autorizados', displayOrder: 8, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Devolución de documentos', displayOrder: 9, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Honorarios', displayOrder: 10, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Estatus', displayOrder: 11, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                ]
+            },
+            {
+                tableName: 'Documentación jurídica (FAMILIAR)',
+                description: 'Monitoreo',
+                subjectName: 'FAMILIAR',
+                authorityName: 'Documentación Jurídica',
+                headers: [
+                    { headerName: 'ID', displayOrder: 1, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Asunto', displayOrder: 2, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Nombre del cliente', displayOrder: 3, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Contacto', displayOrder: 4, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Honorarios', displayOrder: 5, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Observaciones', displayOrder: 6, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Estatus', displayOrder: 7, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                ]
+            },
+
+            // =========================================================
+            // CORPORATIVO
+            // =========================================================
+            {
+                tableName: 'CONTROL CORPORATIVO - Seguimiento',
+                description: 'Lista de casos activos y su progreso',
+                subjectName: 'CORPORATIVO/IGUALAS',
+                authorityName: 'Control Corporativo',
+                headers: [
+                    { headerName: 'ID', displayOrder: 1, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Expediente', displayOrder: 2, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Acto', displayOrder: 3, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Nombre del cliente', displayOrder: 4, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Fedatario', displayOrder: 5, lagDays: 10, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Requisitos', displayOrder: 6, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Enviado a fedatario', displayOrder: 7, lagDays: null, valueMode: TrackingHeaderValueMode.DATE },
+                    { headerName: 'Proyecto final', displayOrder: 8, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Fecha de firma', displayOrder: 9, lagDays: null, valueMode: TrackingHeaderValueMode.DATE },
+                    { headerName: 'Copia certificada', displayOrder: 10, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Cambios aplicados', displayOrder: 11, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Acuse Copia certificada', displayOrder: 12, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Testimonio', displayOrder: 13, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Boleta de inscripción', displayOrder: 14, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Acuse Testimonio', displayOrder: 15, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Contrato de servicios', displayOrder: 16, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Factura', displayOrder: 17, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'PSM afectaciones', displayOrder: 18, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Observaciones', displayOrder: 19, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Próximo seguimiento', displayOrder: 20, lagDays: null, valueMode: TrackingHeaderValueMode.DATE },
+                    { headerName: 'Estatus', displayOrder: 21, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                ]
+            },
+            {
+                tableName: 'EMPRESAS CLIENTES',
+                description: 'Monitoreo',
+                subjectName: 'CORPORATIVO/IGUALAS',
+                authorityName: 'Empresas Clientes',
+                headers: [
+                    { headerName: 'ID', displayOrder: 1, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Asunto', displayOrder: 2, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Nombre del cliente', displayOrder: 3, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Contacto', displayOrder: 4, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Honorarios', displayOrder: 5, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Observaciones', displayOrder: 6, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Estatus', displayOrder: 7, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                ]
+            },
+            {
+                tableName: 'Documentación jurídica (CORPORATIVO)',
+                description: 'Monitoreo',
+                subjectName: 'CORPORATIVO/IGUALAS',
+                authorityName: 'Documentación Jurídica',
+                headers: [
+                    { headerName: 'ID', displayOrder: 1, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Asunto', displayOrder: 2, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Nombre del cliente', displayOrder: 3, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Contacto', displayOrder: 4, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Honorarios', displayOrder: 5, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Observaciones', displayOrder: 6, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Estatus', displayOrder: 7, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                ]
+            },
+
+            // =========================================================
+            // CIVIL
+            // =========================================================
+            {
+                tableName: 'Control de arrendamientos',
+                description: 'Monitoreo',
+                subjectName: 'CIVIL',
+                authorityName: 'Control de Arrendamientos',
+                headers: [
+                    { headerName: 'ID', displayOrder: 1, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Nombre del cliente', displayOrder: 2, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Contacto', displayOrder: 3, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Arrendador', displayOrder: 4, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Arrendatario', displayOrder: 5, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Fiador', displayOrder: 6, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Uso del inmueble', displayOrder: 7, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Domicilio del inmueble', displayOrder: 8, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Monto de la renta', displayOrder: 9, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Fecha de firma', displayOrder: 10, lagDays: null, valueMode: TrackingHeaderValueMode.DATE },
+                    { headerName: 'Fecha de vencimiento', displayOrder: 11, lagDays: null, valueMode: TrackingHeaderValueMode.DATE },
+                    { headerName: 'Observaciones', displayOrder: 12, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Estatus', displayOrder: 13, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                ]
+            },
+            {
+                tableName: 'Seguimiento de escrituraciones',
+                description: 'Lista de casos activos y su progreso',
+                subjectName: 'CIVIL',
+                authorityName: 'Seguimiento de Escrituraciones',
+                headers: [
+                    { headerName: 'ID', displayOrder: 1, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Nombre del cliente', displayOrder: 2, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Contacto', displayOrder: 3, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Fecha solicitud cotización', displayOrder: 4, lagDays: null, valueMode: TrackingHeaderValueMode.DATE },
+                    { headerName: 'Cotización enviada', displayOrder: 5, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Estatus', displayOrder: 6, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Cita avalúo', displayOrder: 7, lagDays: 10, valueMode: TrackingHeaderValueMode.DATE },
+                    { headerName: 'Certificado libertad gravamen', displayOrder: 8, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Elaborar proyecto escritura', displayOrder: 9, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Proyecto autorizado', displayOrder: 10, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Fecha firma proyecto', displayOrder: 11, lagDays: null, valueMode: TrackingHeaderValueMode.DATE },
+                    { headerName: 'Cierre escritura', displayOrder: 12, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Recabar documentos ISTP', displayOrder: 13, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Gestionar pago ISR e IVA', displayOrder: 14, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Gestionar testimonio RPP', displayOrder: 15, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Fecha presentación testimonio', displayOrder: 16, lagDays: null, valueMode: TrackingHeaderValueMode.DATE },
+                    { headerName: 'Monitoreo estatus RPP', displayOrder: 17, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Acuse entrega cliente', displayOrder: 18, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Estatus', displayOrder: 19, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                ]
+            },
+            {
+                tableName: 'CD JUDICIAL ESTATAL - JUICIOS CIVILES - Seguimiento',
+                description: 'Lista de casos activos y su progreso',
+                subjectName: 'CIVIL',
+                authorityName: 'CD Estatal - Juicios Civiles y Mercantiles',
+                headers: [
+                    { headerName: 'ID', displayOrder: 1, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Expediente', displayOrder: 2, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Juzgado', displayOrder: 3, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Asunto', displayOrder: 4, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Nombre del cliente', displayOrder: 5, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Observaciones', displayOrder: 6, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Promociones o audiencias pendientes', displayOrder: 7, lagDays: null, valueMode: TrackingHeaderValueMode.BOTH },
+                    { headerName: 'Admisión', displayOrder: 8, lagDays: null, valueMode: TrackingHeaderValueMode.DATE },
+                    { headerName: 'Prevención', displayOrder: 9, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Emplazamiento', displayOrder: 10, lagDays: 20, valueMode: TrackingHeaderValueMode.DATE },
+                    { headerName: 'Contestación', displayOrder: 11, lagDays: null, valueMode: TrackingHeaderValueMode.DATE },
+                    { headerName: 'Desahogo de vista', displayOrder: 12, lagDays: null, valueMode: TrackingHeaderValueMode.DATE },
+                    { headerName: 'Pruebas y alegatos', displayOrder: 13, lagDays: null, valueMode: TrackingHeaderValueMode.DATE },
+                    { headerName: 'Sentencia', displayOrder: 14, lagDays: null, valueMode: TrackingHeaderValueMode.DATE },
+                    { headerName: 'Causa Estado', displayOrder: 15, lagDays: null, valueMode: TrackingHeaderValueMode.DATE },
+                    { headerName: 'Ejecución', displayOrder: 16, lagDays: null, valueMode: TrackingHeaderValueMode.DATE },
+                    { headerName: 'Estatus', displayOrder: 17, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                ]
+            },
+            {
+                tableName: 'CD JUDICIAL ESTATAL - JUICIOS CIVILES - Información de expedientes',
+                description: 'Monitoreo',
+                subjectName: 'CIVIL',
+                authorityName: 'CD Estatal - Juicios Civiles y Mercantiles',
+                headers: [
+                    { headerName: 'ID', displayOrder: 1, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Expediente', displayOrder: 2, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Juzgado', displayOrder: 3, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Asunto', displayOrder: 4, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Parte', displayOrder: 5, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Nombre del cliente', displayOrder: 6, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Contacto', displayOrder: 7, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Autorizados', displayOrder: 8, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Devolución de documentos', displayOrder: 9, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Honorarios', displayOrder: 10, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Estatus', displayOrder: 11, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                ]
+            },
+            {
+                tableName: 'Documentación jurídica (CIVIL)',
+                description: 'Monitoreo',
+                subjectName: 'CIVIL',
+                authorityName: 'Documentación Jurídica',
+                headers: [
+                    { headerName: 'ID', displayOrder: 1, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Asunto', displayOrder: 2, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Nombre del cliente', displayOrder: 3, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Contacto', displayOrder: 4, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Honorarios', displayOrder: 5, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Observaciones', displayOrder: 6, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Estatus', displayOrder: 7, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                ]
+            },
+
+            // =========================================================
+            // AMPARO
+            // =========================================================
+            {
+                tableName: 'CD JUDICIAL FEDERAL - Seguimiento Amparo Directo',
+                description: 'Lista de casos activos y su progreso',
+                subjectName: 'AMPARO',
+                authorityName: 'CD Judicial Federal',
+                headers: [
+                    { headerName: 'ID', displayOrder: 1, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Expediente', displayOrder: 2, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Tribunal', displayOrder: 3, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Asunto', displayOrder: 4, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Nombre del cliente', displayOrder: 5, lagDays: 20, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Observaciones', displayOrder: 6, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Presentación', displayOrder: 7, lagDays: null, valueMode: TrackingHeaderValueMode.DATE },
+                    { headerName: 'Admisión', displayOrder: 8, lagDays: null, valueMode: TrackingHeaderValueMode.DATE },
+                    { headerName: 'Suspensión', displayOrder: 9, lagDays: null, valueMode: TrackingHeaderValueMode.DATE },
+                    { headerName: 'Manifestaciones', displayOrder: 10, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Audiciencia constitucional', displayOrder: 11, lagDays: null, valueMode: TrackingHeaderValueMode.DATE },
+                    { headerName: 'Sentencia', displayOrder: 12, lagDays: null, valueMode: TrackingHeaderValueMode.DATE },
+                    { headerName: 'Causa Estado', displayOrder: 13, lagDays: null, valueMode: TrackingHeaderValueMode.DATE },
+                    { headerName: 'Ejecución de sentencia', displayOrder: 14, lagDays: null, valueMode: TrackingHeaderValueMode.DATE },
+                    { headerName: 'Estatus', displayOrder: 15, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                ]
+            },
+            {
+                tableName: 'CD JUDICIAL FEDERAL - Seguimiento Amparo Indirecto',
+                description: 'Lista de casos activos y su progreso',
+                subjectName: 'AMPARO',
+                authorityName: 'CD Judicial Federal',
+                headers: [
+                    { headerName: 'ID', displayOrder: 1, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Expediente', displayOrder: 2, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Tribunal', displayOrder: 3, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Asunto', displayOrder: 4, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Nombre del cliente', displayOrder: 5, lagDays: 20, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Observaciones', displayOrder: 6, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Presentación', displayOrder: 7, lagDays: null, valueMode: TrackingHeaderValueMode.DATE },
+                    { headerName: 'Admisión', displayOrder: 8, lagDays: null, valueMode: TrackingHeaderValueMode.DATE },
+                    { headerName: 'Suspensión', displayOrder: 9, lagDays: null, valueMode: TrackingHeaderValueMode.DATE },
+                    { headerName: 'Ampliación', displayOrder: 10, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Manifestaciones', displayOrder: 11, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Audiencia constitucioanl', displayOrder: 12, lagDays: null, valueMode: TrackingHeaderValueMode.DATE },
+                    { headerName: 'Sentencia', displayOrder: 13, lagDays: null, valueMode: TrackingHeaderValueMode.DATE },
+                    { headerName: 'Causa Estado', displayOrder: 14, lagDays: null, valueMode: TrackingHeaderValueMode.DATE },
+                    { headerName: 'Ejecución de sentencia', displayOrder: 15, lagDays: null, valueMode: TrackingHeaderValueMode.DATE },
+                    { headerName: 'Estatus', displayOrder: 16, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                ]
+            },
+            {
+                tableName: 'CD JUDICIAL FEDERAL - Información de expedientes',
+                description: 'Monitoreo',
+                subjectName: 'AMPARO',
+                authorityName: 'CD Judicial Federal',
+                headers: [
+                    { headerName: 'ID', displayOrder: 1, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Expediente', displayOrder: 2, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Tribunal/Juzgado', displayOrder: 3, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Asunto Directo/Indirecto', displayOrder: 4, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Nombre del cliente', displayOrder: 5, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Contacto', displayOrder: 6, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Autorizados', displayOrder: 7, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Devolución de documentos', displayOrder: 8, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Honorarios', displayOrder: 9, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Estatus', displayOrder: 10, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                ]
+            },
+            {
+                tableName: 'Documentación jurídica (AMPARO)',
+                description: 'Monitoreo',
+                subjectName: 'AMPARO',
+                authorityName: 'Documentación Jurídica',
+                headers: [
+                    { headerName: 'ID', displayOrder: 1, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Asunto', displayOrder: 2, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Nombre del cliente', displayOrder: 3, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Contacto', displayOrder: 4, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Honorarios', displayOrder: 5, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Observaciones', displayOrder: 6, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Estatus', displayOrder: 7, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                ]
+            },
+
+            // =========================================================
+            // ADMINISTRATIVO
+            // =========================================================
+            {
+                tableName: 'TJAJAL - Seguimiento',
+                description: 'Lista de casos activos y su progreso',
+                subjectName: 'ADMINISTRATIVO',
+                authorityName: 'TJAJAL - Tribunal de Justicia Administrativa del Estado de Jalisco',
+                headers: [
+                    { headerName: 'ID', displayOrder: 1, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Expediente', displayOrder: 2, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Sala', displayOrder: 3, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Nombre del cliente', displayOrder: 4, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Asunto', displayOrder: 5, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Observaciones', displayOrder: 6, lagDays: 30, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Promociones pendientes', displayOrder: 7, lagDays: null, valueMode: TrackingHeaderValueMode.BOTH },
+                    { headerName: 'Admisión', displayOrder: 8, lagDays: null, valueMode: TrackingHeaderValueMode.DATE },
+                    { headerName: 'Aclaración de Admisión', displayOrder: 9, lagDays: null, valueMode: TrackingHeaderValueMode.DATE },
+                    { headerName: 'Suspensión', displayOrder: 10, lagDays: null, valueMode: TrackingHeaderValueMode.DATE },
+                    { headerName: 'Contestación', displayOrder: 11, lagDays: null, valueMode: TrackingHeaderValueMode.DATE },
+                    { headerName: 'Ampliación', displayOrder: 12, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Admisión ampliación', displayOrder: 13, lagDays: null, valueMode: TrackingHeaderValueMode.DATE },
+                    { headerName: 'Contestación ampliación', displayOrder: 14, lagDays: null, valueMode: TrackingHeaderValueMode.DATE },
+                    { headerName: 'Alegatos', displayOrder: 15, lagDays: null, valueMode: TrackingHeaderValueMode.DATE },
+                    { headerName: 'Sentencia', displayOrder: 16, lagDays: null, valueMode: TrackingHeaderValueMode.DATE },
+                    { headerName: 'Aclaración de Sentencia', displayOrder: 17, lagDays: null, valueMode: TrackingHeaderValueMode.DATE },
+                    { headerName: 'Voluntario', displayOrder: 18, lagDays: null, valueMode: TrackingHeaderValueMode.DATE },
+                    { headerName: 'Forzoso', displayOrder: 19, lagDays: null, valueMode: TrackingHeaderValueMode.DATE },
+                    { headerName: 'Efectivo Apercibimiento', displayOrder: 20, lagDays: null, valueMode: TrackingHeaderValueMode.DATE },
+                    { headerName: 'Superior Jerarquico', displayOrder: 21, lagDays: null, valueMode: TrackingHeaderValueMode.DATE },
+                    { headerName: 'Arresto', displayOrder: 22, lagDays: null, valueMode: TrackingHeaderValueMode.DATE },
+                    { headerName: 'Separación del cargo', displayOrder: 23, lagDays: null, valueMode: TrackingHeaderValueMode.DATE },
+                    { headerName: 'Estatus', displayOrder: 24, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                ]
+            },
+            {
                 tableName: 'Pendientes de cumplimiento',
                 description: 'Lista de casos activos y su progreso en TJAJAL',
-                authorityId: tjajal.id,
-                subjectId: administrativoSubject.id,
+                subjectName: 'ADMINISTRATIVO',
+                authorityName: 'TJAJAL - Tribunal de Justicia Administrativa del Estado de Jalisco',
                 headers: [
-                    { headerName: 'ID', displayOrder: 1, lagDays: null },
-                    { headerName: 'Expediente', displayOrder: 2, lagDays: null },
-                    { headerName: 'Nombre del cliente', displayOrder: 3, lagDays: null },
-                    { headerName: 'Ubicación', displayOrder: 4, lagDays: null },
-                    { headerName: 'Observaciones', displayOrder: 5, lagDays: null },
-                    { headerName: 'Promos pendientes', displayOrder: 6, lagDays: 5 },
-                    { headerName: 'Admisión', displayOrder: 7, lagDays: 15 },
-                    { headerName: 'Aclaración de Admisión', displayOrder: 8, lagDays: 10 },
-                    { headerName: 'Contestación', displayOrder: 9, lagDays: 20 },
-                    { headerName: 'Ampliación', displayOrder: 10, lagDays: 10 },
-                    { headerName: 'Admisión Contestación', displayOrder: 11, lagDays: 15 },
-                    { headerName: 'Alegatos', displayOrder: 12, lagDays: 10 },
-                    { headerName: 'Sentencia', displayOrder: 13, lagDays: 30 },
-                    { headerName: 'Aclaración de Sentencia', displayOrder: 14, lagDays: 10 },
-                    { headerName: 'Voluntarios', displayOrder: 15, lagDays: 15 },
+                    { headerName: 'ID', displayOrder: 1, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Expediente', displayOrder: 2, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Sala', displayOrder: 3, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Autoridad', displayOrder: 4, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Nombre del cliente', displayOrder: 5, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Datos de identificación', displayOrder: 6, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Folios', displayOrder: 7, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Sentencia Boletín', displayOrder: 8, lagDays: 10, valueMode: TrackingHeaderValueMode.DATE },
+                    { headerName: 'Sentencia correcta', displayOrder: 9, lagDays: null, valueMode: TrackingHeaderValueMode.DATE },
+                    { headerName: 'Voluntario boletin', displayOrder: 10, lagDays: null, valueMode: TrackingHeaderValueMode.DATE },
+                    { headerName: 'Forzoso con amonestación', displayOrder: 11, lagDays: null, valueMode: TrackingHeaderValueMode.DATE },
+                    { headerName: 'SETJ', displayOrder: 12, lagDays: null, valueMode: TrackingHeaderValueMode.DATE },
+                    { headerName: 'Multa Boletín', displayOrder: 13, lagDays: null, valueMode: TrackingHeaderValueMode.DATE },
+                    { headerName: 'Superior Jerarquico', displayOrder: 14, lagDays: null, valueMode: TrackingHeaderValueMode.DATE },
+                    { headerName: 'Arresto Boletín', displayOrder: 15, lagDays: null, valueMode: TrackingHeaderValueMode.DATE },
+                    { headerName: 'Separación del cargo', displayOrder: 16, lagDays: null, valueMode: TrackingHeaderValueMode.DATE },
+                    { headerName: 'Otros acuerdos', displayOrder: 17, lagDays: null, valueMode: TrackingHeaderValueMode.DATE },
+                    { headerName: 'Promo pendiente', displayOrder: 18, lagDays: null, valueMode: TrackingHeaderValueMode.BOTH },
+                    { headerName: 'Gestión ante autoridad', displayOrder: 19, lagDays: null, valueMode: TrackingHeaderValueMode.BOTH },
+                    { headerName: 'Presentación de solicitud', displayOrder: 20, lagDays: null, valueMode: TrackingHeaderValueMode.BOTH },
+                    { headerName: 'PNT presentación', displayOrder: 21, lagDays: null, valueMode: TrackingHeaderValueMode.BOTH },
+                    { headerName: 'PNT fecha limite', displayOrder: 22, lagDays: null, valueMode: TrackingHeaderValueMode.DATE },
+                    { headerName: 'PNT cuenta', displayOrder: 23, lagDays: null, valueMode: TrackingHeaderValueMode.DATE },
+                    { headerName: 'Presentar próxima promo', displayOrder: 24, lagDays: null, valueMode: TrackingHeaderValueMode.BOTH },
+                    { headerName: 'Presentar amparo', displayOrder: 25, lagDays: null, valueMode: TrackingHeaderValueMode.BOTH },
+                    { headerName: 'Observaciones', displayOrder: 26, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Estatus', displayOrder: 27, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                ]
+            },
+            {
+                tableName: 'TFJA - Seguimiento',
+                description: 'Lista de casos activos y su progreso',
+                subjectName: 'ADMINISTRATIVO',
+                authorityName: 'TFJA - Tribunal Federal de Justicia Administrativa',
+                headers: [
+                    { headerName: 'ID', displayOrder: 1, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Expediente', displayOrder: 2, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Sala', displayOrder: 3, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Nombre del cliente', displayOrder: 4, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Asunto', displayOrder: 5, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Observaciones', displayOrder: 6, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Promociones pendientes', displayOrder: 7, lagDays: null, valueMode: TrackingHeaderValueMode.BOTH },
+                    { headerName: 'Admisión', displayOrder: 8, lagDays: null, valueMode: TrackingHeaderValueMode.DATE },
+                    { headerName: 'Suspensión', displayOrder: 9, lagDays: null, valueMode: TrackingHeaderValueMode.DATE },
+                    { headerName: 'Contestación', displayOrder: 10, lagDays: 20, valueMode: TrackingHeaderValueMode.DATE },
+                    { headerName: 'Ampliación', displayOrder: 11, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Admisión ampliación', displayOrder: 12, lagDays: null, valueMode: TrackingHeaderValueMode.DATE },
+                    { headerName: 'Contestación ampliación', displayOrder: 13, lagDays: null, valueMode: TrackingHeaderValueMode.DATE },
+                    { headerName: 'Alegatos', displayOrder: 14, lagDays: null, valueMode: TrackingHeaderValueMode.DATE },
+                    { headerName: 'Sentencia', displayOrder: 15, lagDays: null, valueMode: TrackingHeaderValueMode.DATE },
+                    { headerName: 'Aclaración de Sentencia', displayOrder: 16, lagDays: null, valueMode: TrackingHeaderValueMode.DATE },
+                    { headerName: 'Voluntario', displayOrder: 17, lagDays: null, valueMode: TrackingHeaderValueMode.DATE },
+                    { headerName: 'Forzoso', displayOrder: 18, lagDays: null, valueMode: TrackingHeaderValueMode.DATE },
+                    { headerName: 'Efectivo Apercibimiento', displayOrder: 19, lagDays: null, valueMode: TrackingHeaderValueMode.DATE },
+                    { headerName: 'Estatus', displayOrder: 20, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                ]
+            },
+            {
+                tableName: 'Documentación jurídica (ADMINISTRATIVO)',
+                description: 'Monitoreo',
+                subjectName: 'ADMINISTRATIVO',
+                authorityName: 'Documentación Jurídica',
+                headers: [
+                    { headerName: 'ID', displayOrder: 1, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Asunto', displayOrder: 2, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Nombre del cliente', displayOrder: 3, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Contacto', displayOrder: 4, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Honorarios', displayOrder: 5, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Observaciones', displayOrder: 6, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Estatus', displayOrder: 7, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                ]
+            },
+            {
+                tableName: 'TJAJAL - Seguimiento Sala Superior',
+                description: 'Lista de casos activos y su progreso',
+                subjectName: 'ADMINISTRATIVO',
+                authorityName: 'TJAJAL - Tribunal de Justicia Administrativa del Estado de Jalisco',
+                headers: [
+                    { headerName: 'ID', displayOrder: 1, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Expediente de origen', displayOrder: 2, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Sala de origen', displayOrder: 3, lagDays: 20, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Expediente de Sala Superior', displayOrder: 4, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Observaciones', displayOrder: 5, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Promociones pendientes', displayOrder: 6, lagDays: null, valueMode: TrackingHeaderValueMode.BOTH },
+                    { headerName: 'Admisión', displayOrder: 7, lagDays: null, valueMode: TrackingHeaderValueMode.DATE },
+                    { headerName: 'Manifestaciones', displayOrder: 8, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Turno', displayOrder: 9, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Ponente', displayOrder: 10, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Sentencia', displayOrder: 11, lagDays: null, valueMode: TrackingHeaderValueMode.DATE },
+                    { headerName: 'Devolución a sala de origen', displayOrder: 12, lagDays: null, valueMode: TrackingHeaderValueMode.DATE },
+                    { headerName: 'Estatus', displayOrder: 13, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
                 ],
-            });
-        } else {
-            this.logger.warn('   No se encontró la autoridad TJAJAL o la materia ADMINISTRATIVO. Saltando creación de tabla de sub-workflow para administrativo.');
-        }
+            },
+            {
+                tableName: 'TJAJAL - Información de expedientes',
+                description: 'Monitoreo',
+                subjectName: 'ADMINISTRATIVO',
+                authorityName: 'TJAJAL - Tribunal de Justicia Administrativa del Estado de Jalisco',
+                headers: [
+                    { headerName: 'ID', displayOrder: 1, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Expediente', displayOrder: 2, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Sala', displayOrder: 3, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Nombre del cliente', displayOrder: 4, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Contacto', displayOrder: 5, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Datos de identificación', displayOrder: 6, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Actos impugnados', displayOrder: 7, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Autorizados', displayOrder: 8, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Firma', displayOrder: 9, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Honorarios', displayOrder: 10, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Fojas firmadas', displayOrder: 11, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Devolución de documentos', displayOrder: 12, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Estatus', displayOrder: 13, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                ],
+            },
+            {
+                tableName: 'TFJA - Seguimiento Sala Regional',
+                description: 'Lista de casos activos y su progreso',
+                subjectName: 'ADMINISTRATIVO',
+                authorityName: 'TFJA - Tribunal Federal de Justicia Administrativa',
+                headers: [
+                    { headerName: 'ID', displayOrder: 1, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Expediente de origen', displayOrder: 2, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Sala de origen', displayOrder: 3, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Expediente de Sala Superior', displayOrder: 4, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Observaciones', displayOrder: 5, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Promociones pendientes', displayOrder: 6, lagDays: 20, valueMode: TrackingHeaderValueMode.BOTH },
+                    { headerName: 'Admisión', displayOrder: 7, lagDays: null, valueMode: TrackingHeaderValueMode.DATE },
+                    { headerName: 'Manifestaciones', displayOrder: 8, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Turno', displayOrder: 9, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Ponente', displayOrder: 10, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Sentencia', displayOrder: 11, lagDays: null, valueMode: TrackingHeaderValueMode.DATE },
+                    { headerName: 'Devolución a sala de origen', displayOrder: 12, lagDays: null, valueMode: TrackingHeaderValueMode.DATE },
+                    { headerName: 'Estatus', displayOrder: 13, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                ],
+            },
+            {
+                tableName: 'TFJA - Información de expedientes',
+                description: 'Monitoreo',
+                subjectName: 'ADMINISTRATIVO',
+                authorityName: 'TFJA - Tribunal Federal de Justicia Administrativa',
+                headers: [
+                    { headerName: 'ID', displayOrder: 1, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Expediente', displayOrder: 2, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Sala', displayOrder: 3, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Nombre del cliente', displayOrder: 4, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Contacto', displayOrder: 5, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Datos de identificación', displayOrder: 6, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Autorizados', displayOrder: 7, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Honorarios', displayOrder: 8, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Devolución de documentos', displayOrder: 9, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Estatus', displayOrder: 10, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                ],
+            },
+            {
+                tableName: 'Procedimientos otras autoridades',
+                description: 'Monitoreo',
+                subjectName: 'ADMINISTRATIVO',
+                authorityName: null, 
+                headers: [
+                    { headerName: 'ID', displayOrder: 1, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Asunto', displayOrder: 2, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Nombre del cliente', displayOrder: 3, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Contacto', displayOrder: 4, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Honorarios', displayOrder: 5, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Observaciones', displayOrder: 6, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Estatus', displayOrder: 7, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                ],
+            },
 
-        for (const tableData of tables) {
+            // =========================================================
+            // OTRO
+            // =========================================================
+            {
+                tableName: 'Documentación jurídica no clasificada en lo anterior',
+                description: 'Monitoreo',
+                subjectName: 'OTRO', 
+                authorityName: null,
+                headers: [
+                    { headerName: 'ID', displayOrder: 1, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Asunto', displayOrder: 2, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Nombre del cliente', displayOrder: 3, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Contacto', displayOrder: 4, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Honorarios', displayOrder: 5, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Observaciones', displayOrder: 6, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                    { headerName: 'Estatus', displayOrder: 7, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+                ]
+            }
+        ];
+
+        const simpleHeaders = [
+            { headerName: 'ID', displayOrder: 1, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+            { headerName: 'Cliente', displayOrder: 2, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+            { headerName: 'Expediente', displayOrder: 3, lagDays: null, valueMode: TrackingHeaderValueMode.TEXT },
+        ];
+
+        const redAuthoritiesList = [
+            { tableName: 'IMPI', authorityName: 'IMPI - Instituto Mexicano de la Propiedad Industrial', subjectName: 'PROPIEDAD INTELECTUAL' },
+            { tableName: 'CD JUDICIAL ESTATAL - JUICIOS CIVILES Y MERCANTILES', authorityName: 'CD Estatal - Juicios Civiles y Mercantiles', subjectName: 'MERCANTIL' },
+            { tableName: 'CD JUDICIAL ESTATAL - JUICIOS FAMILIARES', authorityName: 'CD Estatal - Juicios Familiares', subjectName: 'FAMILIARES' },
+            { tableName: 'CONTROL CORPORATIVO', authorityName: 'Control Corporativo', subjectName: 'CORPORATIVO/IGUALAS' },
+            { tableName: 'CONTROL DE ARRENDAMIENTOS', authorityName: 'Control de Arrendamientos', subjectName: 'CIVIL' },
+            { tableName: 'SEGUIMIENTO DE ESCRITURACIONES', authorityName: 'Seguimiento de Escrituraciones', subjectName: 'CIVIL' },
+            { tableName: 'CD JUDICIAL ESTATAL - JUICIOS CIVILES Y MERCANTILES', authorityName: 'CD Estatal - Juicios Civiles y Mercantiles', subjectName: 'CIVIL' },
+            { tableName: 'CD JUDICIAL FEDERAL', authorityName: 'CD Judicial Federal', subjectName: 'AMPARO' },
+            { tableName: 'TJAJAL', authorityName: 'TJAJAL - Tribunal de Justicia Administrativa del Estado de Jalisco', subjectName: 'ADMINISTRATIVO' },
+            { tableName: 'TFJA', authorityName: 'TFJA - Tribunal Federal de Justicia Administrativa', subjectName: 'ADMINISTRATIVO' },
+        ];
+
+        redAuthoritiesList.forEach(simpleAuth => {
+            definitions.push({
+                tableName: simpleAuth.tableName,
+                description: 'Monitoreo',
+                subjectName: simpleAuth.subjectName,
+                authorityName: simpleAuth.authorityName, 
+                headers: simpleHeaders 
+            });
+        });
+
+        for (const data of definitions) {
+            
+            const subject = await this.subjectService.FindByName(data.subjectName);
+            if (!subject) {
+                this.logger.warn(`   Materia no encontrada: ${data.subjectName}. Saltando tabla ${data.tableName}.`);
+                continue;
+            }
+
+            let authority = null;
+            if (data.authorityName) {
+                authority = await this.authorityService.FindByName(data.authorityName);
+                if (!authority) {
+                    this.logger.warn(`   Autoridad no encontrada: ${data.authorityName}. Saltando tabla ${data.tableName}.`);
+                    continue;
+                }
+            }
+
             let table = await this.subWorkflowTableRepository.findOne({
-                where: { tableName: tableData.tableName },
+                where: { tableName: data.tableName },
             });
 
             if (!table) {
                 table = this.subWorkflowTableRepository.create({
-                    tableName: tableData.tableName,
-                    description: tableData.description,
-                    authority: tableData.authorityId ? { id: tableData.authorityId } as any : null,
-                    subject: { id: tableData.subjectId } as any,
+                    tableName: data.tableName,
+                    description: data.description,
+                    authority: authority ? { id: authority.id } : null,
+                    subject: { id: subject.id } as any,
                 });
                 table = await this.subWorkflowTableRepository.save(table);
-                this.logger.log(`   Creada tabla de sub-workflow: ${tableData.tableName} (Authority: ${tableData.authorityId ?? 'Todas'}, Subject: ${tableData.subjectId})`);
+                this.logger.log(`   Creada tabla: ${data.tableName} (Materia: ${data.subjectName})`);
             } else {
                 let needsSave = false;
-                if (table.description !== tableData.description) {
-                    table.description = tableData.description;
+                if (table.description !== data.description) {
+                    table.description = data.description;
                     needsSave = true;
                 }
-                const currentAuthorityId = table.authority?.id ?? null;
-                if (currentAuthorityId !== tableData.authorityId) {
-                    table.authority = tableData.authorityId ? { id: tableData.authorityId } as any : null;
+                const currentAuthId = table.authority?.id ?? null;
+                const newAuthId = authority?.id ?? null;
+                if (currentAuthId !== newAuthId) {
+                    table.authority = authority ? { id: authority.id } as any : null;
                     needsSave = true;
                 }
-                if (!table.subject || table.subject.id !== tableData.subjectId) {
-                    table.subject = { id: tableData.subjectId } as any;
+                if (!table.subject || table.subject.id !== subject.id) {
+                    table.subject = { id: subject.id } as any;
                     needsSave = true;
                 }
+                
                 if (needsSave) {
                     table = await this.subWorkflowTableRepository.save(table);
-                    this.logger.log(`   Actualizada tabla de sub-workflow: ${tableData.tableName}`);
-                } else {
-                    this.logger.log(`   Tabla de sub-workflow ya existe: ${tableData.tableName}`);
+                    this.logger.log(`   Actualizada tabla: ${data.tableName}`);
                 }
             }
 
-            for (const headerData of tableData.headers) {
+            for (const headerData of data.headers) {
                 const existingHeader = await this.subWorkflowHeaderRepository.findOne({
                     where: {
                         headerName: headerData.headerName,
@@ -751,48 +1551,46 @@ export class SeedService implements OnModuleInit {
                         trackingTable: table,
                         headerName: headerData.headerName,
                         displayOrder: headerData.displayOrder,
-                        authority: tableData.authorityId ? { id: tableData.authorityId } as any : null,
-                        subject: { id: tableData.subjectId } as any,
+                        authority: authority ? { id: authority.id } : null,
+                        subject: { id: subject.id } as any,
                         lagDays: headerData.lagDays ?? null,
+                        color: whiteColor,
+                        valueMode: headerData.valueMode,
                     });
                     await this.subWorkflowHeaderRepository.save(header);
-                    const lagDaysInfo = headerData.lagDays ? `, LagDays: ${headerData.lagDays}` : '';
-                    this.logger.log(`      Creado header de sub-workflow: ${headerData.headerName} (${tableData.tableName}${lagDaysInfo})`);
                 } else {
                     let updateHeader = false;
-                    if (existingHeader.headerName !== headerData.headerName) {
-                        existingHeader.headerName = headerData.headerName;
-                        updateHeader = true;
-                    }
                     if (existingHeader.displayOrder !== headerData.displayOrder) {
                         existingHeader.displayOrder = headerData.displayOrder;
                         updateHeader = true;
                     }
-                    const currentHeaderAuthorityId = existingHeader.authority?.id ?? null;
-                    if (currentHeaderAuthorityId !== tableData.authorityId) {
-                        existingHeader.authority = tableData.authorityId ? { id: tableData.authorityId } as any : null;
-                        updateHeader = true;
-                    }
-                    if (!existingHeader.subject || existingHeader.subject.id !== tableData.subjectId) {
-                        existingHeader.subject = { id: tableData.subjectId } as any;
-                        updateHeader = true;
-                    }
-                    // Actualizar lagDays si no está configurado o es diferente
-                    if (headerData.lagDays !== null && headerData.lagDays !== undefined && existingHeader.lagDays !== headerData.lagDays) {
+                    if (headerData.lagDays !== undefined && existingHeader.lagDays !== headerData.lagDays) {
                         existingHeader.lagDays = headerData.lagDays;
                         updateHeader = true;
                     }
+                    const currentHeaderAuthId = existingHeader.authority?.id ?? null;
+                    const newHeaderAuthId = authority?.id ?? null;
+                    if (currentHeaderAuthId !== newHeaderAuthId) {
+                        existingHeader.authority = authority ? { id: authority.id } as any : null;
+                        updateHeader = true;
+                    }
+                    if (existingHeader.color !== whiteColor) {
+                        existingHeader.color = whiteColor;
+                        updateHeader = true;
+                    }
+                    if (existingHeader.valueMode !== headerData.valueMode) {
+                        existingHeader.valueMode = headerData.valueMode;
+                        updateHeader = true;
+                    }
+
                     if (updateHeader) {
                         await this.subWorkflowHeaderRepository.save(existingHeader);
-                        const lagDaysInfo = headerData.lagDays ? `, LagDays: ${headerData.lagDays}` : '';
-                        this.logger.log(`      Actualizado header de sub-workflow: ${headerData.headerName} (${tableData.tableName}${lagDaysInfo})`);
-                    } else {
-                        this.logger.log(`      Header de sub-workflow ya existe: ${headerData.headerName} (${tableData.tableName})`);
                     }
                 }
             }
         }
     }
+
     private async seedRooms(): Promise<void> {
     // PROPIEDAD INTELECTUAL
     const roomsPropiedadIntelectual = [

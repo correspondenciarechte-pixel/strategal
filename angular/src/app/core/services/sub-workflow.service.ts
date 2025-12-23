@@ -3,11 +3,14 @@ import { Observable } from 'rxjs';
 import { ApiService } from './api.service';
 import { ApiResponse } from '../models/api-response.model';
 
+export type SubWorkflowHeaderValueMode = 'DATE' | 'TEXT' | 'BOTH';
+
 export interface SubWorkflowHeader {
   id: number;
   headerName: string;
   displayOrder: number;
   color?: string | null;
+  valueMode?: SubWorkflowHeaderValueMode;
 }
 
 export type SubWorkflowValueType = 'DATE' | 'TEXT';

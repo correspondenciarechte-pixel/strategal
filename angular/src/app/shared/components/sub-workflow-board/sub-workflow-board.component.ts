@@ -184,8 +184,16 @@ export class SubWorkflowBoardComponent implements OnInit, OnDestroy {
     }
   }
 
-  protected GetAllowedValueTypes(_header: SubWorkflowHeader): TrackingValueType[] {
-    return ['DATE', 'TEXT'];
+  protected GetAllowedValueTypes(header: SubWorkflowHeader): TrackingValueType[] {
+    switch (header.valueMode) {
+      case 'DATE':
+        return ['DATE'];
+      case 'TEXT':
+        return ['TEXT'];
+      case 'BOTH':
+      default:
+        return ['DATE', 'TEXT'];
+    }
   }
 
   protected CanChangeValueType(header: SubWorkflowHeader): boolean {
