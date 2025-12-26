@@ -21,6 +21,7 @@ import { CaseFile } from '../case-file/case-file.entity';
 import { SubWorkflowTable } from '../sub-workflow-tables/entities/sub-workflow-table.entity';
 import { SubWorkflowHeader } from '../sub-workflow-tables/entities/sub-workflow-header.entity';
 import { RoomModule } from '../rooms/room.module';
+import { Authority } from '../authority/authority.entity';
 
 @Module({
   imports: [
@@ -32,6 +33,7 @@ import { RoomModule } from '../rooms/room.module';
       CaseFile,
       SubWorkflowTable,
       SubWorkflowHeader,
+      Authority,
     ]),
     UserAccessTokensModule,
     PasswordResetPinModule,
