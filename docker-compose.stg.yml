@@ -9,6 +9,7 @@ services:
     volumes:
       - mysql-data-stg:/var/lib/mysql
       - ./mysql-init:/docker-entrypoint-initdb.d
+      - ./nest/boletines-strategal.json:/usr/src/app/boletines-strategal.json:ro
 
   backend:
     build:

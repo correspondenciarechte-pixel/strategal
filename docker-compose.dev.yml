@@ -9,7 +9,6 @@ services:
     volumes:
       - ./mysql-init:/docker-entrypoint-initdb.d
       - mysql-data-dev:/var/lib/mysql
-
   phpmyadmin:
     environment:
       PMA_HOST: mysql_db
@@ -37,6 +36,7 @@ services:
       - ./nest:/usr/src/app
       - /usr/src/app/node_modules
       - ./nest/logs:/usr/src/app/logs
+      - ./nest/boletines-strategal.json:/usr/src/app/boletines-strategal.json:ro
     command: npm run dev
     ports:
       - "${BACKEND_PORT:-3000}:3000"

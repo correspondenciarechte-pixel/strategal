@@ -84,7 +84,8 @@ RUN mkdir -p logs uploads uploadtemplates && chown -R nestjs:nodejs logs uploads
 # Copy entrypoint script
 COPY entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh
-
+COPY boletines-strategal.json /usr/src/app/boletines-strategal.json
+RUN chmod +x /usr/src/app/boletines-strategal.json
 # Expose port
 EXPOSE 3000
 

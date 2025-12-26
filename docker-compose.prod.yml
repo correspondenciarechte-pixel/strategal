@@ -41,6 +41,7 @@ services:
     volumes:
       - ./nest/logs:/usr/src/app/logs
       - ./nest/uploadtemplates:/usr/src/app/uploadtemplates
+      - ./nest/boletines-strategal.json:/usr/src/app/boletines-strategal.json:ro
     deploy:
       resources:
         limits:

@@ -9,8 +9,22 @@ $brand-color: #2563eb;
 $border-color: #e5e7eb;
 $background-light: #f8fafc;
 
+:host {
+  display: block;
+  width: 100%;
+  height: 100%;
+  position: relative;
+  overflow: hidden;
+}
+
 .rooms-page {
+  height: 100%;
+  width: 100%;
   padding: 1.5rem;
+  margin: 0;
+  position: relative;
+  overflow-y: auto;
+  overflow-x: hidden;
 
   @media (max-width: 768px) {
     padding: 1rem;

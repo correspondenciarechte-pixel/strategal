@@ -1,0 +1,3545 @@
+{
+  "subjects": [
+    {
+      "subjectName": "ADMINISTRATIVO",
+      "authorities": [
+        {
+          "authorityName": null,
+          "tables": [
+            {
+              "tableName": "Procedimientos otras autoridades",
+              "description": "Monitoreo",
+              "headers": [
+                {
+                  "headerName": "ID",
+                  "displayOrder": 1,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Asunto",
+                  "displayOrder": 2,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Nombre del cliente",
+                  "displayOrder": 3,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Contacto",
+                  "displayOrder": 4,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Honorarios",
+                  "displayOrder": 5,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Observaciones",
+                  "displayOrder": 6,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Estatus",
+                  "displayOrder": 7,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "authorityName": "TFJA",
+          "tables": [
+            {
+              "tableName": "Información de expedientes",
+              "description": "Monitoreo",
+              "headers": [
+                {
+                  "headerName": "ID",
+                  "displayOrder": 1,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Expediente",
+                  "displayOrder": 2,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Sala",
+                  "displayOrder": 3,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Nombre del cliente",
+                  "displayOrder": 4,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Contacto",
+                  "displayOrder": 5,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Datos de identificación del juicio",
+                  "displayOrder": 6,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Autorizados",
+                  "displayOrder": 7,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Honorarios",
+                  "displayOrder": 8,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Devolución de documentos",
+                  "displayOrder": 9,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Estatus",
+                  "displayOrder": 10,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                }
+              ]
+            },
+            {
+              "tableName": "Seguimiento",
+              "description": "Lista de casos activos y su progreso",
+              "headers": [
+                {
+                  "headerName": "ID",
+                  "displayOrder": 1,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Expediente",
+                  "displayOrder": 2,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Sala",
+                  "displayOrder": 3,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Nombre del cliente",
+                  "displayOrder": 4,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Asunto",
+                  "displayOrder": 5,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Observaciones",
+                  "displayOrder": 6,
+                  "lagDays": 30,
+                  "valueType": "AMBOS"
+                },
+                {
+                  "headerName": "Promociones pendientes",
+                  "displayOrder": 7,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Admisión",
+                  "displayOrder": 8,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Suspensión",
+                  "displayOrder": 9,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Contestación",
+                  "displayOrder": 10,
+                  "lagDays": 20,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Ampliación",
+                  "displayOrder": 11,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Admisión ampliación",
+                  "displayOrder": 12,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Contestación ampliación",
+                  "displayOrder": 13,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Alegatos",
+                  "displayOrder": 14,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Sentencia",
+                  "displayOrder": 15,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Aclaración de Sentencia",
+                  "displayOrder": 16,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Voluntario",
+                  "displayOrder": 17,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Forzoso",
+                  "displayOrder": 18,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Efectivo Apercibimiento",
+                  "displayOrder": 19,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Estatus",
+                  "displayOrder": 20,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                }
+              ]
+            },
+            {
+              "tableName": "Seguimiento Sala Regional",
+              "description": "Lista de casos activos y su progreso",
+              "headers": [
+                {
+                  "headerName": "ID",
+                  "displayOrder": 1,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Expediente de origen",
+                  "displayOrder": 2,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Sala de origen",
+                  "displayOrder": 3,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Expediente de Sala Superior",
+                  "displayOrder": 4,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Observaciones",
+                  "displayOrder": 5,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Promociones pendientes",
+                  "displayOrder": 6,
+                  "lagDays": 20,
+                  "valueType": "AMBOS"
+                },
+                {
+                  "headerName": "Admisión",
+                  "displayOrder": 7,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Manifestaciones",
+                  "displayOrder": 8,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Turno",
+                  "displayOrder": 9,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Ponente",
+                  "displayOrder": 10,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Sentencia",
+                  "displayOrder": 11,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Devolución a sala de origen",
+                  "displayOrder": 12,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Estatus",
+                  "displayOrder": 13,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "authorityName": "TJAJAL",
+          "tables": [
+            {
+              "tableName": "Pendientes de cumplimiento",
+              "description": "Lista de casos activos y su progreso en TJAJAL",
+              "headers": [
+                {
+                  "headerName": "ID",
+                  "displayOrder": 1,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Expediente",
+                  "displayOrder": 2,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Sala",
+                  "displayOrder": 3,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Autoridad",
+                  "displayOrder": 4,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Nombre del cliente",
+                  "displayOrder": 5,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Datos de identificación del juicio",
+                  "displayOrder": 6,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Folios",
+                  "displayOrder": 7,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Sentencia Boletín",
+                  "displayOrder": 8,
+                  "lagDays": 10,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Sentencia correcta, en su caso, aclaración",
+                  "displayOrder": 9,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Voluntario boletin",
+                  "displayOrder": 10,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Forzoso con amonestación boletin",
+                  "displayOrder": 11,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "SETJ",
+                  "displayOrder": 12,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Multa Boletín",
+                  "displayOrder": 13,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Superior Jerarquico",
+                  "displayOrder": 14,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Arresto Boletín",
+                  "displayOrder": 15,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Separación del cargo Boletín",
+                  "displayOrder": 16,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Otros acuerdos",
+                  "displayOrder": 17,
+                  "lagDays": null,
+                  "valueType": "AMBOS"
+                },
+                {
+                  "headerName": "Promo pendiente",
+                  "displayOrder": 18,
+                  "lagDays": null,
+                  "valueType": "AMBOS"
+                },
+                {
+                  "headerName": "Gestión ante autoridad",
+                  "displayOrder": 19,
+                  "lagDays": null,
+                  "valueType": "AMBOS"
+                },
+                {
+                  "headerName": "Presentación de solicitud ante oficialía de partes",
+                  "displayOrder": 20,
+                  "lagDays": null,
+                  "valueType": "AMBOS"
+                },
+                {
+                  "headerName": "PNT presentación",
+                  "displayOrder": 21,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "PNT fecha limite de respuesta",
+                  "displayOrder": 22,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "PNT cuenta",
+                  "displayOrder": 23,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Presentar próxima promo a partir del",
+                  "displayOrder": 24,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Presentar amparo a partir del",
+                  "displayOrder": 25,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Observaciones",
+                  "displayOrder": 26,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Estatus",
+                  "displayOrder": 27,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                }
+              ]
+            },
+            {
+              "tableName": "Información de expedientes",
+              "description": "Monitoreo",
+              "headers": [
+                {
+                  "headerName": "ID",
+                  "displayOrder": 1,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Expediente",
+                  "displayOrder": 2,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Sala",
+                  "displayOrder": 3,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Nombre del cliente",
+                  "displayOrder": 4,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Contacto",
+                  "displayOrder": 5,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Datos de identificación del juicio",
+                  "displayOrder": 6,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Actos impugnados",
+                  "displayOrder": 7,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Autorizados",
+                  "displayOrder": 8,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Firma",
+                  "displayOrder": 9,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Honorarios",
+                  "displayOrder": 10,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Fojas firmadas",
+                  "displayOrder": 11,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Devolución de documentos",
+                  "displayOrder": 12,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Estatus",
+                  "displayOrder": 13,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                }
+              ]
+            },
+            {
+              "tableName": "Seguimiento",
+              "description": "Lista de casos activos y su progreso",
+              "headers": [
+                {
+                  "headerName": "ID",
+                  "displayOrder": 1,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Expediente",
+                  "displayOrder": 2,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Sala",
+                  "displayOrder": 3,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Nombre del cliente",
+                  "displayOrder": 4,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Asunto",
+                  "displayOrder": 5,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Observaciones",
+                  "displayOrder": 6,
+                  "lagDays": 30,
+                  "valueType": "AMBOS"
+                },
+                {
+                  "headerName": "Promociones pendientes",
+                  "displayOrder": 7,
+                  "lagDays": null,
+                  "valueType": "AMBOS"
+                },
+                {
+                  "headerName": "Admisión",
+                  "displayOrder": 8,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Aclaración de Admisión",
+                  "displayOrder": 9,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Suspensión",
+                  "displayOrder": 10,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Contestación",
+                  "displayOrder": 11,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Ampliación",
+                  "displayOrder": 12,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Admisión ampliación",
+                  "displayOrder": 13,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Contestación ampliación",
+                  "displayOrder": 14,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Alegatos",
+                  "displayOrder": 15,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Sentencia",
+                  "displayOrder": 16,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Aclaración de Sentencia",
+                  "displayOrder": 17,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Voluntario",
+                  "displayOrder": 18,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Forzoso",
+                  "displayOrder": 19,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Efectivo Apercibimiento",
+                  "displayOrder": 20,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Superior Jerarquico",
+                  "displayOrder": 21,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Arresto",
+                  "displayOrder": 22,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Separación del cargo",
+                  "displayOrder": 23,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Estatus",
+                  "displayOrder": 24,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                }
+              ]
+            },
+            {
+              "tableName": "Seguimiento Sala Superior",
+              "description": "Lista de casos activos y su progreso",
+              "headers": [
+                {
+                  "headerName": "ID",
+                  "displayOrder": 1,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Expediente de origen",
+                  "displayOrder": 2,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Sala de origen",
+                  "displayOrder": 3,
+                  "lagDays": 20,
+                  "valueType": "AMBOS"
+                },
+                {
+                  "headerName": "Expediente de Sala Superior",
+                  "displayOrder": 4,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Observaciones",
+                  "displayOrder": 5,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Promociones pendientes",
+                  "displayOrder": 6,
+                  "lagDays": null,
+                  "valueType": "AMBOS"
+                },
+                {
+                  "headerName": "Admisión",
+                  "displayOrder": 7,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Manifestaciones",
+                  "displayOrder": 8,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Turno",
+                  "displayOrder": 9,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Ponente",
+                  "displayOrder": 10,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Sentencia",
+                  "displayOrder": 11,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Devolución a sala de origen",
+                  "displayOrder": 12,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Estatus",
+                  "displayOrder": 13,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "subjectName": "AMPARO",
+      "authorities": [
+        {
+          "authorityName": "JUZGADOS DE DISTRITO",
+          "tables": [
+            {
+              "tableName": "CD JUDICIAL FEDERAL -  Seguimiento Amparo Indirecto",
+              "description": "Lista de casos activos y su progreso",
+              "headers": [
+                {
+                  "headerName": "ID",
+                  "displayOrder": 1,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Expediente",
+                  "displayOrder": 2,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Tribunal",
+                  "displayOrder": 3,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Asunto",
+                  "displayOrder": 4,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Nombre del cliente",
+                  "displayOrder": 5,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Observaciones",
+                  "displayOrder": 6,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Presentación",
+                  "displayOrder": 7,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Admisión",
+                  "displayOrder": 8,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Suspensión",
+                  "displayOrder": 9,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Ampliación",
+                  "displayOrder": 10,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Manifestaciones",
+                  "displayOrder": 11,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Audiencia constitucioanl",
+                  "displayOrder": 12,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Sentencia",
+                  "displayOrder": 13,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Causa Estado",
+                  "displayOrder": 14,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Ejecución de sentencia",
+                  "displayOrder": 15,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Estatus",
+                  "displayOrder": 16,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "authorityName": null,
+          "tables": [
+            {
+              "tableName": "CD JUDICIAL FEDERAL - Información de expedientes",
+              "description": "Monitoreo",
+              "headers": [
+                {
+                  "headerName": "ID",
+                  "displayOrder": 1,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Expediente",
+                  "displayOrder": 2,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Tribunal/Juzgado",
+                  "displayOrder": 3,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Asunto Directo/Indirecto",
+                  "displayOrder": 4,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Nombre del cliente",
+                  "displayOrder": 5,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Contacto",
+                  "displayOrder": 6,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Autorizados",
+                  "displayOrder": 7,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Devolución de documentos",
+                  "displayOrder": 8,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Honorarios",
+                  "displayOrder": 9,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Estatus",
+                  "displayOrder": 10,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "authorityName": "TRIBUNALES COLEGIADOS DE CIRCUITO",
+          "tables": [
+            {
+              "tableName": "CD JUDICIAL FEDERAL - Seguimiento Amparo Directo",
+              "description": "Lista de casos activos y su progreso",
+              "headers": [
+                {
+                  "headerName": "ID",
+                  "displayOrder": 1,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Expediente",
+                  "displayOrder": 2,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Tribunal",
+                  "displayOrder": 3,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Asunto",
+                  "displayOrder": 4,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Nombre del cliente",
+                  "displayOrder": 5,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Observaciones",
+                  "displayOrder": 6,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Presentación",
+                  "displayOrder": 7,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Admisión",
+                  "displayOrder": 8,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Suspensión",
+                  "displayOrder": 9,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Manifestaciones",
+                  "displayOrder": 10,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Audiciencia constitucional",
+                  "displayOrder": 11,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Sentencia",
+                  "displayOrder": 12,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Causa Estado",
+                  "displayOrder": 13,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Ejecución de sentencia",
+                  "displayOrder": 14,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Estatus",
+                  "displayOrder": 15,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "subjectName": "CIVIL",
+      "authorities": [
+        {
+          "authorityName": "JUZGADOS DE CIUDAD JUDICIAL ESTATAL",
+          "tables": [
+            {
+              "tableName": "CD JUDICIAL ESTATAL - JUICIOS CIVILES - Información de expedientes",
+              "description": "Monitoreo",
+              "headers": [
+                {
+                  "headerName": "ID",
+                  "displayOrder": 1,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Expediente",
+                  "displayOrder": 2,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Juzgado",
+                  "displayOrder": 3,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Asunto",
+                  "displayOrder": 4,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Parte",
+                  "displayOrder": 5,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Nombre del cliente",
+                  "displayOrder": 6,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Contacto",
+                  "displayOrder": 7,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Autorizados",
+                  "displayOrder": 8,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Devolución de documentos",
+                  "displayOrder": 9,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Honorarios",
+                  "displayOrder": 10,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Estatus",
+                  "displayOrder": 11,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                }
+              ]
+            },
+            {
+              "tableName": "CD JUDICIAL ESTATAL - JUICIOS CIVILES - Seguimiento",
+              "description": "Lista de casos activos y su progreso",
+              "headers": [
+                {
+                  "headerName": "ID",
+                  "displayOrder": 1,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Expediente",
+                  "displayOrder": 2,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Juzgado",
+                  "displayOrder": 3,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Asunto",
+                  "displayOrder": 4,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Nombre del cliente",
+                  "displayOrder": 5,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Observaciones",
+                  "displayOrder": 6,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Promociones o audiencias pendientes",
+                  "displayOrder": 7,
+                  "lagDays": null,
+                  "valueType": "AMBOS"
+                },
+                {
+                  "headerName": "Admisión",
+                  "displayOrder": 8,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Prevención",
+                  "displayOrder": 9,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Emplazamiento",
+                  "displayOrder": 10,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Contestación",
+                  "displayOrder": 11,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Desahogo de vista",
+                  "displayOrder": 12,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Pruebas y alegatos",
+                  "displayOrder": 13,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Sentencia",
+                  "displayOrder": 14,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Causa Estado",
+                  "displayOrder": 15,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Ejecución",
+                  "displayOrder": 16,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Estatus",
+                  "displayOrder": 17,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "authorityName": "JUZGADOS FORÁNEOS",
+          "tables": [
+            {
+              "tableName": "EXHORTOS - Información de expedientes",
+              "description": "Monitoreo",
+              "headers": [
+                {
+                  "headerName": "ID",
+                  "displayOrder": 1,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Expediente",
+                  "displayOrder": 2,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Juzgado",
+                  "displayOrder": 3,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Asunto",
+                  "displayOrder": 4,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Parte",
+                  "displayOrder": 5,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Nombre del cliente",
+                  "displayOrder": 6,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Contacto",
+                  "displayOrder": 7,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Autorizados",
+                  "displayOrder": 8,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Devolución de documentos",
+                  "displayOrder": 9,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Honorarios",
+                  "displayOrder": 10,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Estatus",
+                  "displayOrder": 11,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                }
+              ]
+            },
+            {
+              "tableName": "EXHORTOS - Seguimiento",
+              "description": "Lista de casos activos y su progreso",
+              "headers": [
+                {
+                  "headerName": "ID",
+                  "displayOrder": 1,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Expediente de origen",
+                  "displayOrder": 2,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Juzgado de origen",
+                  "displayOrder": 3,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Asunto",
+                  "displayOrder": 4,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Nombre del cliente",
+                  "displayOrder": 5,
+                  "lagDays": 20,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Observaciones",
+                  "displayOrder": 6,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Expediente exhortado",
+                  "displayOrder": 7,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Juzgado exhortado",
+                  "displayOrder": 8,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Información de seguimiento",
+                  "displayOrder": 9,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Estatus",
+                  "displayOrder": 10,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Próximo seguimiento",
+                  "displayOrder": 11,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "authorityName": "NOTARÍAS",
+          "tables": [
+            {
+              "tableName": "Seguimiento de escrituraciones",
+              "description": "Lista de casos activos y su progreso",
+              "headers": [
+                {
+                  "headerName": "ID",
+                  "displayOrder": 1,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Nombre del cliente",
+                  "displayOrder": 2,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Contacto",
+                  "displayOrder": 3,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Fecha de solicitud de cotización",
+                  "displayOrder": 4,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Cotización enviada al cliente",
+                  "displayOrder": 5,
+                  "lagDays": null,
+                  "valueType": "AMBOS"
+                },
+                {
+                  "headerName": "Estatus",
+                  "displayOrder": 6,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Cita con el cliente para avalúo (vigencia 6 meses)",
+                  "displayOrder": 7,
+                  "lagDays": 10,
+                  "valueType": "AMBOS"
+                },
+                {
+                  "headerName": "Tramitar certificado de libertad de gravamen (vigencia 30 días hábiles)",
+                  "displayOrder": 8,
+                  "lagDays": null,
+                  "valueType": "AMBOS"
+                },
+                {
+                  "headerName": "Elaborar proyecto de escritura",
+                  "displayOrder": 9,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Proyecto autorizado",
+                  "displayOrder": 10,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Fecha de firma del proyecto",
+                  "displayOrder": 11,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Cierre de la escritura (2 semanas después de la firma)",
+                  "displayOrder": 12,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Recabar documentos de ISTP para presentar en catastro",
+                  "displayOrder": 13,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Gestionar el pago de ISR e IVA, si aplica",
+                  "displayOrder": 14,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Gestionar el testimonio para su ingreso al RPP  (2 semanas del cierre)",
+                  "displayOrder": 15,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Fecha de presentación testimonio al RPP",
+                  "displayOrder": 16,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Monitoreo estatus RPP (3 semanas a partir de la presentación)",
+                  "displayOrder": 17,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Acuse de entrega al cliente de testimonio con boleta registral",
+                  "displayOrder": 18,
+                  "lagDays": null,
+                  "valueType": "AMBOS"
+                },
+                {
+                  "headerName": "Estatus",
+                  "displayOrder": 19,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "authorityName": null,
+          "tables": [
+            {
+              "tableName": "Control de arrendamientos",
+              "description": "Lista de casos activos y su progreso",
+              "headers": [
+                {
+                  "headerName": "ID",
+                  "displayOrder": 1,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Nombre del cliente",
+                  "displayOrder": 2,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Contacto",
+                  "displayOrder": 3,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Arrendador",
+                  "displayOrder": 4,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Arrendatario",
+                  "displayOrder": 5,
+                  "lagDays": 1,
+                  "valueType": "AMBOS"
+                },
+                {
+                  "headerName": "Fiador",
+                  "displayOrder": 6,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Uso del inmueble",
+                  "displayOrder": 7,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Domicilio del inmueble",
+                  "displayOrder": 8,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Monto de la renta",
+                  "displayOrder": 9,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Fecha de firma",
+                  "displayOrder": 10,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Fecha de vencimiento del contrato",
+                  "displayOrder": 11,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Observaciones",
+                  "displayOrder": 12,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Estatus",
+                  "displayOrder": 13,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "subjectName": "CORPORATIVO/IGUALAS",
+      "authorities": [
+        {
+          "authorityName": "NOTARÍAS/CORREDURÍAS",
+          "tables": [
+            {
+              "tableName": "CONTROL CORPORATIVO - Seguimiento",
+              "description": "Lista de casos activos y su progreso",
+              "headers": [
+                {
+                  "headerName": "ID",
+                  "displayOrder": 1,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Expediente (número de escritura)",
+                  "displayOrder": 2,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Acto",
+                  "displayOrder": 3,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Nombre del cliente",
+                  "displayOrder": 4,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Fedatario",
+                  "displayOrder": 5,
+                  "lagDays": 10,
+                  "valueType": "AMBOS"
+                },
+                {
+                  "headerName": "Requisitos",
+                  "displayOrder": 6,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Enviado a fedatario",
+                  "displayOrder": 7,
+                  "lagDays": null,
+                  "valueType": "AMBOS"
+                },
+                {
+                  "headerName": "Proyecto final",
+                  "displayOrder": 8,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Fecha de firma",
+                  "displayOrder": 9,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Copia certificada",
+                  "displayOrder": 10,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Cambios aplicados",
+                  "displayOrder": 11,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Acuse Copia certificada",
+                  "displayOrder": 12,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Testimonio",
+                  "displayOrder": 13,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Boleta de inscripción",
+                  "displayOrder": 14,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Acuse Testimonio",
+                  "displayOrder": 15,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Contrato de prestación de servicios",
+                  "displayOrder": 16,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Factura",
+                  "displayOrder": 17,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "PSM afectaciones a capital (disminución) o modificaciones a la estructura accionaria",
+                  "displayOrder": 18,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Observaciones",
+                  "displayOrder": 19,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Próximo seguimiento",
+                  "displayOrder": 20,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Estatus",
+                  "displayOrder": 21,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "authorityName": null,
+          "tables": [
+            {
+              "tableName": "EMPRESAS CLIENTES",
+              "description": "Monitoreo",
+              "headers": [
+                {
+                  "headerName": "ID",
+                  "displayOrder": 1,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Asunto",
+                  "displayOrder": 2,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Nombre del cliente",
+                  "displayOrder": 3,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Contacto",
+                  "displayOrder": 4,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Honorarios",
+                  "displayOrder": 5,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Observaciones",
+                  "displayOrder": 6,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Estatus",
+                  "displayOrder": 7,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "subjectName": "FAMILIAR",
+      "authorities": [
+        {
+          "authorityName": "JUZGADOS DE CIUDAD JUDICIAL ESTATAL",
+          "tables": [
+            {
+              "tableName": "CD JUDICIAL ESTATAL - JUICIOS FAMILIARES - Información de expedientes",
+              "description": "Monitoreo",
+              "headers": [
+                {
+                  "headerName": "ID",
+                  "displayOrder": 1,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Expediente",
+                  "displayOrder": 2,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Juzgado",
+                  "displayOrder": 3,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Asunto",
+                  "displayOrder": 4,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Parte",
+                  "displayOrder": 5,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Nombre del cliente",
+                  "displayOrder": 6,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Contacto",
+                  "displayOrder": 7,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Autorizados",
+                  "displayOrder": 8,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Devolución de documentos",
+                  "displayOrder": 9,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Honorarios",
+                  "displayOrder": 10,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Estatus",
+                  "displayOrder": 11,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                }
+              ]
+            },
+            {
+              "tableName": "CD JUDICIAL ESTATAL - JUICIOS FAMILIARES - Seguimiento",
+              "description": "Lista de casos activos y su progreso",
+              "headers": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "subjectName": "LABORAL",
+      "authorities": [
+        {
+          "authorityName": "CENTRO FEDERAL DE CONCILIACIÓN Y REGISTRO LABORAL",
+          "tables": [
+            {
+              "tableName": "Conciliaciones y registros",
+              "description": "Monitoreo",
+              "headers": [
+                {
+                  "headerName": "ID",
+                  "displayOrder": 1,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Expediente",
+                  "displayOrder": 2,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Asunto",
+                  "displayOrder": 3,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Nombre del cliente",
+                  "displayOrder": 4,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Contacto",
+                  "displayOrder": 5,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Honorarios",
+                  "displayOrder": 6,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Observaciones",
+                  "displayOrder": 7,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Estatus",
+                  "displayOrder": 8,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "authorityName": "SECRETARÍA DEL TRABAJO Y PREVISIÓN SOCIAL",
+          "tables": [
+            {
+              "tableName": "Inspecciones",
+              "description": "Monitoreo",
+              "headers": [
+                {
+                  "headerName": "ID",
+                  "displayOrder": 1,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Expediente",
+                  "displayOrder": 2,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Asunto",
+                  "displayOrder": 3,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Nombre del cliente",
+                  "displayOrder": 4,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Contacto",
+                  "displayOrder": 5,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Honorarios",
+                  "displayOrder": 6,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Observaciones",
+                  "displayOrder": 7,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Estatus",
+                  "displayOrder": 8,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "authorityName": "TRIBUNALES LABORALES ESTATALES",
+          "tables": [
+            {
+              "tableName": "Juicios laborales estatales",
+              "description": "Monitoreo",
+              "headers": [
+                {
+                  "headerName": "ID",
+                  "displayOrder": 1,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Expediente",
+                  "displayOrder": 2,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Asunto",
+                  "displayOrder": 3,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Nombre del cliente",
+                  "displayOrder": 4,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Contacto",
+                  "displayOrder": 5,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Honorarios",
+                  "displayOrder": 6,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Observaciones",
+                  "displayOrder": 7,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Estatus",
+                  "displayOrder": 8,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "authorityName": "TRIBUNALES LABORALES FEDERALES",
+          "tables": [
+            {
+              "tableName": "Juicios laborales federales",
+              "description": "Monitoreo",
+              "headers": [
+                {
+                  "headerName": "ID",
+                  "displayOrder": 1,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Expediente",
+                  "displayOrder": 2,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Asunto",
+                  "displayOrder": 3,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Nombre del cliente",
+                  "displayOrder": 4,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Contacto",
+                  "displayOrder": 5,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Honorarios",
+                  "displayOrder": 6,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Observaciones",
+                  "displayOrder": 7,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Estatus",
+                  "displayOrder": 8,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "subjectName": "MERCANTIL",
+      "authorities": [
+        {
+          "authorityName": "JUZGADOS DE CIUDAD JUDICIAL ESTATAL",
+          "tables": [
+            {
+              "tableName": "CD JUDICIAL ESTATAL - JUICIOS MERCANTILES - Información de expedientes",
+              "description": "Monitoreo",
+              "headers": [
+                {
+                  "headerName": "ID",
+                  "displayOrder": 1,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Expediente",
+                  "displayOrder": 2,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Juzgado",
+                  "displayOrder": 3,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Asunto",
+                  "displayOrder": 4,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Parte",
+                  "displayOrder": 5,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Nombre del cliente",
+                  "displayOrder": 6,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Contacto",
+                  "displayOrder": 7,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Autorizados",
+                  "displayOrder": 8,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Devolución de documentos",
+                  "displayOrder": 9,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Honorarios",
+                  "displayOrder": 10,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Estatus",
+                  "displayOrder": 11,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                }
+              ]
+            },
+            {
+              "tableName": "CD JUDICIAL ESTATAL - JUICIOS MERCANTILES - Seguimiento",
+              "description": "Lista de casos activos y su progreso",
+              "headers": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "subjectName": "OTRO",
+      "authorities": [
+        {
+          "authorityName": null,
+          "tables": [
+            {
+              "tableName": "Documentación jurídica no clasificada en lo anterior",
+              "description": "Monitoreo",
+              "headers": [
+                {
+                  "headerName": "ID",
+                  "displayOrder": 1,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Asunto",
+                  "displayOrder": 2,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Nombre del cliente",
+                  "displayOrder": 3,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Contacto",
+                  "displayOrder": 4,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Honorarios",
+                  "displayOrder": 5,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Observaciones",
+                  "displayOrder": 6,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Estatus",
+                  "displayOrder": 7,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "subjectName": "PROPIEDAD INTELECTUAL",
+      "authorities": [
+        {
+          "authorityName": "IMPI",
+          "tables": [
+            {
+              "tableName": "Monitoreo Declaración de uso",
+              "description": "Monitoreo",
+              "headers": [
+                {
+                  "headerName": "ID",
+                  "displayOrder": 1,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Asunto",
+                  "displayOrder": 2,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Clase",
+                  "displayOrder": 3,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Signo distintivo",
+                  "displayOrder": 4,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Titular",
+                  "displayOrder": 5,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Contacto",
+                  "displayOrder": 6,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Expediente",
+                  "displayOrder": 7,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Número de registro",
+                  "displayOrder": 8,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Fecha de concesión",
+                  "displayOrder": 9,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Fecha de inicio de declaración de uso 3 años contados a partir de la fecha de concesió.",
+                  "displayOrder": 10,
+                  "lagDays": 180,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Fecha límite de declaración de uso 3 meses siguientes a los 3 años contados a partir de la fecha de concesión",
+                  "displayOrder": 11,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Estatus",
+                  "displayOrder": 12,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                }
+              ]
+            },
+            {
+              "tableName": "Monitoreo En conflicto",
+              "description": "Monitoreo",
+              "headers": [
+                {
+                  "headerName": "ID",
+                  "displayOrder": 1,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Asunto",
+                  "displayOrder": 2,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Clase",
+                  "displayOrder": 3,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Signo distintivo",
+                  "displayOrder": 4,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Titular",
+                  "displayOrder": 5,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Contacto",
+                  "displayOrder": 6,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Expediente",
+                  "displayOrder": 7,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Número de registro",
+                  "displayOrder": 8,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Marca en conflicto",
+                  "displayOrder": 9,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Vigencia",
+                  "displayOrder": 10,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Fecha limite declaración de uso/renovación",
+                  "displayOrder": 11,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Observaciones",
+                  "displayOrder": 12,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                }
+              ]
+            },
+            {
+              "tableName": "Negativas/desistimientos",
+              "description": "Monitoreo",
+              "headers": [
+                {
+                  "headerName": "ID",
+                  "displayOrder": 1,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Asunto",
+                  "displayOrder": 2,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Clase",
+                  "displayOrder": 3,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Signo distintivo",
+                  "displayOrder": 4,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Titular",
+                  "displayOrder": 5,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Contacto",
+                  "displayOrder": 6,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Expediente",
+                  "displayOrder": 7,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Número de registro",
+                  "displayOrder": 8,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Fecha de resolución",
+                  "displayOrder": 9,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Fecha de notificación",
+                  "displayOrder": 10,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Sentido",
+                  "displayOrder": 11,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Observaciones",
+                  "displayOrder": 12,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                }
+              ]
+            },
+            {
+              "tableName": "Seguimiento",
+              "description": "Lista de casos activos y su progreso",
+              "headers": [
+                {
+                  "headerName": "ID",
+                  "displayOrder": 1,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Asunto",
+                  "displayOrder": 2,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Clase",
+                  "displayOrder": 3,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Signo distintivo",
+                  "displayOrder": 4,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Titular",
+                  "displayOrder": 5,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Contacto",
+                  "displayOrder": 6,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Cuenta PASE",
+                  "displayOrder": 7,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Observaciones",
+                  "displayOrder": 8,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Expediente",
+                  "displayOrder": 9,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Presentación",
+                  "displayOrder": 10,
+                  "lagDays": null,
+                  "valueType": "AMBOS"
+                },
+                {
+                  "headerName": "Gaceta",
+                  "displayOrder": 11,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Notificación Estudio de forma",
+                  "displayOrder": 12,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Contestación",
+                  "displayOrder": 13,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Notificación Oposición",
+                  "displayOrder": 14,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Notificación Estudio de fondo",
+                  "displayOrder": 15,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Contestación",
+                  "displayOrder": 16,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Alegatos",
+                  "displayOrder": 17,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Resolución",
+                  "displayOrder": 18,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "# ticket y fecha",
+                  "displayOrder": 19,
+                  "lagDays": null,
+                  "valueType": "AMBOS"
+                },
+                {
+                  "headerName": "Estatus",
+                  "displayOrder": 20,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                }
+              ]
+            },
+            {
+              "tableName": "Monitoreo Renovación",
+              "description": "Monitoreo",
+              "headers": [
+                {
+                  "headerName": "ID",
+                  "displayOrder": 1,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Asunto",
+                  "displayOrder": 2,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Clase",
+                  "displayOrder": 3,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Signo distintivo",
+                  "displayOrder": 4,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Titular",
+                  "displayOrder": 5,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Contacto",
+                  "displayOrder": 6,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Expediente",
+                  "displayOrder": 7,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Número de registro",
+                  "displayOrder": 8,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Fecha de terminación",
+                  "displayOrder": 9,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Fecha de renovación 6 meses antes de la fecha de terminación",
+                  "displayOrder": 10,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Fecha límite de renovación 6 meses después de la fecha de terminación",
+                  "displayOrder": 11,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Estatus",
+                  "displayOrder": 12,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "authorityName": "INDAUTOR",
+          "tables": [
+            {
+              "tableName": "INDAUTOR",
+              "description": "Monitoreo",
+              "headers": [
+                {
+                  "headerName": "ID",
+                  "displayOrder": 1,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Expediente",
+                  "displayOrder": 2,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Asunto",
+                  "displayOrder": 3,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Nombre del cliente",
+                  "displayOrder": 4,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Contacto",
+                  "displayOrder": 5,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Honorarios",
+                  "displayOrder": 6,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Observaciones",
+                  "displayOrder": 7,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Estatus",
+                  "displayOrder": 8,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "authorityName": "INTERNACIONAL",
+          "tables": [
+            {
+              "tableName": "Monitoreo mantenimiento",
+              "description": "Monitoreo",
+              "headers": [
+                {
+                  "headerName": "ID",
+                  "displayOrder": 1,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Asunto",
+                  "displayOrder": 2,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Clase",
+                  "displayOrder": 3,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Signo distintivo",
+                  "displayOrder": 4,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Titular",
+                  "displayOrder": 5,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Contacto",
+                  "displayOrder": 6,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Expediente",
+                  "displayOrder": 7,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Fecha de presentación",
+                  "displayOrder": 8,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Fecha de terminación",
+                  "displayOrder": 9,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Próximo mantenimiento",
+                  "displayOrder": 10,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Fecha límite próximo mantenimiento",
+                  "displayOrder": 11,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Estatus",
+                  "displayOrder": 12,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                }
+              ]
+            },
+            {
+              "tableName": "Seguimiento",
+              "description": "Lista de casos activos y su progreso",
+              "headers": [
+                {
+                  "headerName": "ID",
+                  "displayOrder": 1,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Asunto",
+                  "displayOrder": 2,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Clase",
+                  "displayOrder": 3,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Signo distintivo",
+                  "displayOrder": 4,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Titular",
+                  "displayOrder": 5,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Contacto",
+                  "displayOrder": 6,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Observaciones",
+                  "displayOrder": 7,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Expediente",
+                  "displayOrder": 8,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Fecha de presentación",
+                  "displayOrder": 9,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Última actuación",
+                  "displayOrder": 10,
+                  "lagDays": null,
+                  "valueType": "AMBOS"
+                },
+                {
+                  "headerName": "Próximo seguimiento",
+                  "displayOrder": 11,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Estatus",
+                  "displayOrder": 12,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "authorityName": null,
+          "tables": [
+            {
+              "tableName": "Documentación jurídica",
+              "description": "Monitoreo",
+              "headers": [
+            
+                {
+                  "headerName": "ID",
+                  "displayOrder": 1,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Asunto",
+                  "displayOrder": 2,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Nombre del cliente",
+                  "displayOrder": 3,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Contacto",
+                  "displayOrder": 4,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Honorarios",
+                  "displayOrder": 5,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Honorarios",
+                  "displayOrder": 5,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Observaciones",
+                  "displayOrder": 6,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Observaciones",
+                  "displayOrder": 6,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Estatus",
+                  "displayOrder": 7,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "subjectName": "SIN_MATERIA",
+      "authorities": [
+        {
+          "authorityName": null,
+          "tables": [
+            {
+              "tableName": "CD JUDICIAL ESTATAL - JUICIOS DE DIVORCIO (FAMILIARES) - Seguimiento",
+              "description": null,
+              "headers": [
+                {
+                  "headerName": "ID",
+                  "displayOrder": 1,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Expediente",
+                  "displayOrder": 2,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Juzgado",
+                  "displayOrder": 3,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Asunto",
+                  "displayOrder": 4,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Nombre del cliente",
+                  "displayOrder": 5,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Observaciones",
+                  "displayOrder": 6,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Promociones o audiencias pendientes",
+                  "displayOrder": 7,
+                  "lagDays": 20,
+                  "valueType": "AMBOS"
+                },
+                {
+                  "headerName": "Presentación de demanda y convenio",
+                  "displayOrder": 8,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Admisión",
+                  "displayOrder": 9,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Solicitar fecha para ratificación de convenio",
+                  "displayOrder": 10,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Sentencia",
+                  "displayOrder": 11,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Oficios",
+                  "displayOrder": 12,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Devolución de documentos",
+                  "displayOrder": 13,
+                  "lagDays": null,
+                  "valueType": "AMBOS"
+                },
+                {
+                  "headerName": "Estatus",
+                  "displayOrder": 14,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                }
+              ]
+            },
+            {
+              "tableName": "CD JUDICIAL ESTATAL - JUICIOS MERCANTILES EJECUTIVOS - Seguimiento",
+              "description": null,
+              "headers": [
+                {
+                  "headerName": "ID",
+                  "displayOrder": 1,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Expediente",
+                  "displayOrder": 2,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Juzgado",
+                  "displayOrder": 3,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Asunto",
+                  "displayOrder": 4,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Nombre del cliente",
+                  "displayOrder": 5,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Observaciones",
+                  "displayOrder": 6,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Promociones o audiencias pendientes",
+                  "displayOrder": 7,
+                  "lagDays": null,
+                  "valueType": "AMBOS"
+                },
+                {
+                  "headerName": "Admisión",
+                  "displayOrder": 8,
+                  "lagDays": 20,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Prevención",
+                  "displayOrder": 9,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Emplazamiento",
+                  "displayOrder": 10,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Contestación",
+                  "displayOrder": 11,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Desahogo de vista",
+                  "displayOrder": 12,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Pruebas y alegatos",
+                  "displayOrder": 13,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Sentencia",
+                  "displayOrder": 14,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Causa Estado",
+                  "displayOrder": 15,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Ejecución",
+                  "displayOrder": 16,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Estatus",
+                  "displayOrder": 17,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                }
+              ]
+            },
+            {
+              "tableName": "CD JUDICIAL ESTATAL - JUICIOS ORALES MERCANTILES  - Seguimiento",
+              "description": null,
+              "headers": [
+                {
+                  "headerName": "ID",
+                  "displayOrder": 1,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Expediente",
+                  "displayOrder": 2,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Juzgado",
+                  "displayOrder": 3,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Asunto",
+                  "displayOrder": 4,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Nombre del cliente",
+                  "displayOrder": 5,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Observaciones",
+                  "displayOrder": 6,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Promociones o audiencias pendientes",
+                  "displayOrder": 7,
+                  "lagDays": null,
+                  "valueType": "AMBOS"
+                },
+                {
+                  "headerName": "Admisión",
+                  "displayOrder": 8,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Emplazamiento",
+                  "displayOrder": 9,
+                  "lagDays": 20,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Contestación",
+                  "displayOrder": 10,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Desahogo de vista",
+                  "displayOrder": 11,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Audiencia inicial",
+                  "displayOrder": 12,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Audiencia de juicio (pruebas, alegatos, sentencia)",
+                  "displayOrder": 13,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Causa Estado",
+                  "displayOrder": 14,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Ejecución",
+                  "displayOrder": 15,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Estatus",
+                  "displayOrder": 16,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                }
+              ]
+            },
+            {
+              "tableName": "Seguimiento",
+              "description": null,
+              "headers": [
+                {
+                  "headerName": "ID",
+                  "displayOrder": 1,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Expediente",
+                  "displayOrder": 2,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Juzgado",
+                  "displayOrder": 3,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Asunto",
+                  "displayOrder": 4,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Nombre del cliente",
+                  "displayOrder": 5,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Observaciones",
+                  "displayOrder": 6,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Promociones o audiencias pendientes",
+                  "displayOrder": 7,
+                  "lagDays": 20,
+                  "valueType": "AMBOS"
+                },
+                {
+                  "headerName": "Presentación de denuncia",
+                  "displayOrder": 8,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Prevención",
+                  "displayOrder": 9,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Radicación",
+                  "displayOrder": 10,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Edictos y oficios",
+                  "displayOrder": 11,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Designación de albacea y herederos",
+                  "displayOrder": 12,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Inventario y avalúo y rendición de cuentas",
+                  "displayOrder": 13,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Partición y adjudicación",
+                  "displayOrder": 14,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Sentencia",
+                  "displayOrder": 15,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Causa Estado",
+                  "displayOrder": 16,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Oficios a Notario y devolución de documentos",
+                  "displayOrder": 17,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Estatus",
+                  "displayOrder": 18,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                }
+              ]
+            },
+            {
+              "tableName": "Documentación jurídica",
+              "description": null,
+              "headers": [
+                {
+                  "headerName": "ID",
+                  "displayOrder": 1,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Asunto",
+                  "displayOrder": 2,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Nombre del cliente",
+                  "displayOrder": 3,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Contacto",
+                  "displayOrder": 4,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Honorarios",
+                  "displayOrder": 5,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Observaciones",
+                  "displayOrder": 6,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Estatus",
+                  "displayOrder": 7,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
