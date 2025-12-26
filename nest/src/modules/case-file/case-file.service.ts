@@ -24,6 +24,8 @@ import { File } from '../file/file.entity';
 import { Instructions } from '../instructions/instructions.entity';
 import { TaskComments } from '../task-comments/task-comments.entity';
 import { Room } from '../rooms/room.entity';
+import { CaseFileExtraInfo } from './entities/case-file-extra-info.entity';
+import { UpdateCaseFileExtraInfoDto } from './dto/update-case-file-extra-info.dto';
 
 export interface CaseFileFilters {
   page?: number;
@@ -85,6 +87,8 @@ export class CaseFilesService {
     private taskCommentsRepository: Repository<TaskComments>,
     @InjectRepository(Room)
     private roomRepository: Repository<Room>,
+    @InjectRepository(CaseFileExtraInfo)
+    private extraInfoRepository: Repository<CaseFileExtraInfo>,
 
   ) {}
 
@@ -714,6 +718,7 @@ export class CaseFilesService {
         .leftJoinAndSelect('caseFile.authority', 'authority')
         .leftJoinAndSelect('caseFile.users', 'user')
         .leftJoinAndSelect('user.role', 'role')
+        .leftJoinAndSelect('caseFile.extraInfo', 'extraInfo')
         .select([
           'caseFile.id',
           'caseFile.caseNumber',
@@ -738,7 +743,13 @@ export class CaseFilesService {
           'user.firstName',
           'user.lastName',
           'role.name',
-          'role.accessLevel'
+          'role.accessLevel',
+          'extraInfo.id',
+          'extraInfo.fees',
+          'extraInfo.pendingActs',
+          'extraInfo.identificationData',
+          'extraInfo.challengedActs',
+          'extraInfo.signature'
         ]);
 
       if (filters.search && filters.search.trim()) {
@@ -814,6 +825,7 @@ export class CaseFilesService {
         .createQueryBuilder('caseFile')
         .leftJoinAndSelect('caseFile.subject', 'subject') 
         .leftJoinAndSelect('caseFile.client', 'client')
+        .leftJoinAndSelect('caseFile.extraInfo', 'extraInfo')
         .select([
           'caseFile.id',
           'caseFile.caseNumber',
@@ -828,7 +840,13 @@ export class CaseFilesService {
           'subject.name',
           'caseFile.isLandlord',
           'client.id',
-          'client.name'
+          'client.name',
+          'extraInfo.id',
+          'extraInfo.fees',
+          'extraInfo.pendingActs',
+          'extraInfo.identificationData',
+          'extraInfo.challengedActs',
+          'extraInfo.signature'
         ]);
 
       // Si es numérico, buscar por ID
@@ -884,6 +902,48 @@ export class CaseFilesService {
     } catch (error) {
       throw new Error(`Error al buscar casos paginados: ${error.message}`);
     }
+  }
+
+  // --- Extra info (honorarios, actos pendientes, identificación, actos impugnados, firma) ---
+  async GetCaseFileExtraInfo(caseFileId: number): Promise<CaseFileExtraInfo> {
+    const caseFile = await this.caseFilesRepository.findOne({ where: { id: caseFileId } });
+    if (!caseFile) {
+      throw new NotFoundException(`CaseFile with ID ${caseFileId} not found`);
+    }
+
+    let info = await this.extraInfoRepository.findOne({ where: { caseFileId } });
+    if (!info) {
+      info = this.extraInfoRepository.create({
+        caseFileId,
+        fees: null,
+        pendingActs: null,
+        identificationData: null,
+        challengedActs: null,
+        signature: null,
+      });
+      info = await this.extraInfoRepository.save(info);
+    }
+    return info;
+  }
+
+  async UpdateCaseFileExtraInfo(caseFileId: number, dto: UpdateCaseFileExtraInfoDto): Promise<CaseFileExtraInfo> {
+    const caseFile = await this.caseFilesRepository.findOne({ where: { id: caseFileId } });
+    if (!caseFile) {
+      throw new NotFoundException(`CaseFile with ID ${caseFileId} not found`);
+    }
+
+    let info = await this.extraInfoRepository.findOne({ where: { caseFileId } });
+    if (!info) {
+      info = this.extraInfoRepository.create({ caseFileId });
+    }
+
+    info.fees = dto.fees ?? info.fees ?? null;
+    info.pendingActs = dto.pendingActs ?? info.pendingActs ?? null;
+    info.identificationData = dto.identificationData ?? info.identificationData ?? null;
+    info.challengedActs = dto.challengedActs ?? info.challengedActs ?? null;
+    info.signature = dto.signature ?? info.signature ?? null;
+
+    return this.extraInfoRepository.save(info);
   }
 
   async GetCaseFileHistory(caseFileId: number, opts?: { q?: string; order?: 'chronological' | 'alphabetical'; page?: number; limit?: number }) {

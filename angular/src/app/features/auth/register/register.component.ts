@@ -1,4 +1,4 @@
-// âœ… Jarabesoft Standard: PascalCase file naming, English comments
+// ƒo. Jarabesoft Standard: PascalCase file naming, English comments
 import { CommonModule } from '@angular/common';
 import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -16,39 +16,33 @@ import { ToastService } from '@app/core/services/toast.service';
     styleUrls: ['./register.component.scss']
 })
 export class RegisterComponent {
-    // âœ… Dependency Injection using inject() - Angular 19 best practice
+    // ƒo. Dependency Injection using inject() - Angular 19 best practice
     private readonly formBuilder = inject(FormBuilder);
     private readonly authService = inject(AuthService);
     private readonly toastService = inject(ToastService);
     private readonly router = inject(Router);
     private readonly destroyRef = inject(DestroyRef);
 
-    // âœ… Signals for reactive state
+    // ƒo. Signals for reactive state
     protected readonly errorMessage = signal<string>('');
     protected readonly successMessage = signal<string>('');
     protected readonly isLoading = this.authService.isLoading;
     protected readonly showPassword = signal<boolean>(false);
     protected readonly showConfirmPassword = signal<boolean>(false);
 
-    // âœ… Reactive form with enhanced validation - Fixed to match backend
+    // ƒo. Reactive form with enhanced validation - Fixed to match backend
     protected readonly registerForm: FormGroup = this.formBuilder.group({
-        username: ['', [
-            Validators.required,
-            Validators.minLength(3),
-            Validators.maxLength(50),
-            Validators.pattern(/^[a-zA-Z0-9_-]+$/)
-        ]],
         firstName: ['', [
             Validators.required,
             Validators.minLength(2),
             Validators.maxLength(50),
-            Validators.pattern(/^[a-zA-ZÃ€-Ã¿\s]+$/)
+            Validators.pattern(/^[a-zA-ZA?-A¨\s]+$/)
         ]],
         lastName: ['', [
             Validators.required,
             Validators.minLength(2),
             Validators.maxLength(50),
-            Validators.pattern(/^[a-zA-ZÃ€-Ã¿\s]+$/)
+            Validators.pattern(/^[a-zA-ZA?-A¨\s]+$/)
         ]],
         email: ['', [
             Validators.required,
@@ -70,7 +64,7 @@ export class RegisterComponent {
         validators: this.CreatePasswordMatchValidator()
     });
 
-    // âœ… Jarabesoft Standard: PascalCase methods with descriptive names
+    // ƒo. Jarabesoft Standard: PascalCase methods with descriptive names
     protected IsFieldInvalid(fieldName: string): boolean {
         const field = this.registerForm.get(fieldName);
         return !!(field && field.invalid && (field.dirty || field.touched));
@@ -98,7 +92,6 @@ export class RegisterComponent {
         this.successMessage.set('');
 
         const userData: RegisterRequest = {
-            username: this.registerForm.value.username.trim(),
             firstName: this.registerForm.value.firstName.trim(),
             lastName: this.registerForm.value.lastName.trim(),
             email: this.registerForm.value.email.trim().toLowerCase(),
@@ -112,8 +105,8 @@ export class RegisterComponent {
                     if (response.success) {
                         this.successMessage.set('Cuenta creada exitosamente. Redirigiendo...');
                         this.toastService.ShowSuccess(
-                            'Cuenta creada correctamente. Â¡Bienvenido!',
-                            'Â¡Registro Exitoso!'
+                            'Cuenta creada correctamente. ¡Bienvenido!',
+                            '¡Registro Exitoso!'
                         );
 
                         // Small delay for better UX
@@ -132,17 +125,17 @@ export class RegisterComponent {
                 error: (error) => {
                     console.error('Register error:', error);
 
-                    let errorMsg = 'Error de conexiÃ³n con el servidor';
+                    let errorMsg = 'Error de conexión con el servidor';
 
                     // Enhanced error handling
                     if (error.status === 409) {
-                        errorMsg = 'Este email ya estÃ¡ registrado. Intenta con otro email.';
+                        errorMsg = 'Este email ya está registrado. Intenta con otro email.';
                     } else if (error.status === 422) {
-                        errorMsg = 'Datos invÃ¡lidos. Verifica la informaciÃ³n ingresada.';
+                        errorMsg = 'Datos inválidos. Verifica la información ingresada.';
                     } else if (error.status === 429) {
                         errorMsg = 'Demasiados intentos. Intenta nuevamente en unos minutos.';
                     } else if (error.status === 0) {
-                        errorMsg = 'Sin conexiÃ³n a internet. Verifica tu conectividad.';
+                        errorMsg = 'Sin conexión a internet. Verifica tu conectividad.';
                     } else if (error.error?.message) {
                         errorMsg = error.error.message;
                     }
@@ -150,7 +143,7 @@ export class RegisterComponent {
                     this.errorMessage.set(errorMsg);
                     this.toastService.ShowError(
                         errorMsg,
-                        'Error de ConexiÃ³n'
+                        'Error de Conexión'
                     );
                 }
             });
@@ -174,19 +167,19 @@ export class RegisterComponent {
         const value = password.value;
 
         if (value.length < 8) {
-            errors.push('MÃ­nimo 8 caracteres');
+            errors.push('Mínimo 8 caracteres');
         }
         if (!/[A-Z]/.test(value)) {
-            errors.push('Al menos una mayÃºscula');
+            errors.push('Al menos una mayúscula');
         }
         if (!/[a-z]/.test(value)) {
-            errors.push('Al menos una minÃºscula');
+            errors.push('Al menos una minúscula');
         }
         if (!/[0-9]/.test(value)) {
-            errors.push('Al menos un nÃºmero');
+            errors.push('Al menos un número');
         }
         if (!/[^A-Za-z0-9]/.test(value)) {
-            errors.push('Al menos un sÃ­mbolo especial');
+            errors.push('Al menos un símbolo especial');
         }
 
         return errors;
@@ -203,8 +196,8 @@ export class RegisterComponent {
         if (/[^A-Za-z0-9]/.test(password)) score++;
 
         const levels = [
-            { level: 'Muy dÃ©bil', color: 'danger', percentage: 20 },
-            { level: 'DÃ©bil', color: 'danger', percentage: 40 },
+            { level: 'Muy débil', color: 'danger', percentage: 20 },
+            { level: 'Débil', color: 'danger', percentage: 40 },
             { level: 'Regular', color: 'warning', percentage: 60 },
             { level: 'Buena', color: 'info', percentage: 80 },
             { level: 'Excelente', color: 'success', percentage: 100 }
@@ -213,7 +206,7 @@ export class RegisterComponent {
         return levels[score] || levels[0];
     }
 
-    // âœ… Jarabesoft Standard: PascalCase private methods
+    // ƒo. Jarabesoft Standard: PascalCase private methods
     private MarkAllFieldsAsTouched(): void {
         Object.keys(this.registerForm.controls).forEach(key => {
             const control = this.registerForm.get(key);

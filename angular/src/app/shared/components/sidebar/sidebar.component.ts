@@ -331,41 +331,33 @@ export class SidebarComponent implements OnInit, AfterViewInit {
     }
 
     private GetShortAuthorityName(authorityName: string): string {
-        if (authorityName.includes(' - ')) {
-            const beforeDash = authorityName.split(' - ')[0].trim();
-            if (beforeDash.length <= 15) {
-                return beforeDash;
-            }
-            return this.GenerateAcronym(authorityName);
+        // Ajuste puntual para la autoridad mercantil con nombre largo
+        if (authorityName.toUpperCase().includes('CD JUDICIAL ESTATAL') && authorityName.toUpperCase().includes('MERCANTILES')) {
+            return 'CJEJM';
         }
-        return this.GenerateAcronym(authorityName);
+        // Mostrar siempre siglas cortas para no desbordar el sidebar
+        const acronym = this.GenerateAcronym(authorityName);
+        return acronym.length > 0 ? acronym : authorityName.substring(0, 6).toUpperCase();
     }
 
     private GenerateAcronym(text: string): string {
         const excludeWords = ['de', 'del', 'la', 'las', 'los', 'el', 'y', 'e', 'a', 'al', 'en', 'por', 'para'];
-        
+
         const words = text
             .split(/[\s\-]+/)
-            .filter(word => {
-                const normalized = word.toLowerCase().trim();
-                return normalized.length > 0 && !excludeWords.includes(normalized);
-            });
-        
-        const acronym = words
-            .slice(0, 5)
-            .map(word => {
-                if (word.length <= 4 && word === word.toUpperCase()) {
-                    return word;
-                }
-                return word.charAt(0).toUpperCase();
-            })
-            .join('');
-        
-        if (acronym.length === 0) {
-            return text.substring(0, 5).toUpperCase();
+            .map(w => w.trim())
+            .filter(w => w.length > 0 && !excludeWords.includes(w.toLowerCase()));
+
+        if (words.length === 0) {
+            return text.substring(0, 6).toUpperCase();
         }
-        
-        return acronym;
+
+        const acronym = words
+            .map(word => word.charAt(0).toUpperCase())
+            .join('')
+            .substring(0, 6);
+
+        return acronym || text.substring(0, 6).toUpperCase();
     }
 
     ngOnInit(): void {
@@ -407,23 +399,30 @@ export class SidebarComponent implements OnInit, AfterViewInit {
                 const tables: SubWorkflowTableSummary[] = 
                     tablesResponse?.success && tablesResponse?.data ? tablesResponse.data : [];
 
-                const items: SidebarItem[] = [
-                    {
-                        id: `subject-${subject.id}`,
-                        name: 'Principal',
-                        icon: 'bi-folder',
-                        route: `/subject/${subject.id}`
-                    }
-                ];
+                const principalItem: SidebarItem = {
+                    id: `subject-${subject.id}`,
+                    name: 'Principal',
+                    icon: 'bi-folder',
+                    route: `/subject/${subject.id}`
+                };
+
+                const infoItems: SidebarItem[] = [];
+                const trackingItems: SidebarItem[] = [];
+                const subWorkflowItems: SidebarItem[] = [];
 
                 // Agregar rutas estáticas de "Información de Expedientes" y "Seguimiento de Expedientes" para cada autoridad
                 (subject.authorities || []).forEach((authority) => {
                     const shortName = this.GetShortAuthorityName(authority.name);
+                    const normName = (authority.name || '').toUpperCase();
+                    const isMercantil = normName.includes('CD JUDICIAL ESTATAL') && normName.includes('JUICIOS MERCANTILES');
+                    const mercantilLabel = 'CD JE MERCANTILES';
+                    const displayInfo = isMercantil ? `${mercantilLabel} - Info` : `Info. Expedientes - ${shortName}`;
+                    const displayTracking = isMercantil ? `${mercantilLabel} - Seguimiento` : `Seguimiento - ${shortName}`;
                     
                     // Información de Expedientes
-                    items.push({
+                    infoItems.push({
                         id: `info-${subject.id}-${authority.id}`,
-                        name: `Info. Expedientes - ${shortName}`,
+                        name: displayInfo,
                         icon: 'bi-file-earmark-text',
                         route: `/subject/${subject.id}/authority/${authority.id}/cases`,
                         queryParams: {
@@ -434,9 +433,9 @@ export class SidebarComponent implements OnInit, AfterViewInit {
                     });
 
                     // Seguimiento de Expedientes
-                    items.push({
+                    trackingItems.push({
                         id: `tracking-${subject.id}-${authority.id}`,
-                        name: `Seguimiento - ${shortName}`,
+                        name: displayTracking,
                         icon: 'bi-calendar-check',
                         route: `/subject/${subject.id}/authority/${authority.id}/tracking`,
                         queryParams: {
@@ -449,7 +448,7 @@ export class SidebarComponent implements OnInit, AfterViewInit {
 
                 // Agregar las tablas de sub-workflow
                 tables.forEach((table) => {
-                    items.push({
+                    subWorkflowItems.push({
                         id: `table-${table.id}`,
                         name: table.tableName || 'Tabla sin nombre',
                         icon: 'bi-table',
@@ -468,7 +467,12 @@ export class SidebarComponent implements OnInit, AfterViewInit {
                     name: subject.name,
                     icon: 'bi-book',
                     expanded: false,
-                    items: items
+                    items: [
+                        principalItem,
+                        ...infoItems,
+                        ...trackingItems,
+                        ...subWorkflowItems
+                    ]
                 };
             });
 

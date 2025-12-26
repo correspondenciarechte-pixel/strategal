@@ -2,7 +2,7 @@ import { Component, OnInit, inject, ChangeDetectionStrategy, ChangeDetectorRef, 
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
-import { Subject, takeUntil, debounceTime, distinctUntilChanged } from 'rxjs';
+import { Subject, takeUntil, debounceTime, distinctUntilChanged, finalize } from 'rxjs';
 import { CaseFileService, CaseFileInformation, PaginatedCaseFileResponse, CaseFileUser } from '../../../core/services/case-file.service'; // Ajusta la ruta
 import { ApiResponse } from '../../../core/models/api-response.model'; 
 import { PageHeaderComponent } from '../page-header/page-header.component';
@@ -40,6 +40,13 @@ export class CaseFileInformationTableComponent implements OnInit, OnDestroy {
   protected limitePorPagina: number = 10;
   protected totalPages: number = 1;
   protected pageSizeOptions: number[] = [5, 10, 25, 50, 100];
+
+  protected editingCell: Record<string, boolean> = {};
+  protected savingCell: Record<string, boolean> = {};
+
+  private BuildCellKey(caseFileId: number, field: ExtraField): string {
+    return `${caseFileId}-${field}`;
+  }
 
   ngOnInit(): void {
     this.SetupSearchDebounce();
@@ -220,4 +227,76 @@ export class CaseFileInformationTableComponent implements OnInit, OnDestroy {
     this.paginaActual = 1;
     this.LoadCaseFiles();
   }
+
+  public GetExtraValue(item: CaseFileInformation, field: ExtraField): string {
+    return (item.extraInfo as any)?.[field] ?? '';
+  }
+
+  public StartEdit(item: CaseFileInformation, field: ExtraField): void {
+    const key = this.BuildCellKey(item.id, field);
+    this.editingCell[key] = true;
+    this.cdr.detectChanges();
+    setTimeout(() => {
+      const el = document.getElementById(key) as HTMLInputElement | null;
+      if (el) {
+        el.focus();
+        el.select();
+      }
+    }, 0);
+  }
+
+  public OnEditKeyDown(event: KeyboardEvent, item: CaseFileInformation, field: ExtraField): void {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      const target = event.target as HTMLInputElement;
+      this.SaveExtraField(item, field, target.value);
+    } else if (event.key === 'Escape') {
+      const key = this.BuildCellKey(item.id, field);
+      this.editingCell[key] = false;
+      this.cdr.detectChanges();
+    }
+  }
+
+  public SaveExtraField(item: CaseFileInformation, field: ExtraField, value: string): void {
+    const key = this.BuildCellKey(item.id, field);
+    this.editingCell[key] = false; // leave edit mode immediately
+    this.savingCell[key] = true;
+    this.cdr.detectChanges();
+
+    this.caseFileService.UpdateCaseFileExtraInfo(item.id, { [field]: value })
+      .pipe(
+        takeUntil(this.destroy$),
+        finalize(() => {
+          this.savingCell[key] = false;
+          this.cdr.detectChanges();
+        })
+      )
+      .subscribe({
+        next: (response) => {
+          if (response.success && response.data) {
+            item.extraInfo = { ...(item.extraInfo || {}), ...(response.data as any) };
+          }
+          // refrescar la tabla para asegurar consistencia visual
+          this.LoadCaseFiles();
+        },
+        error: () => {
+          // en error, simplemente salir de modo edición
+        }
+      });
+  }
+
+  public IsSaving(item: CaseFileInformation, field: ExtraField): boolean {
+    return this.savingCell[this.BuildCellKey(item.id, field)] === true;
+  }
+
+  public IsEditing(item: CaseFileInformation, field: ExtraField): boolean {
+    return this.editingCell[this.BuildCellKey(item.id, field)] === true;
+  }
+
+  public GetDisplayValue(item: CaseFileInformation, field: ExtraField): string {
+    const val = this.GetExtraValue(item, field);
+    return val && val.trim().length > 0 ? val : '-';
+  }
 }
+
+type ExtraField = 'fees' | 'pendingActs' | 'identificationData' | 'challengedActs' | 'signature';

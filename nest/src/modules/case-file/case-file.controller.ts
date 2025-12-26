@@ -39,6 +39,7 @@ import { FilesInterceptor } from '@nestjs/platform-express';
 import { PayloadDto } from '../user-access-tokens/dto/payload.dto';
 import { GetCasesPaginatedDto } from './dto/get-cases-paginated.dto';
 import { DocumentsService } from '../document/document.service';
+import { UpdateCaseFileExtraInfoDto } from './dto/update-case-file-extra-info.dto';
 
 @Injectable()
 class NoValidationPipe implements PipeTransform {
@@ -1106,5 +1107,32 @@ export class CaseFilesController{
     } catch (error) {
       this.caseFilesService.HandleControllerError(error);
     }
+  }
+
+  @Get(':id/extra-info')
+  @UseGuards(AuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Obtener información extra de un expediente' })
+  async GetCaseFileExtraInfo(
+    @Param('id', ParseIntPipe) id: number,
+    @Req() req: CustomRequest,
+  ) {
+    this.caseFilesService.ValidateUser(req.user);
+    const info = await this.caseFilesService.GetCaseFileExtraInfo(id);
+    return { success: true, data: info };
+  }
+
+  @Patch(':id/extra-info')
+  @UseGuards(AuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Actualizar información extra de un expediente' })
+  async UpdateCaseFileExtraInfo(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: UpdateCaseFileExtraInfoDto,
+    @Req() req: CustomRequest,
+  ) {
+    this.caseFilesService.ValidateUser(req.user);
+    const info = await this.caseFilesService.UpdateCaseFileExtraInfo(id, dto);
+    return { success: true, data: info };
   }
 }

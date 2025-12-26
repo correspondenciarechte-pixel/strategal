@@ -84,8 +84,8 @@ export class AuthService {
 
                         const roleDisplay = this.roleService.GetRoleDisplayName(response.data.user.role);
                         this.toastService.ShowSuccess(
-                            `Welcome back, ${response.data.user.firstName}!`,
-                            `Logged in as ${roleDisplay}`
+                            `Bienvenido de nuevo, ${response.data.user.firstName}!`,
+                            `Iniciada sesión como ${roleDisplay}`
                         );
                     }
                 })
@@ -118,9 +118,9 @@ export class AuthService {
                     this.ClearAuthData();
                     const invalidatedSessions = (response as any).invalidatedSessions || 0;
                     const message = invalidatedSessions > 0 
-                        ? `All ${invalidatedSessions} sessions terminated`
-                        : 'You have been logged out successfully';
-                    this.toastService.ShowInfo(message, 'Goodbye!');
+                        ? `Todas las sesiones han sido terminadas`
+                        : 'Has sido desconectado correctamente';
+                    this.toastService.ShowInfo(message, 'Adiós!');
                 }),
                 catchError(error => {
                     this.ClearAuthData();

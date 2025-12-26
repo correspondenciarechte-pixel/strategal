@@ -1,4 +1,4 @@
-import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, JoinColumn, OneToMany, CreateDateColumn, UpdateDateColumn, Index, ManyToMany, JoinTable } from 'typeorm';
+import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, JoinColumn, OneToMany, CreateDateColumn, UpdateDateColumn, Index, ManyToMany, JoinTable, OneToOne } from 'typeorm';
 import { Client } from '../client/client.entity'
 import { User } from '../users/users.entity';
 import { Document } from '../document/document.entity';
@@ -11,6 +11,7 @@ import { TrackingCaseFile } from '../TrackingCaseFile/entities/tracking-case-fil
 import { Room } from '../rooms/room.entity';
 import { IsOptional } from 'class-validator';
 import { Transform } from 'class-transformer';
+import { CaseFileExtraInfo } from './entities/case-file-extra-info.entity';
 
 @Entity('CaseFiles')
 @Index(['caseNumber'])
@@ -102,6 +103,9 @@ export class CaseFile {
 
   @OneToMany(() => TrackingCaseFile, tracking => tracking.caseFile)
   trackingCaseFiles: TrackingCaseFile[];
+
+  @OneToOne(() => CaseFileExtraInfo, extra => extra.caseFile, { cascade: true, nullable: true })
+  extraInfo?: CaseFileExtraInfo | null;
 
 
 }

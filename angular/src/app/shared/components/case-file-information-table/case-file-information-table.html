@@ -1,7 +1,7 @@
 
 <div class="table-page-container">
-  <app-breadcrumb></app-breadcrumb>
   <app-page-container>
+  <app-breadcrumb></app-breadcrumb>
     <app-page-header 
       [title]="authorityName || 'Autoridad'"
       subtitle="Información de expedientes">
@@ -66,10 +66,12 @@
               <th>Contacto</th>
               <th>Correo electrónico</th>
               <th>Domicilio</th>
-              <th>Datos Identificación</th>
-              <th>Autorizados</th>
+              <th>Datos de identificación</th>
+              <th>Actos impugnados</th>
+              <th>Firma</th>
               <th>Honorarios</th>
-              <th>Devolucion Documentos</th>
+              <th>Actos pendientes</th>
+              <th>Autorizados</th>
             </tr>
           </thead>
           <tbody>
@@ -82,12 +84,99 @@
               <td>{{ item.client?.email || '-' }}</td>
               <td>{{ item.client?.address || '-' }}</td> 
               
-              <td>{{ '-' }}</td>
+              <td>
+                <div class="editable-cell" [class.saving]="IsSaving(item, 'identificationData')" (click)="StartEdit(item, 'identificationData')">
+                  <input
+                    *ngIf="IsEditing(item, 'identificationData')"
+                    [id]="item.id + '-identificationData'"
+                    type="text"
+                    class="cell-input"
+                    [value]="GetExtraValue(item, 'identificationData')"
+                    (blur)="SaveExtraField(item, 'identificationData', $any($event.target).value)"
+                    (keydown)="OnEditKeyDown($event, item, 'identificationData')"
+                  />
+                  <span
+                    *ngIf="!IsEditing(item, 'identificationData')"
+                    class="cell-text">
+                    {{ GetDisplayValue(item, 'identificationData') }}
+                  </span>
+                </div>
+              </td>
+              <td>
+                <div class="editable-cell" [class.saving]="IsSaving(item, 'challengedActs')" (click)="StartEdit(item, 'challengedActs')">
+                  <input
+                    *ngIf="IsEditing(item, 'challengedActs')"
+                    [id]="item.id + '-challengedActs'"
+                    type="text"
+                    class="cell-input"
+                    [value]="GetExtraValue(item, 'challengedActs')"
+                    (blur)="SaveExtraField(item, 'challengedActs', $any($event.target).value)"
+                    (keydown)="OnEditKeyDown($event, item, 'challengedActs')"
+                  />
+                  <span
+                    *ngIf="!IsEditing(item, 'challengedActs')"
+                    class="cell-text">
+                    {{ GetDisplayValue(item, 'challengedActs') }}
+                  </span>
+                </div>
+              </td>
+              <td>
+                <div class="editable-cell" [class.saving]="IsSaving(item, 'signature')" (click)="StartEdit(item, 'signature')">
+                  <input
+                    *ngIf="IsEditing(item, 'signature')"
+                    [id]="item.id + '-signature'"
+                    type="text"
+                    class="cell-input"
+                    [value]="GetExtraValue(item, 'signature')"
+                    (blur)="SaveExtraField(item, 'signature', $any($event.target).value)"
+                    (keydown)="OnEditKeyDown($event, item, 'signature')"
+                  />
+                  <span
+                    *ngIf="!IsEditing(item, 'signature')"
+                    class="cell-text">
+                    {{ GetDisplayValue(item, 'signature') }}
+                  </span>
+                </div>
+              </td>
+              <td>
+                <div class="editable-cell" [class.saving]="IsSaving(item, 'fees')" (click)="StartEdit(item, 'fees')">
+                  <input
+                    *ngIf="IsEditing(item, 'fees')"
+                    [id]="item.id + '-fees'"
+                    type="text"
+                    class="cell-input"
+                    [value]="GetExtraValue(item, 'fees')"
+                    (blur)="SaveExtraField(item, 'fees', $any($event.target).value)"
+                    (keydown)="OnEditKeyDown($event, item, 'fees')"
+                  />
+                  <span
+                    *ngIf="!IsEditing(item, 'fees')"
+                    class="cell-text">
+                    {{ GetDisplayValue(item, 'fees') }}
+                  </span>
+                </div>
+              </td>
+              <td>
+                <div class="editable-cell" [class.saving]="IsSaving(item, 'pendingActs')" (click)="StartEdit(item, 'pendingActs')">
+                  <input
+                    *ngIf="IsEditing(item, 'pendingActs')"
+                    [id]="item.id + '-pendingActs'"
+                    type="text"
+                    class="cell-input"
+                    [value]="GetExtraValue(item, 'pendingActs')"
+                    (blur)="SaveExtraField(item, 'pendingActs', $any($event.target).value)"
+                    (keydown)="OnEditKeyDown($event, item, 'pendingActs')"
+                  />
+                  <span
+                    *ngIf="!IsEditing(item, 'pendingActs')"
+                    class="cell-text">
+                    {{ GetDisplayValue(item, 'pendingActs') }}
+                  </span>
+                </div>
+              </td>
               <td>
                 <span>{{ GetAuthorizedUsersString(item) }}</span>
               </td>
-              <td>-</td>
-              <td>-</td>
             </tr>
           </tbody>
         </table>

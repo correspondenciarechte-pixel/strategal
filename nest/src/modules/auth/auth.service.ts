@@ -31,7 +31,7 @@ export class AuthService {
           });
 
           if (!user) {
-              throw new BadRequestException('Invalid email or password');
+              throw new BadRequestException('Email o contraseña inválidos');
           }
 
           if (user.isDeleted || !user.active) {
@@ -40,7 +40,7 @@ export class AuthService {
 
           const isPasswordValid = await bcrypt.compare(password, user.password);
           if (!isPasswordValid) {
-              throw new BadRequestException('Invalid email or password');
+              throw new BadRequestException('Email o contraseña inválidos');
           }
 
           const role = user.roleMapping?.role;
@@ -49,9 +49,9 @@ export class AuthService {
           await this.userRepository.save(user);
 
           const token = await this.userAccessTokensService.GenerateToken({ 
-              id: user.id, 
-              username: user.username,
-              role: role
+            id: user.id, 
+            username: user.username || user.email,
+            role: role
           });
 
           return {
@@ -82,71 +82,82 @@ export class AuthService {
       }
   }
 
-    async Register(userData: { username: string; firstName: string; lastName: string; email: string; password: string }, roleName: string = 'Usuario invitado') {
-        const { username, firstName, lastName, email, password } = userData;
-
-        const existingEmail = await this.userRepository.findOne({ where: { email } });
-        if (existingEmail) {
-            throw new ConflictException('El correo electrónico ya está registrado');
-        }
-
-        const existingUsername = await this.userRepository.findOne({ where: { username } });
-        if (existingUsername) {
-            throw new ConflictException('El nombre de usuario ya está en uso');
-        }
-
-        try {
-            const hashedPassword = await bcrypt.hash(password, 13);
-
-            const user = this.userRepository.create({
-                username,
-                firstName,
-                lastName,
-                email,
-                password: hashedPassword,
-                emailVerified: false,
-                active: true
-            });
-
-            const savedUser = await this.userRepository.save(user);
-
-            const roleMapping = await this.roleMappingService.NewRoleMapping(savedUser, roleName);
-
-            const token = await this.userAccessTokensService.GenerateToken({
-                id: savedUser.id,
-                username: savedUser.username,
-                role: roleMapping.role
-            });
-
-            return {
-                success: true,
-                message: 'Registration successful',
-                data: {
-                    user: {
-                        id: savedUser.id.toString(),
-                        firstName: savedUser.firstName,
-                        lastName: savedUser.lastName,
-                        email: savedUser.email,
-                        role: roleName,
-                        permissions: [],
-                        isEmailVerified: savedUser.emailVerified,
-                        isActive: savedUser.active,
-                        createdAt: new Date().toISOString(),
-                        updatedAt: new Date().toISOString()
-                    },
-                    token: token,
-                    refreshToken: 'refresh-' + token,
-                    expiresIn: 3600
-                },
-                timestamp: new Date().toISOString()
-            };
-        } catch (error) {
-            if (error instanceof ConflictException || error instanceof BadRequestException) {
-                throw error;
-            }
-            throw new InternalServerErrorException('Error interno del servidor al registrar usuario');
-        }
+  async Register(
+    userData: { username?: string; firstName: string; lastName: string; email: string; password: string },
+    roleName: string = 'Usuario invitado'
+  ) {
+    const { firstName, lastName, email, password } = userData;
+    const username = userData.username || email;
+  
+    const existingEmail = await this.userRepository.findOne({ where: { email }, withDeleted: true });
+    if (existingEmail && !existingEmail.isDeleted) {
+      throw new ConflictException('El correo electrónico ya está registrado');
     }
+  
+    try {
+      const hashedPassword = await bcrypt.hash(password, 13);
+      let savedUser: User;
+  
+      if (existingEmail && existingEmail.isDeleted) {
+        existingEmail.username = username;
+        existingEmail.firstName = firstName;
+        existingEmail.lastName = lastName;
+        existingEmail.password = hashedPassword;
+        existingEmail.emailVerified = false;
+        existingEmail.active = true;
+        existingEmail.isDeleted = false;
+        savedUser = await this.userRepository.save(existingEmail);
+      } else {
+        const user = this.userRepository.create({
+          username,
+          firstName,
+          lastName,
+          email,
+          password: hashedPassword,
+          emailVerified: false,
+          active: true,
+          isDeleted: false
+        });
+        savedUser = await this.userRepository.save(user);
+      }
+  
+      const roleMapping = await this.roleMappingService.NewRoleMapping(savedUser, roleName);
+  
+      const token = await this.userAccessTokensService.GenerateToken({
+        id: savedUser.id,
+        username: savedUser.username || savedUser.email,
+        role: roleMapping.role
+      });
+  
+      return {
+        success: true,
+        message: 'Registration successful',
+        data: {
+          user: {
+            id: savedUser.id.toString(),
+            firstName: savedUser.firstName,
+            lastName: savedUser.lastName,
+            email: savedUser.email,
+            role: roleName,
+            permissions: [],
+            isEmailVerified: savedUser.emailVerified,
+            isActive: savedUser.active,
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString()
+          },
+          token: token,
+          refreshToken: 'refresh-' + token,
+          expiresIn: 3600
+        },
+        timestamp: new Date().toISOString()
+      };
+    } catch (error) {
+      if (error instanceof ConflictException || error instanceof BadRequestException) {
+        throw error;
+      }
+      throw new InternalServerErrorException('Error interno del servidor al registrar usuario');
+    }
+  }
 
     async Logout(token: { token: string }) {
         try {

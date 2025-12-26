@@ -10,266 +10,33 @@ import { User } from '@app/core/models/user.model';
     selector: 'app-users-list',
     standalone: true,
     imports: [CommonModule],
-    template: `
-        <div class="users-container">
-            <div class="container-fluid py-4">
-                <!-- Page Header -->
-                <div class="row mb-4">
-                    <div class="col-12">
-                        <div class="page-header">
-                            <div class="d-flex justify-content-between align-items-center">
-                                <div>
-                                    <h1 class="h3 mb-0">
-                                        <i class="bi bi-people me-2"></i>
-                                        Lista de Usuarios
-                                    </h1>
-                                    <p class="text-muted mb-0">Administra los usuarios del sistema</p>
-                                </div>
-                                <button type="button" class="btn btn-primary" (click)="CreateUser()">
-                                    <i class="bi bi-plus-lg me-2"></i>
-                                    Nuevo Usuario
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Search and Filters -->
-                <div class="row mb-3">
-                    <div class="col-12">
-                        <div class="card">
-                            <div class="card-body">
-                                <div class="row g-3">
-                                    <div class="col-md-4">
-                                        <label for="search" class="form-label">Buscar</label>
-                                        <input 
-                                            type="text" 
-                                            id="search"
-                                            class="form-control" 
-                                            placeholder="Buscar por nombre o email..."
-                                            [value]="searchTerm()"
-                                            (input)="OnSearchChange($event)">
-                                    </div>
-                                    <div class="col-md-3">
-                                        <label for="roleFilter" class="form-label">Rol</label>
-                                        <select 
-                                            id="roleFilter"
-                                            class="form-select"
-                                            [value]="roleFilter()"
-                                            (change)="OnRoleFilterChange($event)">
-                                            <option value="">Todos los roles</option>
-                                            @for (role of availableRoles; track role) {
-                                                <option [value]="role">{{ role }}</option>
-                                            }
-                                        </select>
-                                    </div>
-                                    <div class="col-md-3">
-                                        <label for="activeFilter" class="form-label">Estado</label>
-                                        <select 
-                                            id="activeFilter"
-                                            class="form-select"
-                                            [value]="activeFilter()"
-                                            (change)="OnActiveFilterChange($event)">
-                                            <option value="">Todos</option>
-                                            <option value="active">Activos</option>
-                                            <option value="inactive">Inactivos</option>
-                                        </select>
-                                    </div>
-                                    <div class="col-md-2 d-flex align-items-end">
-                                        <button 
-                                            type="button" 
-                                            class="btn btn-outline-secondary w-100"
-                                            (click)="ClearFilters()">
-                                            <i class="bi bi-x-circle me-1"></i>
-                                            Limpiar
-                                        </button>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Users Table -->
-                <div class="row">
-                    <div class="col-12">
-                        <div class="card">
-                            <div class="card-body">
-                                @if (isLoading()) {
-                                    <div class="text-center py-5">
-                                        <div class="spinner-border text-primary" role="status">
-                                            <span class="visually-hidden">Cargando...</span>
-                                        </div>
-                                    </div>
-                                }
-
-                                @if (errorMessage()) {
-                                    <div class="alert alert-danger" role="alert">
-                                        <i class="bi bi-exclamation-triangle me-2"></i>
-                                        {{ errorMessage() }}
-                                    </div>
-                                }
-
-                                @if (successMessage()) {
-                                    <div class="alert alert-success alert-dismissible fade show" role="alert">
-                                        <i class="bi bi-check-circle me-2"></i>
-                                        {{ successMessage() }}
-                                        <button type="button" class="btn-close" (click)="successMessage.set('')"></button>
-                                    </div>
-                                }
-
-                                @if (!isLoading() && users().length === 0) {
-                                    <div class="text-center py-5 text-muted">
-                                        <i class="bi bi-inbox fs-1"></i>
-                                        <p class="mt-3">No hay usuarios registrados</p>
-                                    </div>
-                                }
-
-                                @if (!isLoading() && users().length > 0) {
-                                    <div class="table-responsive">
-                                        <table class="table table-hover">
-                                            <thead>
-                                                <tr>
-                                                    <th>Usuario</th>
-                                                    <th>Email</th>
-                                                    <th>Rol</th>
-                                                    <th>Estado</th>
-                                                    <th>Último Acceso</th>
-                                                    <th>Acciones</th>
-                                                </tr>
-                                            </thead>
-                                            <tbody>
-                                                @for (user of users(); track user.id || $index) {
-                                                    <tr>
-                                                        <td>
-                                                            <div class="d-flex align-items-center">
-                                                                <div class="user-avatar me-3">
-                                                                    <i class="bi bi-person-circle"></i>
-                                                                </div>
-                                                                <div>
-                                                                    <div class="fw-semibold">{{ user.firstName + ' ' + user.lastName }}</div>
-                                                                    <small class="text-muted">{{ user.email }}</small>
-                                                                </div>
-                                                            </div>
-                                                        </td>
-                                                        <td>{{ user.email }}</td>
-                                                        <td>
-                                                            <span [class]="GetRoleBadgeClass(user.role)">
-                                                                {{ user.role }}
-                                                            </span>
-                                                        </td>
-                                                        <td>
-                                                            <div class="form-check form-switch">
-                                                                <input 
-                                                                    class="form-check-input" 
-                                                                    type="checkbox" 
-                                                                    role="switch" 
-                                                                    [id]="'switch-' + user.id"
-                                                                    [checked]="user.isActive"
-                                                                    [disabled]="isTogglingUser() === user.id.toString()"
-                                                                    (change)="ToggleUserStatus(user)">
-                                                                <label class="form-check-label" [for]="'switch-' + user.id">
-                                                                    @if (isTogglingUser() === user.id.toString()) {
-                                                                        <span class="spinner-border spinner-border-sm me-1"></span>
-                                                                    }
-                                                                    <span [class]="user.isActive ? 'text-success fw-semibold' : 'text-secondary'">
-                                                                        {{ user.isActive ? 'Activo' : 'Inactivo' }}
-                                                                    </span>
-                                                                </label>
-                                                            </div>
-                                                        </td>
-                                                        <td>{{ user.lastLoginAt ? (user.lastLoginAt | date:'short') : 'Nunca' }}</td>
-                                                        <td>
-                                                            <div class="btn-group btn-group-sm">
-                                                                <button 
-                                                                    type="button" 
-                                                                    class="btn btn-outline-primary"
-                                                                    [disabled]="true"
-                                                                    title="Ver detalles">
-                                                                    <i class="bi bi-eye"></i>
-                                                                </button>
-                                                                <button 
-                                                                    type="button" 
-                                                                    class="btn btn-outline-secondary"
-                                                                    [disabled]="true"
-                                                                    title="Editar">
-                                                                    <i class="bi bi-pencil"></i>
-                                                                </button>
-                                                                <button 
-                                                                    type="button" 
-                                                                    class="btn btn-outline-danger"
-                                                                    [disabled]="isDeletingUser() === user.id.toString()"
-                                                                    (click)="DeleteUser(user)"
-                                                                    title="Eliminar">
-                                                                    @if (isDeletingUser() === user.id.toString()) {
-                                                                        <span class="spinner-border spinner-border-sm"></span>
-                                                                    } @else {
-                                                                        <i class="bi bi-trash"></i>
-                                                                    }
-                                                                </button>
-                                                            </div>
-                                                        </td>
-                                                    </tr>
-                                                }
-                                            </tbody>
-                                        </table>
-                                    </div>
-
-                                    @if (!isLoading() && users().length > 0) {
-                                        <div class="d-flex justify-content-between align-items-center mt-3 px-3 pb-3">
-                                            <div class="text-muted">
-                                                Página {{ currentPage() }} de {{ totalPages() }} ({{ totalItems() }} usuarios en total)
-                                            </div>
-                                            <div class="btn-group">
-                                                <button 
-                                                    type="button" 
-                                                    class="btn btn-outline-secondary"
-                                                    [disabled]="currentPage() === 1 || isLoading()"
-                                                    (click)="GoToPage(currentPage() - 1)">
-                                                    <i class="bi bi-chevron-left"></i>
-                                                    Anterior
-                                                </button>
-                                                <button 
-                                                    type="button" 
-                                                    class="btn btn-outline-secondary"
-                                                    [disabled]="currentPage() === totalPages() || isLoading()"
-                                                    (click)="GoToPage(currentPage() + 1)">
-                                                    Siguiente
-                                                    <i class="bi bi-chevron-right"></i>
-                                                </button>
-                                            </div>
-                                        </div>
-                                    }
-                                }
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    `,
+    templateUrl: './users-list.component.html',
     styles: [`
         .users-container {
             background: var(--gray-50);
             min-height: calc(100vh - var(--navbar-height));
+            padding-bottom: 2rem;
         }
 
         .page-header {
-            background: white;
+            background: linear-gradient(120deg, rgba(79, 141, 247, 0.15), rgba(13, 60, 140, 0.05));
             padding: 2rem;
             border-radius: var(--radius-lg);
             box-shadow: var(--shadow-sm);
             border-left: 4px solid var(--primary-500);
+            border: 1px solid var(--gray-200);
         }
 
         .user-avatar {
             font-size: 2rem;
-            color: var(--gray-400);
+            color: var(--primary-500);
         }
 
         .badge {
             font-size: 0.75rem;
-            padding: 0.375rem 0.75rem;
+            padding: 0.4rem 0.75rem;
+            border-radius: 999px;
+            letter-spacing: 0.2px;
         }
 
         .form-switch .form-check-input {
@@ -286,6 +53,93 @@ import { User } from '@app/core/models/user.model';
         .form-check-label {
             cursor: pointer;
             margin-left: 0.5rem;
+        }
+
+        .status-switch {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .status-toggle {
+            width: 52px;
+            height: 28px;
+            background: var(--gray-300);
+            border: 1px solid var(--gray-300);
+            box-shadow: inset 0 0 0 1px rgba(0,0,0,0.02);
+            transition: all 0.25s ease;
+        }
+
+        .status-toggle:checked {
+            background: linear-gradient(120deg, #4f8df7, #0b3c8c);
+            border-color: #4f8df7;
+        }
+
+        .status-toggle:focus {
+            box-shadow: 0 0 0 3px rgba(79, 141, 247, 0.25);
+        }
+
+        .status-toggle::before {
+            width: 22px;
+            height: 22px;
+            top: 2px;
+            left: 2px;
+            background: white;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+            transition: transform 0.25s ease;
+        }
+
+        .status-toggle:checked::before {
+            transform: translateX(24px);
+        }
+
+        .status-label {
+            font-weight: 600;
+            color: var(--gray-700);
+        }
+
+        .card {
+            border: 1px solid var(--gray-200);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-xs);
+        }
+
+        .card-body {
+            padding: 1.5rem;
+        }
+
+        table thead {
+            background: var(--gray-100);
+        }
+
+        table thead th {
+            font-weight: 600;
+            color: var(--gray-700);
+            border-bottom-width: 1px;
+        }
+
+        table tbody tr:hover {
+            background: var(--gray-50);
+        }
+
+        .filter-card {
+            border: 1px solid var(--gray-200);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-xs);
+        }
+
+        .filter-card .form-label {
+            font-weight: 600;
+            color: var(--gray-700);
+        }
+
+        .btn-outline-secondary {
+            border-radius: var(--radius-md);
+        }
+
+        .btn-primary {
+            border-radius: var(--radius-md);
+            box-shadow: var(--shadow-xs);
         }
     `]
 })
@@ -309,7 +163,7 @@ export class UsersListComponent implements OnInit {
     protected readonly roleFilter = signal<string>('');
     protected readonly activeFilter = signal<string>('');
     
-    protected readonly availableRoles = ['Socio', 'Gerente', 'Abogado', 'Auxiliar jurídico', 'Administración y tesorería', 'Usuario invitado'];
+    protected readonly availableRoles = ['Socio', 'Gerente', 'Abogado', 'Auxiliar jurA-dico', 'AdministraciA3n y tesorerA-a', 'Usuario invitado'];
 
     ngOnInit(): void {
         this.LoadUsers();
@@ -482,8 +336,8 @@ export class UsersListComponent implements OnInit {
             case 'Socio': return `${baseClass} bg-danger`;
             case 'Gerente': return `${baseClass} bg-warning text-dark`;
             case 'Abogado': return `${baseClass} bg-info`;
-            case 'Auxiliar jurídico': return `${baseClass} bg-primary`;
-            case 'Administración y tesorería': return `${baseClass} bg-success`;
+            case 'Auxiliar jurA-dico': return `${baseClass} bg-primary`;
+            case 'AdministraciA3n y tesorerA-a': return `${baseClass} bg-success`;
             case 'Usuario invitado': return `${baseClass} bg-secondary`;
             default: return `${baseClass} bg-secondary`;
         }

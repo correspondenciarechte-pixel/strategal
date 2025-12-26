@@ -23,6 +23,7 @@ import { File } from '../file/file.entity';
 import { Instructions } from '../instructions/instructions.entity';
 import { TaskComments } from '../task-comments/task-comments.entity';
 import { Room } from '../rooms/room.entity';
+import { CaseFileExtraInfo } from './entities/case-file-extra-info.entity';
 
 @Module({
   imports: [
@@ -39,7 +40,8 @@ import { Room } from '../rooms/room.entity';
       File,
       Instructions,
       TaskComments,
-      Room
+      Room,
+      CaseFileExtraInfo
     ]),
     
     UserAccessTokensModule,

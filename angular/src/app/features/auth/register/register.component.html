@@ -1,4 +1,4 @@
-<!-- ‚úÖ Jarabesoft Standard: Professional Register Design -->
+<!-- Éo. Jarabesoft Standard: Professional Register Design -->
 <div class="auth-wrapper">
     <div class="auth-container">
         <div class="container-fluid">
@@ -9,40 +9,11 @@
                             <!-- Header Section -->
                             <div class="auth-header">
                                 <h1>Crear Cuenta</h1>
-                                <p>√önete a nuestra plataforma</p>
+                                <p>Asnete a nuestra plataforma</p>
                             </div>
 
                             <!-- Register Form -->
                             <form [formGroup]="registerForm" (ngSubmit)="OnSubmit()" novalidate>
-                                <!-- Username Field -->
-                                <div class="form-group">
-                                    <label for="username" class="form-label">
-                                        <i class="bi bi-at me-2"></i>
-                                        Nombre de Usuario
-                                    </label>
-                                    <input type="text" id="username" class="form-control" formControlName="username"
-                                        placeholder="Tu nombre de usuario" autocomplete="username"
-                                        [class.is-invalid]="IsFieldInvalid('username')"
-                                        [class.is-valid]="registerForm.get('username')?.valid && registerForm.get('username')?.touched">
-
-                                    @if (IsFieldInvalid('username')) {
-                                    <div class="invalid-feedback">
-                                        @if (registerForm.get('username')?.errors?.['required']) {
-                                        El nombre de usuario es requerido
-                                        }
-                                        @if (registerForm.get('username')?.errors?.['minlength']) {
-                                        El nombre de usuario debe tener al menos 3 caracteres
-                                        }
-                                        @if (registerForm.get('username')?.errors?.['maxlength']) {
-                                        El nombre de usuario no puede exceder 50 caracteres
-                                        }
-                                        @if (registerForm.get('username')?.errors?.['pattern']) {
-                                        Solo se permiten letras, n√∫meros, guiones y guiones bajos
-                                        }
-                                    </div>
-                                    }
-                                </div>
-
                                 <!-- First Name Field -->
                                 <div class="form-group">
                                     <label for="firstName" class="form-label">
@@ -105,7 +76,7 @@
                                 <div class="form-group">
                                     <label for="email" class="form-label">
                                         <i class="bi bi-envelope me-2"></i>
-                                        Correo Electr√≥nico
+                                        Correo ElectrA3nico
                                     </label>
                                     <input type="email" id="email" class="form-control" formControlName="email"
                                         placeholder="tu@email.com" autocomplete="email"
@@ -115,11 +86,11 @@
                                     @if (IsFieldInvalid('email')) {
                                     <div class="invalid-feedback">
                                         @if (registerForm.get('email')?.errors?.['required']) {
-                                        El correo electr√≥nico es requerido
+                                        El correo electrA3nico es requerido
                                         }
                                         @if (registerForm.get('email')?.errors?.['email'] ||
                                         registerForm.get('email')?.errors?.['pattern']) {
-                                        Ingresa un correo electr√≥nico v√°lido
+                                        Ingresa un correo electrA3nico vA≠lido
                                         }
                                     </div>
                                     }
@@ -129,18 +100,18 @@
                                 <div class="form-group">
                                     <label for="password" class="form-label">
                                         <i class="bi bi-lock me-2"></i>
-                                        Contrase√±a
+                                        ContraseAÒa
                                     </label>
                                     <div class="position-relative">
                                         <input [type]="showPassword() ? 'text' : 'password'" id="password"
                                             class="form-control" formControlName="password"
-                                            placeholder="Crea una contrase√±a segura" autocomplete="new-password"
+                                            placeholder="Crea una contraseAÒa segura" autocomplete="new-password"
                                             [class.is-invalid]="IsFieldInvalid('password')"
                                             [class.is-valid]="registerForm.get('password')?.valid && registerForm.get('password')?.touched">
                                         <button type="button"
                                             class="password-toggle-btn position-absolute top-50 end-0 translate-middle-y me-3"
                                             (click)="TogglePasswordVisibility()"
-                                            [attr.aria-label]="showPassword() ? 'Ocultar contrase√±a' : 'Mostrar contrase√±a'">
+                                            [attr.aria-label]="showPassword() ? 'Ocultar contraseAÒa' : 'Mostrar contraseAÒa'">
                                             <i [class]="showPassword() ? 'bi bi-eye-slash' : 'bi bi-eye'"></i>
                                         </button>
                                     </div>
@@ -148,13 +119,13 @@
                                     @if (IsFieldInvalid('password')) {
                                     <div class="invalid-feedback">
                                         @if (registerForm.get('password')?.errors?.['required']) {
-                                        La contrase√±a es requerida
+                                        La contraseAÒa es requerida
                                         }
                                         @if (registerForm.get('password')?.errors?.['minlength']) {
-                                        La contrase√±a debe tener al menos 8 caracteres
+                                        La contraseAÒa debe tener al menos 8 caracteres
                                         }
                                         @if (registerForm.get('password')?.errors?.['pattern']) {
-                                        La contrase√±a debe incluir may√∫sculas, min√∫sculas, n√∫meros y s√≠mbolos
+                                        La contraseAÒa debe incluir mayAßsculas, minAßsculas, nAßmeros y sA-mbolos
                                         }
                                     </div>
                                     }
@@ -164,18 +135,18 @@
                                 <div class="form-group">
                                     <label for="confirmPassword" class="form-label">
                                         <i class="bi bi-lock-fill me-2"></i>
-                                        Confirmar Contrase√±a
+                                        Confirmar ContraseAÒa
                                     </label>
                                     <div class="position-relative">
                                         <input [type]="showConfirmPassword() ? 'text' : 'password'" id="confirmPassword"
                                             class="form-control" formControlName="confirmPassword"
-                                            placeholder="Confirma tu contrase√±a" autocomplete="new-password"
+                                            placeholder="Confirma tu contraseAÒa" autocomplete="new-password"
                                             [class.is-invalid]="IsFieldInvalid('confirmPassword') || registerForm.errors?.['passwordMismatch']"
                                             [class.is-valid]="registerForm.get('confirmPassword')?.valid && registerForm.get('confirmPassword')?.touched && !registerForm.errors?.['passwordMismatch']">
                                         <button type="button"
                                             class="password-toggle-btn position-absolute top-50 end-0 translate-middle-y me-3"
                                             (click)="ToggleConfirmPasswordVisibility()"
-                                            [attr.aria-label]="showConfirmPassword() ? 'Ocultar contrase√±a' : 'Mostrar contrase√±a'">
+                                            [attr.aria-label]="showConfirmPassword() ? 'Ocultar contraseAÒa' : 'Mostrar contraseAÒa'">
                                             <i [class]="showConfirmPassword() ? 'bi bi-eye-slash' : 'bi bi-eye'"></i>
                                         </button>
                                     </div>
@@ -184,10 +155,10 @@
                                     {
                                     <div class="invalid-feedback">
                                         @if (registerForm.get('confirmPassword')?.errors?.['required']) {
-                                        Confirma tu contrase√±a
+                                        Confirma tu contraseAÒa
                                         }
                                         @if (registerForm.errors?.['passwordMismatch']) {
-                                        Las contrase√±as no coinciden
+                                        Las contraseAÒas no coinciden
                                         }
                                     </div>
                                     }
@@ -198,9 +169,9 @@
                                     <input type="checkbox" id="acceptTerms" class="form-check-input"
                                         formControlName="acceptTerms">
                                     <label for="acceptTerms" class="form-check-label">
-                                        Acepto los <a routerLink="/terms" class="text-decoration-none">t√©rminos y
+                                        Acepto los <a routerLink="/terms" class="text-decoration-none">tAcrminos y
                                             condiciones</a>
-                                        y la <a routerLink="/privacy-policy" class="text-decoration-none">pol√≠tica de
+                                        y la <a routerLink="/privacy-policy" class="text-decoration-none">polA-tica de
                                             privacidad</a>
                                     </label>
                                 </div>
@@ -241,9 +212,9 @@
 
                             <!-- Login Link -->
                             <div class="text-center">
-                                <p class="mb-0">¬øYa tienes una cuenta?
+                                <p class="mb-0">A®Ya tienes una cuenta?
                                     <a routerLink="/auth/login" class="text-decoration-none ms-1">
-                                        Iniciar sesi√≥n
+                                        Iniciar sesiA3n
                                     </a>
                                 </p>
                             </div>

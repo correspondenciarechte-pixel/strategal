@@ -381,8 +381,8 @@ export class SeedService implements OnModuleInit {
             { name: 'DOCUMENTACION JURIDICA', subjectName: 'ADMINISTRATIVO', type: 'Generica' },
             
             // OTROS
-            { name: 'Procuradur?a General de la Rep?blica', subjectName: 'OTROS', type: 'Federal' },
-            { name: 'Comisi?n Nacional de los Derechos Humanos', subjectName: 'OTROS', type: 'Estatal' },
+            { name: 'Procuraduría General de la República', subjectName: 'OTROS', type: 'Federal' },
+            { name: 'Comisión Nacional de los Derechos Humanos', subjectName: 'OTROS', type: 'Estatal' },
         ];
 
         const authorityIds = new Map<string, number>();
@@ -511,7 +511,7 @@ export class SeedService implements OnModuleInit {
         const tfjaId = getAuthorityId('TFJA');
         const impiId = getAuthorityId('IMPI');
         const cdJudicialFederalId = getAuthorityId('CD JUDICIAL FEDERAL');
-        const scjnId = getAuthorityId('Suprema Corte de Justicia de la Naci?n');
+        const scjnId = getAuthorityId('Suprema Corte de Justicia de la Nación');
         const arrendamientoId = getAuthorityId('CONTROL DE ARRENDAMIENTOS');
 
         const tjajalHeaders = administrativoSubjectId && tjajalId
@@ -519,17 +519,17 @@ export class SeedService implements OnModuleInit {
                 { headerName: 'ID', authorityId: tjajalId, subjectId: administrativoSubjectId, color: null, displayOrder: 1, lagDays: null },
                 { headerName: 'Expediente', authorityId: tjajalId, subjectId: administrativoSubjectId, color: null, displayOrder: 2, lagDays: null },
                 { headerName: 'Nombre del cliente', authorityId: tjajalId, subjectId: administrativoSubjectId, color: null, displayOrder: 3, lagDays: null },
-                { headerName: 'Ubicaci?n', authorityId: tjajalId, subjectId: administrativoSubjectId, color: null, displayOrder: 4, lagDays: null },
+                { headerName: 'Ubicación', authorityId: tjajalId, subjectId: administrativoSubjectId, color: null, displayOrder: 4, lagDays: null },
                 { headerName: 'Observaciones', authorityId: tjajalId, subjectId: administrativoSubjectId, color: null, displayOrder: 5, lagDays: null },
                 { headerName: 'Promos pendientes', authorityId: tjajalId, subjectId: administrativoSubjectId, color: '#FF6B6B', displayOrder: 6, lagDays: 5 },
-                { headerName: 'Admisi?n', authorityId: tjajalId, subjectId: administrativoSubjectId, color: '#4ECDC4', displayOrder: 7, lagDays: 15 },
-                { headerName: 'Aclaraci?n de Admisi?n', authorityId: tjajalId, subjectId: administrativoSubjectId, color: '#45B7D1', displayOrder: 8, lagDays: 10 },
+                { headerName: 'Admisión', authorityId: tjajalId, subjectId: administrativoSubjectId, color: '#4ECDC4', displayOrder: 7, lagDays: 15 },
+                { headerName: 'Aclaración de Admisión', authorityId: tjajalId, subjectId: administrativoSubjectId, color: '#45B7D1', displayOrder: 8, lagDays: 10 },
                 { headerName: 'Contestaci?n', authorityId: tjajalId, subjectId: administrativoSubjectId, color: '#FFA07A', displayOrder: 9, lagDays: 20 },
-                { headerName: 'Ampliaci?n', authorityId: tjajalId, subjectId: administrativoSubjectId, color: '#98D8C8', displayOrder: 10, lagDays: 10 },
-                { headerName: 'Admisi?n Contestaci?n', authorityId: tjajalId, subjectId: administrativoSubjectId, color: '#F7DC6F', displayOrder: 11, lagDays: 15 },
+                { headerName: 'Ampliación', authorityId: tjajalId, subjectId: administrativoSubjectId, color: '#98D8C8', displayOrder: 10, lagDays: 10 },
+                { headerName: 'Admisión Contestación', authorityId: tjajalId, subjectId: administrativoSubjectId, color: '#F7DC6F', displayOrder: 11, lagDays: 15 },
                 { headerName: 'Alegatos', authorityId: tjajalId, subjectId: administrativoSubjectId, color: '#BB8FCE', displayOrder: 12, lagDays: 10 },
                 { headerName: 'Sentencia', authorityId: tjajalId, subjectId: administrativoSubjectId, color: '#85C1E2', displayOrder: 13, lagDays: 30 },
-                { headerName: 'Aclaraci?n de Sentencia', authorityId: tjajalId, subjectId: administrativoSubjectId, color: '#F8B739', displayOrder: 14, lagDays: 10 },
+                { headerName: 'Aclaración de Sentencia', authorityId: tjajalId, subjectId: administrativoSubjectId, color: '#F8B739', displayOrder: 14, lagDays: 10 },
                 { headerName: 'Voluntarios', authorityId: tjajalId, subjectId: administrativoSubjectId, color: '#52BE80', displayOrder: 15, lagDays: 15 },
             ]
             : [];
@@ -542,12 +542,12 @@ export class SeedService implements OnModuleInit {
                 { headerName: 'Actor', authorityId: tfjaId, subjectId: administrativoSubjectId, color: null, displayOrder: 4, lagDays: null },
                 { headerName: 'Observaciones', authorityId: tfjaId, subjectId: administrativoSubjectId, color: null, displayOrder: 5, lagDays: null },
                 { headerName: 'Promos pendientes', authorityId: tfjaId, subjectId: administrativoSubjectId, color: '#FF6B6B', displayOrder: 6, lagDays: 5 },
-                { headerName: 'Admisi?n', authorityId: tfjaId, subjectId: administrativoSubjectId, color: '#4ECDC4', displayOrder: 7, lagDays: 15 },
-                { headerName: 'Suspensi?n', authorityId: tfjaId, subjectId: administrativoSubjectId, color: '#9B59B6', displayOrder: 8, lagDays: 10 },
-                { headerName: 'Cierre de instrucci?n', authorityId: tfjaId, subjectId: administrativoSubjectId, color: '#E67E22', displayOrder: 9, lagDays: 20 },
-                { headerName: 'Incidente de suspensi?n', authorityId: tfjaId, subjectId: administrativoSubjectId, color: '#3498DB', displayOrder: 10, lagDays: 10 },
-                { headerName: 'Contestaci?n', authorityId: tfjaId, subjectId: administrativoSubjectId, color: '#FFA07A', displayOrder: 11, lagDays: 20 },
-                { headerName: 'Ampliaci?n', authorityId: tfjaId, subjectId: administrativoSubjectId, color: '#98D8C8', displayOrder: 12, lagDays: 10 },
+                { headerName: 'Admisión', authorityId: tfjaId, subjectId: administrativoSubjectId, color: '#4ECDC4', displayOrder: 7, lagDays: 15 },
+                { headerName: 'Suspensión', authorityId: tfjaId, subjectId: administrativoSubjectId, color: '#9B59B6', displayOrder: 8, lagDays: 15 },
+                { headerName: 'Cierre de instrucción', authorityId: tfjaId, subjectId: administrativoSubjectId, color: '#E67E22', displayOrder: 9, lagDays: 20 },
+                { headerName: 'Incidente de suspensión', authorityId: tfjaId, subjectId: administrativoSubjectId, color: '#3498DB', displayOrder: 10, lagDays: 10 },
+                { headerName: 'Contestación', authorityId: tfjaId, subjectId: administrativoSubjectId, color: '#FFA07A', displayOrder: 11, lagDays: 20 },
+                { headerName: 'Ampliación', authorityId: tfjaId, subjectId: administrativoSubjectId, color: '#98D8C8', displayOrder: 12, lagDays: 10 },
             ]
             : [];
 
@@ -557,17 +557,17 @@ export class SeedService implements OnModuleInit {
                 { headerName: 'Nombre del cliente', authorityId: impiId, subjectId: propiedadIntelectualSubjectId, color: null, displayOrder: 2, lagDays: null },
                 { headerName: 'Expediente', authorityId: impiId, subjectId: propiedadIntelectualSubjectId, color: null, displayOrder: 3, lagDays: null },
                 { headerName: 'Titular', authorityId: impiId, subjectId: propiedadIntelectualSubjectId, color: null, displayOrder: 4, lagDays: null },
-                { headerName: 'N? Marca', authorityId: impiId, subjectId: propiedadIntelectualSubjectId, color: null, displayOrder: 5, lagDays: null },
-                { headerName: 'Signo distintivo / Denominacci?n', authorityId: impiId, subjectId: propiedadIntelectualSubjectId, color: null, displayOrder: 6, lagDays: null },
-                { headerName: 'Presentaci?n', authorityId: impiId, subjectId: propiedadIntelectualSubjectId, color: '#E67E22', displayOrder: 7, lagDays: 10 },
+                { headerName: 'N° de Marca', authorityId: impiId, subjectId: propiedadIntelectualSubjectId, color: null, displayOrder: 5, lagDays: null },
+                { headerName: 'Signo distintivo / Denominación', authorityId: impiId, subjectId: propiedadIntelectualSubjectId, color: null, displayOrder: 6, lagDays: null },
+                { headerName: 'Presentación', authorityId: impiId, subjectId: propiedadIntelectualSubjectId, color: '#E67E22', displayOrder: 7, lagDays: 10 },
                 { headerName: 'Gaceta', authorityId: impiId, subjectId: propiedadIntelectualSubjectId, color: '#E67E22', displayOrder: 8, lagDays: 15 },
-                { headerName: 'Oposici?n', authorityId: impiId, subjectId: propiedadIntelectualSubjectId, color: '#FF6B6B', displayOrder: 9, lagDays: 5 },
+                { headerName: 'Oposición', authorityId: impiId, subjectId: propiedadIntelectualSubjectId, color: '#FF6B6B', displayOrder: 9, lagDays: 5 },
                 { headerName: 'Notif Estudio Forma', authorityId: impiId, subjectId: propiedadIntelectualSubjectId, color: '#FF6B6B', displayOrder: 10, lagDays: 10 },
-                { headerName: 'Contestaci?n', authorityId: impiId, subjectId: propiedadIntelectualSubjectId, color: null, displayOrder: 11, lagDays: 20 },
+                { headerName: 'Contestación', authorityId: impiId, subjectId: propiedadIntelectualSubjectId, color: null, displayOrder: 11, lagDays: 20 },
                 { headerName: 'Notif Estudio Fondo', authorityId: impiId, subjectId: propiedadIntelectualSubjectId, color: '#FF6B6B', displayOrder: 12, lagDays: 10 },
-                { headerName: 'Contestaci?n', authorityId: impiId, subjectId: propiedadIntelectualSubjectId, color: null, displayOrder: 13, lagDays: 20 },
+                { headerName: 'Contestación', authorityId: impiId, subjectId: propiedadIntelectualSubjectId, color: null, displayOrder: 13, lagDays: 20 },
                 { headerName: 'Alegatos', authorityId: impiId, subjectId: propiedadIntelectualSubjectId, color: null, displayOrder: 14, lagDays: 10 },
-                { headerName: 'Resoluci?n', authorityId: impiId, subjectId: propiedadIntelectualSubjectId, color: '#F7DC6F', displayOrder: 15, lagDays: 30 },
+                { headerName: 'Resolución', authorityId: impiId, subjectId: propiedadIntelectualSubjectId, color: '#F7DC6F', displayOrder: 15, lagDays: 30 },
                 { headerName: 'Ticket', authorityId: impiId, subjectId: propiedadIntelectualSubjectId, color: '#FF6B6B', displayOrder: 16, lagDays: 5 },
                 { headerName: 'Fecha', authorityId: impiId, subjectId: propiedadIntelectualSubjectId, color: '#FF6B6B', displayOrder: 17, lagDays: null },
             ]
@@ -577,10 +577,10 @@ export class SeedService implements OnModuleInit {
             ? [
                 { headerName: 'Expediente', authorityId: cdJudicialFederalId, subjectId: amparoSubjectId, color: null, displayOrder: 1, lagDays: null },
                 { headerName: 'Nombre del cliente', authorityId: cdJudicialFederalId, subjectId: amparoSubjectId, color: null, displayOrder: 2, lagDays: null },
-                { headerName: 'Ubicaci?n', authorityId: cdJudicialFederalId, subjectId: amparoSubjectId, color: null, displayOrder: 3, lagDays: null },
+                { headerName: 'Ubicación', authorityId: cdJudicialFederalId, subjectId: amparoSubjectId, color: null, displayOrder: 3, lagDays: null },
                 { headerName: 'Observaciones', authorityId: cdJudicialFederalId, subjectId: amparoSubjectId, color: null, displayOrder: 4, lagDays: null },
-                { headerName: 'Admisi?n', authorityId: cdJudicialFederalId, subjectId: amparoSubjectId, color: '#4ECDC4', displayOrder: 5, lagDays: 15 },
-                { headerName: 'Contestaci?n', authorityId: cdJudicialFederalId, subjectId: amparoSubjectId, color: '#FFA07A', displayOrder: 6, lagDays: 20 },
+                { headerName: 'Admisión', authorityId: cdJudicialFederalId, subjectId: amparoSubjectId, color: '#4ECDC4', displayOrder: 5, lagDays: 15 },
+                { headerName: 'Contestación', authorityId: cdJudicialFederalId, subjectId: amparoSubjectId, color: '#FFA07A', displayOrder: 6, lagDays: 20 },
                 { headerName: 'Alegatos', authorityId: cdJudicialFederalId, subjectId: amparoSubjectId, color: '#BB8FCE', displayOrder: 7, lagDays: 10 },
                 { headerName: 'Sentencia', authorityId: cdJudicialFederalId, subjectId: amparoSubjectId, color: '#85C1E2', displayOrder: 8, lagDays: 30 },
             ]
@@ -590,10 +590,10 @@ export class SeedService implements OnModuleInit {
             ? [
                 { headerName: 'Expediente', authorityId: scjnId, subjectId: amparoSubjectId, color: null, displayOrder: 1, lagDays: null },
                 { headerName: 'Nombre del cliente', authorityId: scjnId, subjectId: amparoSubjectId, color: null, displayOrder: 2, lagDays: null },
-                { headerName: 'Ubicaci?n', authorityId: scjnId, subjectId: amparoSubjectId, color: null, displayOrder: 3, lagDays: null },
+                { headerName: 'Ubicación', authorityId: scjnId, subjectId: amparoSubjectId, color: null, displayOrder: 3, lagDays: null },
                 { headerName: 'Observaciones', authorityId: scjnId, subjectId: amparoSubjectId, color: null, displayOrder: 4, lagDays: null },
-                { headerName: 'Admisi?n', authorityId: scjnId, subjectId: amparoSubjectId, color: '#4ECDC4', displayOrder: 5, lagDays: 15 },
-                { headerName: 'Contestaci?n', authorityId: scjnId, subjectId: amparoSubjectId, color: '#FFA07A', displayOrder: 6, lagDays: 20 },
+                { headerName: 'Admisión', authorityId: scjnId, subjectId: amparoSubjectId, color: '#4ECDC4', displayOrder: 5, lagDays: 15 },
+                { headerName: 'Contestación', authorityId: scjnId, subjectId: amparoSubjectId, color: '#FFA07A', displayOrder: 6, lagDays: 20 },
                 { headerName: 'Alegatos', authorityId: scjnId, subjectId: amparoSubjectId, color: '#BB8FCE', displayOrder: 7, lagDays: 10 },
                 { headerName: 'Sentencia', authorityId: scjnId, subjectId: amparoSubjectId, color: '#85C1E2', displayOrder: 8, lagDays: 30 },
             ]
@@ -607,11 +607,11 @@ export class SeedService implements OnModuleInit {
                 { headerName: 'Arrendador', authorityId: arrendamientoId, subjectId: civilSubjectId, color: null, displayOrder: 3, lagDays: null },
                 { headerName: 'Arrendatario', authorityId: arrendamientoId, subjectId: civilSubjectId, color: null, displayOrder: 4, lagDays: null },
                 // COLUMNAS EXTRAS
-                { headerName: 'Ubicaci?n', authorityId: arrendamientoId, subjectId: civilSubjectId, color: null, displayOrder: 5, lagDays: null },
+                { headerName: 'Ubicación', authorityId: arrendamientoId, subjectId: civilSubjectId, color: null, displayOrder: 5, lagDays: null },
                 { headerName: 'Observaciones', authorityId: arrendamientoId, subjectId: civilSubjectId, color: null, displayOrder: 6, lagDays: null },
                 { headerName: 'Firma de Contrato', authorityId: arrendamientoId, subjectId: civilSubjectId, color: '#4ECDC4', displayOrder: 7, lagDays: null },
-                { headerName: 'Renovaci?n', authorityId: arrendamientoId, subjectId: civilSubjectId, color: '#F7DC6F', displayOrder: 8, lagDays: 365 },
-                { headerName: 'Terminaci?n', authorityId: arrendamientoId, subjectId: civilSubjectId, color: '#FF6B6B', displayOrder: 9, lagDays: null },
+                { headerName: 'Renovación', authorityId: arrendamientoId, subjectId: civilSubjectId, color: '#F7DC6F', displayOrder: 8, lagDays: 365 },
+                { headerName: 'Terminación', authorityId: arrendamientoId, subjectId: civilSubjectId, color: '#FF6B6B', displayOrder: 9, lagDays: null },
             ]
             : [];
 

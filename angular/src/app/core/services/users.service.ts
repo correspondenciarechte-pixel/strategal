@@ -12,7 +12,7 @@ export interface UserSearchResponse {
 }
 
 export interface CreateUserDto {
-  username: string;
+  username?: string;
   firstName: string;
   lastName: string;
   email: string;

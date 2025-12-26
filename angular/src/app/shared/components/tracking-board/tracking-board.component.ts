@@ -162,7 +162,7 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
     
     if (this.authorityId && this.subjectId) {
       const trackingUrl = `/subject/${this.subjectId}/authority/${this.authorityId}/tracking`;
-      this.breadcrumbService.SetCustomLabel(trackingUrl, this.authorityName());
+      this.breadcrumbService.SetCustomLabel(trackingUrl, `Seguimiento - ${this.authorityName()}`);
       
       const casesUrl = `/subject/${this.subjectId}/authority/${this.authorityId}/cases`;
       this.breadcrumbService.SetCustomLabel(casesUrl, this.authorityName());

@@ -47,7 +47,7 @@ export interface LoginRequest {
 }
 
 export interface RegisterRequest {
-  username: string;
+  username?: string | null;
   firstName: string;
   lastName: string;
   email: string;

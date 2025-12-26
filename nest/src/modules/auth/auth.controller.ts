@@ -30,7 +30,7 @@ export class AuthController {
             console.error('Error durante el login:', error);
             
             if (error instanceof BadRequestException) {
-                throw new BadRequestException('Invalid email or password');
+                throw new BadRequestException('Email o contraseña inválidos');
             }
             
             throw new InternalServerErrorException('Login failed. Please try again.');

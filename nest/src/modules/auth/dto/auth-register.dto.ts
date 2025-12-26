@@ -3,15 +3,13 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 export class AuthRegisterDto {
     @ApiProperty({
-        description: 'Username (unique)',
+        description: 'Username (optional, not used)',
         example: 'johndoe',
-        minLength: 3,
-        maxLength: 50
+        required: false
     })
+    @IsOptional()
     @IsString()
-    @MinLength(3, { message: 'Username must be at least 3 characters long' })
-    @MaxLength(50, { message: 'Username cannot exceed 50 characters' })
-    username: string;
+    username?: string;
 
     @ApiProperty({
         description: 'First name',
@@ -48,7 +46,7 @@ export class AuthRegisterDto {
         minLength: 8
     })
     @IsString()
-    @MinLength(8, { message: 'Password must be at least 8 characters long' })
+    @MinLength(8, { message: 'La contraseña debe tener al menos 8 caracteres' })
     password: string;
 
     @ApiPropertyOptional({

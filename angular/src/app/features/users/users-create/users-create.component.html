@@ -1,0 +1,251 @@
+﻿<div class="create-user-container">
+    <div class="container-fluid py-4">
+        <!-- Page Header -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="page-header d-flex justify-content-between align-items-center">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="header-icon d-inline-flex align-items-center justify-content-center">
+                            <i class="bi bi-person-plus fs-5"></i>
+                        </div>
+                        <div>
+                            <h1 class="h4 mb-1">Crear Nuevo Usuario</h1>
+                            <p class="text-muted mb-0">Completa el formulario para agregar un nuevo usuario al sistema</p>
+                        </div>
+                    </div>
+                    <button type="button" class="btn btn-outline-secondary" (click)="Cancel()">
+                        <i class="bi bi-arrow-left me-2"></i>
+                        Volver
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Create User Form -->
+        <div class="row justify-content-center">
+            <div class="col-12 col-xl-10">
+                <div class="card">
+                    <div class="card-body p-4">
+                        @if (errorMessage()) {
+                            <div class="alert alert-danger" role="alert">
+                                <i class="bi bi-exclamation-triangle me-2"></i>
+                                {{ errorMessage() }}
+                            </div>
+                        }
+
+                        @if (successMessage()) {
+                            <div class="alert alert-success" role="alert">
+                                <i class="bi bi-check-circle me-2"></i>
+                                {{ successMessage() }}
+                            </div>
+                        }
+
+                        <form [formGroup]="userForm" (ngSubmit)="OnSubmit()" class="g-3 row">
+                            <!-- First Name -->
+                            <div class="col-md-6">
+                                <label for="firstName" class="form-label">
+                                    Nombre <span class="text-danger">*</span>
+                                </label>
+                                <input 
+                                    type="text" 
+                                    class="form-control" 
+                                    id="firstName" 
+                                    formControlName="firstName"
+                                    [class.is-invalid]="IsFieldInvalid('firstName')"
+                                    placeholder="Ingresa el nombre">
+                                @if (IsFieldInvalid('firstName')) {
+                                    <div class="invalid-feedback">
+                                        @if (userForm.get('firstName')?.errors?.['required']) {
+                                            El nombre es requerido
+                                        }
+                                        @if (userForm.get('firstName')?.errors?.['minlength']) {
+                                            El nombre debe tener al menos 2 caracteres
+                                        }
+                                    </div>
+                                }
+                            </div>
+
+                            <!-- Last Name -->
+                            <div class="col-md-6">
+                                <label for="lastName" class="form-label">
+                                    Apellido <span class="text-danger">*</span>
+                                </label>
+                                <input 
+                                    type="text" 
+                                    class="form-control" 
+                                    id="lastName" 
+                                    formControlName="lastName"
+                                    [class.is-invalid]="IsFieldInvalid('lastName')"
+                                    placeholder="Ingresa el apellido">
+                                @if (IsFieldInvalid('lastName')) {
+                                    <div class="invalid-feedback">
+                                        @if (userForm.get('lastName')?.errors?.['required']) {
+                                            El apellido es requerido
+                                        }
+                                        @if (userForm.get('lastName')?.errors?.['minlength']) {
+                                            El apellido debe tener al menos 2 caracteres
+                                        }
+                                    </div>
+                                }
+                            </div>
+
+                            <!-- Email -->
+                            <div class="col-md-6">
+                                <label for="email" class="form-label">
+                                    Email <span class="text-danger">*</span>
+                                </label>
+                                <input 
+                                    type="email" 
+                                    class="form-control" 
+                                    id="email" 
+                                    formControlName="email"
+                                    [class.is-invalid]="IsFieldInvalid('email')"
+                                    placeholder="usuario@ejemplo.com">
+                                @if (IsFieldInvalid('email')) {
+                                    <div class="invalid-feedback">
+                                        @if (userForm.get('email')?.errors?.['required']) {
+                                            El email es requerido
+                                        }
+                                        @if (userForm.get('email')?.errors?.['email']) {
+                                            Ingresa un email válido
+                                        }
+                                    </div>
+                                }
+                            </div>
+
+                            <!-- Password -->
+                            <div class="col-md-6">
+                                <label for="password" class="form-label">
+                                    Contraseña <span class="text-danger">*</span>
+                                </label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-white"><i class="bi bi-shield-lock"></i></span>
+                                    <input 
+                                        [type]="showPassword ? 'text' : 'password'" 
+                                        class="form-control" 
+                                        id="password" 
+                                        formControlName="password"
+                                        [class.is-invalid]="IsFieldInvalid('password')"
+                                        placeholder="******">
+                                    <button 
+                                        type="button" 
+                                        class="btn btn-outline-secondary"
+                                        (click)="TogglePasswordVisibility()"
+                                        tabindex="-1">
+                                        <i class="bi" [ngClass]="showPassword ? 'bi-eye-slash' : 'bi-eye'"></i>
+                                    </button>
+                                </div>
+                                @if (IsFieldInvalid('password')) {
+                                    <div class="invalid-feedback d-block">
+                                        @if (userForm.get('password')?.errors?.['required']) {
+                                            La contraseña es requerida
+                                        }
+                                        @if (userForm.get('password')?.errors?.['minlength']) {
+                                            La contraseña debe tener al menos 6 caracteres
+                                        }
+                                    </div>
+                                }
+                                <small class="form-text text-muted">Mínimo 8 caracteres</small>
+                            </div>
+
+                            <!-- Confirm Password -->
+                            <div class="col-md-6">
+                                <label for="confirmPassword" class="form-label">
+                                    Confirmar contraseña <span class="text-danger">*</span>
+                                </label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-white"><i class="bi bi-shield-check"></i></span>
+                                    <input 
+                                        [type]="showConfirmPassword ? 'text' : 'password'" 
+                                        class="form-control" 
+                                        id="confirmPassword" 
+                                        formControlName="confirmPassword"
+                                        [class.is-invalid]="IsFieldInvalid('confirmPassword') || userForm.errors?.['passwordMismatch']"
+                                        placeholder="******">
+                                    <button 
+                                        type="button" 
+                                        class="btn btn-outline-secondary"
+                                        (click)="ToggleConfirmPasswordVisibility()"
+                                        tabindex="-1">
+                                        <i class="bi" [ngClass]="showConfirmPassword ? 'bi-eye-slash' : 'bi-eye'"></i>
+                                    </button>
+                                </div>
+                                @if (IsFieldInvalid('confirmPassword') || userForm.errors?.['passwordMismatch']) {
+                                    <div class="invalid-feedback d-block">
+                                        @if (userForm.get('confirmPassword')?.errors?.['required']) {
+                                            Confirma la contraseña
+                                        }
+                                        @if (userForm.errors?.['passwordMismatch']) {
+                                            Las contraseñas no coinciden
+                                        }
+                                    </div>
+                                }
+                            </div>
+
+                            <!-- Role -->
+                            <div class="col-md-6">
+                                <label for="role" class="form-label">
+                                    Rol <span class="text-danger">*</span>
+                                </label>
+                                <div class="custom-select-wrapper" [class.disabled]="isLoadingRoles()">
+                                    <select 
+                                        class="form-select custom-select" 
+                                        id="role" 
+                                        formControlName="role"
+                                        [class.is-invalid]="IsFieldInvalid('role')"
+                                        [disabled]="isLoadingRoles()">
+                                        <option value="">
+                                            @if (isLoadingRoles()) {
+                                                Cargando roles...
+                                            } @else {
+                                                Selecciona un rol
+                                            }
+                                        </option>
+                                        @for (role of availableRoles(); track role.id) {
+                                            <option [value]="role.name">{{ role.name }}</option>
+                                        }
+                                    </select>
+                                    <span class="select-caret"><i class="bi bi-chevron-down"></i></span>
+                                </div>
+                                @if (IsFieldInvalid('role')) {
+                                    <div class="invalid-feedback">
+                                        Debes seleccionar un rol
+                                    </div>
+                                }
+                                @if (isLoadingRoles()) {
+                                    <small class="form-text text-muted">
+                                        <span class="spinner-border spinner-border-sm me-1"></span>
+                                        Cargando roles disponibles...
+                                    </small>
+                                }
+                            </div>
+
+                            <!-- Form Actions -->
+                            <div class="col-12 d-flex gap-2 justify-content-end mt-2">
+                                <button 
+                                    type="button" 
+                                    class="btn btn-outline-secondary"
+                                    [disabled]="isSubmitting()"
+                                    (click)="Cancel()">
+                                    Cancelar
+                                </button>
+                                <button 
+                                    type="submit" 
+                                    class="btn btn-primary"
+                                    [disabled]="isSubmitting() || userForm.invalid">
+                                    @if (isSubmitting()) {
+                                        <span class="spinner-border spinner-border-sm me-2"></span>
+                                        Creando...
+                                    } @else {
+                                        <i class="bi bi-check-lg me-2"></i>
+                                        Crear Usuario
+                                    }
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

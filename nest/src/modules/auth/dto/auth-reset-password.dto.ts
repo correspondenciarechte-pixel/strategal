@@ -6,7 +6,7 @@ export class AuthResetPasswordDto {
         description: 'Email address',
         example: 'user@authtemplate.com'
     })
-    @IsEmail({}, { message: 'Please provide a valid email address' })
+    @IsEmail({}, { message: 'Por favor, ingrese un email válido' })
     email: string;
 
     @ApiProperty({
@@ -22,6 +22,6 @@ export class AuthResetPasswordDto {
         minLength: 8
     })
     @IsString()
-    @MinLength(8, { message: 'Password must be at least 8 characters long' })
+    @MinLength(8, { message: 'La contraseña debe tener al menos 8 caracteres' })
     newPassword: string;
 }

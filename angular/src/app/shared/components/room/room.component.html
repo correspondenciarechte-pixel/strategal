@@ -1,8 +1,8 @@
-<div class="rooms-page px-4 mt-4">
+<div class="rooms-page">
+  <app-page-container>
   
   <app-breadcrumb></app-breadcrumb>
 
-  <app-page-container>
 
     <div class="d-flex justify-content-between align-items-center">
       
@@ -123,14 +123,14 @@
               </div>
 
               <div class="col-md-9">
-                <nav aria-label="Paginación de salas">
+                <nav aria-label="PaginaciA3n de salas">
                   <ul class="pagination justify-content-end mb-0">
                     <li class="page-item" [class.disabled]="currentPage === 1">
                       <button 
                         class="page-link" 
                         (click)="ChangePage(1)"
                         [disabled]="currentPage === 1"
-                        aria-label="Primera página">
+                        aria-label="Primera pA­gina">
                         <i class="fas fa-angle-double-left"></i>
                       </button>
                     </li>
@@ -140,7 +140,7 @@
                         class="page-link" 
                         (click)="ChangePage(currentPage - 1)"
                         [disabled]="currentPage === 1"
-                        aria-label="Página anterior">
+                        aria-label="PA­gina anterior">
                         <i class="fas fa-angle-left"></i>
                       </button>
                     </li>
@@ -160,7 +160,7 @@
                         class="page-link" 
                         (click)="ChangePage(TotalPages)"
                         [disabled]="currentPage === TotalPages"
-                        aria-label="Última página">
+                        aria-label="Asltima pA­gina">
                         <i class="fas fa-angle-double-right"></i>
                       </button>
                     </li>
@@ -186,7 +186,7 @@
               {{ isEditing ? 'Editar Sala' : 'Nueva Sala' }}
             </h5>
             <small class="text-muted">
-              Completa la información para administrar las salas del catálogo.
+              Completa la informaciA3n para administrar las salas del catA­logo.
             </small>
           </div>
           <button type="button" class="btn-close" (click)="CloseModal()"></button>
@@ -199,13 +199,13 @@
               <input type="text" class="form-control" formControlName="roomName"
                      [class.is-invalid]="submitted && f['roomName'].errors">
               @if (submitted && f['roomName'].errors) {
-                <div class="invalid-feedback">Requerido (mín. 3 letras).</div>
+                <div class="invalid-feedback">Requerido (mA-n. 3 letras).</div>
               }
             </div>
 
             <div class="row">
               <div class="col-md-4 mb-3">
-                <label class="form-label">Número</label>
+                <label class="form-label">NA§mero</label>
                 <input type="number" class="form-control" formControlName="roomNumber"
                        [class.is-invalid]="submitted && f['roomNumber'].errors">
               </div>

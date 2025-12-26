@@ -54,6 +54,7 @@ export interface CaseFileInformation {
   location: string;
   observations: string; 
   isLandlord?: boolean | null;
+  extraInfo?: CaseFileExtraInfo | null;
 }
 
 export interface PaginatedCaseFileResponse {
@@ -94,6 +95,15 @@ export interface DocumentVersion {
     url: string;
     originalFileName?: string;
   };
+}
+
+export interface CaseFileExtraInfo {
+  id?: number;
+  fees?: string | null;
+  pendingActs?: string | null;
+  identificationData?: string | null;
+  challengedActs?: string | null;
+  signature?: string | null;
 }
 
 export interface HistoryTask {
@@ -258,6 +268,14 @@ GetCaseFilesPaginated(
 
   GetClientById(clientId: number): Observable<ApiResponse<ClientDetail>> {
     return this.apiService.Get<ClientDetail>(`clients/${clientId}`);
+  }
+
+  GetCaseFileExtraInfo(caseFileId: number): Observable<ApiResponse<CaseFileExtraInfo>> {
+    return this.apiService.Get<CaseFileExtraInfo>(`case-files/${caseFileId}/extra-info`);
+  }
+
+  UpdateCaseFileExtraInfo(caseFileId: number, payload: Partial<CaseFileExtraInfo>): Observable<ApiResponse<CaseFileExtraInfo>> {
+    return this.apiService.Patch<CaseFileExtraInfo>(`case-files/${caseFileId}/extra-info`, payload);
   }
 
 
