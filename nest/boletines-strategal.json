@@ -77,7 +77,7 @@
                   "valueType": "TEXTO"
                 },
                 {
-                  "headerName": "Clasificaci?n",
+                  "headerName": "Clasificación",
                   "displayOrder": 4,
                   "lagDays": null,
                   "valueType": "AMBOS"
@@ -1049,7 +1049,7 @@
                   "valueType": "TEXTO"
                 },
                 {
-                  "headerName": "Clasificaci?n",
+                  "headerName": "Clasificación",
                   "displayOrder": 4,
                   "lagDays": null,
                   "valueType": "AMBOS"
@@ -1150,7 +1150,7 @@
                   "valueType": "TEXTO"
                 },
                 {
-                  "headerName": "Clasificaci?n",
+                  "headerName": "Clasificación",
                   "displayOrder": 4,
                   "lagDays": null,
                   "valueType": "AMBOS"
@@ -1281,7 +1281,7 @@
                   "valueType": "TEXTO"
                 },
                 {
-                  "headerName": "Clasificaci?n",
+                  "headerName": "Clasificación",
                   "displayOrder": 4,
                   "lagDays": null,
                   "valueType": "AMBOS"
@@ -1559,7 +1559,7 @@
                   "valueType": "TEXTO"
                 },
                 {
-                  "headerName": "Clasificaci?n",
+                  "headerName": "Clasificación",
                   "displayOrder": 4,
                   "lagDays": null,
                   "valueType": "AMBOS"
@@ -2000,7 +2000,7 @@
                   "valueType": "TEXTO"
                 },
                 {
-                  "headerName": "Clasificaci?n",
+                  "headerName": "Clasificación",
                   "displayOrder": 4,
                   "lagDays": null,
                   "valueType": "AMBOS"
@@ -2365,7 +2365,7 @@
                   "valueType": "TEXTO"
                 },
                 {
-                  "headerName": "Clasificaci?n",
+                  "headerName": "Clasificación",
                   "displayOrder": 4,
                   "lagDays": null,
                   "valueType": "AMBOS"
@@ -2569,7 +2569,7 @@
                   "valueType": "TEXTO"
                 },
                 {
-                  "headerName": "Clasificaci?n",
+                  "headerName": "Clasificación",
                   "displayOrder": 4,
                   "lagDays": null,
                   "valueType": "AMBOS"
@@ -2887,7 +2887,7 @@
                   "valueType": "TEXTO"
                 },
                 {
-                  "headerName": "Clasificaci?n",
+                  "headerName": "Clasificación",
                   "displayOrder": 4,
                   "lagDays": null,
                   "valueType": "AMBOS"
@@ -2976,7 +2976,7 @@
                   "valueType": "TEXTO"
                 },
                 {
-                  "headerName": "Clasificaci?n",
+                  "headerName": "Clasificación",
                   "displayOrder": 4,
                   "lagDays": null,
                   "valueType": "AMBOS"
@@ -3122,7 +3122,7 @@
                   "valueType": "TEXTO"
                 },
                 {
-                  "headerName": "Clasificaci?n",
+                  "headerName": "Clasificación",
                   "displayOrder": 4,
                   "lagDays": null,
                   "valueType": "AMBOS"
@@ -3239,7 +3239,7 @@
                   "valueType": "TEXTO"
                 },
                 {
-                  "headerName": "Clasificaci?n",
+                  "headerName": "Clasificación",
                   "displayOrder": 4,
                   "lagDays": null,
                   "valueType": "AMBOS"
@@ -3776,7 +3776,7 @@
                   "valueType": "TEXTO"
                 },
                 {
-                  "headerName": "Clasificaci?n",
+                  "headerName": "Clasificación",
                   "displayOrder": 4,
                   "lagDays": null,
                   "valueType": "AMBOS"
@@ -4032,7 +4032,7 @@
                   "valueType": "TEXTO"
                 },
                 {
-                  "headerName": "Clasificaci?n",
+                  "headerName": "Clasificación",
                   "displayOrder": 4,
                   "lagDays": null,
                   "valueType": "AMBOS"
@@ -4079,307 +4079,7 @@
           "authorityName": null,
           "tables": [
             {
-              "tableName": "CD JUDICIAL ESTATAL - JUICIOS DE DIVORCIO (FAMILIARES) - Seguimiento",
-              "description": null,
-              "headers": [
-                {
-                  "headerName": "ID",
-                  "displayOrder": 1,
-                  "lagDays": null,
-                  "valueType": "TEXTO"
-                },
-                {
-                  "headerName": "Expediente",
-                  "displayOrder": 2,
-                  "lagDays": null,
-                  "valueType": "TEXTO"
-                },
-                {
-                  "headerName": "Juzgado",
-                  "displayOrder": 3,
-                  "lagDays": null,
-                  "valueType": "TEXTO"
-                },
-                {
-                  "headerName": "Asunto",
-                  "displayOrder": 4,
-                  "lagDays": null,
-                  "valueType": "TEXTO"
-                },
-                {
-                  "headerName": "Nombre del cliente",
-                  "displayOrder": 5,
-                  "lagDays": null,
-                  "valueType": "TEXTO"
-                },
-                {
-                  "headerName": "Observaciones",
-                  "displayOrder": 6,
-                  "lagDays": null,
-                  "valueType": "TEXTO"
-                },
-                {
-                  "headerName": "Promociones o audiencias pendientes",
-                  "displayOrder": 7,
-                  "lagDays": 20,
-                  "valueType": "AMBOS"
-                },
-                {
-                  "headerName": "Presentación de demanda y convenio",
-                  "displayOrder": 8,
-                  "lagDays": null,
-                  "valueType": "FECHA"
-                },
-                {
-                  "headerName": "Admisión",
-                  "displayOrder": 9,
-                  "lagDays": null,
-                  "valueType": "FECHA"
-                },
-                {
-                  "headerName": "Solicitar fecha para ratificación de convenio",
-                  "displayOrder": 10,
-                  "lagDays": null,
-                  "valueType": "FECHA"
-                },
-                {
-                  "headerName": "Sentencia",
-                  "displayOrder": 11,
-                  "lagDays": null,
-                  "valueType": "FECHA"
-                },
-                {
-                  "headerName": "Oficios",
-                  "displayOrder": 12,
-                  "lagDays": null,
-                  "valueType": "FECHA"
-                },
-                {
-                  "headerName": "Devolución de documentos",
-                  "displayOrder": 13,
-                  "lagDays": null,
-                  "valueType": "AMBOS"
-                },
-                {
-                  "headerName": "Estatus",
-                  "displayOrder": 14,
-                  "lagDays": null,
-                  "valueType": "TEXTO"
-                }
-              ]
-            },
-            {
-              "tableName": "CD JUDICIAL ESTATAL - JUICIOS MERCANTILES EJECUTIVOS - Seguimiento",
-              "description": null,
-              "headers": [
-                {
-                  "headerName": "ID",
-                  "displayOrder": 1,
-                  "lagDays": null,
-                  "valueType": "TEXTO"
-                },
-                {
-                  "headerName": "Expediente",
-                  "displayOrder": 2,
-                  "lagDays": null,
-                  "valueType": "TEXTO"
-                },
-                {
-                  "headerName": "Juzgado",
-                  "displayOrder": 3,
-                  "lagDays": null,
-                  "valueType": "TEXTO"
-                },
-                {
-                  "headerName": "Asunto",
-                  "displayOrder": 4,
-                  "lagDays": null,
-                  "valueType": "TEXTO"
-                },
-                {
-                  "headerName": "Nombre del cliente",
-                  "displayOrder": 5,
-                  "lagDays": null,
-                  "valueType": "TEXTO"
-                },
-                {
-                  "headerName": "Observaciones",
-                  "displayOrder": 6,
-                  "lagDays": null,
-                  "valueType": "TEXTO"
-                },
-                {
-                  "headerName": "Promociones o audiencias pendientes",
-                  "displayOrder": 7,
-                  "lagDays": null,
-                  "valueType": "AMBOS"
-                },
-                {
-                  "headerName": "Admisión",
-                  "displayOrder": 8,
-                  "lagDays": 20,
-                  "valueType": "FECHA"
-                },
-                {
-                  "headerName": "Prevención",
-                  "displayOrder": 9,
-                  "lagDays": null,
-                  "valueType": "FECHA"
-                },
-                {
-                  "headerName": "Emplazamiento",
-                  "displayOrder": 10,
-                  "lagDays": null,
-                  "valueType": "FECHA"
-                },
-                {
-                  "headerName": "Contestación",
-                  "displayOrder": 11,
-                  "lagDays": null,
-                  "valueType": "FECHA"
-                },
-                {
-                  "headerName": "Desahogo de vista",
-                  "displayOrder": 12,
-                  "lagDays": null,
-                  "valueType": "FECHA"
-                },
-                {
-                  "headerName": "Pruebas y alegatos",
-                  "displayOrder": 13,
-                  "lagDays": null,
-                  "valueType": "FECHA"
-                },
-                {
-                  "headerName": "Sentencia",
-                  "displayOrder": 14,
-                  "lagDays": null,
-                  "valueType": "FECHA"
-                },
-                {
-                  "headerName": "Causa Estado",
-                  "displayOrder": 15,
-                  "lagDays": null,
-                  "valueType": "FECHA"
-                },
-                {
-                  "headerName": "Ejecución",
-                  "displayOrder": 16,
-                  "lagDays": null,
-                  "valueType": "FECHA"
-                },
-                {
-                  "headerName": "Estatus",
-                  "displayOrder": 17,
-                  "lagDays": null,
-                  "valueType": "TEXTO"
-                }
-              ]
-            },
-            {
-              "tableName": "CD JUDICIAL ESTATAL - JUICIOS ORALES MERCANTILES  - Seguimiento",
-              "description": null,
-              "headers": [
-                {
-                  "headerName": "ID",
-                  "displayOrder": 1,
-                  "lagDays": null,
-                  "valueType": "TEXTO"
-                },
-                {
-                  "headerName": "Expediente",
-                  "displayOrder": 2,
-                  "lagDays": null,
-                  "valueType": "TEXTO"
-                },
-                {
-                  "headerName": "Juzgado",
-                  "displayOrder": 3,
-                  "lagDays": null,
-                  "valueType": "TEXTO"
-                },
-                {
-                  "headerName": "Asunto",
-                  "displayOrder": 4,
-                  "lagDays": null,
-                  "valueType": "TEXTO"
-                },
-                {
-                  "headerName": "Nombre del cliente",
-                  "displayOrder": 5,
-                  "lagDays": null,
-                  "valueType": "TEXTO"
-                },
-                {
-                  "headerName": "Observaciones",
-                  "displayOrder": 6,
-                  "lagDays": null,
-                  "valueType": "TEXTO"
-                },
-                {
-                  "headerName": "Promociones o audiencias pendientes",
-                  "displayOrder": 7,
-                  "lagDays": null,
-                  "valueType": "AMBOS"
-                },
-                {
-                  "headerName": "Admisión",
-                  "displayOrder": 8,
-                  "lagDays": null,
-                  "valueType": "FECHA"
-                },
-                {
-                  "headerName": "Emplazamiento",
-                  "displayOrder": 9,
-                  "lagDays": 20,
-                  "valueType": "FECHA"
-                },
-                {
-                  "headerName": "Contestación",
-                  "displayOrder": 10,
-                  "lagDays": null,
-                  "valueType": "FECHA"
-                },
-                {
-                  "headerName": "Desahogo de vista",
-                  "displayOrder": 11,
-                  "lagDays": null,
-                  "valueType": "FECHA"
-                },
-                {
-                  "headerName": "Audiencia inicial",
-                  "displayOrder": 12,
-                  "lagDays": null,
-                  "valueType": "FECHA"
-                },
-                {
-                  "headerName": "Audiencia de juicio (pruebas, alegatos, sentencia)",
-                  "displayOrder": 13,
-                  "lagDays": null,
-                  "valueType": "FECHA"
-                },
-                {
-                  "headerName": "Causa Estado",
-                  "displayOrder": 14,
-                  "lagDays": null,
-                  "valueType": "FECHA"
-                },
-                {
-                  "headerName": "Ejecución",
-                  "displayOrder": 15,
-                  "lagDays": null,
-                  "valueType": "FECHA"
-                },
-                {
-                  "headerName": "Estatus",
-                  "displayOrder": 16,
-                  "lagDays": null,
-                  "valueType": "TEXTO"
-                }
-              ]
-            },
-            {
-              "tableName": "Seguimiento",
+              "tableName": "Seguimiento sin materia",
               "description": null,
               "headers": [
                 {
@@ -4535,6 +4235,321 @@
                 {
                   "headerName": "Estatus",
                   "displayOrder": 7,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "authorityName": "CD JUDICIAL ESTATAL - JUICIOS DE DIVORCIO (FAMILIARES)",
+          "tables": [
+            {
+              "tableName": "Seguimiento",
+              "description": null,
+              "headers": [
+                {
+                  "headerName": "ID",
+                  "displayOrder": 1,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Expediente",
+                  "displayOrder": 2,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Juzgado",
+                  "displayOrder": 3,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Asunto",
+                  "displayOrder": 4,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Nombre del cliente",
+                  "displayOrder": 5,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Observaciones",
+                  "displayOrder": 6,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Promociones o audiencias pendientes",
+                  "displayOrder": 7,
+                  "lagDays": 20,
+                  "valueType": "AMBOS"
+                },
+                {
+                  "headerName": "Presentación de demanda y convenio",
+                  "displayOrder": 8,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Admisión",
+                  "displayOrder": 9,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Solicitar fecha para ratificación de convenio",
+                  "displayOrder": 10,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Sentencia",
+                  "displayOrder": 11,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Oficios",
+                  "displayOrder": 12,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Devolución de documentos",
+                  "displayOrder": 13,
+                  "lagDays": null,
+                  "valueType": "AMBOS"
+                },
+                {
+                  "headerName": "Estatus",
+                  "displayOrder": 14,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "authorityName": "CD JUDICIAL ESTATAL - JUICIOS ORALES MERCANTILES",
+          "tables": [
+            {
+              "tableName": "Seguimiento",
+              "description": null,
+              "headers": [
+                {
+                  "headerName": "ID",
+                  "displayOrder": 1,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Expediente",
+                  "displayOrder": 2,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Juzgado",
+                  "displayOrder": 3,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Asunto",
+                  "displayOrder": 4,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Nombre del cliente",
+                  "displayOrder": 5,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Observaciones",
+                  "displayOrder": 6,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Promociones o audiencias pendientes",
+                  "displayOrder": 7,
+                  "lagDays": null,
+                  "valueType": "AMBOS"
+                },
+                {
+                  "headerName": "Admisión",
+                  "displayOrder": 8,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Emplazamiento",
+                  "displayOrder": 9,
+                  "lagDays": 20,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Contestación",
+                  "displayOrder": 10,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Desahogo de vista",
+                  "displayOrder": 11,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Audiencia inicial",
+                  "displayOrder": 12,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Audiencia de juicio (pruebas, alegatos, sentencia)",
+                  "displayOrder": 13,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Causa Estado",
+                  "displayOrder": 14,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Ejecución",
+                  "displayOrder": 15,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Estatus",
+                  "displayOrder": 16,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "authorityName": "CD JUDICIAL ESTATAL - JUICIOS MERCANTILES EJECUTIVOS",
+          "tables": [
+            {
+              "tableName": "Seguimiento",
+              "description": null,
+              "headers": [
+                {
+                  "headerName": "ID",
+                  "displayOrder": 1,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Expediente",
+                  "displayOrder": 2,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Juzgado",
+                  "displayOrder": 3,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Asunto",
+                  "displayOrder": 4,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Nombre del cliente",
+                  "displayOrder": 5,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Observaciones",
+                  "displayOrder": 6,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Promociones o audiencias pendientes",
+                  "displayOrder": 7,
+                  "lagDays": null,
+                  "valueType": "AMBOS"
+                },
+                {
+                  "headerName": "Admisión",
+                  "displayOrder": 8,
+                  "lagDays": 20,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Prevención",
+                  "displayOrder": 9,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Emplazamiento",
+                  "displayOrder": 10,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Contestación",
+                  "displayOrder": 11,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Desahogo de vista",
+                  "displayOrder": 12,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Pruebas y alegatos",
+                  "displayOrder": 13,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Sentencia",
+                  "displayOrder": 14,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Causa Estado",
+                  "displayOrder": 15,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Ejecución",
+                  "displayOrder": 16,
+                  "lagDays": null,
+                  "valueType": "FECHA"
+                },
+                {
+                  "headerName": "Estatus",
+                  "displayOrder": 17,
                   "lagDays": null,
                   "valueType": "TEXTO"
                 }

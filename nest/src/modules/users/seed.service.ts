@@ -335,7 +335,8 @@ export class SeedService implements OnModuleInit {
             { name: 'CIVIL' },
             { name: 'AMPARO' },
             { name: 'ADMINISTRATIVO' },
-            { name: 'OTROS' }
+            { name: 'OTROS' },
+            { name: 'SIN MATERIA' }
         ];
 
         const subjectIds = new Map<string, number>();
@@ -411,6 +412,11 @@ export class SeedService implements OnModuleInit {
             { name: 'PROCEDIMIENTOS OTRAS AUTORIDADES', subjectName: 'ADMINISTRATIVO', type: 'Estatal' },
             { name: 'DOCUMENTACION JURIDICA', subjectName: 'ADMINISTRATIVO', type: 'Generica' },
             
+            // SIN MATERIA
+            { name: 'CD JUDICIAL ESTATAL - JUICIOS ORALES MERCANTILES', subjectName: 'SIN MATERIA', type: 'Estatal' },
+            { name: 'CD JUDICIAL ESTATAL - JUICIOS MERCANTILES EJECUTIVOS', subjectName: 'SIN MATERIA', type: 'Estatal' },
+            { name: 'CD JUDICIAL ESTATAL - JUICIOS DE DIVORCIO (FAMILIARES)', subjectName: 'SIN MATERIA', type: 'Estatal' },
+
             // OTROS
         ];
 
@@ -514,10 +520,12 @@ export class SeedService implements OnModuleInit {
     const normalized = this.NormalizeSeedKey(value);
     if (
         normalized === this.NormalizeSeedKey('OTRO') ||
-        normalized === this.NormalizeSeedKey('OTROS') ||
-        normalized === this.NormalizeSeedKey('SIN_MATERIA')
+        normalized === this.NormalizeSeedKey('OTROS')
     ) {
         return 'OTROS';
+    }
+    if (normalized === this.NormalizeSeedKey('SIN_MATERIA')) {
+        return 'SIN MATERIA';
     }
     return value.toUpperCase();
 }

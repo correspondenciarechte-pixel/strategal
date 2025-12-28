@@ -335,6 +335,14 @@ export class SidebarComponent implements OnInit, AfterViewInit {
         return this.AcronymizeUppercasePhrases(normalizedName);
     }
 
+    protected GetFolderDisplayName(folder: SidebarFolder): string {
+        const normalizedName = this.NormalizeSidebarLabels(folder.name);
+        if (folder.id.startsWith('subject-folder-')) {
+            return normalizedName;
+        }
+        return this.AcronymizeUppercasePhrases(normalizedName);
+    }
+
     private NormalizeSidebarLabels(text: string): string {
         if (!text) {
             return text;
