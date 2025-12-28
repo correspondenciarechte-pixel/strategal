@@ -53,6 +53,36 @@
                   "valueType": "TEXTO"
                 }
               ]
+            },
+            {
+              "tableName": "Seguimiento",
+              "description": null,
+              "headers": [
+                {
+                  "headerName": "ID",
+                  "displayOrder": 1,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Nombre del cliente",
+                  "displayOrder": 2,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Expediente",
+                  "displayOrder": 3,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Clasificaci?n",
+                  "displayOrder": 4,
+                  "lagDays": null,
+                  "valueType": "AMBOS"
+                }
+              ]
             }
           ]
         },
@@ -827,6 +857,64 @@
               ]
             }
           ]
+        },
+        {
+          "authorityName": "PROCEDIMIENTOS OTRAS AUTORIDADES",
+          "tables": [
+            {
+              "tableName": "Seguimiento",
+              "description": null,
+              "headers": [
+                {
+                  "headerName": "ID",
+                  "displayOrder": 1,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Nombre del cliente",
+                  "displayOrder": 2,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Expediente",
+                  "displayOrder": 3,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "authorityName": "DOCUMENTACION JURIDICA",
+          "tables": [
+            {
+              "tableName": "Seguimiento",
+              "description": null,
+              "headers": [
+                {
+                  "headerName": "ID",
+                  "displayOrder": 1,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Nombre del cliente",
+                  "displayOrder": 2,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Expediente",
+                  "displayOrder": 3,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                }
+              ]
+            }
+          ]
         }
       ]
     },
@@ -937,6 +1025,36 @@
                   "valueType": "TEXTO"
                 }
               ]
+            },
+            {
+              "tableName": "Seguimiento",
+              "description": null,
+              "headers": [
+                {
+                  "headerName": "ID",
+                  "displayOrder": 1,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Nombre del cliente",
+                  "displayOrder": 2,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Expediente",
+                  "displayOrder": 3,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Clasificaci?n",
+                  "displayOrder": 4,
+                  "lagDays": null,
+                  "valueType": "AMBOS"
+                }
+              ]
             }
           ]
         },
@@ -1006,6 +1124,36 @@
                   "displayOrder": 10,
                   "lagDays": null,
                   "valueType": "TEXTO"
+                }
+              ]
+            },
+            {
+              "tableName": "Seguimiento",
+              "description": null,
+              "headers": [
+                {
+                  "headerName": "ID",
+                  "displayOrder": 1,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Nombre del cliente",
+                  "displayOrder": 2,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Expediente",
+                  "displayOrder": 3,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Clasificaci?n",
+                  "displayOrder": 4,
+                  "lagDays": null,
+                  "valueType": "AMBOS"
                 }
               ]
             }
@@ -1105,6 +1253,94 @@
                 {
                   "headerName": "Estatus",
                   "displayOrder": 15,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                }
+              ]
+            },
+            {
+              "tableName": "Seguimiento",
+              "description": null,
+              "headers": [
+                {
+                  "headerName": "ID",
+                  "displayOrder": 1,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Nombre del cliente",
+                  "displayOrder": 2,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Expediente",
+                  "displayOrder": 3,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Clasificaci?n",
+                  "displayOrder": 4,
+                  "lagDays": null,
+                  "valueType": "AMBOS"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "authorityName": "CD JUDICIAL FEDERAL",
+          "tables": [
+            {
+              "tableName": "Seguimiento",
+              "description": null,
+              "headers": [
+                {
+                  "headerName": "ID",
+                  "displayOrder": 1,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Nombre del cliente",
+                  "displayOrder": 2,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Expediente",
+                  "displayOrder": 3,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "authorityName": "DOCUMENTACION JURIDICA",
+          "tables": [
+            {
+              "tableName": "Seguimiento",
+              "description": null,
+              "headers": [
+                {
+                  "headerName": "ID",
+                  "displayOrder": 1,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Nombre del cliente",
+                  "displayOrder": 2,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Expediente",
+                  "displayOrder": 3,
                   "lagDays": null,
                   "valueType": "TEXTO"
                 }
@@ -1299,6 +1535,36 @@
                   "valueType": "TEXTO"
                 }
               ]
+            },
+            {
+              "tableName": "Seguimiento",
+              "description": null,
+              "headers": [
+                {
+                  "headerName": "ID",
+                  "displayOrder": 1,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Nombre del cliente",
+                  "displayOrder": 2,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Expediente",
+                  "displayOrder": 3,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Clasificaci?n",
+                  "displayOrder": 4,
+                  "lagDays": null,
+                  "valueType": "AMBOS"
+                }
+              ]
             }
           ]
         },
@@ -1448,6 +1714,30 @@
                   "valueType": "FECHA"
                 }
               ]
+            },
+            {
+              "tableName": "Seguimiento",
+              "description": null,
+              "headers": [
+                {
+                  "headerName": "ID",
+                  "displayOrder": 1,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Nombre del cliente",
+                  "displayOrder": 2,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Expediente",
+                  "displayOrder": 3,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                }
+              ]
             }
           ]
         },
@@ -1573,6 +1863,30 @@
                   "valueType": "TEXTO"
                 }
               ]
+            },
+            {
+              "tableName": "Seguimiento",
+              "description": null,
+              "headers": [
+                {
+                  "headerName": "ID",
+                  "displayOrder": 1,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Nombre del cliente",
+                  "displayOrder": 2,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Expediente",
+                  "displayOrder": 3,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                }
+              ]
             }
           ]
         },
@@ -1658,6 +1972,152 @@
                 {
                   "headerName": "Estatus",
                   "displayOrder": 13,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                }
+              ]
+            },
+            {
+              "tableName": "Seguimiento",
+              "description": null,
+              "headers": [
+                {
+                  "headerName": "ID",
+                  "displayOrder": 1,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Nombre del cliente",
+                  "displayOrder": 2,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Expediente",
+                  "displayOrder": 3,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Clasificaci?n",
+                  "displayOrder": 4,
+                  "lagDays": null,
+                  "valueType": "AMBOS"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "authorityName": "CONTROL DE ARRENDAMIENTOS",
+          "tables": [
+            {
+              "tableName": "Seguimiento",
+              "description": null,
+              "headers": [
+                {
+                  "headerName": "ID",
+                  "displayOrder": 1,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Nombre del cliente",
+                  "displayOrder": 2,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Expediente",
+                  "displayOrder": 3,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "authorityName": "SEGUIMIENTO DE ESCRITURACIONES",
+          "tables": [
+            {
+              "tableName": "Seguimiento",
+              "description": null,
+              "headers": [
+                {
+                  "headerName": "ID",
+                  "displayOrder": 1,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Nombre del cliente",
+                  "displayOrder": 2,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Expediente",
+                  "displayOrder": 3,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "authorityName": "CD JUDICIAL ESTATAL - JUICIOS CIVILES Y MERCANTILES",
+          "tables": [
+            {
+              "tableName": "Seguimiento",
+              "description": null,
+              "headers": [
+                {
+                  "headerName": "ID",
+                  "displayOrder": 1,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Nombre del cliente",
+                  "displayOrder": 2,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Expediente",
+                  "displayOrder": 3,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "authorityName": "DOCUMENTACION JURIDICA",
+          "tables": [
+            {
+              "tableName": "Seguimiento",
+              "description": null,
+              "headers": [
+                {
+                  "headerName": "ID",
+                  "displayOrder": 1,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Nombre del cliente",
+                  "displayOrder": 2,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Expediente",
+                  "displayOrder": 3,
                   "lagDays": null,
                   "valueType": "TEXTO"
                 }
@@ -1804,6 +2264,30 @@
                   "valueType": "TEXTO"
                 }
               ]
+            },
+            {
+              "tableName": "Seguimiento",
+              "description": null,
+              "headers": [
+                {
+                  "headerName": "ID",
+                  "displayOrder": 1,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Nombre del cliente",
+                  "displayOrder": 2,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Expediente",
+                  "displayOrder": 3,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                }
+              ]
             }
           ]
         },
@@ -1853,6 +2337,123 @@
                 {
                   "headerName": "Estatus",
                   "displayOrder": 7,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                }
+              ]
+            },
+            {
+              "tableName": "Seguimiento",
+              "description": null,
+              "headers": [
+                {
+                  "headerName": "ID",
+                  "displayOrder": 1,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Nombre del cliente",
+                  "displayOrder": 2,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Expediente",
+                  "displayOrder": 3,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Clasificaci?n",
+                  "displayOrder": 4,
+                  "lagDays": null,
+                  "valueType": "AMBOS"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "authorityName": "CONTROL CORPORATIVO",
+          "tables": [
+            {
+              "tableName": "Seguimiento",
+              "description": null,
+              "headers": [
+                {
+                  "headerName": "ID",
+                  "displayOrder": 1,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Nombre del cliente",
+                  "displayOrder": 2,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Expediente",
+                  "displayOrder": 3,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "authorityName": "EMPRESAS CLIENTES",
+          "tables": [
+            {
+              "tableName": "Seguimiento",
+              "description": null,
+              "headers": [
+                {
+                  "headerName": "ID",
+                  "displayOrder": 1,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Nombre del cliente",
+                  "displayOrder": 2,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Expediente",
+                  "displayOrder": 3,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "authorityName": "DOCUMENTACION JURIDICA",
+          "tables": [
+            {
+              "tableName": "Seguimiento",
+              "description": null,
+              "headers": [
+                {
+                  "headerName": "ID",
+                  "displayOrder": 1,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Nombre del cliente",
+                  "displayOrder": 2,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Expediente",
+                  "displayOrder": 3,
                   "lagDays": null,
                   "valueType": "TEXTO"
                 }
@@ -1944,6 +2545,94 @@
               "tableName": "CD JUDICIAL ESTATAL - JUICIOS FAMILIARES - Seguimiento",
               "description": "Lista de casos activos y su progreso",
               "headers": []
+            },
+            {
+              "tableName": "Seguimiento",
+              "description": null,
+              "headers": [
+                {
+                  "headerName": "ID",
+                  "displayOrder": 1,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Nombre del cliente",
+                  "displayOrder": 2,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Expediente",
+                  "displayOrder": 3,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Clasificaci?n",
+                  "displayOrder": 4,
+                  "lagDays": null,
+                  "valueType": "AMBOS"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "authorityName": "CD JUDICIAL ESTATAL - JUICIOS FAMILIARES",
+          "tables": [
+            {
+              "tableName": "Seguimiento",
+              "description": null,
+              "headers": [
+                {
+                  "headerName": "ID",
+                  "displayOrder": 1,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Nombre del cliente",
+                  "displayOrder": 2,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Expediente",
+                  "displayOrder": 3,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "authorityName": "DOCUMENTACION JURIDICA",
+          "tables": [
+            {
+              "tableName": "Seguimiento",
+              "description": null,
+              "headers": [
+                {
+                  "headerName": "ID",
+                  "displayOrder": 1,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Nombre del cliente",
+                  "displayOrder": 2,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Expediente",
+                  "displayOrder": 3,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                }
+              ]
             }
           ]
         }
@@ -2008,6 +2697,30 @@
                   "valueType": "TEXTO"
                 }
               ]
+            },
+            {
+              "tableName": "Seguimiento",
+              "description": null,
+              "headers": [
+                {
+                  "headerName": "ID",
+                  "displayOrder": 1,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Nombre del cliente",
+                  "displayOrder": 2,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Expediente",
+                  "displayOrder": 3,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                }
+              ]
             }
           ]
         },
@@ -2063,6 +2776,30 @@
                 {
                   "headerName": "Estatus",
                   "displayOrder": 8,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                }
+              ]
+            },
+            {
+              "tableName": "Seguimiento",
+              "description": null,
+              "headers": [
+                {
+                  "headerName": "ID",
+                  "displayOrder": 1,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Nombre del cliente",
+                  "displayOrder": 2,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Expediente",
+                  "displayOrder": 3,
                   "lagDays": null,
                   "valueType": "TEXTO"
                 }
@@ -2126,6 +2863,36 @@
                   "valueType": "TEXTO"
                 }
               ]
+            },
+            {
+              "tableName": "Seguimiento",
+              "description": null,
+              "headers": [
+                {
+                  "headerName": "ID",
+                  "displayOrder": 1,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Nombre del cliente",
+                  "displayOrder": 2,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Expediente",
+                  "displayOrder": 3,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Clasificaci?n",
+                  "displayOrder": 4,
+                  "lagDays": null,
+                  "valueType": "AMBOS"
+                }
+              ]
             }
           ]
         },
@@ -2181,6 +2948,65 @@
                 {
                   "headerName": "Estatus",
                   "displayOrder": 8,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                }
+              ]
+            },
+            {
+              "tableName": "Seguimiento",
+              "description": null,
+              "headers": [
+                {
+                  "headerName": "ID",
+                  "displayOrder": 1,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Nombre del cliente",
+                  "displayOrder": 2,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Expediente",
+                  "displayOrder": 3,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Clasificaci?n",
+                  "displayOrder": 4,
+                  "lagDays": null,
+                  "valueType": "AMBOS"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "authorityName": "DOCUMENTACION JURIDICA",
+          "tables": [
+            {
+              "tableName": "Seguimiento",
+              "description": null,
+              "headers": [
+                {
+                  "headerName": "ID",
+                  "displayOrder": 1,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Nombre del cliente",
+                  "displayOrder": 2,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Expediente",
+                  "displayOrder": 3,
                   "lagDays": null,
                   "valueType": "TEXTO"
                 }
@@ -2272,6 +3098,65 @@
               "tableName": "CD JUDICIAL ESTATAL - JUICIOS MERCANTILES - Seguimiento",
               "description": "Lista de casos activos y su progreso",
               "headers": []
+            },
+            {
+              "tableName": "Seguimiento",
+              "description": null,
+              "headers": [
+                {
+                  "headerName": "ID",
+                  "displayOrder": 1,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Nombre del cliente",
+                  "displayOrder": 2,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Expediente",
+                  "displayOrder": 3,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Clasificaci?n",
+                  "displayOrder": 4,
+                  "lagDays": null,
+                  "valueType": "AMBOS"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "authorityName": "CD JUDICIAL ESTATAL - JUICIOS CIVILES Y MERCANTILES",
+          "tables": [
+            {
+              "tableName": "Seguimiento",
+              "description": null,
+              "headers": [
+                {
+                  "headerName": "ID",
+                  "displayOrder": 1,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Nombre del cliente",
+                  "displayOrder": 2,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Expediente",
+                  "displayOrder": 3,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                }
+              ]
             }
           ]
         }
@@ -2328,6 +3213,36 @@
                   "displayOrder": 7,
                   "lagDays": null,
                   "valueType": "TEXTO"
+                }
+              ]
+            },
+            {
+              "tableName": "Seguimiento",
+              "description": null,
+              "headers": [
+                {
+                  "headerName": "ID",
+                  "displayOrder": 1,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Nombre del cliente",
+                  "displayOrder": 2,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Expediente",
+                  "displayOrder": 3,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Clasificaci?n",
+                  "displayOrder": 4,
+                  "lagDays": null,
+                  "valueType": "AMBOS"
                 }
               ]
             }
@@ -2837,6 +3752,36 @@
                   "valueType": "TEXTO"
                 }
               ]
+            },
+            {
+              "tableName": "Seguimiento",
+              "description": null,
+              "headers": [
+                {
+                  "headerName": "ID",
+                  "displayOrder": 1,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Nombre del cliente",
+                  "displayOrder": 2,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Expediente",
+                  "displayOrder": 3,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Clasificaci?n",
+                  "displayOrder": 4,
+                  "lagDays": null,
+                  "valueType": "AMBOS"
+                }
+              ]
             }
           ]
         },
@@ -3008,7 +3953,6 @@
               "tableName": "Documentación jurídica",
               "description": "Monitoreo",
               "headers": [
-            
                 {
                   "headerName": "ID",
                   "displayOrder": 1,
@@ -3060,6 +4004,65 @@
                 {
                   "headerName": "Estatus",
                   "displayOrder": 7,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                }
+              ]
+            },
+            {
+              "tableName": "Seguimiento",
+              "description": null,
+              "headers": [
+                {
+                  "headerName": "ID",
+                  "displayOrder": 1,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Nombre del cliente",
+                  "displayOrder": 2,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Expediente",
+                  "displayOrder": 3,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Clasificaci?n",
+                  "displayOrder": 4,
+                  "lagDays": null,
+                  "valueType": "AMBOS"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "authorityName": "DOCUMENTACION JURIDICA",
+          "tables": [
+            {
+              "tableName": "Seguimiento",
+              "description": null,
+              "headers": [
+                {
+                  "headerName": "ID",
+                  "displayOrder": 1,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Nombre del cliente",
+                  "displayOrder": 2,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Expediente",
+                  "displayOrder": 3,
                   "lagDays": null,
                   "valueType": "TEXTO"
                 }
