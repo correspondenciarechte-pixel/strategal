@@ -47,7 +47,7 @@
                     <div class="nav-folder-icon">
                         <i [class]="'bi ' + folder.icon"></i>
                     </div>
-                    <span class="nav-folder-name">{{ folder.name }}</span>
+                    <span class="nav-folder-name">{{ GetDisplayName(folder.name) }}</span>
                     <i class="nav-folder-arrow bi bi-chevron-down ms-auto"></i>
                 </button>
             }
@@ -66,7 +66,7 @@
                     <div class="nav-item-icon">
                         <i [class]="'bi ' + item.icon"></i>
                     </div>
-                    <span class="nav-item-name">{{ item.name }}</span>
+                    <span class="nav-item-name">{{ GetDisplayName(item.name) }}</span>
                     @if (item.badge) {
                     <span [class]="GetBadgeClasses(item.badgeColor)" class="nav-item-badge">
                         {{ item.badge }}

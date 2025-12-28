@@ -330,6 +330,22 @@ export class SidebarComponent implements OnInit, AfterViewInit {
         }
     }
 
+    protected GetDisplayName(name: string): string {
+        const normalizedName = this.NormalizeSidebarLabels(name);
+        return this.AcronymizeUppercasePhrases(normalizedName);
+    }
+
+    private NormalizeSidebarLabels(text: string): string {
+        if (!text) {
+            return text;
+        }
+
+        let normalized = text;
+        normalized = normalized.replace(/\bseguimiento\b/gi, 'Seguimiento');
+        normalized = normalized.replace(/\binfo\.?\s*expedientes\b/gi, 'Info. expedientes');
+        return normalized;
+    }
+
     private GetShortAuthorityName(authorityName: string): string {
         // Ajuste puntual para la autoridad mercantil con nombre largo
         if (authorityName.toUpperCase().includes('CD JUDICIAL ESTATAL') && authorityName.toUpperCase().includes('MERCANTILES')) {
@@ -352,12 +368,99 @@ export class SidebarComponent implements OnInit, AfterViewInit {
             return text.substring(0, 6).toUpperCase();
         }
 
+        if (words.length === 1) {
+            const word = words[0];
+            return this.IsAllCapsWord(word) ? word : word.substring(0, 6);
+        }
+
         const acronym = words
             .map(word => word.charAt(0).toUpperCase())
             .join('')
             .substring(0, 6);
 
         return acronym || text.substring(0, 6).toUpperCase();
+    }
+
+    private AcronymizeUppercasePhrases(text: string): string {
+        if (!text) {
+            return text;
+        }
+
+        const segments = text.split(/\s+-\s+/);
+        const transformed = segments.map(segment => this.AcronymizeUppercaseWords(segment));
+        return transformed.join(' - ');
+    }
+
+    private AcronymizeUppercaseWords(text: string): string {
+        const tokens = text.match(/[A-Za-z]+|[^A-Za-z]+/g);
+        if (!tokens) {
+            return text;
+        }
+
+        let result = '';
+        let groupWords: string[] = [];
+        let pendingSeparator = '';
+
+        const flushGroup = (): void => {
+            if (groupWords.length === 0) {
+                return;
+            }
+
+            if (groupWords.length === 1) {
+                result += groupWords[0];
+            } else {
+                const acronym = groupWords
+                    .map(word => word.length <= 2 ? word : word.charAt(0))
+                    .join('');
+                result += acronym;
+            }
+
+            groupWords = [];
+        };
+
+        for (const token of tokens) {
+            if (this.IsWordToken(token)) {
+                if (this.IsAllCapsWord(token)) {
+                    groupWords.push(token);
+                } else {
+                    flushGroup();
+                    result += pendingSeparator;
+                    pendingSeparator = '';
+                    result += token;
+                }
+                continue;
+            }
+
+            if (groupWords.length > 0) {
+                if (this.IsSpaceOnly(token)) {
+                    pendingSeparator += token;
+                } else {
+                    flushGroup();
+                    result += pendingSeparator;
+                    pendingSeparator = '';
+                    result += token;
+                }
+            } else {
+                result += token;
+            }
+        }
+
+        flushGroup();
+        result += pendingSeparator;
+
+        return result;
+    }
+
+    private IsWordToken(token: string): boolean {
+        return /^[A-Za-z]+$/.test(token);
+    }
+
+    private IsAllCapsWord(word: string): boolean {
+        return word === word.toUpperCase() && word !== word.toLowerCase();
+    }
+
+    private IsSpaceOnly(token: string): boolean {
+        return /^\s+$/.test(token);
     }
 
     ngOnInit(): void {
