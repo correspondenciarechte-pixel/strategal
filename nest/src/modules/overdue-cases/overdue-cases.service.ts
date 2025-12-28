@@ -345,6 +345,12 @@ export class OverdueCasesService {
         date.setHours(0, 0, 0, 0);
         return date;
       }
+      const createdAt = (lastTracking as any).createdAt;
+      if (createdAt) {
+        const date = new Date(createdAt);
+        date.setHours(0, 0, 0, 0);
+        return date;
+      }
       return null;
     }
 
