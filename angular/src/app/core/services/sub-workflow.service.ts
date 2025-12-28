@@ -30,6 +30,7 @@ export interface SubWorkflowRow {
   nombreCliente?: string;
   clientId?: number;
   isOverdue?: boolean;
+  room?: { id: number; roomName: string; roomNumber?: number | null } | null;
   values: Record<string, SubWorkflowCellEntry[]>;
 }
 

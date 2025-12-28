@@ -140,8 +140,8 @@ export class SeedService implements OnModuleInit {
                 { name: 'Socio', description: 'Acceso total a todos los m?dulos y datos', accessLevel: 100 },
                 { name: 'Gerente', description: 'Acceso a todos los proyectos', accessLevel: 90 },
                 { name: 'Abogado', description: 'Acceso a todos los proyectos por materia', accessLevel: 70 },
-                { name: 'Auxiliar jur?dico', description: 'Acceso solo a tareas o documentos asignados', accessLevel: 40 },
-                { name: 'Administraci?n y tesorer?a', description: 'Acceso total a los m?dulos de pagos, ingresos, facturaci?n y cierres de proyectos', accessLevel: 80 },
+                { name: 'Auxiliar juridico', description: 'Acceso solo a tareas o documentos asignados', accessLevel: 40 },
+                { name: 'Administración y tesorería', description: 'Acceso total a los módulos de pagos, ingresos, facturación y cierres de proyectos', accessLevel: 80 },
                 { name: 'Usuario invitado', description: 'Acceso limitado, lectura de informacion compartida', accessLevel: 10 },
             ];
             // =========================================================================
@@ -418,6 +418,7 @@ export class SeedService implements OnModuleInit {
             { name: 'CD JUDICIAL ESTATAL - JUICIOS DE DIVORCIO (FAMILIARES)', subjectName: 'SIN MATERIA', type: 'Estatal' },
 
             // OTROS
+            { name: 'OTRO', subjectName: 'OTROS', type: 'Estatal' },
         ];
 
         const authorityIds = new Map<string, number>();
@@ -846,7 +847,7 @@ export class SeedService implements OnModuleInit {
             { name: 'Tareas', description: 'Documentos relacionados con tareas asignadas', category: 'Operacional', order: 2 },
             { name: 'Seguimiento', description: 'Seguimiento de expedientes', category: 'Legal', order: 3 },
             { name: 'Agregados al expediente', description: 'Documentos agregados directamente al expediente', category: 'General', order: 4 },
-            { name: 'Correcciones Hechas Por Encargado/a', description: 'Correcciones realizadas por quien asign? la tarea', category: 'Operacional', order: 5 }
+            { name: 'Correcciones Hechas Por Encargado/a', description: 'Correcciones realizadas por quien asigno la tarea', category: 'Operacional', order: 5 }
         ];
 
         for (const documentTypeData of documentTypesData) {

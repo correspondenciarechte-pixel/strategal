@@ -299,10 +299,12 @@
     text-align: left;
     font-weight: 600;
     border-bottom: 2px solid #e0e0e0;
-    white-space: nowrap;
+    white-space: normal;
     font-size: 12px;
     min-height: 44px;
     vertical-align: middle;
+    line-height: 0.7;
+    overflow-wrap: anywhere;
     
     &:nth-child(1) {
       min-width: 140px;

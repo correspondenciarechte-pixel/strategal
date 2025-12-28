@@ -26,6 +26,7 @@ interface CaseFile {
   isOverdue?: boolean;
   subject?: { id: number; name: string };
   client?: { id: number; name: string };
+  room?: { id: number; roomName: string; roomNumber?: number | null } | null;
   isLandlord?: boolean | null;
 }
 
@@ -40,6 +41,7 @@ interface TrackingData {
   nombreCliente: string;
   ubicacion: string;
   observaciones: string;
+  room?: { id: number; roomName: string; roomNumber?: number | null } | null;
   isOverdue?: boolean;
   _clientId?: number;
   _cellEntries: Record<string, TrackingCellView[]>;
@@ -280,6 +282,7 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
       expediente: normalizedCaseNumber || 'N/A',
       ubicacion: caseFile.location || 'Sin ubicación',
       observaciones: caseFile.observations || 'Sin observaciones',
+      room: caseFile.room ?? null,
       isOverdue: caseFile.isOverdue || false,
       _clientId: caseFile.client?.id,
       nombreCliente: caseFile.client?.name || 'Cliente',
@@ -561,7 +564,7 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
 
   protected IsEditableHeader(headerName: string): boolean {
     const nonEditable = ['ID', 'Expediente', 'Nombre del cliente', 'Ubicación', 'Observaciones'];
-    return !nonEditable.includes(headerName);
+    return !nonEditable.includes(headerName) && !this.IsRoomHeader(headerName);
   }
 
   AddNewRecord(event?: Event): void {
@@ -1040,6 +1043,26 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
       return item.nombreCliente;
     }
     return '';
+  }
+
+  protected IsRoomHeader(headerName: string): boolean {
+    return headerName.toLowerCase().includes('sala');
+  }
+
+  protected GetRoomValue(item: TrackingData): string {
+    return this.FormatRoomLabel(item.room);
+  }
+
+  private FormatRoomLabel(
+    room?: { roomName: string; roomNumber?: number | null } | null,
+  ): string {
+    if (!room || !room.roomName) {
+      return 'Sin sala';
+    }
+    const numberLabel = room.roomNumber !== null && room.roomNumber !== undefined
+      ? ` (Sala ${room.roomNumber})`
+      : '';
+    return `${room.roomName}${numberLabel}`;
   }
 
   protected GetLinkableRoute(headerName: string, item: TrackingData): any[] {

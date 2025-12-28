@@ -16,6 +16,9 @@
     min-height: 44px;
     vertical-align: middle;
     position: relative;
+    white-space: normal;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
   }
 
   .table-row {

@@ -719,6 +719,7 @@ export class CaseFilesService {
         .leftJoinAndSelect('caseFile.users', 'user')
         .leftJoinAndSelect('user.role', 'role')
         .leftJoinAndSelect('caseFile.extraInfo', 'extraInfo')
+        .leftJoinAndSelect('caseFile.room', 'room')
         .select([
           'caseFile.id',
           'caseFile.caseNumber',
@@ -730,6 +731,9 @@ export class CaseFilesService {
           'caseFile.statusColor',
           'caseFile.isOverdue',
           'caseFile.isLandlord',
+          'room.id',
+          'room.roomName',
+          'room.roomNumber',
           'subject.id',
           'subject.name',
           'authority.id',
@@ -826,6 +830,7 @@ export class CaseFilesService {
         .leftJoinAndSelect('caseFile.subject', 'subject') 
         .leftJoinAndSelect('caseFile.client', 'client')
         .leftJoinAndSelect('caseFile.extraInfo', 'extraInfo')
+        .leftJoinAndSelect('caseFile.room', 'room')
         .select([
           'caseFile.id',
           'caseFile.caseNumber',
@@ -836,6 +841,9 @@ export class CaseFilesService {
           'caseFile.lastUpdateDate',
           'caseFile.statusColor',
           'caseFile.isOverdue',
+          'room.id',
+          'room.roomName',
+          'room.roomNumber',
           'subject.id',        
           'subject.name',
           'caseFile.isLandlord',

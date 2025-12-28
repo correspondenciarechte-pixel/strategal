@@ -163,6 +163,9 @@
               @else if (header.headerName === 'Nombre del cliente' && !item._clientId) {
                 <span>{{ item.nombreCliente }}</span>
               }
+              @else if (IsRoomHeader(header.headerName)) {
+                <span>{{ GetRoomValue(item) }}</span>
+              }
               @else if (header.headerName === 'Ubicación') {
                 <span>{{ item.ubicacion }}</span>
               }

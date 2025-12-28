@@ -30,12 +30,12 @@
         <div class="expediente-card-body">
           <div class="card-row checkbox-row">
             <div class="card-col">
-              <label class="checkbox-label">
-                <input type="checkbox" [(ngModel)]="record.generarTarea" [disabled]="checkboxesDisabled">
+             <label class="checkbox-label">
+                <input type="checkbox" [(ngModel)]="record.generarTarea" [disabled]="true">
                 <i class="bi" [class.bi-square]="!record.generarTarea" [class.bi-check-square-fill]="record.generarTarea"></i>
                 {{ record.generarTareaLabel || 'Generar tarea' }}
               </label>
-            </div>
+            </div> 
             <div class="card-col subworkflow-col" *ngIf="hasSubWorkflowTables">
               <select 
                 class="form-select subworkflow-select" 

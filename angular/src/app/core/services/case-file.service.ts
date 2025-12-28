@@ -54,6 +54,7 @@ export interface CaseFileInformation {
   location: string;
   observations: string; 
   isLandlord?: boolean | null;
+  room?: { id: number; roomName: string; roomNumber?: number | null } | null;
   extraInfo?: CaseFileExtraInfo | null;
 }
 

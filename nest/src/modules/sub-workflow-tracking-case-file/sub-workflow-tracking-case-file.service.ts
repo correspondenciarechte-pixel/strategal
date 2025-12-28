@@ -44,6 +44,7 @@ interface SubWorkflowTableData {
     nombreCliente?: string;
     clientId?: number;
     isOverdue?: boolean;
+    room?: { id: number; roomName: string; roomNumber?: number | null } | null;
     values: Record<string, SubWorkflowCellEntryDto[]>;
   }>;
   totalResults: number;
@@ -141,11 +142,15 @@ export class SubWorkflowTrackingCaseFileService {
     const caseFileQueryBuilder = this.caseFileRepository
       .createQueryBuilder('caseFile')
       .leftJoinAndSelect('caseFile.client', 'client')
+      .leftJoinAndSelect('caseFile.room', 'room')
       .where('caseFile.id IN (:...caseFileIds)', { caseFileIds })
       .select([
         'caseFile.id',
         'caseFile.caseNumber',
         'caseFile.isOverdue',
+        'room.id',
+        'room.roomName',
+        'room.roomNumber',
         'client.id',
         'client.name',
       ]);
@@ -160,14 +165,24 @@ export class SubWorkflowTrackingCaseFileService {
 
     const caseFiles = await caseFileQueryBuilder.getMany();
 
-    const caseFileInfoMap = new Map<number, { caseNumber: string; clientId?: number; clientName?: string; isOverdue?: boolean }>();
+    const caseFileInfoMap = new Map<number, {
+      caseNumber: string;
+      clientId?: number;
+      clientName?: string;
+      isOverdue?: boolean;
+      room?: { id: number; roomName: string; roomNumber?: number | null } | null;
+    }>();
     caseFiles.forEach(cf => {
       const client = (cf as any).client;
+      const room = (cf as any).room;
       caseFileInfoMap.set(cf.id, {
         caseNumber: cf.caseNumber || 'N/A',
         clientId: client?.id,
         clientName: client?.name || 'Sin cliente',
         isOverdue: cf.isOverdue || false,
+        room: room
+          ? { id: room.id, roomName: room.roomName, roomNumber: room.roomNumber }
+          : null,
       });
     });
 
@@ -179,6 +194,7 @@ export class SubWorkflowTrackingCaseFileService {
         nombreCliente: caseFileInfo?.clientName,
         clientId: caseFileInfo?.clientId,
         isOverdue: caseFileInfo?.isOverdue || false,
+        room: caseFileInfo?.room ?? null,
       values: rowsMap.get(caseFileId) ?? {},
       };
     });

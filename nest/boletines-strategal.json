@@ -3166,7 +3166,7 @@
       "subjectName": "OTRO",
       "authorities": [
         {
-          "authorityName": null,
+          "authorityName": "OTRO",
           "tables": [
             {
               "tableName": "Documentación jurídica no clasificada en lo anterior",

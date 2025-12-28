@@ -34,6 +34,7 @@ interface SubWorkflowRowView {
   nombreCliente?: string;
   clientId?: number;
   isOverdue?: boolean;
+  room?: { id: number; roomName: string; roomNumber?: number | null } | null;
   values: Record<string, SubWorkflowCellEntry[]>;
   _cellEntries: Record<string, SubWorkflowCellView[]>;
   _originalEntries?: Record<string, SubWorkflowCellView[]>;
@@ -532,7 +533,10 @@ export class SubWorkflowBoardComponent implements OnInit, OnDestroy {
   }
 
   protected IsNonEditableHeader(headerName: string): boolean {
-    return headerName === 'ID' || headerName === 'Expediente' || headerName === 'Nombre del cliente';
+    return headerName === 'ID'
+      || headerName === 'Expediente'
+      || headerName === 'Nombre del cliente'
+      || this.IsRoomHeader(headerName);
   }
 
   protected IsValidDateFormat(value: string): boolean {
@@ -924,8 +928,24 @@ export class SubWorkflowBoardComponent implements OnInit, OnDestroy {
       case 'ID':
         return row.caseFileId.toString();
       default:
-        return null;
+        return this.IsRoomHeader(headerName) ? this.FormatRoomLabel(row.room) : null;
     }
+  }
+
+  protected IsRoomHeader(headerName: string): boolean {
+    return headerName.toLowerCase().includes('sala');
+  }
+
+  private FormatRoomLabel(
+    room?: { roomName: string; roomNumber?: number | null } | null,
+  ): string {
+    if (!room || !room.roomName) {
+      return 'Sin sala';
+    }
+    const numberLabel = room.roomNumber !== null && room.roomNumber !== undefined
+      ? ` (Sala ${room.roomNumber})`
+      : '';
+    return `${room.roomName}${numberLabel}`;
   }
 
   protected NavigateToRoute(headerName: string, row: SubWorkflowRowView, event?: Event): void {
@@ -1189,6 +1209,7 @@ export class SubWorkflowBoardComponent implements OnInit, OnDestroy {
         nombreCliente: row.nombreCliente,
         clientId: row.clientId,
         isOverdue: row.isOverdue || false,
+        room: row.room ?? null,
         values,
         _cellEntries: cellEntries,
         _caseNumberInput: normalizedCaseNumber,
