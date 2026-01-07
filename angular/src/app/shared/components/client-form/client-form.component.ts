@@ -35,7 +35,7 @@ export class ClientFormComponent implements OnInit, OnChanges {
       name: ['', [Validators.required, Validators.minLength(2)]],
       email: ['', [Validators.required, Validators.email]],
       phoneNumber: [''],
-      address: ['']
+      observations: ['']
     });
   }
 
@@ -108,7 +108,7 @@ export class ClientFormComponent implements OnInit, OnChanges {
             name: client.name || '',
             email: client.email || '',
             phoneNumber: phoneValue,
-            address: client.address || ''
+            observations: client.observations || ''
           });
           
           this.cdr.markForCheck();
@@ -138,7 +138,7 @@ export class ClientFormComponent implements OnInit, OnChanges {
       name: '',
       email: '',
       phoneNumber: '',
-      address: ''
+      observations: ''
     });
     this.clientForm.markAsPristine();
     this.clientForm.markAsUntouched();
@@ -221,7 +221,7 @@ export class ClientFormComponent implements OnInit, OnChanges {
       name: formValue.name.trim(),
       email: formValue.email.trim().toLowerCase(),
       phoneNumber: this.FormatPhoneNumber(formValue.phoneNumber),
-      address: formValue.address?.trim() || undefined
+      observations: formValue.observations?.trim() || undefined
     };
 
     if (this.isEditMode && this.clientId) {

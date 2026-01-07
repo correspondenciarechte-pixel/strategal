@@ -110,7 +110,7 @@ export class CaseFormsComponent implements OnInit, OnChanges {
       newClientPhone: [{ value: '', disabled: true }],
       isDirectAppeal: [null],
       sourceCaseNumber: [''],
-      newClientAddress: [{ value: '', disabled: true }],
+      newClientObservations: [{ value: '', disabled: true }],
       isLandlord: [null]
     });
   }
@@ -295,7 +295,7 @@ export class CaseFormsComponent implements OnInit, OnChanges {
           clientId: caseData.client.id,
           newClientEmail: caseData.client.email,
           newClientPhone: phoneValue,
-          newClientAddress: (caseData.client as any).address || ''
+          newClientObservations: (caseData.client as any).observations || ''
         });
         this.caseForm.get('clientSearch')?.disable();
         this.EnableNewClientFields(false, caseData.client as any);
@@ -497,20 +497,20 @@ export class CaseFormsComponent implements OnInit, OnChanges {
   private EnableNewClientFields(enable: boolean, client: Client | null = null): void {
     const emailControl = this.caseForm.get('newClientEmail');
     const phoneControl = this.caseForm.get('newClientPhone');
-    const addressControl = this.caseForm.get('newClientAddress');
+    const observationsControl = this.caseForm.get('newClientObservations');
 
-    if (emailControl && phoneControl && addressControl) {
+    if (emailControl && phoneControl && observationsControl) {
       if (enable) {
         emailControl.enable();
         phoneControl.enable();
-        addressControl.enable();
+        observationsControl.enable();
         emailControl.reset();
         phoneControl.reset();
-        addressControl.reset();
+        observationsControl.reset();
       } else if (client) {
         emailControl.disable();
         phoneControl.disable();
-        addressControl.disable();
+        observationsControl.disable();
         emailControl.setValue(client.email);
         let phoneValue = client.phoneNumber || '';
         if (phoneValue.startsWith('+52')) {
@@ -519,11 +519,11 @@ export class CaseFormsComponent implements OnInit, OnChanges {
           phoneValue = phoneValue.substring(2);
         }
         phoneControl.setValue(phoneValue);
-        addressControl.setValue(client.address || '');
+        observationsControl.setValue(client.observations || '');
       } else {
         emailControl.disable();
         phoneControl.disable();
-        addressControl.disable();
+        observationsControl.disable();
       }
     }
   }
@@ -657,8 +657,8 @@ export class CaseFormsComponent implements OnInit, OnChanges {
         if (formattedPhone) {
           formData.append('newClient[phoneNumber]', formattedPhone);
         }
-        if (formValues.newClientAddress) {
-          formData.append('newClient[address]', formValues.newClientAddress);
+        if (formValues.newClientObservations) {
+          formData.append('newClient[observations]', formValues.newClientObservations);
         }
       }
     }

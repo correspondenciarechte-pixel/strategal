@@ -103,10 +103,10 @@
                     <td>{{ client.email }}</td>
                     <td>{{ client.phoneNumber }}</td>
                     <td>
-                      <span *ngIf="client.address; else noAddress" class="address-text">
-                        {{ client.address }}
+                      <span *ngIf="client.observations; else noObservations" class="address-text">
+                        {{ client.observations }}
                       </span>
-                      <ng-template #noAddress>
+                      <ng-template #noObservations>
                         <span class="text-muted">-</span>
                       </ng-template>
                     </td>

@@ -27,12 +27,12 @@ export class UpdateClientDto {
   phoneNumber?: string;
 
   @ApiPropertyOptional({ 
-    description: 'Dirección del cliente',
-    example: 'Calle Principal 123, Ciudad, Estado'
+    description: 'Observaciones del cliente',
+    example: 'Cliente preferencial, requiere seguimiento especial'
   })
   @IsOptional()
   @IsString()
-  address?: string;
+  observations?: string;
 }
 
 

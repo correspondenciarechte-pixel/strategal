@@ -115,7 +115,7 @@ export class ClientsService {
       name: client.name,
       email: client.email,
       phoneNumber: client.phoneNumber,
-      address: client.address || null,
+      observations: client.observations || null,
       createdAt: client.createdAt,
       caseFilesCount:
         typeof (client as any).caseFilesCount === 'number'

@@ -16,6 +16,6 @@ export class CreateClientDto {
 
   @IsString()
   @IsOptional()
-  address?: string;
+  observations?: string;
 
 }
