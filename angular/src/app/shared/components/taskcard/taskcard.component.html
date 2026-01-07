@@ -151,14 +151,17 @@
         <div class="step-content" *ngIf="currentStep === 1">
           <div class="row mb-3">
             <div class="col-md-12">
-              <label for="title" class="form-label">Título de la tarea <span class="text-danger">*</span></label>
+              <label for="title" class="form-label">
+                Título de la tarea 
+                <span class="text-danger" *ngIf="mode !== 'save-to-template'">*</span>
+              </label>
               <input type="text" 
                      class="form-control" 
                      id="title"
                      formControlName="title" 
                      placeholder="Nombre de la tarea"
-                     [class.is-invalid]="taskForm.get('title')?.invalid && taskForm.get('title')?.touched">
-              <div *ngIf="taskForm.get('title')?.invalid && taskForm.get('title')?.touched" 
+                     [class.is-invalid]="mode !== 'save-to-template' && taskForm.get('title')?.invalid && taskForm.get('title')?.touched">
+              <div *ngIf="mode !== 'save-to-template' && taskForm.get('title')?.invalid && taskForm.get('title')?.touched" 
                    class="invalid-feedback">
                 El título de la tarea es requerido
               </div>
@@ -246,12 +249,16 @@
 
           <div class="row mb-3">
             <div class="col-md-6">
-              <label for="priority" class="form-label">Prioridad <span class="text-danger">*</span></label>
+              <label for="priority" class="form-label">
+                Prioridad 
+                <span class="text-danger" *ngIf="mode !== 'save-to-template'">*</span>
+              </label>
               <select class="form-select" 
                       id="priority"
                       formControlName="priority" 
                       [disabled]="loadingPriorities"
-                      [class.is-invalid]="taskForm.get('priority')?.invalid && taskForm.get('priority')?.touched">
+                      [class.is-invalid]="mode !== 'save-to-template' && taskForm.get('priority')?.invalid && taskForm.get('priority')?.touched">
+                <option [ngValue]="null">Sin prioridad</option>
                 @if (loadingPriorities) {
                   <option [ngValue]="null" disabled>Cargando prioridades...</option>
                 } @else if (priorities.length > 0) {
@@ -264,7 +271,7 @@
                   <option [ngValue]="null" disabled>No hay prioridades disponibles</option>
                 }
               </select>
-              <div *ngIf="taskForm.get('priority')?.invalid && taskForm.get('priority')?.touched" 
+              <div *ngIf="mode !== 'save-to-template' && taskForm.get('priority')?.invalid && taskForm.get('priority')?.touched" 
                    class="invalid-feedback">
                 La prioridad es requerida
               </div>
@@ -598,7 +605,7 @@
                 type="button" 
                 class="btn btn-primary" 
                 (click)="OnSubmit()"
-                [disabled]="taskForm.invalid || submitting">
+                [disabled]="(mode !== 'save-to-template' && taskForm.invalid) || submitting">
           <span *ngIf="submitting" class="spinner-border spinner-border-sm me-2" role="status"></span>
           <i *ngIf="!submitting" class="bi bi-plus-circle me-2"></i>
           {{ submitting ? 'Guardando...' : (mode === 'save-to-template' ? 'Guardar en plantilla' : 'Crear tarea') }}
