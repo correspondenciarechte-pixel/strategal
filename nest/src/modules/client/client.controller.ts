@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Patch, Query, UseGuards, Body, HttpCode, HttpStatus, ConflictException } from '@nestjs/common';
+import { Controller, Get, Post, Patch, Query, UseGuards, Body, HttpCode, HttpStatus } from '@nestjs/common';
 import { Param, ParseIntPipe } from '@nestjs/common';
 import { ClientsService } from './client.service';
 import { AuthGuard } from '../user-access-tokens/jwt.guard';
@@ -36,21 +36,13 @@ export class ClientsController {
   @ApiBody({ type: CreateClientDto })
   @ApiResponse({ status: 201, description: 'Cliente creado correctamente' })
   @ApiResponse({ status: 400, description: 'Datos de entrada inválidos' })
-  @ApiResponse({ status: 409, description: 'El email ya está en uso' })
   async Create(@Body() createClientDto: CreateClientDto) {
-    try {
-      const data = await this.clientsService.Create(createClientDto);
-      return {
-        success: true,
-        message: 'Cliente creado exitosamente',
-        data,
-      };
-    } catch (error) {
-      if (error.code === '23505' || error.code === 'ER_DUP_ENTRY') {
-        throw new ConflictException('El correo electrónico ya está en uso');
-      }
-      throw error;
-    }
+    const data = await this.clientsService.Create(createClientDto);
+    return {
+      success: true,
+      message: 'Cliente creado exitosamente',
+      data,
+    };
   }
 
   @Patch(':id')
@@ -61,21 +53,13 @@ export class ClientsController {
   @ApiResponse({ status: 200, description: 'Cliente actualizado correctamente' })
   @ApiResponse({ status: 400, description: 'Datos de entrada inválidos' })
   @ApiResponse({ status: 404, description: 'Cliente no encontrado' })
-  @ApiResponse({ status: 409, description: 'El email ya está en uso' })
   async Update(@Param('id', ParseIntPipe) id: number, @Body() updateClientDto: UpdateClientDto) {
-    try {
-      const data = await this.clientsService.Update(id, updateClientDto);
-      return {
-        success: true,
-        message: 'Cliente actualizado exitosamente',
-        data,
-      };
-    } catch (error) {
-      if (error.code === '23505' || error.code === 'ER_DUP_ENTRY') {
-        throw new ConflictException('El correo electrónico ya está en uso');
-      }
-      throw error;
-    }
+    const data = await this.clientsService.Update(id, updateClientDto);
+    return {
+      success: true,
+      message: 'Cliente actualizado exitosamente',
+      data,
+    };
   }
 
   @Get(':id')
