@@ -65,7 +65,7 @@
               <th>Abogado</th>
               <th>Contacto</th>
               <th>Correo electrónico</th>
-              <th>Domicilio</th>
+              <th>Observaciones</th>
               <th>Datos de identificación</th>
               <th>Actos impugnados</th>
               <th>Firma</th>
@@ -82,7 +82,7 @@
               <td>{{ GetMainLawyerName(item) }}</td>
               <td>{{ item.client?.phoneNumber || '-' }}</td>
               <td>{{ item.client?.email || '-' }}</td>
-              <td>{{ item.client?.address || '-' }}</td> 
+              <td>{{ item.client?.observations || '-' }}</td> 
               
               <td>
                 <div class="editable-cell" [class.saving]="IsSaving(item, 'identificationData')" (click)="StartEdit(item, 'identificationData')">

@@ -742,7 +742,7 @@ export class CaseFilesService {
           'client.name',
           'client.phoneNumber',
           'client.email',
-          'client.address',
+          'client.observations',
           'user.id',
           'user.firstName',
           'user.lastName',

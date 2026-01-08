@@ -23,9 +23,9 @@
                   <span class="label">Teléfono:</span>
                   <span class="value">{{ clientDetail()?.phoneNumber }}</span>
                 </div>
-                <div class="field" *ngIf="clientDetail()?.address">
-                  <span class="label">Domicilio:</span>
-                  <span class="value">{{ clientDetail()?.address }}</span>
+                <div class="field" *ngIf="clientDetail()?.observations">
+                  <span class="label">Observaciones:</span>
+                  <span class="value">{{ clientDetail()?.observations }}</span>
                 </div>
                 <div class="field" *ngIf="clientDetail()?.createdAt">
                   <span class="label">Creado:</span>

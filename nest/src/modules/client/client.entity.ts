@@ -9,14 +9,14 @@ export class Client {
   @Column({ type: 'varchar' })
   name: string;
 
-  @Column({ type: 'varchar', unique: true })
+  @Column({ type: 'varchar' })
   email: string;
 
   @Column({ type: 'varchar', nullable: true })
   phoneNumber: string;
 
   @Column({ type: 'varchar', nullable: true })
-  address: string;
+  observations: string;
 
   @CreateDateColumn()
   createdAt: Date;

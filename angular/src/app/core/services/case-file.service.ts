@@ -32,7 +32,7 @@ export interface CaseFileClient {
   name: string;
   phoneNumber: string;
   email: string;
-  address: string;
+  observations: string;
 }
 
 export interface CaseFileUser { 
@@ -181,7 +181,7 @@ export interface ClientDetail {
   name: string;
   phoneNumber?: string;
   email?: string;
-  address?: string;
+  observations?: string;
   createdAt?: string;
 }
 

@@ -138,9 +138,19 @@ export class TaskcardComponent implements OnInit, AfterViewInit, OnDestroy {
       this.totalSteps = 5;
       this.currentStep = 0; // Start at template data step
       await this.LoadSubjects();
+      // En modo plantilla, hacer title y priority opcionales
+      this.taskForm.get('title')?.clearValidators();
+      this.taskForm.get('priority')?.clearValidators();
+      this.taskForm.get('title')?.updateValueAndValidity({ emitEvent: false });
+      this.taskForm.get('priority')?.updateValueAndValidity({ emitEvent: false });
     } else {
       this.totalSteps = 4;
       this.currentStep = 1;
+      // En modo crear tarea, mantener validaciones requeridas
+      this.taskForm.get('title')?.setValidators([Validators.required]);
+      this.taskForm.get('priority')?.setValidators([Validators.required]);
+      this.taskForm.get('title')?.updateValueAndValidity({ emitEvent: false });
+      this.taskForm.get('priority')?.updateValueAndValidity({ emitEvent: false });
     }
     
     // Load template data if editing
@@ -801,7 +811,7 @@ async RemoveRequisito(index: number, section: string = 'requisitos'): Promise<vo
     }
 
     // Final submission - estamos en el último paso del formulario de tarea
-    if (!this.taskForm.valid) {
+    if (this.mode !== 'save-to-template' && !this.taskForm.valid) {
       this.MarkFormGroupTouched();
       return;
     }
@@ -838,8 +848,11 @@ async RemoveRequisito(index: number, section: string = 'requisitos'): Promise<vo
       return { isValid: false, errorMessage: 'Usuario no autenticado' };
     }
 
-    if (!priority || !priorityId) {
-      return { isValid: false, errorMessage: 'Por favor selecciona una prioridad válida' };
+    // En modo plantilla, la prioridad es opcional
+    if (this.mode !== 'save-to-template') {
+      if (!priority || !priorityId) {
+        return { isValid: false, errorMessage: 'Por favor selecciona una prioridad válida' };
+      }
     }
     
     return { 
@@ -889,9 +902,11 @@ private async BuildTaskDataFromForm(formData: any): Promise<any> {
 
 
  private async ProcessTaskSubmission(taskData: any, caseId?: number): Promise<void> {
-  if (!this.taskService.ValidateTaskData(taskData)) {
-    this.HandleSubmissionError('Por favor completa todos los campos requeridos');
-    return;
+  if (this.mode !== 'save-to-template') {
+    if (!this.taskService.ValidateTaskData(taskData)) {
+      this.HandleSubmissionError('Por favor completa todos los campos requeridos');
+      return;
+    }
   }
   
   const shouldSaveToTemplate = this.mode === 'save-to-template';
@@ -1541,6 +1556,10 @@ private EscapeHtml(text: string): string {
         const authorityValid = this.selectedAuthorityId !== null && this.selectedAuthorityId !== undefined;
         return !!(nameValid && subjectValid && authorityValid);
       case 1:
+        // En modo plantilla, todos los campos son opcionales
+        if (this.mode === 'save-to-template') {
+          return true; // Permitir avanzar sin completar título ni prioridad
+        }
         return !!(this.taskForm.get('title')?.valid && this.taskForm.get('priority')?.valid);
       case 2:
       case 3:
@@ -1579,6 +1598,10 @@ private EscapeHtml(text: string): string {
         const authorityValid = this.selectedAuthorityId !== null && this.selectedAuthorityId !== undefined;
         return !!(nameValid && subjectValid && authorityValid);
       case 1:
+        // En modo plantilla, todos los campos son opcionales
+        if (this.mode === 'save-to-template') {
+          return true; // Permitir avanzar sin completar título ni prioridad
+        }
         return !!(this.taskForm.get('title')?.valid && this.taskForm.get('priority')?.valid);
       default:
         return true;
