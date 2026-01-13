@@ -193,7 +193,7 @@ export class SeedService implements OnModuleInit {
                     password: 'Password123!',
                     emailVerified: true,
                     active: true,
-                    roleName: 'Auxiliar jur?dico'
+                    roleName: 'Auxiliar juridico'
                 },
                 {
                     username: 'tesoreria',
@@ -203,7 +203,7 @@ export class SeedService implements OnModuleInit {
                     password: 'Password123!',
                     emailVerified: true,
                     active: true,
-                    roleName: 'Administraci?n y tesorer?a'
+                    roleName: 'Administración y tesorería'
                 },
                 {
                     username: 'invitado',
@@ -301,8 +301,8 @@ export class SeedService implements OnModuleInit {
             this.logger.log('   Socio: socio@strategal.com / Password123!');
             this.logger.log('   Gerente: gerente@strategal.com / Password123!');
             this.logger.log('   Abogado: abogado@strategal.com / Password123!');
-            this.logger.log('   Auxiliar jur?dico: auxiliar@strategal.com / Password123!');
-            this.logger.log('   Administraci?n y tesorer?a: tesoreria@strategal.com / Password123!');
+            this.logger.log('   Auxiliar juridico: auxiliar@strategal.com / Password123!');
+            this.logger.log('   Administración y tesorería: tesoreria@strategal.com / Password123!');
             this.logger.log('   Usuario invitado: invitado@strategal.com / Password123!');
 
         } catch (error) {
