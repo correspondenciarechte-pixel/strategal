@@ -24,6 +24,7 @@
   ArgumentMetadata,
   Injectable
 } from '@nestjs/common';
+import { FormDataTransformInterceptor } from '../../common/interceptors/form-data-transform.interceptor';
 import { CaseFilesService, CaseFileFilters } from './case-file.service';
 import { Public } from '../user-access-tokens/jwt-public';
 import { CaseFile } from './case-file.entity';
@@ -60,7 +61,10 @@ export class CaseFilesController{
   @Post('')
   @Post('CreateCaseFile')
   @UseGuards(AuthGuard)
-  @UseInterceptors(FilesInterceptor('files'))
+  @UseInterceptors(
+    FilesInterceptor('files'),
+    FormDataTransformInterceptor
+  )
   @UsePipes(new ValidationPipe({ transform: true, whitelist: true }))
   @ApiConsumes('multipart/form-data')
   @ApiBearerAuth()
