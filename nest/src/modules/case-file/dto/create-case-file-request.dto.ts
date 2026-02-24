@@ -41,6 +41,24 @@ export class CreateCaseFileRequestDto {
 
   @IsOptional()
   @ValidateNested()
+  @Transform(({ value }) => {
+    // Si viene como objeto ya parseado (JSON directo), retornarlo tal cual
+    if (value && typeof value === 'object' && !Array.isArray(value) && value.name) {
+      return value;
+    }
+    
+    // Si viene como string (JSON stringificado desde FormData), parsearlo
+    if (typeof value === 'string' && value.trim().startsWith('{')) {
+      try {
+        return JSON.parse(value);
+      } catch (e) {
+        console.error('Error parsing newClient JSON:', e);
+        return undefined;
+      }
+    }
+    
+    return undefined;
+  })
   @Type(() => CreateClientDto) 
   newClient?: CreateClientDto;
 

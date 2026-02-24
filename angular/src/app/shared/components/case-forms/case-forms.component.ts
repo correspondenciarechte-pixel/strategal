@@ -651,15 +651,23 @@ export class CaseFormsComponent implements OnInit, OnChanges {
       if (this.isClientSelected && formValues.clientId) {
         formData.append('clientId', formValues.clientId.toString());
       } else if (!this.isClientSelected && this.clientSearchQuery.length > 0) {
-        formData.append('newClient[name]', this.clientSearchQuery); 
-        formData.append('newClient[email]', formValues.newClientEmail);
+        // Construir el objeto newClient y enviarlo como JSON stringificado
+        const newClientData: any = {
+          name: this.clientSearchQuery,
+          email: formValues.newClientEmail
+        };
+        
         const formattedPhone = this.FormatPhoneNumber(formValues.newClientPhone);
         if (formattedPhone) {
-          formData.append('newClient[phoneNumber]', formattedPhone);
+          newClientData.phoneNumber = formattedPhone;
         }
+        
         if (formValues.newClientObservations) {
-          formData.append('newClient[observations]', formValues.newClientObservations);
+          newClientData.observations = formValues.newClientObservations;
         }
+        
+        // Enviar como JSON stringificado en lugar de campos anidados
+        formData.append('newClient', JSON.stringify(newClientData));
       }
     }
 
