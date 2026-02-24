@@ -9,7 +9,7 @@ export class RoomService {
   constructor(
     @InjectRepository(Room)
     private readonly roomRepository: Repository<Room>,
-  ) {}
+  ) { }
 
   async Create(
     roomName: string,
@@ -43,22 +43,18 @@ export class RoomService {
   }
 
   async Update(id: number, data: Partial<Room>): Promise<Room> {
-    const room = await this.roomRepository.preload({
-      id: id,
-      ...data,
-    });
+    const room = await this.roomRepository.findOne({ where: { id } });
 
     if (!room) {
       throw new NotFoundException(`Room con ID ${id} no encontrada`);
     }
 
-    // Intentar obtener subjectId desde el payload (si viene)
     const subjectId = (data as any)?.subjectId;
 
     if (subjectId && room.roomNumber) {
       const existingRoom = await this.roomRepository
         .createQueryBuilder('room')
-        .where('room.roomNumber = :roomNumber', { roomNumber: room.roomNumber })
+        .where('room.roomNumber = :roomNumber', { roomNumber: data.roomNumber ?? room.roomNumber })
         .andWhere('room.subjectId = :subjectId', { subjectId })
         .andWhere('room.id != :id', { id })
         .andWhere('room.deletedAt IS NULL')
@@ -71,12 +67,19 @@ export class RoomService {
       }
     }
 
+    if (data.roomName) room.roomName = data.roomName;
+    if (data.roomNumber) room.roomNumber = data.roomNumber;
+    if (subjectId) {
+      room.subject = { id: subjectId } as any;
+      room.subjectId = subjectId;
+    }
+
     return await this.roomRepository.save(room);
   }
 
   async SoftDelete(id: number): Promise<void> {
     const result = await this.roomRepository.softDelete(id);
-    
+
     if (result.affected === 0) {
       throw new NotFoundException(`Room con ID ${id} no encontrada para eliminar`);
     }
@@ -98,17 +101,17 @@ export class RoomService {
 
   async FindBySubjectWithCaseCount(subjectId: number): Promise<any[]> {
     const rooms = await this.roomRepository
-    
       .createQueryBuilder('room')
       .leftJoinAndSelect('room.caseFiles', 'caseFile')
       .where('room.subjectId = :subjectId', { subjectId })
+      .andWhere('room.deletedAt IS NULL')
       .orderBy('room.roomNumber', 'ASC')
       .getMany();
 
     return rooms.map(room => {
       const totalCases = room.caseFiles?.length || 0;
       const delayedCases = room.caseFiles?.filter(cf => cf.isOverdue === true).length || 0;
-      
+
       return {
         id: room.id,
         roomName: room.roomName,
@@ -123,6 +126,7 @@ export class RoomService {
     const rooms = await this.roomRepository
       .createQueryBuilder('room')
       .leftJoinAndSelect('room.subject', 'subject')
+      .where('room.deletedAt IS NULL')
       .orderBy('room.roomNumber', 'ASC')
       .getMany();
     return rooms;

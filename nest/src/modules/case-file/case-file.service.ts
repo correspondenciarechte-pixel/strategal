@@ -341,7 +341,6 @@ export class CaseFilesService {
 
       const queryBuilder = this.caseFilesRepository
         .createQueryBuilder('caseFile')
-        .leftJoinAndSelect('caseFile.subject', 'subject')
         .leftJoinAndSelect('caseFile.client', 'client')
         .select([
           'caseFile.id',
@@ -354,15 +353,14 @@ export class CaseFilesService {
           'caseFile.observations',
           'client.id',
           'client.name'
-        ])
-        .where('LOWER(subject.name) = LOWER(:amparoName)', { amparoName: 'AMPARO' });
+        ]);
 
       // Si es numérico, buscar por ID
       if (isNumeric) {
-        queryBuilder.andWhere('caseFile.id = :id', { id: parseInt(trimmedSearch, 10) });
+        queryBuilder.where('caseFile.id = :id', { id: parseInt(trimmedSearch, 10) });
       } else {
-        // Buscar por caseNumber o nombre de cliente
-        queryBuilder.andWhere(
+        // Buscar por caseNumber o nombre de cliente (cualquier materia)
+        queryBuilder.where(
           '(LOWER(caseFile.caseNumber) LIKE LOWER(:searchTerm) OR LOWER(client.name) LIKE LOWER(:searchTerm))',
           { searchTerm: `%${trimmedSearch}%` }
         );
@@ -375,7 +373,7 @@ export class CaseFilesService {
 
       return cases;
     } catch (error) {
-      throw new Error(`Error al buscar casos de amparo: ${error.message}`);
+      throw new Error(`Error al buscar expedientes a copiar: ${error.message}`);
     }
   }
 
@@ -1978,7 +1976,7 @@ export class CaseFilesService {
 
     const targetCase = await this.caseFilesRepository.findOne({
       where: { id: targetCaseFileId },
-      select: ['caseNumber']
+      select: ['id', 'caseNumber']
     });
 
     if (!targetCase) {
