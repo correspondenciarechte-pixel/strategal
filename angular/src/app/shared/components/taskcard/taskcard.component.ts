@@ -1076,7 +1076,10 @@ export class TaskcardComponent implements OnInit, AfterViewInit, OnDestroy {
     this.apiService.Put(`task-templates/${this.templateData.id}/taskdata`, { taskData: taskDataJson }).subscribe({
       next: async (response: any) => {
         if (response?.success) {
-          const hasFileChanges = this.documentosApoyo.some(doc => doc.file) || this.removedDocumentFileNames.length > 0;
+          const hasPoliticaFile = !!this.politicasProcedimientos?.file;
+          const hasFileChanges = this.documentosApoyo.some(doc => doc.file) ||
+            this.removedDocumentFileNames.length > 0 ||
+            hasPoliticaFile;
           const hasLabelChanges = updatedLabels.length > 0;
 
           // Sincronizar labels si hay cambios reales, incluso sin cambios de archivos
