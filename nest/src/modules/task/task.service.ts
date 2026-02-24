@@ -1,4 +1,6 @@
 import { Injectable, NotFoundException, BadRequestException, ForbiddenException, UnauthorizedException, Logger } from '@nestjs/common';
+import * as fs from 'fs';
+import * as path from 'path';
 import { InjectRepository } from '@nestjs/typeorm';
 import { FindManyOptions, Not, Repository } from 'typeorm';
 import { Task } from './task.entity';
@@ -19,6 +21,7 @@ import { AlertsService } from '../alert/alert.service';
 import { NotificationMessages } from '../alert/constants/notification-messages.constants';
 import { EvaluateTaskDto } from './dto/evaluate-task.dto';
 import { TaskComments } from '../task-comments/task-comments.entity';
+import { TaskTemplate } from '../task-template/task-template.entity';
 
 
 
@@ -54,6 +57,8 @@ export class TasksService {
     private readonly alertsService: AlertsService,
     @InjectRepository(TaskComments)
     private taskCommentRepository: Repository<TaskComments>,
+    @InjectRepository(TaskTemplate)
+    private taskTemplateRepository: Repository<TaskTemplate>,
   ) { }
 
   async AssignTaskToSelf(taskId: number, userId: number): Promise<Task> {
@@ -227,6 +232,110 @@ export class TasksService {
         });
       } catch (error) {
         this.logger.error(`Error creating notification for task assignment: ${error.message}`, error.stack);
+      }
+    }
+
+    // Si se crea desde una plantilla, vincular el documento de políticas si existe
+    if (taskData.templateId && !files?.some(f => f.fieldname === 'politicaFile')) {
+      const template = await this.taskTemplateRepository.findOne({
+        where: { id: taskData.templateId }
+      });
+
+      if (template?.policyDocumentLink) {
+        let policyDocLink = template.policyDocumentLink;
+        if (typeof policyDocLink === 'string') {
+          try {
+            policyDocLink = JSON.parse(policyDocLink);
+          } catch (e) {
+            policyDocLink = null;
+          }
+        }
+
+        if (policyDocLink && policyDocLink.url) {
+          this.logger.log(`Intentando vincular política de plantilla. ID Plantilla: ${taskData.templateId}, URL: ${policyDocLink.url}`);
+
+          let targetFile: File | null = null;
+
+          // 1. Intentar encontrar si ya está en la tabla de Files (por si acaso)
+          let originalFile = await this.fileRepository.findOne({
+            where: { url: policyDocLink.url }
+          });
+
+          if (!originalFile && policyDocLink.fileName) {
+            originalFile = await this.fileRepository.findOne({
+              where: { name: policyDocLink.fileName }
+            });
+          }
+
+          if (originalFile) {
+            this.logger.log(`Archivo de política encontrado en BD: ${originalFile.url}`);
+            targetFile = originalFile;
+          } else {
+            // 2. Si no existe en la BD, es un archivo de 'uploadtemplates/'. Copiarlo a 'uploads/'
+            this.logger.log(`Archivo no encontrado en BD. Copiando desde sistema de archivos: ${policyDocLink.url}`);
+
+            if (fs.existsSync(policyDocLink.url)) {
+              try {
+                const uploadsDir = './uploads';
+                const caseFolder = path.join(uploadsDir, String(caseFileId));
+                if (!fs.existsSync(caseFolder)) {
+                  fs.mkdirSync(caseFolder, { recursive: true });
+                }
+
+                const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
+                const fileExtension = path.extname(policyDocLink.url);
+                const newFileName = `policy-${uniqueSuffix}${fileExtension}`;
+                const newFilePath = path.join(caseFolder, newFileName);
+
+                fs.copyFileSync(policyDocLink.url, newFilePath);
+
+                // Registrar en la tabla Files
+                const publicUrl = newFilePath.replace(/^\./g, '');
+                const stats = fs.statSync(newFilePath);
+
+                targetFile = await this.fileRepository.save(this.fileRepository.create({
+                  name: policyDocLink.fileName || path.basename(policyDocLink.url),
+                  originalFileName: policyDocLink.fileName || path.basename(policyDocLink.url),
+                  mime: this.getContentType(fileExtension),
+                  url: publicUrl,
+                  weightBytes: stats.size
+                }));
+
+                this.logger.log(`Archivo de política copiado y registrado: ${publicUrl}`);
+              } catch (copyErr) {
+                this.logger.error(`Error al copiar archivo de política: ${copyErr.message}`);
+              }
+            } else {
+              this.logger.warn(`El archivo físico de la política no existe en: ${policyDocLink.url}`);
+            }
+          }
+
+          if (targetFile) {
+            const docType = await this.documentTypeRepository.findOne({ where: { name: 'Políticas y Procedimientos' } });
+            if (docType) {
+              // Vincular documento a la tarea
+              await this.documentRepository.save(this.documentRepository.create({
+                caseFile: { id: caseFileId } as any,
+                task: savedTask,
+                file: targetFile,
+                documentType: docType,
+                uploadedBy: { id: creatorId } as any,
+                observations: 'Vinculado desde plantilla'
+              }));
+
+              // 3. Actualizar la columna 'policiesAndProcedures' para visibilidad en DB
+              await this.tasksRepository.update(savedTask.id, {
+                policiesAndProcedures: `[Archivo: ${targetFile.url}]`
+              });
+
+              this.logger.log(`Política vinculada y registrada en columna para tarea ${savedTask.id}`);
+            } else {
+              this.logger.error('No se encontró el tipo de documento "Políticas y Procedimientos"');
+            }
+          } else {
+            this.logger.warn(`No se pudo procesar el archivo de la política para vincularlo.`);
+          }
+        }
       }
     }
 
@@ -774,6 +883,20 @@ export class TasksService {
     }
 
     return this.FindTaskById(id);
+  }
+
+  private getContentType(extension: string): string {
+    const contentTypes: { [key: string]: string } = {
+      '.pdf': 'application/pdf',
+      '.doc': 'application/msword',
+      '.docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      '.txt': 'text/plain',
+      '.jpg': 'image/jpeg',
+      '.jpeg': 'image/jpeg',
+      '.png': 'image/png',
+      '.gif': 'image/gif'
+    };
+    return contentTypes[extension.toLowerCase()] || 'application/octet-stream';
   }
 }
 

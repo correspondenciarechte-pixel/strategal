@@ -282,6 +282,7 @@ export class TaskService {
       politicaFile: formData.politicaFile || undefined,
       instructions: formData.instructions || undefined,
       assignedById: formData.assignedById ? parseInt(formData.assignedById, 10) : undefined,
+      templateId: formData.templateId ? parseInt(formData.templateId, 10) : undefined,
       documentosApoyo: files || undefined
     };
 
@@ -344,7 +345,8 @@ export class TaskService {
       politicasProcedimientos: politicasProcedimientos?.content || undefined,
       politicaFile: politicasProcedimientos?.file || undefined,
       instructions: processedInstructions.length > 0 ? processedInstructions : undefined,
-      assignedById: currentUserId.toString()
+      assignedById: currentUserId.toString(),
+      templateId: templateId?.toString()
     };
 
     return {
@@ -373,6 +375,7 @@ export class TaskService {
       });
     }
     if (taskData.assignedById) formData.append('assignedById', taskData.assignedById.toString());
+    if (taskData.templateId) formData.append('templateId', taskData.templateId.toString());
 
     if (documentosApoyoWithObservations && documentosApoyoWithObservations.length > 0) {
       const observations: string[] = [];

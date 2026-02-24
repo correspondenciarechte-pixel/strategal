@@ -170,6 +170,7 @@ export interface CreateTaskDto {
   instructions?: any[];
   documentosApoyo?: File[];
   assignedById?: number;
+  templateId?: number;
 }
 
 
@@ -183,6 +184,7 @@ export interface CreateTaskFormData {
   politicaFile?: File;
   instructions?: any[]; // Array de objetos con title, description, order
   assignedById?: string;
+  templateId?: string;
 }
 
 

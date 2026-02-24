@@ -18,6 +18,7 @@ import { File } from '../file/file.entity';
 import { DocumentType } from '../document-type/document-type.entity';
 import { AlertModule } from '../alert/alert.module';
 import { TaskComments } from '../task-comments/task-comments.entity';
+import { TaskTemplate } from '../task-template/task-template.entity';
 
 @Module({
   imports: [
@@ -31,7 +32,8 @@ import { TaskComments } from '../task-comments/task-comments.entity';
       Document,
       File,
       DocumentType,
-      TaskComments
+      TaskComments,
+      TaskTemplate
     ]),
     MulterModule.register(FilesService.GetMulterConfigStatic()),
     UserAccessTokensModule,
@@ -43,4 +45,4 @@ import { TaskComments } from '../task-comments/task-comments.entity';
   providers: [TasksService, FilesService],
   exports: [TypeOrmModule, TasksService],
 })
-export class TasksModule {}
+export class TasksModule { }

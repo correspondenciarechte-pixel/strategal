@@ -92,6 +92,12 @@ export class CreateTaskDto {
   @IsNumber()
   assignedById?: number;
 
+  @ApiProperty({ description: 'Template ID used to create the task', required: false })
+  @IsOptional()
+  @Transform(({ value }) => parseInt(value))
+  @IsNumber()
+  templateId?: number;
+
 }
 
 export class CreateMultipleTasksDto {

@@ -4,6 +4,7 @@ import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { TaskService } from '@app/core/services/task.service';
 import { ToastService } from '@app/core/services/toast.service';
+import { FileContentService } from '@app/core/services/file-content.service';
 import { Task, TaskDocument, TaskFile } from '@app/core/models/task.model';
 import { User } from '@app/core/models/user.model';
 import { PageHeaderComponent } from '@app/shared/components/page-header/page-header.component';
@@ -35,6 +36,7 @@ export class TaskDetailComponent implements OnInit {
   private readonly dialog = inject(MatDialog);
   private readonly sanitizer = inject(DomSanitizer);
   private readonly breadcrumbService = inject(BreadcrumbService);
+  private readonly fileContentService = inject(FileContentService);
 
   protected readonly task = signal<Task | null>(null);
   protected readonly isLoading = signal<boolean>(true);
@@ -45,6 +47,7 @@ export class TaskDetailComponent implements OnInit {
   protected readonly isSupportUploadMode = signal<boolean>(false);
   protected userRole: string | null = null;
   protected readonly authorityName = signal<string>('');
+  protected readonly policyDocHtml = signal<SafeHtml | null>(null);
 
   @ViewChild('supportFileInput') supportFileInputRef!: ElementRef<HTMLInputElement>;
   @ViewChild('policiesContent') policiesContentRef!: ElementRef<HTMLDivElement>;
@@ -93,6 +96,10 @@ export class TaskDetailComponent implements OnInit {
         this.currentInstructionIndex.set(0);
         this.isLoading.set(false);
         this.cdr.detectChanges();
+
+        // Cargar vista previa de política si es un documento
+        this.LoadPolicyPreview();
+
         // Verificar si el contenido de políticas excede el espacio después de que el DOM se haya actualizado
         setTimeout(() => {
           this.checkPoliciesContentOverflow();
@@ -520,13 +527,30 @@ export class TaskDetailComponent implements OnInit {
       const isPdf = this.IsPdf(policyDoc.file);
       const url = this.BuildFileUrl(policyDoc.file);
 
-      if (isPdf) {
+      if (isPdf && url) {
+        // En lugar de solo confiar en el fragmento HTMl, usamos un src seguro
+        return this.sanitizer.bypassSecurityTrustHtml(`
+          <div class="policy-pdf-container">
+            <iframe src="${url}" class="policy-iframe" style="width: 100%; height: 500px; border: none;"></iframe>
+            <div class="mt-2 text-center">
+              <a href="${url}" target="_blank" class="btn btn-sm btn-outline-primary">
+                Abrir en nueva pestaña
+              </a>
+            </div>
+          </div>
+        `);
+      } else if (fileName.endsWith('.docx') || fileName.endsWith('.doc')) {
+        const renderedHtml = this.policyDocHtml();
+        if (renderedHtml) {
+          return renderedHtml;
+        }
         return this.sanitizer.bypassSecurityTrustHtml(`
           <div class="policy-file-preview">
-            <span class="material-symbols-outlined">picture_as_pdf</span>
+            <span class="material-symbols-outlined">description</span>
             <p><strong>${fileName}</strong></p>
+            <p class="text-muted small">Cargando vista previa...</p>
             <a href="${url}" target="_blank" class="btn btn-sm btn-outline-primary mt-2">
-              Abrir PDF en nueva pestaña
+              Descargar documento
             </a>
           </div>
         `);
@@ -611,6 +635,36 @@ export class TaskDetailComponent implements OnInit {
     // Verificar si el contenido excede el espacio visible (hay scroll)
     const hasVerticalScroll = element.scrollHeight > element.clientHeight;
     this.showPoliciesButton.set(hasVerticalScroll);
+  }
+
+  protected GetSafeUrl(url: string | null): any {
+    if (!url) return '';
+    return this.sanitizer.bypassSecurityTrustResourceUrl(url);
+  }
+
+  private async LoadPolicyPreview(): Promise<void> {
+    const policyDoc = this.GetPolicyDocument();
+    if (!policyDoc || !policyDoc.file) return;
+
+    const fileName = this.DecodeName(policyDoc.file.name);
+    if (fileName.endsWith('.docx') || fileName.endsWith('.txt')) {
+      const url = this.BuildFileUrl(policyDoc.file);
+      if (!url) return;
+
+      try {
+        const parsed = await this.fileContentService.ReadRemoteFileContent(url);
+        if (parsed.html) {
+          const sanitized = this.sanitizer.sanitize(SecurityContext.HTML, parsed.html);
+          if (sanitized) {
+            this.policyDocHtml.set(this.sanitizer.bypassSecurityTrustHtml(sanitized));
+            this.cdr.detectChanges();
+            this.checkPoliciesContentOverflow();
+          }
+        }
+      } catch (error) {
+        console.error('Error cargando vista previa de política:', error);
+      }
+    }
   }
 
 }

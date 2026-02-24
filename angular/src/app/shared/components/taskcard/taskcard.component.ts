@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, OnInit, OnDestroy, AfterViewInit, ChangeDetectorRef, Input, Output, EventEmitter, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, OnDestroy, AfterViewInit, ChangeDetectorRef, Input, Output, EventEmitter, signal, inject } from '@angular/core';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators, FormsModule } from '@angular/forms';
 import { ApiService } from '../../../core/services/api.service';
@@ -52,6 +52,7 @@ interface PoliticasProcedimientos {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TaskcardComponent implements OnInit, AfterViewInit, OnDestroy {
+  private readonly fb = inject(FormBuilder);
   @Input() caseFileId?: number;
   @Output() taskCreated = new EventEmitter<any>();
   @Input() templateData?: TaskTemplate;
@@ -78,7 +79,8 @@ export class TaskcardComponent implements OnInit, AfterViewInit, OnDestroy {
   requisitos: Requisito[] = [];
   documentosApoyo: Requisito[] = [];
   instrucciones: Instruccion[] = [];
-  politicasProcedimientos: PoliticasProcedimientos | null = null;
+  protected politicasProcedimientos: PoliticasProcedimientos | null = null;
+  private politicasObjectURL: string | null = null;
   isReadingFile = signal<boolean>(false);
   loading = false;
 
@@ -106,7 +108,7 @@ export class TaskcardComponent implements OnInit, AfterViewInit, OnDestroy {
   private caseBlurTimeout: any;
 
   constructor(
-    private fb: FormBuilder,
+    // private fb: FormBuilder, // Removed due to inject
     private apiService: ApiService,
     private taskService: TaskService,
     private fileContentService: FileContentService,
@@ -171,6 +173,16 @@ export class TaskcardComponent implements OnInit, AfterViewInit, OnDestroy {
         await this.SyncTemplateFormValues();
 
         this.currentStep = 1; // Skip template step if editing
+      }
+
+      if (this.templateData.policyDocumentLink) {
+        this.politicasProcedimientos = {
+          fileName: this.templateData.policyDocumentLink.fileName,
+          content: '',
+          plainText: '',
+          contentLength: 0,
+          url: this.templateData.policyDocumentLink.url
+        };
       }
 
       // Inicializar labels originales cuando hay documentLinks en la plantilla
@@ -486,9 +498,11 @@ export class TaskcardComponent implements OnInit, AfterViewInit, OnDestroy {
       return;
     }
 
-    // Validar tipo de archivo
-    if (!this.fileContentService.ValidateFileType(file)) {
-      this.toastService.ShowError('Formato de archivo no válido. Solo se permiten TXT, DOC, DOCX');
+    const fileExtension = '.' + file.name.split('.').pop()?.toLowerCase();
+    const allowedExtensions = ['.txt', '.docx', '.doc', '.pdf'];
+
+    if (!allowedExtensions.includes(fileExtension)) {
+      this.toastService.ShowError('Formato no soportado. Use .txt, .doc, .pdf o .docx');
       this.ResetPoliticasFileInput(event.target);
       return;
     }
@@ -1215,6 +1229,16 @@ export class TaskcardComponent implements OnInit, AfterViewInit, OnDestroy {
       dueDate: savedData.dueDate ? savedData.dueDate.split('T')[0] : null,
     });
 
+    if (savedData.policiesAndProcedures) {
+      const content = this.NormalizeHtml(this.ConvertPlainTextToHtml(savedData.policiesAndProcedures));
+      this.politicasProcedimientos = {
+        fileName: 'Políticas desde plantilla',
+        content: content,
+        plainText: savedData.policiesAndProcedures,
+        contentLength: savedData.policiesAndProcedures.length
+      };
+    }
+
     if (savedData.caseId) {
       this.taskForm.patchValue({ caseId: savedData.caseId });
 
@@ -1478,8 +1502,27 @@ export class TaskcardComponent implements OnInit, AfterViewInit, OnDestroy {
       const fileName = this.politicasProcedimientos.fileName;
       const ext = fileName.split('.').pop()?.toLowerCase();
 
-      // Si es PDF o no tenemos contenido de texto (es un archivo en el servidor)
-      if (ext === 'pdf' || (this.politicasProcedimientos.url && !this.politicasProcedimientos.content)) {
+      if (ext === 'pdf') {
+        let src = this.politicasProcedimientos.url;
+        if (this.politicasProcedimientos.file && !src) {
+          if (this.politicasObjectURL) {
+            URL.revokeObjectURL(this.politicasObjectURL);
+          }
+          this.politicasObjectURL = URL.createObjectURL(this.politicasProcedimientos.file);
+          src = this.politicasObjectURL;
+        }
+
+        if (src) {
+          return this.sanitizer.bypassSecurityTrustHtml(`
+            <div class="pdf-preview-container">
+              <iframe src="${src}" style="width: 100%; height: 500px; border: none;"></iframe>
+            </div>
+          `);
+        }
+      }
+
+      // Si no tenemos contenido de texto (es un archivo en el servidor)
+      if (this.politicasProcedimientos.url && !this.politicasProcedimientos.content) {
         const icon = ext === 'pdf' ? 'picture_as_pdf' : 'description';
         const typeLabel = ext === 'pdf' ? 'Archivo PDF' : 'Documento';
 
@@ -1491,6 +1534,22 @@ export class TaskcardComponent implements OnInit, AfterViewInit, OnDestroy {
             </div>
           `);
       }
+    }
+
+    const extension = this.politicasProcedimientos.fileName.split('.').pop()?.toLowerCase() || '';
+
+    if (extension === 'doc' || extension === 'pdf') {
+      return this.sanitizer.bypassSecurityTrustHtml(`
+        <div class="politicas-preview-fallback">
+          <div class="fallback-icon">
+            <span class="material-symbols-outlined">${extension === 'pdf' ? 'picture_as_pdf' : 'description'}</span>
+          </div>
+          <div class="fallback-text">
+            <h4>${this.politicasProcedimientos.fileName}</h4>
+            <p>Este formato no se puede previsualizar directamente aquí, pero se incluirá en la tarea.</p>
+          </div>
+        </div>
+      `);
     }
 
     if (this.politicasProcedimientos.content) {

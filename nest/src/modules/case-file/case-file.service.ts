@@ -90,9 +90,9 @@ export class CaseFilesService {
     @InjectRepository(CaseFileExtraInfo)
     private extraInfoRepository: Repository<CaseFileExtraInfo>,
 
-  ) {}
+  ) { }
 
-  
+
 
   private async GetUserOrFail(id: number): Promise<User> {
     const user = await this.userRepository.findOne({
@@ -141,7 +141,7 @@ export class CaseFilesService {
 
     if (newClient) {
       try {
-        clientToAssign =  this.clientRepository.create(newClient);
+        clientToAssign = this.clientRepository.create(newClient);
         await this.clientRepository.save(clientToAssign);
       } catch (error) {
         throw new BadRequestException(`No se pudo crear el nuevo cliente: ${error.message}`);
@@ -165,7 +165,7 @@ export class CaseFilesService {
     }
 
     const isAmparo = subject?.name?.toLowerCase() === 'amparo';
-    
+
     const newCaseFile = this.caseFilesRepository.create({
       ...caseFileData,
       subject: subject,
@@ -179,7 +179,7 @@ export class CaseFilesService {
     if (!caseFileData.userId || !caseFileData.userId.length) {
       throw new BadRequestException('Debe asignar al menos un usuario al expediente.');
     }
-    
+
     usersToAssign = await this.userRepository.find({
       where: { id: In(caseFileData.userId) },
       relations: ['role', 'roleMapping', 'roleMapping.role']
@@ -225,7 +225,7 @@ export class CaseFilesService {
   async AssignCaseFile(id: number, assigneeIds: number[]): Promise<CaseFile> {
     const caseFile = await this.caseFilesRepository.findOne({ where: { id } });
     if (!caseFile) throw new NotFoundException(`Expediente con ID ${id} no encontrado.`);
-    
+
     if (!assigneeIds || assigneeIds.length === 0) {
       throw new BadRequestException('Debe proporcionar al menos un ID de usuario para asignar.');
     }
@@ -270,7 +270,7 @@ export class CaseFilesService {
 
     return assignedTasksCount + tasksToReviewCount;
   }
- 
+
   async GetDashboardCounts(userId: number): Promise<{ totalCases: number; pendingTasks: number; overdueCases: number }> {
     const [totalCases, pendingTasks, overdueCases] = await Promise.all([
       this.GetCasesCountByUser(userId),
@@ -294,7 +294,7 @@ export class CaseFilesService {
     try {
       const trimmedSearch = searchTerm.trim();
       const isNumeric = /^\d+$/.test(trimmedSearch);
-      
+
       const queryBuilder = this.caseFilesRepository
         .createQueryBuilder('caseFile')
         .leftJoinAndSelect('caseFile.client', 'client')
@@ -325,9 +325,9 @@ export class CaseFilesService {
 
       const cases = await queryBuilder
         .orderBy('caseFile.caseNumber', 'ASC')
-        .limit(10) 
+        .limit(10)
         .getMany();
-      
+
       return cases;
     } catch (error) {
       throw new Error(`Error al buscar casos: ${error.message}`);
@@ -338,7 +338,7 @@ export class CaseFilesService {
     try {
       const trimmedSearch = searchTerm.trim();
       const isNumeric = /^\d+$/.test(trimmedSearch);
-      
+
       const queryBuilder = this.caseFilesRepository
         .createQueryBuilder('caseFile')
         .leftJoinAndSelect('caseFile.subject', 'subject')
@@ -372,14 +372,14 @@ export class CaseFilesService {
         .orderBy('caseFile.caseNumber', 'ASC')
         .limit(10)
         .getMany();
-      
+
       return cases;
     } catch (error) {
       throw new Error(`Error al buscar casos de amparo: ${error.message}`);
     }
   }
 
-   ValidateUser(user: any): void {
+  ValidateUser(user: any): void {
     if (!user?.id) {
       throw new UnauthorizedException('Usuario no autenticado');
     }
@@ -402,7 +402,7 @@ export class CaseFilesService {
     };
   }
 
-   ProcessFiles(files: Express.Multer.File[] = []): any {
+  ProcessFiles(files: Express.Multer.File[] = []): any {
     const requirementFiles = files.filter(f => f.originalname.includes('requisito'));
     const supportFiles = files.filter(f => !f.originalname.includes('requisito'));
 
@@ -412,12 +412,12 @@ export class CaseFilesService {
     };
   }
 
-   BuildSuccessResponse(result: any): any {
+  BuildSuccessResponse(result: any): any {
     return {
       success: true,
       statusCode: 201,
-      message: result.created 
-        ? 'Expediente creado exitosamente' 
+      message: result.created
+        ? 'Expediente creado exitosamente'
         : 'Expediente existente actualizado',
       created: result.created,
       data: {
@@ -428,43 +428,43 @@ export class CaseFilesService {
     };
   }
 
-   HandleControllerError(error: any): never {
-    if (error instanceof BadRequestException || 
-        error instanceof UnauthorizedException ||
-        error instanceof ForbiddenException ||
-        error instanceof NotFoundException) {
+  HandleControllerError(error: any): never {
+    if (error instanceof BadRequestException ||
+      error instanceof UnauthorizedException ||
+      error instanceof ForbiddenException ||
+      error instanceof NotFoundException) {
       throw error;
     }
-    
+
     throw new BadRequestException(`Error interno del servidor: ${error.message}`);
   }
 
   async FindOne(id: number): Promise<CaseFile> {
-  const caseFile = await this.caseFilesRepository.findOne({ 
-    where: { id },
-    relations: ['authority', 'client', 'subject', 'room'],
-    select: {
-      id: true,
-      caseNumber: true,
-      location: true,
-      observations: true,
-      currentStage: true,
-      caseStatus: true,
-      lastUpdateDate: true,
-      statusColor: true,
-      authority: { id: true, name: true },
-      client: { id: true, name: true },
-      subject: { id: true, name: true },
-      room: { id: true, roomName: true, roomNumber: true }
+    const caseFile = await this.caseFilesRepository.findOne({
+      where: { id },
+      relations: ['authority', 'client', 'subject', 'room'],
+      select: {
+        id: true,
+        caseNumber: true,
+        location: true,
+        observations: true,
+        currentStage: true,
+        caseStatus: true,
+        lastUpdateDate: true,
+        statusColor: true,
+        authority: { id: true, name: true },
+        client: { id: true, name: true },
+        subject: { id: true, name: true },
+        room: { id: true, roomName: true, roomNumber: true }
+      }
+    });
+
+    if (!caseFile) {
+      throw new NotFoundException(`Expediente con ID ${id} no encontrado`);
     }
-  });
-  
-  if (!caseFile) {
-    throw new NotFoundException(`Expediente con ID ${id} no encontrado`);
+
+    return caseFile;
   }
-  
-  return caseFile;
-}
 
   /**
    * Obtiene el resumen de materias y autoridades con conteo de casos y tareas pendientes por usuario
@@ -523,7 +523,7 @@ export class CaseFilesService {
           .getCount();
 
         const authoritiesWithStats = [];
-        
+
         if (subject.authorities && subject.authorities.length > 0) {
           for (const authority of subject.authorities) {
             const authorityCasesCount = await this.caseFilesRepository
@@ -628,7 +628,7 @@ export class CaseFilesService {
           .getCount();
 
         const authoritiesWithStats = [];
-        
+
         if (subject.authorities && subject.authorities.length > 0) {
           for (const authority of subject.authorities) {
             const authorityCasesCount = await this.caseFilesRepository
@@ -660,7 +660,7 @@ export class CaseFilesService {
             });
           }
         }
-        
+
         result.push({
           id: subject.id,
           name: subject.name,
@@ -679,28 +679,28 @@ export class CaseFilesService {
 
 
   async GetAllCases(limit: number = 100): Promise<CaseFile[]> {
-  try {
-    const cases = await this.caseFilesRepository
-      .createQueryBuilder('caseFile')
-      .select([
-        'caseFile.id',
-        'caseFile.caseNumber',
-        'caseFile.location',
-        'caseFile.observations',
-        'caseFile.currentStage',
-        'caseFile.caseStatus',
-        'caseFile.lastUpdateDate',
-        'caseFile.statusColor'
-      ])
-      .orderBy('caseFile.caseNumber', 'DESC')  
-      .limit(limit)
-      .getMany();
-    
-    return cases;
-  } catch (error) {
-    throw new Error(`Error al obtener todos los casos: ${error.message}`);
+    try {
+      const cases = await this.caseFilesRepository
+        .createQueryBuilder('caseFile')
+        .select([
+          'caseFile.id',
+          'caseFile.caseNumber',
+          'caseFile.location',
+          'caseFile.observations',
+          'caseFile.currentStage',
+          'caseFile.caseStatus',
+          'caseFile.lastUpdateDate',
+          'caseFile.statusColor'
+        ])
+        .orderBy('caseFile.caseNumber', 'DESC')
+        .limit(limit)
+        .getMany();
+
+      return cases;
+    } catch (error) {
+      throw new Error(`Error al obtener todos los casos: ${error.message}`);
+    }
   }
-}
 
 
   async GetAllCasesPaginated(filters: CaseFileFilters): Promise<PaginatedCaseFileResponse> {
@@ -759,7 +759,7 @@ export class CaseFilesService {
       if (filters.search && filters.search.trim()) {
         const trimmedSearch = filters.search.trim();
         const isNumeric = /^\d+$/.test(trimmedSearch);
-        
+
         if (isNumeric) {
           queryBuilder.where('caseFile.id = :id', { id: parseInt(trimmedSearch, 10) });
         } else {
@@ -812,7 +812,7 @@ export class CaseFilesService {
 
 
   async SearchCasesPaginated(
-    searchTerm: string, 
+    searchTerm: string,
     filters: CaseFileFilters
   ): Promise<PaginatedCaseFileResponse> {
     try {
@@ -827,7 +827,7 @@ export class CaseFilesService {
 
       const queryBuilder = this.caseFilesRepository
         .createQueryBuilder('caseFile')
-        .leftJoinAndSelect('caseFile.subject', 'subject') 
+        .leftJoinAndSelect('caseFile.subject', 'subject')
         .leftJoinAndSelect('caseFile.client', 'client')
         .leftJoinAndSelect('caseFile.extraInfo', 'extraInfo')
         .leftJoinAndSelect('caseFile.room', 'room')
@@ -844,7 +844,7 @@ export class CaseFilesService {
           'room.id',
           'room.roomName',
           'room.roomNumber',
-          'subject.id',        
+          'subject.id',
           'subject.name',
           'caseFile.isLandlord',
           'client.id',
@@ -869,14 +869,14 @@ export class CaseFilesService {
       }
 
       if (filters.subjectId) {
-        queryBuilder.andWhere('caseFile.subjectId = :subjectId', { 
-          subjectId: filters.subjectId 
+        queryBuilder.andWhere('caseFile.subjectId = :subjectId', {
+          subjectId: filters.subjectId
         });
       }
 
       if (filters.authorityId) {
-        queryBuilder.andWhere('caseFile.authorityId = :authorityId', { 
-          authorityId: filters.authorityId 
+        queryBuilder.andWhere('caseFile.authorityId = :authorityId', {
+          authorityId: filters.authorityId
         });
       }
 
@@ -1067,7 +1067,7 @@ export class CaseFilesService {
     const documentIdsToLoad: number[] = [];
     for (const tracking of trackings) {
       const documentId = documentIdMap.get(tracking.id);
-      
+
       // Si hay documentId pero el documento no está cargado o no tiene file
       if (documentId && (!tracking.document || !tracking.document.file)) {
         documentIdsToLoad.push(documentId);
@@ -1086,7 +1086,7 @@ export class CaseFilesService {
       // Asignar documentos a sus seguimientos correspondientes
       for (const tracking of trackings) {
         const documentId = documentIdMap.get(tracking.id);
-        
+
         if (documentId && (!tracking.document || !tracking.document.file)) {
           const loadedDoc = documentMap.get(documentId);
           if (loadedDoc && loadedDoc.file) {
@@ -1141,7 +1141,7 @@ export class CaseFilesService {
     const documentIdsToLoad: number[] = [];
     for (const subWorkflow of subWorkflows) {
       const documentId = documentIdMap.get(subWorkflow.id);
-      
+
       // Si hay documentId pero el documento no está cargado o no tiene file
       if (documentId && (!subWorkflow.document || !subWorkflow.document.file)) {
         documentIdsToLoad.push(documentId);
@@ -1160,7 +1160,7 @@ export class CaseFilesService {
       // Asignar documentos a sus subworkflows correspondientes
       for (const subWorkflow of subWorkflows) {
         const documentId = documentIdMap.get(subWorkflow.id);
-        
+
         if (documentId && (!subWorkflow.document || !subWorkflow.document.file)) {
           const loadedDoc = documentMap.get(documentId);
           if (loadedDoc && loadedDoc.file) {
@@ -1192,12 +1192,12 @@ export class CaseFilesService {
 
   private ProcessDocuments(documents: any[], caseFileId: number, historyByTask: Map<string | number, any>) {
     const addedDocumentsByBatch = new Map<string, any[]>();
-    
+
     for (const document of documents) {
       if (!document?.file) continue;
-      
+
       const isAddedToCaseFile = this.IsDocumentAddedToCaseFile(document);
-      
+
       if (isAddedToCaseFile && !document.task) {
         this.AddDocumentToBatch(document, addedDocumentsByBatch);
       } else {
@@ -1214,7 +1214,7 @@ export class CaseFilesService {
   }
 
   private AddDocumentToBatch(document: any, batchMap: Map<string, any[]>) {
-        const batchKey = document.uploadBatchId || `doc-${document.id}`;
+    const batchKey = document.uploadBatchId || `doc-${document.id}`;
     if (!batchMap.has(batchKey)) {
       batchMap.set(batchKey, []);
     }
@@ -1222,21 +1222,21 @@ export class CaseFilesService {
   }
 
   private AddDocumentToHistory(document: any, historyByTask: Map<string | number, any>) {
-        const key = document.task?.id ?? `doc-${document.id}`;
+    const key = document.task?.id ?? `doc-${document.id}`;
     const uploader = this.GetUserFullName(document.uploadedBy) || 'Sistema';
-        const title = document.task ? (document.task.title || 'Tarea') : (document.documentType?.name || 'Documento');
+    const title = document.task ? (document.task.title || 'Tarea') : (document.documentType?.name || 'Documento');
     const taskInfo = this.BuildTaskInfo(document.task, title, uploader);
-        const groupTimestamp = document.task?.createdAt || document.createdAt;
-    
+    const groupTimestamp = document.task?.createdAt || document.createdAt;
+
     this.AddHistoryEntry(
       key,
       document,
       taskInfo,
       groupTimestamp,
       undefined,
-      { 
-        kind: document.task ? 'task' : 'support', 
-        dueDate: document.task?.dueDate || undefined 
+      {
+        kind: document.task ? 'task' : 'support',
+        dueDate: document.task?.dueDate || undefined
       },
       historyByTask
     );
@@ -1245,29 +1245,30 @@ export class CaseFilesService {
   private ProcessBatchDocuments(batchMap: Map<string, any[]>, caseFileId: number, historyByTask: Map<string | number, any>) {
     for (const [batchKey, documents] of batchMap.entries()) {
       if (documents.length === 0) continue;
-      
+
       const firstDoc = documents[0];
       const uploader = this.GetUserFullName(firstDoc.uploadedBy) || 'Sistema';
-      const taskInfo = this.BuildTaskInfo(null, 'Agregados al expediente', uploader);
+      const title = firstDoc.observations || 'Agregados al expediente';
+      const taskInfo = this.BuildTaskInfo(null, title, uploader);
       const key = `added-${caseFileId}-${batchKey}`;
       const groupTimestamp = firstDoc.createdAt;
-      
+
       for (const doc of documents) {
         this.AddHistoryEntry(key, doc, taskInfo, groupTimestamp, undefined, { kind: 'support' }, historyByTask);
       }
-      }
     }
+  }
 
   private async ProcessTrackingRecords(trackingCaseFiles: any[], historyByTask: Map<string | number, any>) {
     for (const tracking of trackingCaseFiles) {
       const key = `tracking-${tracking.id}`;
       const taskInfo = this.BuildTrackingTaskInfo(tracking);
       const trackingData = this.ExtractTrackingData(tracking);
-      
+
       // Verificar y cargar el documento si es necesario
       let document = tracking.document;
       const documentId = (tracking as any).documentId;
-      
+
       if (documentId && !document) {
         document = await this.LoadDocumentById(documentId);
       } else if (document && !document.file) {
@@ -1307,22 +1308,22 @@ export class CaseFilesService {
 
   private BuildTrackingTaskInfo(tracking: any) {
     const assignedByName = this.GetUserFullName(tracking.updateByUser) || 'Sistema';
-      const tableName = tracking.trackingHeader?.authority?.name || 'Seguimiento de expedientes';
-      const headerName = tracking.trackingHeader?.headerName || 'Seguimiento';
-      const title = `${tableName} - ${headerName}`;
+    const tableName = tracking.trackingHeader?.authority?.name || 'Seguimiento de expedientes';
+    const headerName = tracking.trackingHeader?.headerName || 'Seguimiento';
+    const title = `${tableName} - ${headerName}`;
     return this.BuildTaskInfo(null, title, assignedByName);
   }
 
   private ExtractTrackingData(tracking: any) {
     const baseDate = tracking.trackingDate || tracking.createdAt;
-      const valueType = tracking.valueType || TrackingValueType.DATE;
-    
+    const valueType = tracking.valueType || TrackingValueType.DATE;
+
     const value = valueType === TrackingValueType.TEXT
-          ? tracking.valueText || null
+      ? tracking.valueText || null
       : baseDate ? baseDate.toISOString() : null;
-      
+
     const valueDisplay = valueType === TrackingValueType.TEXT
-          ? tracking.valueText || null
+      ? tracking.valueText || null
       : this.FormatDateForDisplay(baseDate) || null;
 
     return { baseDate, valueType, value, valueDisplay };
@@ -1333,11 +1334,11 @@ export class CaseFilesService {
       const key = `subworkflow-${subWorkflow.id}`;
       const taskInfo = this.BuildSubWorkflowTaskInfo(subWorkflow);
       const workflowData = this.ExtractSubWorkflowData(subWorkflow);
-      
+
       // Verificar y cargar el documento si es necesario
       let document = subWorkflow.document;
       const documentId = (subWorkflow as any).documentId;
-      
+
       if (documentId && !document) {
         document = await this.LoadDocumentById(documentId);
       } else if (document && !document.file) {
@@ -1393,7 +1394,7 @@ export class CaseFilesService {
     const assignedByName = this.GetUserFullName(change.changedByUser) || 'Sistema';
     const toTableName = change.toTableName || change.toTrackingTable?.tableName || 'Tabla desconocida';
     const toHeaderName = change.toTrackingHeader?.headerName || '';
-    const title = toHeaderName 
+    const title = toHeaderName
       ? `${toTableName} - ${toHeaderName}`
       : toTableName;
     return this.BuildTaskInfo(null, title, assignedByName);
@@ -1404,7 +1405,7 @@ export class CaseFilesService {
     const fromTable = change.fromTableName || change.fromTrackingTable?.tableName || 'Seguimiento de expedientes';
     const toTable = change.toTableName || change.toTrackingTable?.tableName || 'Destino desconocido';
     const fromHeader = change.fromHeaderName || change.fromTrackingHeader?.headerName;
-    
+
     if (fromHeader) {
       return `Movido de ${fromTable} - ${fromHeader} a ${toTable}`;
     }
@@ -1413,24 +1414,24 @@ export class CaseFilesService {
 
   private BuildSubWorkflowTaskInfo(subWorkflow: any) {
     const assignedByName = this.GetUserFullName(subWorkflow.updatedByUser) || 'Sistema';
-      const tableName = subWorkflow.trackingTable?.tableName || 'Workflow';
-      const headerName = subWorkflow.trackingHeader?.headerName || 'Workflow';
-      const title = `${tableName} - ${headerName}`;
+    const tableName = subWorkflow.trackingTable?.tableName || 'Workflow';
+    const headerName = subWorkflow.trackingHeader?.headerName || 'Workflow';
+    const title = `${tableName} - ${headerName}`;
     return this.BuildTaskInfo(null, title, assignedByName);
   }
 
   private ExtractSubWorkflowData(subWorkflow: any) {
-      const displayDate = subWorkflow.trackingDate || subWorkflow.updatedAt || subWorkflow.createdAt;
-      const valueType = (subWorkflow.valueType === 'TEXT' ? TrackingValueType.TEXT : TrackingValueType.DATE) as TrackingValueType;
-    
+    const displayDate = subWorkflow.trackingDate || subWorkflow.updatedAt || subWorkflow.createdAt;
+    const valueType = (subWorkflow.valueType === 'TEXT' ? TrackingValueType.TEXT : TrackingValueType.DATE) as TrackingValueType;
+
     const value = valueType === TrackingValueType.TEXT
-          ? subWorkflow.valueText || null
+      ? subWorkflow.valueText || null
       : displayDate ? displayDate.toISOString() : null;
-      
+
     const valueDisplay = valueType === TrackingValueType.TEXT
-          ? subWorkflow.valueText || null
-          : this.FormatDateForDisplay(displayDate) || null;
-      
+      ? subWorkflow.valueText || null
+      : this.FormatDateForDisplay(displayDate) || null;
+
     return { displayDate, valueType, value, valueDisplay };
   }
 
@@ -1486,7 +1487,7 @@ export class CaseFilesService {
 
   private AddDocumentToEntry(entry: any, doc: any) {
     if (!doc) return;
-    
+
     // Si no hay archivo, no agregar nada pero crear la entrada del historial de todas formas
     if (!doc.file) {
       return;
@@ -1547,29 +1548,29 @@ export class CaseFilesService {
 
   private ApplySearchFilter(historyItems: any[], searchQuery?: string): any[] {
     if (!searchQuery) return historyItems;
-    
+
     const q = searchQuery.trim().toLowerCase();
     return historyItems.filter(item => {
-        const taskTitle = item.task?.title?.toLowerCase() || '';
-        const assignedBy = item.task?.assignedBy?.toLowerCase() || '';
-      const anyFileMatch = (item.documents || []).some(d => 
+      const taskTitle = item.task?.title?.toLowerCase() || '';
+      const assignedBy = item.task?.assignedBy?.toLowerCase() || '';
+      const anyFileMatch = (item.documents || []).some(d =>
         d.file && (d.file.originalFileName || d.file.name || '').toLowerCase().includes(q)
       );
-        const trackingValue = (item.trackingValueDisplay || '').toLowerCase();
-        return taskTitle.includes(q) || assignedBy.includes(q) || anyFileMatch || trackingValue.includes(q);
-      });
-    }
+      const trackingValue = (item.trackingValueDisplay || '').toLowerCase();
+      return taskTitle.includes(q) || assignedBy.includes(q) || anyFileMatch || trackingValue.includes(q);
+    });
+  }
 
   private ApplySorting(historyItems: any[], order?: 'chronological' | 'alphabetical'): any[] {
     const sortOrder = order || 'chronological';
-    
+
     if (sortOrder === 'alphabetical') {
-      return historyItems.sort((a, b) => 
+      return historyItems.sort((a, b) =>
         (a.task?.title || '').localeCompare(b.task?.title || '', 'es', { sensitivity: 'base' })
       );
     }
-    
-    return historyItems.sort((a, b) => 
+
+    return historyItems.sort((a, b) =>
       new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
     );
   }
@@ -1675,76 +1676,76 @@ export class CaseFilesService {
   }
 
   async GetCaseFileForEdit(caseFileId: number): Promise<{
-  id: number;
-  caseNumber: string;
-  location: string;
-  observations: string;
-  caseStatus: string;
-  subject?: { id: number; name: string };
-  authority?: { id: number; name: string };
-  client: { id: number; name: string; email: string; phoneNumber: string };
-  assignedUsers: Array<{ id: number; firstName: string; lastName: string; email: string }>;
-}> {
-  const caseFile = await this.caseFilesRepository
-    .createQueryBuilder('caseFile')
-    .leftJoin('caseFile.subject', 'subject')
-    .leftJoin('caseFile.authority', 'authority')
-    .leftJoin('caseFile.client', 'client')
-    .leftJoin('caseFile.users', 'user')
-    .select([
-      'caseFile.id',
-      'caseFile.caseNumber',
-      'caseFile.location',
-      'caseFile.observations',
-      'caseFile.caseStatus',
-      'subject.id',
-      'subject.name',
-      'authority.id',
-      'authority.name',
-      'client.id',
-      'client.name',
-      'client.email',
-      'client.phoneNumber',
-      'user.id',
-      'user.firstName',
-      'user.lastName',
-      'user.email'
-    ])
-    .where('caseFile.id = :caseFileId', { caseFileId })
-    .getOne();
+    id: number;
+    caseNumber: string;
+    location: string;
+    observations: string;
+    caseStatus: string;
+    subject?: { id: number; name: string };
+    authority?: { id: number; name: string };
+    client: { id: number; name: string; email: string; phoneNumber: string };
+    assignedUsers: Array<{ id: number; firstName: string; lastName: string; email: string }>;
+  }> {
+    const caseFile = await this.caseFilesRepository
+      .createQueryBuilder('caseFile')
+      .leftJoin('caseFile.subject', 'subject')
+      .leftJoin('caseFile.authority', 'authority')
+      .leftJoin('caseFile.client', 'client')
+      .leftJoin('caseFile.users', 'user')
+      .select([
+        'caseFile.id',
+        'caseFile.caseNumber',
+        'caseFile.location',
+        'caseFile.observations',
+        'caseFile.caseStatus',
+        'subject.id',
+        'subject.name',
+        'authority.id',
+        'authority.name',
+        'client.id',
+        'client.name',
+        'client.email',
+        'client.phoneNumber',
+        'user.id',
+        'user.firstName',
+        'user.lastName',
+        'user.email'
+      ])
+      .where('caseFile.id = :caseFileId', { caseFileId })
+      .getOne();
 
-  if (!caseFile) {
-    throw new NotFoundException(`Expediente con ID ${caseFileId} no encontrado`);
+    if (!caseFile) {
+      throw new NotFoundException(`Expediente con ID ${caseFileId} no encontrado`);
+    }
+
+    return {
+      id: caseFile.id,
+      caseNumber: caseFile.caseNumber,
+      location: caseFile.location || '',
+      observations: caseFile.observations || '',
+      caseStatus: caseFile.caseStatus,
+      subject: (caseFile as any).subject ? {
+        id: (caseFile as any).subject.id,
+        name: (caseFile as any).subject.name
+      } : undefined,
+      authority: (caseFile as any).authority ? {
+        id: (caseFile as any).authority.id,
+        name: (caseFile as any).authority.name
+      } : undefined,
+      client: {
+        id: (caseFile as any).client.id,
+        name: (caseFile as any).client.name,
+        email: (caseFile as any).client.email || '',
+        phoneNumber: (caseFile as any).client.phoneNumber || ''
+      },
+      assignedUsers: ((caseFile as any).users || []).map((u: any) => ({
+        id: u.id,
+        firstName: u.firstName,
+        lastName: u.lastName,
+        email: u.email
+      }))
+    };
   }
-
-  return {
-    id: caseFile.id,
-    caseNumber: caseFile.caseNumber,
-    location: caseFile.location || '',
-    observations: caseFile.observations || '',
-    caseStatus: caseFile.caseStatus,
-    subject: (caseFile as any).subject ? {
-      id: (caseFile as any).subject.id,
-      name: (caseFile as any).subject.name
-    } : undefined,
-    authority: (caseFile as any).authority ? {
-      id: (caseFile as any).authority.id,
-      name: (caseFile as any).authority.name
-    } : undefined,
-    client: {
-      id: (caseFile as any).client.id,
-      name: (caseFile as any).client.name,
-      email: (caseFile as any).client.email || '',
-      phoneNumber: (caseFile as any).client.phoneNumber || ''
-    },
-    assignedUsers: ((caseFile as any).users || []).map((u: any) => ({
-      id: u.id,
-      firstName: u.firstName,
-      lastName: u.lastName,
-      email: u.email
-    }))
-  };
-}
 
 
   async UpdateCaseFileRoom(
@@ -1755,7 +1756,7 @@ export class CaseFilesService {
     const loggedUser = await this.GetUserOrFail(userPayload.id);
     const userRoleName = loggedUser.role?.name || loggedUser.roleMapping?.principalType;
     const rolesAutorizados = ['Gerente', 'Socio', 'Abogado', 'SuperAdmin', 'Admin'];
-    
+
     if (!rolesAutorizados.includes(userRoleName)) {
       throw new ForbiddenException('No tienes autorización para cambiar la sala del expediente.');
     }
@@ -1774,15 +1775,15 @@ export class CaseFilesService {
         where: { id: roomId },
         relations: ['subject']
       });
-      
+
       if (!room) {
         throw new NotFoundException(`Sala con ID ${roomId} no encontrada`);
       }
-      
+
       if (room.subject?.id !== caseFile.subject?.id) {
         throw new BadRequestException('La sala debe pertenecer a la misma materia que el expediente');
       }
-      
+
       caseFile.room = room;
     } else {
       caseFile.room = null;
@@ -1792,132 +1793,132 @@ export class CaseFilesService {
   }
 
   async UpdateCaseFileBasicInfo(
-  caseFileId: number,
-  updateData: {
-    caseNumber?: string | null;
-    location?: string;
-    observations?: string;
-    subjectId?: number;
-    authorityId?: number;
-    userId?: number[];
-  },
-  userPayload: PayloadDto
-): Promise<{
-  id: number;
-  caseNumber: string | null;
-  location: string;
-  observations: string;
-  lastUpdateDate: Date;
-  subject?: { id: number; name: string };
-  authority?: { id: number; name: string };
-  client: { id: number; name: string };
-  assignedUsers: Array<{ id: number; name: string }>;
-}> {
-  const loggedUser = await this.GetUserOrFail(userPayload.id);
-  const userRoleName = loggedUser.role?.name || loggedUser.roleMapping?.principalType;
-  const rolesAutorizados = ['Gerente', 'Socio', 'SuperAdmin', 'Admin'];
-  
-  if (!rolesAutorizados.includes(userRoleName)) {
-    throw new ForbiddenException('No tienes autorización para editar expedientes.');
-  }
-
-  const caseFile = await this.caseFilesRepository.findOne({
-    where: { id: caseFileId },
-    relations: ['subject', 'authority', 'client', 'users']
-  });
-
-  if (!caseFile) {
-    throw new NotFoundException(`Expediente con ID ${caseFileId} no encontrado`);
-  }
-
-  if (updateData.caseNumber !== undefined) {
-    const normalizedCaseNumber = updateData.caseNumber?.trim() || undefined;
-
-    if (normalizedCaseNumber && normalizedCaseNumber !== caseFile.caseNumber) {
-      const existingCase = await this.caseFilesRepository.findOne({
-        where: { caseNumber: normalizedCaseNumber }
-      });
-      
-      if (existingCase && existingCase.id !== caseFileId) {
-        throw new BadRequestException(`Ya existe un expediente con el número ${normalizedCaseNumber}`);
-      }
-      
-      caseFile.caseNumber = normalizedCaseNumber;
-    } else if (!normalizedCaseNumber) {
-      caseFile.caseNumber = null;
-    }
-  }
-
-  if (updateData.location !== undefined) {
-    caseFile.location = updateData.location;
-  }
-  
-  if (updateData.observations !== undefined) {
-    caseFile.observations = updateData.observations;
-  }
-
-  if (updateData.subjectId) {
-    const subject = await this.subjectRepository.findOne({
-      where: { id: updateData.subjectId }
-    });
-    
-    if (!subject) {
-      throw new NotFoundException(`Materia con ID ${updateData.subjectId} no encontrada`);
-    }
-    
-    caseFile.subject = subject;
-  }
-
-  if (updateData.authorityId) {
-    const authority = await this.authorityRepository.findOne({
-      where: { id: updateData.authorityId }
-    });
-    
-    if (!authority) {
-      throw new NotFoundException(`Autoridad con ID ${updateData.authorityId} no encontrada`);
-    }
-    
-    caseFile.authority = authority;
-  }
-
-  if (updateData.userId && updateData.userId.length > 0) {
-    const users = await this.userRepository.find({
-      where: { id: In(updateData.userId) },
-      relations: ['role', 'roleMapping', 'roleMapping.role']
-    });
-
-    if (users.length !== updateData.userId.length) {
-      throw new BadRequestException('Uno o más usuarios no fueron encontrados');
-    }
-
-    caseFile.users = users;
-  }
-
-  caseFile.lastUpdateDate = new Date();
-
-  const savedCaseFile = await this.caseFilesRepository.save(caseFile);
-
-  return {
-    id: savedCaseFile.id,
-    caseNumber: savedCaseFile.caseNumber,
-    location: savedCaseFile.location || '',
-    observations: savedCaseFile.observations || '',
-    lastUpdateDate: savedCaseFile.lastUpdateDate,
-    subject: savedCaseFile.subject ? {
-      id: savedCaseFile.subject.id,
-      name: savedCaseFile.subject.name
-    } : undefined,
-    authority: savedCaseFile.authority ? {
-      id: savedCaseFile.authority.id,
-      name: savedCaseFile.authority.name
-    } : undefined,
-    client: {
-      id: savedCaseFile.client.id,
-      name: savedCaseFile.client.name
+    caseFileId: number,
+    updateData: {
+      caseNumber?: string | null;
+      location?: string;
+      observations?: string;
+      subjectId?: number;
+      authorityId?: number;
+      userId?: number[];
     },
-    assignedUsers: (savedCaseFile.users || []).map(u => ({
-      id: u.id,
-      name: `${u.firstName} ${u.lastName}`.trim()
+    userPayload: PayloadDto
+  ): Promise<{
+    id: number;
+    caseNumber: string | null;
+    location: string;
+    observations: string;
+    lastUpdateDate: Date;
+    subject?: { id: number; name: string };
+    authority?: { id: number; name: string };
+    client: { id: number; name: string };
+    assignedUsers: Array<{ id: number; name: string }>;
+  }> {
+    const loggedUser = await this.GetUserOrFail(userPayload.id);
+    const userRoleName = loggedUser.role?.name || loggedUser.roleMapping?.principalType;
+    const rolesAutorizados = ['Gerente', 'Socio', 'SuperAdmin', 'Admin'];
+
+    if (!rolesAutorizados.includes(userRoleName)) {
+      throw new ForbiddenException('No tienes autorización para editar expedientes.');
+    }
+
+    const caseFile = await this.caseFilesRepository.findOne({
+      where: { id: caseFileId },
+      relations: ['subject', 'authority', 'client', 'users']
+    });
+
+    if (!caseFile) {
+      throw new NotFoundException(`Expediente con ID ${caseFileId} no encontrado`);
+    }
+
+    if (updateData.caseNumber !== undefined) {
+      const normalizedCaseNumber = updateData.caseNumber?.trim() || undefined;
+
+      if (normalizedCaseNumber && normalizedCaseNumber !== caseFile.caseNumber) {
+        const existingCase = await this.caseFilesRepository.findOne({
+          where: { caseNumber: normalizedCaseNumber }
+        });
+
+        if (existingCase && existingCase.id !== caseFileId) {
+          throw new BadRequestException(`Ya existe un expediente con el número ${normalizedCaseNumber}`);
+        }
+
+        caseFile.caseNumber = normalizedCaseNumber;
+      } else if (!normalizedCaseNumber) {
+        caseFile.caseNumber = null;
+      }
+    }
+
+    if (updateData.location !== undefined) {
+      caseFile.location = updateData.location;
+    }
+
+    if (updateData.observations !== undefined) {
+      caseFile.observations = updateData.observations;
+    }
+
+    if (updateData.subjectId) {
+      const subject = await this.subjectRepository.findOne({
+        where: { id: updateData.subjectId }
+      });
+
+      if (!subject) {
+        throw new NotFoundException(`Materia con ID ${updateData.subjectId} no encontrada`);
+      }
+
+      caseFile.subject = subject;
+    }
+
+    if (updateData.authorityId) {
+      const authority = await this.authorityRepository.findOne({
+        where: { id: updateData.authorityId }
+      });
+
+      if (!authority) {
+        throw new NotFoundException(`Autoridad con ID ${updateData.authorityId} no encontrada`);
+      }
+
+      caseFile.authority = authority;
+    }
+
+    if (updateData.userId && updateData.userId.length > 0) {
+      const users = await this.userRepository.find({
+        where: { id: In(updateData.userId) },
+        relations: ['role', 'roleMapping', 'roleMapping.role']
+      });
+
+      if (users.length !== updateData.userId.length) {
+        throw new BadRequestException('Uno o más usuarios no fueron encontrados');
+      }
+
+      caseFile.users = users;
+    }
+
+    caseFile.lastUpdateDate = new Date();
+
+    const savedCaseFile = await this.caseFilesRepository.save(caseFile);
+
+    return {
+      id: savedCaseFile.id,
+      caseNumber: savedCaseFile.caseNumber,
+      location: savedCaseFile.location || '',
+      observations: savedCaseFile.observations || '',
+      lastUpdateDate: savedCaseFile.lastUpdateDate,
+      subject: savedCaseFile.subject ? {
+        id: savedCaseFile.subject.id,
+        name: savedCaseFile.subject.name
+      } : undefined,
+      authority: savedCaseFile.authority ? {
+        id: savedCaseFile.authority.id,
+        name: savedCaseFile.authority.name
+      } : undefined,
+      client: {
+        id: savedCaseFile.client.id,
+        name: savedCaseFile.client.name
+      },
+      assignedUsers: (savedCaseFile.users || []).map(u => ({
+        id: u.id,
+        name: `${u.firstName} ${u.lastName}`.trim()
       }))
     };
   }
@@ -1963,7 +1964,7 @@ export class CaseFilesService {
 
   private async CopyDocumentsFromSourceCase(sourceCaseNumber: string, targetCaseFileId: number): Promise<void> {
     const trimmedCaseNumber = sourceCaseNumber.trim();
-    
+
     const sourceCase = await this.caseFilesRepository.findOne({
       where: { caseNumber: trimmedCaseNumber },
       select: ['id']
@@ -1994,7 +1995,7 @@ export class CaseFilesService {
   }
 
   private async CopyAllDocuments(
-    sourceCaseFileId: number, 
+    sourceCaseFileId: number,
     targetCaseFileId: number
   ): Promise<Map<number, Document>> {
     const sourceDocuments = await this.documentsRepository.find({
@@ -2033,7 +2034,7 @@ export class CaseFilesService {
   }
 
   private async CopyTasks(
-    sourceCaseFileId: number, 
+    sourceCaseFileId: number,
     targetCaseFileId: number,
     documentMap: Map<number, Document>
   ): Promise<Map<number, Task>> {
@@ -2104,7 +2105,7 @@ export class CaseFilesService {
 
 
   private async CopyTrackingCaseFiles(
-    sourceCaseFileId: number, 
+    sourceCaseFileId: number,
     targetCaseFileId: number,
     targetCaseNumber: string,
     documentMap: Map<number, Document>
@@ -2139,7 +2140,7 @@ export class CaseFilesService {
   }
 
   private async CopySubWorkflows(
-    sourceCaseFileId: number, 
+    sourceCaseFileId: number,
     targetCaseFileId: number,
     targetCaseNumber: string,
     documentMap: Map<number, Document>
