@@ -8,7 +8,7 @@ import { TaskTemplateService } from './task-template.service';
 import { TaskTemplate } from './task-template.entity';
 import { TaskTemplateDto } from './dto/task-template.dto';
 import { UpdateTaskTemplateDto } from './dto/update-task-template.dto';
-import { FilesInterceptor } from '@nestjs/platform-express';
+import { FileFieldsInterceptor } from '@nestjs/platform-express';
 
 interface TaskTemplateApiResponse<T> {
   success: boolean;
@@ -20,7 +20,7 @@ interface TaskTemplateApiResponse<T> {
 @ApiTags('task-templates')
 @Controller('task-templates')
 export class TaskTemplateController {
-  constructor(private readonly taskTemplateService: TaskTemplateService) {}
+  constructor(private readonly taskTemplateService: TaskTemplateService) { }
 
   @Get()
   @ApiOperation({ summary: 'Obtener todas las plantillas de tareas' })
@@ -191,7 +191,10 @@ export class TaskTemplateController {
   }
 
   @Post(':id/upload-documents')
-  @UseInterceptors(FilesInterceptor('files'))
+  @UseInterceptors(FileFieldsInterceptor([
+    { name: 'files', maxCount: 20 },
+    { name: 'politicaFile', maxCount: 1 },
+  ]))
   @ApiConsumes('multipart/form-data')
   @ApiOperation({ summary: 'Subir o eliminar documentos de apoyo de plantilla' })
   @ApiParam({ name: 'id', description: 'ID de la plantilla' })
@@ -199,16 +202,22 @@ export class TaskTemplateController {
   @ApiResponse({ status: 404, description: 'Plantilla no encontrada' })
   async UploadDocuments(
     @Param('id') id: number,
-    @UploadedFiles() files: Express.Multer.File[],
+    @UploadedFiles() files: { files?: Express.Multer.File[], politicaFile?: Express.Multer.File[] },
     @Body('removedIds') removedIdsJson?: string,
-    @Body('updatedLabels') updatedLabelsJson?: string, 
+    @Body('updatedLabels') updatedLabelsJson?: string,
   ): Promise<TaskTemplateApiResponse<TaskTemplate>> {
     try {
       const removedIds = removedIdsJson ? JSON.parse(removedIdsJson) : [];
       const updatedLabels = updatedLabelsJson ? JSON.parse(updatedLabelsJson) : undefined;
-      
-      const data = await this.taskTemplateService.UploadDocuments(id, files, removedIds, updatedLabels);
-      
+
+      const data = await this.taskTemplateService.UploadDocuments(
+        id,
+        files.files || [],
+        removedIds,
+        updatedLabels,
+        files.politicaFile ? files.politicaFile[0] : undefined
+      );
+
       return {
         success: true,
         data,
@@ -235,13 +244,13 @@ export class TaskTemplateController {
   ): Promise<void> {
     try {
       const { filePath, contentType } = await this.taskTemplateService.GetTemplateDocument(templateId, fileName);
-      
+
       res.setHeader('Content-Type', contentType);
       res.setHeader('Content-Disposition', `inline; filename="${fileName}"`);
-      
+
       const fileStream = fs.createReadStream(filePath);
       fileStream.pipe(res);
-      
+
     } catch (error) {
       if (error instanceof NotFoundException) {
         res.status(404).json({ success: false, message: error.message });

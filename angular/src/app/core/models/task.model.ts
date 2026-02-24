@@ -166,6 +166,7 @@ export interface CreateTaskDto {
   dueDate?: string;
   assignedToId?: number;
   politicasProcedimientos?: string;
+  politicaFile?: File;
   instructions?: any[];
   documentosApoyo?: File[];
   assignedById?: number;
@@ -179,6 +180,7 @@ export interface CreateTaskFormData {
   dueDate?: string;
   assignedToId?: string;
   politicasProcedimientos?: string;
+  politicaFile?: File;
   instructions?: any[]; // Array de objetos con title, description, order
   assignedById?: string;
 }

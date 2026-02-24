@@ -5,7 +5,7 @@ import { ApiService } from '@app/core/services/api.service';
 import { PageHeaderComponent } from '../page-header/page-header.component';
 import { BreadcrumbComponent } from '../breadcrumb/breadcrumb.component';
 import { PageContainerComponent } from '../page-container/page-container.component';
-import { TaskcardComponent } from '../taskcard/taskcard.component'; 
+import { TaskcardComponent } from '../taskcard/taskcard.component';
 import { ToastService } from '@app/core/services/toast.service';
 
 
@@ -17,12 +17,17 @@ export interface TaskTemplate {
   description: string;
   createdAt: string;
   parsedTaskData?: any;
-  taskData?: string; 
+  taskData?: string;
   documentLinks?: Array<{
     url: string;
     fileName: string;
     label: string;
   }>;
+  policyDocumentLink?: {
+    url: string;
+    fileName: string;
+    label: string;
+  } | null;
 }
 
 export interface ApiResponse<T> {
@@ -58,7 +63,7 @@ export class TaskTemplateComponent implements OnInit {
   isEditing = false;
   editingTemplateId: number | null = null;
   private isProcessingClick = false;
-  
+
   formData = {
     name: '',
     authority: '',
@@ -72,9 +77,9 @@ export class TaskTemplateComponent implements OnInit {
 
   private pendingTemplateId: number | null = null;
 
-  constructor(private apiService: ApiService, 
+  constructor(private apiService: ApiService,
     private cdr: ChangeDetectorRef,
-    private toastService: ToastService) {}
+    private toastService: ToastService) { }
 
   ngOnInit(): void {
     this.LoadTemplates();
@@ -154,7 +159,7 @@ export class TaskTemplateComponent implements OnInit {
 
     if (this.searchTerm.trim()) {
       const searchLower = this.searchTerm.toLowerCase().trim();
-      result = result.filter(template => 
+      result = result.filter(template =>
         template.name.toLowerCase().includes(searchLower)
       );
     }
@@ -184,35 +189,35 @@ export class TaskTemplateComponent implements OnInit {
   }
 
 
-UseTemplate(template: TaskTemplate): void {
-  if (template.taskData) {
-    try {
-      (template as any).parsedTaskData = JSON.parse(template.taskData);
-    } catch (e) {
-      console.error('Error parsing taskData:', e);
+  UseTemplate(template: TaskTemplate): void {
+    if (template.taskData) {
+      try {
+        (template as any).parsedTaskData = JSON.parse(template.taskData);
+      } catch (e) {
+        console.error('Error parsing taskData:', e);
+      }
     }
-  }
-  
-  this.selectedTemplateForUse = template;
-  this.showUtilizarModal = true;
-  this.cdr.detectChanges();
-}
 
-CloseUtilizarModal(): void {
-  this.showUtilizarModal = false;
-  this.selectedTemplateForUse = undefined;
-  this.cdr.detectChanges();
-}
-
-OnTaskCreatedFromUtilizar(taskData: any): void {
-  console.log('Tarea creada desde Utilizar:', taskData);
-  this.showUtilizarModal = false;
-  this.selectedTemplateForUse = undefined;
-  if (taskData) {
-    this.toastService.ShowSuccess('Tarea creada exitosamente desde plantilla');
+    this.selectedTemplateForUse = template;
+    this.showUtilizarModal = true;
+    this.cdr.detectChanges();
   }
-  this.cdr.detectChanges();
-}
+
+  CloseUtilizarModal(): void {
+    this.showUtilizarModal = false;
+    this.selectedTemplateForUse = undefined;
+    this.cdr.detectChanges();
+  }
+
+  OnTaskCreatedFromUtilizar(taskData: any): void {
+    console.log('Tarea creada desde Utilizar:', taskData);
+    this.showUtilizarModal = false;
+    this.selectedTemplateForUse = undefined;
+    if (taskData) {
+      this.toastService.ShowSuccess('Tarea creada exitosamente desde plantilla');
+    }
+    this.cdr.detectChanges();
+  }
 
   async CreateTaskTemplate(): Promise<void> {
     if (this.isProcessingClick || this.showCreateForm) return;
@@ -239,33 +244,33 @@ OnTaskCreatedFromUtilizar(taskData: any): void {
       authority: template.authority,
       subject: template.subject,
       description: template.description
-      
+
     };
     this.showCreateForm = true;
     this.cdr.detectChanges();
-    
+
   }
 
   selectedTemplateForTask?: TaskTemplate;
   showTaskForm = false;
   showTaskFormModal = false;
   templateForTask?: TaskTemplate;
-  
+
 
   SaveTemplate(): void {
-  if (!this.IsFormValid()) return;
+    if (!this.IsFormValid()) return;
 
-  if (this.isEditing && this.editingTemplateId) {
-    this.UpdateTemplate();
-  } else {
-    this.CreateTemplate(); 
+    if (this.isEditing && this.editingTemplateId) {
+      this.UpdateTemplate();
+    } else {
+      this.CreateTemplate();
+    }
   }
-}
 
   private IsFormValid(): boolean {
     return !!(this.formData.name?.trim() &&
-              this.formData.authority?.trim() &&
-              this.formData.subject?.trim());
+      this.formData.authority?.trim() &&
+      this.formData.subject?.trim());
   }
 
   private CreateTemplate(): void {
@@ -341,107 +346,107 @@ OnTaskCreatedFromUtilizar(taskData: any): void {
 
 
   OnTaskCreated(taskData: any): void {
-  console.log('Tarea creada:', taskData);
-  this.showTaskForm = false;
-  this.selectedTemplateForTask = undefined;
-  if (taskData) {
-    alert('Tarea creada exitosamente desde plantilla');
-  }
-  this.cdr.detectChanges();
-}
-
-OnTaskFormCancel(): void {
-  this.showTaskForm = false;
-  this.selectedTemplateForTask = undefined;
-  this.cdr.detectChanges();
-}
-
-OpenTaskFormFromTemplate(): void {
-  if (!this.IsFormValid()) {
-    alert('Por favor completa todos los campos requeridos de la plantilla primero');
-    return;
+    console.log('Tarea creada:', taskData);
+    this.showTaskForm = false;
+    this.selectedTemplateForTask = undefined;
+    if (taskData) {
+      alert('Tarea creada exitosamente desde plantilla');
+    }
+    this.cdr.detectChanges();
   }
 
-  if (this.isEditing && this.editingTemplateId) {
-    this.apiService.Put<TaskTemplate>(`task-templates/${this.editingTemplateId}`, this.formData).subscribe({
-      next: (res: any) => {
-        const innerResponse = res.data;
-        if (innerResponse && innerResponse.success && innerResponse.data) {
-          const index = this.templates.findIndex(t => t.id === this.editingTemplateId);
-          if (index !== -1) this.templates[index] = innerResponse.data;
-          this.ApplyFilters();
-          
-          this.templateForTask = innerResponse.data;
-          
-          if (innerResponse.data.taskData) {
-            try {
-              (this.templateForTask as any).parsedTaskData = JSON.parse(innerResponse.data.taskData);
-            } catch (e) {
-              console.error('Error parsing taskData:', e);
+  OnTaskFormCancel(): void {
+    this.showTaskForm = false;
+    this.selectedTemplateForTask = undefined;
+    this.cdr.detectChanges();
+  }
+
+  OpenTaskFormFromTemplate(): void {
+    if (!this.IsFormValid()) {
+      alert('Por favor completa todos los campos requeridos de la plantilla primero');
+      return;
+    }
+
+    if (this.isEditing && this.editingTemplateId) {
+      this.apiService.Put<TaskTemplate>(`task-templates/${this.editingTemplateId}`, this.formData).subscribe({
+        next: (res: any) => {
+          const innerResponse = res.data;
+          if (innerResponse && innerResponse.success && innerResponse.data) {
+            const index = this.templates.findIndex(t => t.id === this.editingTemplateId);
+            if (index !== -1) this.templates[index] = innerResponse.data;
+            this.ApplyFilters();
+
+            this.templateForTask = innerResponse.data;
+
+            if (innerResponse.data.taskData) {
+              try {
+                (this.templateForTask as any).parsedTaskData = JSON.parse(innerResponse.data.taskData);
+              } catch (e) {
+                console.error('Error parsing taskData:', e);
+              }
             }
+
+            this.showCreateForm = false;
+            this.showTaskFormModal = true;
+            this.cdr.detectChanges();
           }
-          
-          this.showCreateForm = false;
-          this.showTaskFormModal = true;
-          this.cdr.detectChanges();
-        }
-      },
-      error: () => alert('Error al actualizar la plantilla.')
-    });
-  } else {
-    this.apiService.Post<TaskTemplate>('task-templates', this.formData).subscribe({
-      next: (res: any) => {
-        const innerResponse = res.data;
-        if (innerResponse && innerResponse.success && innerResponse.data) {
-          this.templates.unshift(innerResponse.data);
-          this.ApplyFilters();
-          
-          this.templateForTask = innerResponse.data;
-          this.pendingTemplateId = innerResponse.data.id; 
-          
-          this.showCreateForm = false;
-          this.showTaskFormModal = true;
-          this.cdr.detectChanges();
-        }
-      },
-      error: () => alert('Error al crear la plantilla.')
-    });
+        },
+        error: () => alert('Error al actualizar la plantilla.')
+      });
+    } else {
+      this.apiService.Post<TaskTemplate>('task-templates', this.formData).subscribe({
+        next: (res: any) => {
+          const innerResponse = res.data;
+          if (innerResponse && innerResponse.success && innerResponse.data) {
+            this.templates.unshift(innerResponse.data);
+            this.ApplyFilters();
+
+            this.templateForTask = innerResponse.data;
+            this.pendingTemplateId = innerResponse.data.id;
+
+            this.showCreateForm = false;
+            this.showTaskFormModal = true;
+            this.cdr.detectChanges();
+          }
+        },
+        error: () => alert('Error al crear la plantilla.')
+      });
+    }
   }
-}
 
   OnTaskCreatedFromTemplate(taskData: any): void {
-  this.pendingTemplateId = null; 
-  this.showTaskFormModal = false;
-  this.templateForTask = undefined;
-  if (taskData) {
-    this.toastService.ShowSuccess('Plantilla creada y tarea guardada exitosamente');
-    this.LoadTemplates();
+    this.pendingTemplateId = null;
+    this.showTaskFormModal = false;
+    this.templateForTask = undefined;
+    if (taskData) {
+      this.toastService.ShowSuccess('Plantilla creada y tarea guardada exitosamente');
+      this.LoadTemplates();
+    }
+    this.ResetForm();
+    this.cdr.detectChanges();
+
   }
-  this.ResetForm();
-  this.cdr.detectChanges();
 
-}
+  OnTaskFormModalCancel(): void {
+    if (this.pendingTemplateId) {
+      this.apiService.Delete<null>(`task-templates/${this.pendingTemplateId}`).subscribe({
+        next: () => {
+          this.templates = this.templates.filter(t => t.id !== this.pendingTemplateId);
+          this.ApplyFilters();
+          this.pendingTemplateId = null;
+        },
+        error: () => {
+          this.pendingTemplateId = null;
+        }
+      });
+    }
 
-    OnTaskFormModalCancel(): void {
-  if (this.pendingTemplateId) {
-    this.apiService.Delete<null>(`task-templates/${this.pendingTemplateId}`).subscribe({
-      next: () => {
-        this.templates = this.templates.filter(t => t.id !== this.pendingTemplateId);
-        this.ApplyFilters();
-        this.pendingTemplateId = null;
-      },
-      error: () => {
-        this.pendingTemplateId = null;
-      }
-    });
+    this.showTaskFormModal = false;
+    this.showCreateForm = true;
+    this.templateForTask = undefined;
+    this.cdr.detectChanges();
   }
-  
-  this.showTaskFormModal = false;
-  this.showCreateForm = true;
-  this.templateForTask = undefined;
-  this.cdr.detectChanges();
-}
 
 
-  
+
 }

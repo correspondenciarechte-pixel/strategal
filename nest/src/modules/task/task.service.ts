@@ -25,7 +25,7 @@ import { TaskComments } from '../task-comments/task-comments.entity';
 @Injectable()
 export class TasksService {
   private readonly logger = new Logger(TasksService.name);
-  
+
   private readonly STATUS_COMPLETADA = 'Completada';
   private readonly STATUS_CON_COMENTARIOS = 'Con Comentarios';
   private readonly ALLOWED_ROLES = ['Gerente', 'Socio', 'Abogado'];
@@ -54,12 +54,12 @@ export class TasksService {
     private readonly alertsService: AlertsService,
     @InjectRepository(TaskComments)
     private taskCommentRepository: Repository<TaskComments>,
-  ) {}
+  ) { }
 
   async AssignTaskToSelf(taskId: number, userId: number): Promise<Task> {
-    const user = await this.usersRepository.findOne({ 
-      where: { id: userId }, 
-      relations: ['role'] 
+    const user = await this.usersRepository.findOne({
+      where: { id: userId },
+      relations: ['role']
     });
 
     if (!user || !this.ALLOWED_ROLES.includes(user.role?.name)) {
@@ -73,9 +73,9 @@ export class TasksService {
     const defaultStatus = await this.statusTaskRepository.findOne({
       where: { name: 'Asignada' }
     });
-    
+
     if (!defaultStatus) throw new NotFoundException('Estado "Asignada" no encontrado. Ejecute el seed primero.');
-    
+
     return defaultStatus;
   }
 
@@ -83,9 +83,9 @@ export class TasksService {
     const reviewStatus = await this.statusTaskRepository.findOne({
       where: { name: 'Entregada' }
     });
-    
+
     if (!reviewStatus) throw new NotFoundException('Estado "En Revisión" no encontrado. Ejecute el seed primero.');
-    
+
     return reviewStatus;
   }
 
@@ -93,9 +93,9 @@ export class TasksService {
     const defaultPriority = await this.priorityRepository.findOne({
       where: { name: 'Media' }
     });
-    
+
     if (!defaultPriority) throw new NotFoundException('Prioridad "Media" no encontrada. Ejecute el seed primero.');
-    
+
     return defaultPriority;
   }
 
@@ -121,11 +121,11 @@ export class TasksService {
           isActive: true,
           task: task
         };
-        
+
         const newInstruction = this.instructionsRepository.create(instructionData);
         return this.instructionsRepository.save(newInstruction);
       });
-      
+
       await Promise.all(instructionsPromises);
     } catch (error) {
       this.logger.error(`Error guardando instructions para la tarea ${task.id}: ${error.message}`, error.stack);
@@ -133,24 +133,24 @@ export class TasksService {
   }
 
   async FindTaskById(id: number): Promise<Task> {
-    const task = await this.tasksRepository.findOne({ 
-      where: { id }, 
+    const task = await this.tasksRepository.findOne({
+      where: { id },
       relations: [
-        'caseFile', 
+        'caseFile',
         'caseFile.documents',
-        'caseFile.authority',  
-        'assignedTo', 
+        'caseFile.authority',
+        'assignedTo',
         'assignedBy',
         'statusTask',
         'priority',
-        'documents',      
+        'documents',
         'documents.file',
         'documents.documentType',
         'documents.uploadedBy',
         'instructions',
-        'taskComments',       
-        'taskComments.user' 
-      ] 
+        'taskComments',
+        'taskComments.user'
+      ]
     });
 
     if (!task) {
@@ -161,7 +161,7 @@ export class TasksService {
       task.documents.sort((a, b) => {
         const dateA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
         const dateB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
-        return dateB - dateA; 
+        return dateB - dateA;
       });
     }
 
@@ -169,134 +169,146 @@ export class TasksService {
       task.taskComments.sort((a, b) => {
         const dateA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
         const dateB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
-        return dateB - dateA; 
+        return dateB - dateA;
       });
     }
 
     return task;
   }
 
-  
 
-async CreateTaskForCaseFile(caseFileId: number, taskData: CreateTaskDto, creatorId: number, files?: Express.Multer.File[], observations?: string[]): Promise<Task> {
-    const caseFile = await this.caseFileRepository.findOne({ 
-        where: { id: caseFileId },
-        relations: ['users']
+
+  async CreateTaskForCaseFile(caseFileId: number, taskData: CreateTaskDto, creatorId: number, files?: Express.Multer.File[], observations?: string[]): Promise<Task> {
+    const caseFile = await this.caseFileRepository.findOne({
+      where: { id: caseFileId },
+      relations: ['users']
     });
     if (!caseFile) {
-        throw new NotFoundException(`CaseFile with ID ${caseFileId} not found`);
+      throw new NotFoundException(`CaseFile with ID ${caseFileId} not found`);
     }
 
     // Validar que el usuario asignado esté en el expedientedientediente
     if (taskData.assignedToId) {
-        const isUserAssignedToCase = caseFile.users?.some(user => user.id === taskData.assignedToId);
-        if (!isUserAssignedToCase) {
-            throw new ForbiddenException(`El usuario con ID ${taskData.assignedToId} no está asignado al expediente. Solo se pueden asignar tareas a usuarios asignados al expediente.`);
-        }
+      const isUserAssignedToCase = caseFile.users?.some(user => user.id === taskData.assignedToId);
+      if (!isUserAssignedToCase) {
+        throw new ForbiddenException(`El usuario con ID ${taskData.assignedToId} no está asignado al expediente. Solo se pueden asignar tareas a usuarios asignados al expediente.`);
+      }
     }
 
     if (typeof taskData.instructions === 'string') {
-        try {
-            taskData.instructions = JSON.parse(taskData.instructions);
-        } catch (error) {
-            taskData.instructions = [];
-        }
+      try {
+        taskData.instructions = JSON.parse(taskData.instructions);
+      } catch (error) {
+        taskData.instructions = [];
+      }
     }
 
     const newTaskData: Partial<Task> = {
-        title: taskData.title,
-        description: taskData.description,
-        policiesAndProcedures: taskData.politicasProcedimientos,
-        caseFile: { id: caseFileId } as CaseFile,
-        assignedBy: { id: taskData.assignedById || creatorId } as User,
-        statusTask: await this.GetDefaultStatus(),
-        priority: taskData.priorityId ? { id: taskData.priorityId } as Priority : await this.GetDefaultPriority(),
-        assignedTo: taskData.assignedToId ? { id: taskData.assignedToId } as User : null,
-        dueDate: taskData.dueDate ? new Date(taskData.dueDate) : null
+      title: taskData.title,
+      description: taskData.description,
+      policiesAndProcedures: taskData.politicasProcedimientos,
+      caseFile: { id: caseFileId } as CaseFile,
+      assignedBy: { id: taskData.assignedById || creatorId } as User,
+      statusTask: await this.GetDefaultStatus(),
+      priority: taskData.priorityId ? { id: taskData.priorityId } as Priority : await this.GetDefaultPriority(),
+      assignedTo: taskData.assignedToId ? { id: taskData.assignedToId } as User : null,
+      dueDate: taskData.dueDate ? new Date(taskData.dueDate) : null
     };
     const savedTask = await this.tasksRepository.save(this.tasksRepository.create(newTaskData));
-    if (taskData.instructions && taskData.instructions.length > 0)  await this.SaveTaskInstructions(savedTask, taskData.instructions);
+    if (taskData.instructions && taskData.instructions.length > 0) await this.SaveTaskInstructions(savedTask, taskData.instructions);
 
-      if (savedTask.assignedTo) {
-        try {
-          await this.alertsService.CreateNotification({
-            userId: savedTask.assignedTo.id,
-            taskId: savedTask.id,
-            caseFileId: caseFileId,
-            reason: NotificationMessages.TASK_ASSIGNED(savedTask.title)
-          });
-        } catch (error) {
-          this.logger.error(`Error creating notification for task assignment: ${error.message}`, error.stack);
-        }
+    if (savedTask.assignedTo) {
+      try {
+        await this.alertsService.CreateNotification({
+          userId: savedTask.assignedTo.id,
+          taskId: savedTask.id,
+          caseFileId: caseFileId,
+          reason: NotificationMessages.TASK_ASSIGNED(savedTask.title)
+        });
+      } catch (error) {
+        this.logger.error(`Error creating notification for task assignment: ${error.message}`, error.stack);
       }
+    }
 
 
     if (files && files.length > 0) {
-        for (let i = 0; i < files.length; i++) {
-            const file = files[i];
-            const observation = observations && observations[i] ? observations[i] : null;
-            await this.documentsService.CreateWithType({
-                caseFile: caseFile,
-                task: savedTask,
-                documentTypeName: 'Documentos de Apoyo',
-                observations: observation,
-            }, file, caseFile.id, creatorId);
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+
+        // Si el archivo es el de políticas (enviado con fieldname 'politicaFile')
+        if (file.fieldname === 'politicaFile') {
+          await this.documentsService.CreateWithType({
+            caseFile: caseFile,
+            task: savedTask,
+            documentTypeName: 'Políticas y Procedimientos',
+            observations: 'Archivo de Políticas y Procedimientos',
+          }, file, caseFile.id, creatorId);
+          continue;
         }
+
+        const observation = observations && observations[i] ? observations[i] : null;
+        await this.documentsService.CreateWithType({
+          caseFile: caseFile,
+          task: savedTask,
+          documentTypeName: 'Documentos de Apoyo',
+          observations: observation,
+        }, file, caseFile.id, creatorId);
+      }
     }
 
     return this.FindTaskById(savedTask.id);
-}
+  }
 
-async CreateMultipleTasksForCaseFile(caseFileId: number, tasksData: CreateTaskDto[], creatorId: number): Promise<Task[]> {
-    const caseFile = await this.caseFileRepository.findOne({ 
-        where: { id: caseFileId },
-        relations: ['users']
+  async CreateMultipleTasksForCaseFile(caseFileId: number, tasksData: CreateTaskDto[], creatorId: number): Promise<Task[]> {
+    const caseFile = await this.caseFileRepository.findOne({
+      where: { id: caseFileId },
+      relations: ['users']
     });
     if (!caseFile) {
-        throw new NotFoundException(`CaseFile with ID ${caseFileId} not found`);
+      throw new NotFoundException(`CaseFile with ID ${caseFileId} not found`);
     }
 
     const defaultStatus = await this.GetDefaultStatus();
     const defaultPriority = await this.GetDefaultPriority();
 
     const tasksToCreate = await Promise.all(tasksData.map(async (taskData) => {
-        let priority = defaultPriority;
-        if (taskData.priorityId) {
-            const foundPriority = await this.priorityRepository.findOne({ where: { id: taskData.priorityId } });
-            if (foundPriority) {
-                priority = foundPriority;
-            }
+      let priority = defaultPriority;
+      if (taskData.priorityId) {
+        const foundPriority = await this.priorityRepository.findOne({ where: { id: taskData.priorityId } });
+        if (foundPriority) {
+          priority = foundPriority;
+        }
+      }
+
+      let assignedTo: User | undefined;
+      if (taskData.assignedToId) {
+        // Verificar que el usuario esté asignado al expediente
+        const isUserAssignedToCase = caseFile.users?.some(user => user.id === taskData.assignedToId);
+        if (!isUserAssignedToCase) {
+          throw new ForbiddenException(`El usuario con ID ${taskData.assignedToId} no está asignado al expediente. Solo se pueden asignar tareas a usuarios asignados al expediente.`);
         }
 
-        let assignedTo: User | undefined;
-        if (taskData.assignedToId) {
-            // Verificar que el usuario esté asignado al expediente
-            const isUserAssignedToCase = caseFile.users?.some(user => user.id === taskData.assignedToId);
-            if (!isUserAssignedToCase) {
-                throw new ForbiddenException(`El usuario con ID ${taskData.assignedToId} no está asignado al expediente. Solo se pueden asignar tareas a usuarios asignados al expediente.`);
-            }
-
-            assignedTo = await this.usersRepository.findOne({ where: { id: taskData.assignedToId } });
-            if (!assignedTo) {
-                throw new NotFoundException(`User with ID ${taskData.assignedToId} not found`);
-            }
+        assignedTo = await this.usersRepository.findOne({ where: { id: taskData.assignedToId } });
+        if (!assignedTo) {
+          throw new NotFoundException(`User with ID ${taskData.assignedToId} not found`);
         }
+      }
 
-        return this.tasksRepository.create({
-            title: taskData.title,
-            description: taskData.description,
-            policiesAndProcedures: null,
-            caseFile: caseFile,
-            statusTask: defaultStatus,
-            priority: priority,
-            assignedTo: assignedTo,
-            assignedBy: { id: creatorId } as User,
-            dueDate: taskData.dueDate ? new Date(taskData.dueDate) : null
-        });
+      return this.tasksRepository.create({
+        title: taskData.title,
+        description: taskData.description,
+        policiesAndProcedures: null,
+        caseFile: caseFile,
+        statusTask: defaultStatus,
+        priority: priority,
+        assignedTo: assignedTo,
+        assignedBy: { id: creatorId } as User,
+        dueDate: taskData.dueDate ? new Date(taskData.dueDate) : null
+      });
     }));
 
     return await this.tasksRepository.save(tasksToCreate);
-}
+  }
 
   async AssignTaskToUser(taskId: number, userId: number): Promise<Task> {
     try {
@@ -309,7 +321,7 @@ async CreateMultipleTasksForCaseFile(caseFileId: number, tasksData: CreateTaskDt
         throw new BadRequestException('La tarea debe estar asociada a un expediente para asignar usuarios');
       }
 
-      const user = await this.usersRepository.findOne({ 
+      const user = await this.usersRepository.findOne({
         where: { id: userId },
         relations: ['role']
       });
@@ -381,18 +393,18 @@ async CreateMultipleTasksForCaseFile(caseFileId: number, tasksData: CreateTaskDt
     const findOptions: FindManyOptions<Task> = {
       relations: ['assignedTo', 'assignedBy', 'caseFile', 'caseFile.authority', 'statusTask', 'priority'],
       where: [
-        { 
+        {
           assignedTo: { id: user.id },
-          statusTask: { name: Not('Completada') } 
+          statusTask: { name: Not('Completada') }
         },
-        { 
+        {
           assignedBy: { id: user.id },
           statusTask: { name: Not('Completada') }
         }
       ],
-      order: { 
+      order: {
         priority: { order: 'ASC' },
-        createdAt: 'DESC' 
+        createdAt: 'DESC'
       },
       take: 10
     };
@@ -413,8 +425,8 @@ async CreateMultipleTasksForCaseFile(caseFileId: number, tasksData: CreateTaskDt
     queryBuilder.where('(task.assignedTo.id = :userId OR task.assignedBy.id = :userId)', { userId: user.id });
 
     if (filters.excludeCompleted) {
-    queryBuilder.andWhere('statusTask.name != :statusName', { statusName: 'Completada' });
-  }
+      queryBuilder.andWhere('statusTask.name != :statusName', { statusName: 'Completada' });
+    }
 
     if (filters.search && filters.search.trim()) {
       queryBuilder.andWhere(
@@ -502,7 +514,7 @@ async CreateMultipleTasksForCaseFile(caseFileId: number, tasksData: CreateTaskDt
 
   async AssignTaskToUserById(taskId: number, assigningUserId: number, assignToUserId: number): Promise<Task> {
     const task = await this.FindTaskById(taskId);
-    
+
     if (!task.caseFile || !task.caseFile.id) {
       throw new BadRequestException('La tarea debe estar asociada a un expediente para asignar usuarios');
     }
@@ -513,7 +525,7 @@ async CreateMultipleTasksForCaseFile(caseFileId: number, tasksData: CreateTaskDt
     if (!assigningUser || !assignToUser) {
       throw new NotFoundException('Assigning user or user to assign not found.');
     }
-    
+
     if (assigningUser.role && assignToUser.role && assigningUser.role.accessLevel <= assignToUser.role.accessLevel) {
       throw new ForbiddenException('You do not have permission to assign tasks to this user.');
     }
@@ -555,32 +567,32 @@ async CreateMultipleTasksForCaseFile(caseFileId: number, tasksData: CreateTaskDt
     return this.tasksRepository.save(task);
   }
 
-    async UploadDocumentAndReview(
-      taskId: number,
-      file: Express.Multer.File,
-      userPayload: CustomRequest['user']
-    ): Promise<Task> {
+  async UploadDocumentAndReview(
+    taskId: number,
+    file: Express.Multer.File,
+    userPayload: CustomRequest['user']
+  ): Promise<Task> {
 
-      const task = await this.FindTaskById(taskId);
-      if (!task.caseFile) {
-        throw new BadRequestException(`La tarea ${taskId} no está asociada a ningún expediente.`);
-      }
+    const task = await this.FindTaskById(taskId);
+    if (!task.caseFile) {
+      throw new BadRequestException(`La tarea ${taskId} no está asociada a ningún expediente.`);
+    }
 
-      const submittingUser = await this.usersRepository.findOne({
-        where: { id: userPayload.id },
-        relations: ['role'],
-      });
+    const submittingUser = await this.usersRepository.findOne({
+      where: { id: userPayload.id },
+      relations: ['role'],
+    });
 
-      if (!submittingUser) {
-        throw new NotFoundException(`Usuario con ID ${userPayload.id} no encontrado.`);
-      }
+    if (!submittingUser) {
+      throw new NotFoundException(`Usuario con ID ${userPayload.id} no encontrado.`);
+    }
 
-      const roleName = submittingUser.role?.name;
-      const rolesPermitidos = ['Auxiliar Juridico', 'Abogado', 'Gerente', 'Socio'];
-      
-      if (!rolesPermitidos.includes(roleName)) {
-        throw new ForbiddenException('Tu rol no tiene permisos para realizar entregas en el sistema.');
-      }
+    const roleName = submittingUser.role?.name;
+    const rolesPermitidos = ['Auxiliar Juridico', 'Abogado', 'Gerente', 'Socio'];
+
+    if (!rolesPermitidos.includes(roleName)) {
+      throw new ForbiddenException('Tu rol no tiene permisos para realizar entregas en el sistema.');
+    }
 
     const createdDocument = await this.documentsService.CreateWithType(
       {
@@ -598,7 +610,7 @@ async CreateMultipleTasksForCaseFile(caseFileId: number, tasksData: CreateTaskDt
 
     const deliverStatus = await this.DeliverStatus();
     task.statusTask = deliverStatus;
-    
+
     if (task.assignedBy) {
       try {
         await this.alertsService.CreateNotification({
@@ -611,8 +623,8 @@ async CreateMultipleTasksForCaseFile(caseFileId: number, tasksData: CreateTaskDt
         this.logger.error(`Error creating notification for task review: ${error.message}`, error.stack);
       }
     }
-   
-    
+
+
     return this.tasksRepository.save(task);
   }
 
@@ -645,12 +657,12 @@ async CreateMultipleTasksForCaseFile(caseFileId: number, tasksData: CreateTaskDt
 
     if (task.documents) task.documents.push(createdDocument);
     else task.documents = [createdDocument];
-    
+
     return this.tasksRepository.save(task);
   }
 
   async EvaluateTask(id: number, evaluateTaskDto: EvaluateTaskDto, user: any, files: Express.Multer.File[] = []): Promise<Task> {
-    
+
     const reviewer = await this.usersRepository.findOne({
       where: { id: user.id },
       relations: ['role']
@@ -723,7 +735,7 @@ async CreateMultipleTasksForCaseFile(caseFileId: number, tasksData: CreateTaskDt
     }
 
     let notificationReason: string | null = null;
-    
+
     if (newStatusName && newStatusName !== oldStatusName) {
       if (newStatusName === this.STATUS_COMPLETADA) {
         notificationReason = `La tarea "${task.title}" ha sido marcada como: ${newStatusName}.`;
@@ -738,13 +750,13 @@ async CreateMultipleTasksForCaseFile(caseFileId: number, tasksData: CreateTaskDt
       if (task.caseFile && task.caseFile.users) {
         for (const caseUser of task.caseFile.users) {
           const roleName = caseUser.roleMapping?.role?.name;
-          
+
           if (roleName === 'Abogado' || roleName === 'Auxiliar jurídico') {
             recipientIds.add(caseUser.id);
           }
         }
       }
-      
+
       recipientIds.delete(user.id);
 
       for (const userId of recipientIds) {
@@ -761,7 +773,7 @@ async CreateMultipleTasksForCaseFile(caseFileId: number, tasksData: CreateTaskDt
       }
     }
 
-    return this.FindTaskById(id); 
+    return this.FindTaskById(id);
   }
 }
 

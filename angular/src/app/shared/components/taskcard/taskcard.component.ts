@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, OnInit, OnDestroy, AfterViewInit, ChangeDetectorRef, Input, Output, EventEmitter } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, OnDestroy, AfterViewInit, ChangeDetectorRef, Input, Output, EventEmitter, signal } from '@angular/core';
+import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators, FormsModule } from '@angular/forms';
 import { ApiService } from '../../../core/services/api.service';
 import { TaskService } from '../../../core/services/task.service';
@@ -20,7 +21,7 @@ interface Requisito {
   file: File | null;
   fileName: string;
   editing: boolean;
-  isRequirement?: boolean; 
+  isRequirement?: boolean;
   isFromTemplate?: boolean;
   observations?: string;
   url?: string;
@@ -38,6 +39,8 @@ interface PoliticasProcedimientos {
   content: string;
   plainText: string;
   contentLength: number;
+  file?: File; // New property to store the actual file
+  url?: string; // New property to store the server URL
 }
 
 @Component({
@@ -46,45 +49,46 @@ interface PoliticasProcedimientos {
   imports: [CommonModule, ReactiveFormsModule, FormsModule, RouterModule],
   templateUrl: './taskcard.component.html',
   styleUrl: './taskcard.component.scss',
-   changeDetection: ChangeDetectionStrategy.OnPush, 
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TaskcardComponent implements OnInit, AfterViewInit, OnDestroy {
   @Input() caseFileId?: number;
   @Output() taskCreated = new EventEmitter<any>();
   @Input() templateData?: TaskTemplate;
-  @Input() mode: 'create-task' | 'save-to-template' | 'use-template' = 'create-task'; 
+  @Input() mode: 'create-task' | 'save-to-template' | 'use-template' = 'create-task';
 
 
-  
+
   taskForm: FormGroup;
   users: any[] = [];
   filteredUsers: any[] = [];
   selectedUsers: any[] = [];
   searchQuery: string = '';
   showUserDropdown: boolean = false;
-  
+
   priorities: any[] = [];
   loadingPriorities = false;
-  
+
   cases: any[] = [];
   filteredCases: any[] = [];
   selectedCase: any = null;
   caseSearchQuery: string = '';
   showCaseDropdown: boolean = false;
-  loading = false;
   submitting = false;
   requisitos: Requisito[] = [];
   documentosApoyo: Requisito[] = [];
   instrucciones: Instruccion[] = [];
   politicasProcedimientos: PoliticasProcedimientos | null = null;
-  
+  isReadingFile = signal<boolean>(false);
+  loading = false;
+
   // Almacenar labels originales para detectar cambios
   private originalDocumentLabels: Map<string, string> = new Map();
-  
+
   // Stepper properties
   currentStep: number = 1;
   totalSteps: number = 4;
-  
+
   // Template form data (for save-to-template mode)
   templateForm: FormGroup;
   subjects: Array<{ id: number; name: string }> = [];
@@ -92,10 +96,10 @@ export class TaskcardComponent implements OnInit, AfterViewInit, OnDestroy {
   selectedSubjectId: number | null = null;
   selectedAuthorityId: number | null = null;
   pendingTemplateId: number | null = null;
-  
+
   private userSearchSubject = new Subject<string>();
   private caseSearchSubject = new Subject<string>();
-  
+
   private userSearchTimeout: any;
   private caseSearchTimeout: any;
   private userBlurTimeout: any;
@@ -108,16 +112,17 @@ export class TaskcardComponent implements OnInit, AfterViewInit, OnDestroy {
     private fileContentService: FileContentService,
     private cdr: ChangeDetectorRef,
     private toastService: ToastService,
-    private authService: AuthService
+    private authService: AuthService,
+    private sanitizer: DomSanitizer
   ) {
     this.taskForm = this.fb.group({
       title: ['', Validators.required],
       description: [''],
-      priority: [null, Validators.required], 
+      priority: [null, Validators.required],
       dueDate: [null],
       caseId: [null]
     });
-    
+
     // Template form for save-to-template mode
     this.templateForm = this.fb.group({
       name: ['', [Validators.required, Validators.maxLength(255)]],
@@ -127,12 +132,12 @@ export class TaskcardComponent implements OnInit, AfterViewInit, OnDestroy {
     });
   }
 
-  
+
   async ngOnInit(): Promise<void> {
     this.users = [];
-    await this.LoadPriorities(); 
+    await this.LoadPriorities();
     this.SetupSearchDebounce();
-    
+
     // Adjust total steps if in save-to-template mode
     if (this.mode === 'save-to-template') {
       this.totalSteps = 5;
@@ -152,7 +157,7 @@ export class TaskcardComponent implements OnInit, AfterViewInit, OnDestroy {
       this.taskForm.get('title')?.updateValueAndValidity({ emitEvent: false });
       this.taskForm.get('priority')?.updateValueAndValidity({ emitEvent: false });
     }
-    
+
     // Load template data if editing
     if (this.templateData) {
       if (this.mode === 'save-to-template' && this.templateData.id) {
@@ -161,13 +166,13 @@ export class TaskcardComponent implements OnInit, AfterViewInit, OnDestroy {
         if (this.subjects.length === 0) {
           await this.LoadSubjects();
         }
-        
+
         // Sincronizar valores usando el método dedicado
         await this.SyncTemplateFormValues();
-        
+
         this.currentStep = 1; // Skip template step if editing
       }
-      
+
       // Inicializar labels originales cuando hay documentLinks en la plantilla
       if (this.templateData.documentLinks?.length) {
         this.originalDocumentLabels.clear();
@@ -175,9 +180,9 @@ export class TaskcardComponent implements OnInit, AfterViewInit, OnDestroy {
           this.originalDocumentLabels.set(docLink.fileName, docLink.label || docLink.fileName);
         });
       }
-      
+
       if ((this.templateData as any).parsedTaskData) {
-        this.LoadFromSavedTaskData((this.templateData as any).parsedTaskData); 
+        this.LoadFromSavedTaskData((this.templateData as any).parsedTaskData);
       } else if (this.mode === 'use-template' && this.templateData.documentLinks?.length) {
         if (this.documentosApoyo.length === 0) {
           this.documentosApoyo = this.templateData.documentLinks.map((docLink) => ({
@@ -190,7 +195,7 @@ export class TaskcardComponent implements OnInit, AfterViewInit, OnDestroy {
             isRequirement: false,
             isFromTemplate: true,
             observations: '',
-            url: docLink.url 
+            url: docLink.url
           }));
           this.cdr.detectChanges();
         } else {
@@ -223,14 +228,13 @@ export class TaskcardComponent implements OnInit, AfterViewInit, OnDestroy {
   ngOnDestroy(): void {
     this.userSearchSubject.complete();
     this.caseSearchSubject.complete();
-    
+
     if (this.userSearchTimeout) clearTimeout(this.userSearchTimeout);
     if (this.caseSearchTimeout) clearTimeout(this.caseSearchTimeout);
-    if (this.caseBlurTimeout) clearTimeout(this.caseBlurTimeout);
     if (this.userBlurTimeout) clearTimeout(this.userBlurTimeout);
     if (this.caseBlurTimeout) clearTimeout(this.caseBlurTimeout);
   }
-  
+
 
   SetupSearchDebounce(): void {
     this.userSearchSubject.pipe(
@@ -295,7 +299,7 @@ export class TaskcardComponent implements OnInit, AfterViewInit, OnDestroy {
       );
 
       this.priorities = response.data || [];
-      
+
       const currentPriority = this.taskForm.get('priority')?.value;
       if (this.priorities.length > 0 && !currentPriority) {
         const defaultPriority = this.priorities.find(p => p.name === 'Baja') || this.priorities[0];
@@ -311,20 +315,20 @@ export class TaskcardComponent implements OnInit, AfterViewInit, OnDestroy {
     }
   }
 
-OnFileSelected(event: any, section: string): void {
-  const file = event.target.files[0];
-  if (file) {
-    let requisito = this.requisitos.find(r => r.id === section);
-    
-    if (!requisito) requisito = this.documentosApoyo.find(r => r.id === section);
-    
-    if (requisito) {
-      requisito.file = file;
-      requisito.fileName = file.name;
-      this.cdr.detectChanges();
+  OnFileSelected(event: any, section: string): void {
+    const file = event.target.files[0];
+    if (file) {
+      let requisito = this.requisitos.find(r => r.id === section);
+
+      if (!requisito) requisito = this.documentosApoyo.find(r => r.id === section);
+
+      if (requisito) {
+        requisito.file = file;
+        requisito.fileName = file.name;
+        this.cdr.detectChanges();
+      }
     }
   }
-}
 
   AddInfo(section: string): void {
     if (section === 'requisitos') {
@@ -368,25 +372,25 @@ OnFileSelected(event: any, section: string): void {
 
   removedDocumentFileNames: string[] = [];
 
-async RemoveRequisito(index: number, section: string = 'requisitos'): Promise<void> {
-  if (section === 'documentos-apoyo') {
-    const removed = this.documentosApoyo[index];
-    if (removed && removed.fileName && !removed.file) {
-      this.removedDocumentFileNames.push(removed.fileName);
+  async RemoveRequisito(index: number, section: string = 'requisitos'): Promise<void> {
+    if (section === 'documentos-apoyo') {
+      const removed = this.documentosApoyo[index];
+      if (removed && removed.fileName && !removed.file) {
+        this.removedDocumentFileNames.push(removed.fileName);
+      }
+      this.documentosApoyo.splice(index, 1);
+      this.cdr.detectChanges();
+
+      if (this.templateData?.id && !removed.file) {
+        await this.UploadTemplateDocuments();
+      }
+    } else if (section === 'requisitos') {
+      this.requisitos.splice(index, 1);
+    } else if (section === 'instrucciones') {
+      this.instrucciones.splice(index, 1);
     }
-    this.documentosApoyo.splice(index, 1);
     this.cdr.detectChanges();
-    
-    if (this.templateData?.id && !removed.file) {
-      await this.UploadTemplateDocuments();
-    }
-  } else if (section === 'requisitos') {
-    this.requisitos.splice(index, 1);
-  } else if (section === 'instrucciones') {
-    this.instrucciones.splice(index, 1);
   }
-  this.cdr.detectChanges();
-}
 
   RemoveInstruccion(index: number): void {
     this.instrucciones.splice(index, 1);
@@ -402,7 +406,7 @@ async RemoveRequisito(index: number, section: string = 'requisitos'): Promise<vo
       this.instrucciones[index].editing = true;
     }
     this.cdr.detectChanges();
-    
+
     setTimeout(() => {
       const input = document.getElementById(`edit-input-${section}-${index}`) as HTMLInputElement;
       if (input) {
@@ -458,20 +462,20 @@ async RemoveRequisito(index: number, section: string = 'requisitos'): Promise<vo
 
   RemoveFile(requisitoId: string): void {
     let requisito = this.requisitos.find(r => r.id === requisitoId);
-    
+
     if (!requisito) {
       requisito = this.documentosApoyo.find(r => r.id === requisitoId);
     }
-    
+
     if (requisito) {
       requisito.file = null;
       requisito.fileName = '';
-      
+
       const fileInput = document.getElementById(`file-${requisitoId}`) as HTMLInputElement;
       if (fileInput) {
         fileInput.value = '';
       }
-      
+
       this.cdr.detectChanges();
     }
   }
@@ -501,39 +505,44 @@ async RemoveRequisito(index: number, section: string = 'requisitos'): Promise<vo
 
   private async ReadFileContent(file: File, inputElement?: HTMLInputElement): Promise<void> {
     try {
-      const parsedContent = await this.fileContentService.ReadFileContent(file);
-      const fileInfo = this.fileContentService.GetFileInfo(file);
+      this.isReadingFile.set(true);
 
-      // Crear nuevo objeto para forzar la detección de cambios (nueva referencia)
+      const fileInfo = this.fileContentService.GetFileInfo(file);
+      const isTextOrDoc = fileInfo.extension === 'txt' || fileInfo.extension === 'doc' || fileInfo.extension === 'docx';
+
+      let content = '';
+      let plainText = '';
+      let contentLength = 0;
+
+      // Only try to read content if it's a text-based format
+      if (isTextOrDoc) {
+        try {
+          const parsedContent = await this.fileContentService.ReadFileContent(file);
+          content = this.NormalizeHtml(parsedContent.html);
+          plainText = parsedContent.text;
+          contentLength = parsedContent.text.length;
+        } catch (readError) {
+          console.warn('Could not read file content for preview, treating as generic file:', readError);
+        }
+      }
+
       this.politicasProcedimientos = {
         fileName: fileInfo.name,
-        content: this.NormalizeHtml(parsedContent.html),
-        plainText: parsedContent.text,
-        contentLength: parsedContent.text.length
+        content: content,
+        plainText: plainText,
+        contentLength: contentLength,
+        file: file
       };
 
-      // Limpiar el input file después de asignar para permitir volver a seleccionar el mismo archivo
-      setTimeout(() => {
-        if (inputElement) {
-          inputElement.value = '';
-        } else {
-          const fileInput = document.getElementById('politicas-file') as HTMLInputElement;
-          if (fileInput) {
-            fileInput.value = '';
-          }
-        }
-      }, 0);
-
-      // Forzar detección de cambios con OnPush
       this.cdr.markForCheck();
       this.cdr.detectChanges();
-      
       this.toastService.ShowSuccess('Archivo cargado correctamente');
-      
     } catch (error) {
       console.error('Error al leer el archivo:', error);
       this.toastService.ShowError('Error al leer el contenido del archivo');
       this.ResetPoliticasFileInput(inputElement as HTMLInputElement);
+    } finally {
+      this.isReadingFile.set(false);
       this.cdr.markForCheck();
       this.cdr.detectChanges();
     }
@@ -555,12 +564,12 @@ async RemoveRequisito(index: number, section: string = 'requisitos'): Promise<vo
 
   RemovePoliticasProcedimientos(): void {
     this.politicasProcedimientos = null;
-    
+
     const fileInput = document.getElementById('politicas-file') as HTMLInputElement;
     if (fileInput) {
       fileInput.value = '';
     }
-    
+
     // Forzar detección de cambios con OnPush
     this.cdr.markForCheck();
     this.cdr.detectChanges();
@@ -568,13 +577,13 @@ async RemoveRequisito(index: number, section: string = 'requisitos'): Promise<vo
 
   OnUserSearch(event: any): void {
     this.searchQuery = event.target.value;
-    
+
     if (this.userSearchTimeout) clearTimeout(this.userSearchTimeout);
-    
+
     if (this.searchQuery.length >= 2) {
       this.showUserDropdown = true;
       this.cdr.detectChanges();
-      
+
       this.userSearchTimeout = setTimeout(() => {
         this.SearchUsersDirect(this.searchQuery);
       }, 300);
@@ -582,7 +591,7 @@ async RemoveRequisito(index: number, section: string = 'requisitos'): Promise<vo
       this.filteredUsers = [];
       this.showUserDropdown = false;
     }
-    
+
     this.cdr.detectChanges();
   }
 
@@ -591,29 +600,29 @@ async RemoveRequisito(index: number, section: string = 'requisitos'): Promise<vo
     try {
       const searchParams = { search: query, limit: 20 };
       let response;
-      
+
       // Si hay un caseFileId, buscar solo usuarios asignados al expediente
       if (this.caseFileId) {
         response = await firstValueFrom(
           this.apiService.Get<any[]>(`users/GetUsersByCaseFile/${this.caseFileId}`, searchParams)
         );
-      } 
+      }
       // Si hay un expediente seleccionado, buscar solo usuarios asignados al expediente
       else if (this.selectedCase?.id || this.taskForm.get('caseId')?.value) {
         const caseId = this.selectedCase?.id || this.taskForm.get('caseId')?.value;
         response = await firstValueFrom(
           this.apiService.Get<any[]>(`users/GetUsersByCaseFile/${caseId}`, searchParams)
         );
-      } 
+      }
       // Si no hay expediente, buscar en todos los usuarios
       else {
         response = await firstValueFrom(
           this.apiService.Get<any[]>('users/GetAllUsersBySearch', searchParams)
         );
       }
-      
+
       this.filteredUsers = response.data || [];
-      
+
       if (this.filteredUsers.length > 0) {
         this.showUserDropdown = true;
       }
@@ -631,7 +640,7 @@ async RemoveRequisito(index: number, section: string = 'requisitos'): Promise<vo
         this.apiService.Get<any[]>('case-files/GetCaseBySearch', searchParams)
       );
       this.filteredCases = response.data || [];
-      
+
       if (this.filteredCases.length > 0) {
         this.showCaseDropdown = true;
       }
@@ -649,7 +658,7 @@ async RemoveRequisito(index: number, section: string = 'requisitos'): Promise<vo
     }
 
     const query = this.searchQuery.toLowerCase();
-    this.filteredUsers = this.users.filter(user => 
+    this.filteredUsers = this.users.filter(user =>
       user.firstName?.toLowerCase().includes(query) ||
       user.lastName?.toLowerCase().includes(query) ||
       user.email?.toLowerCase().includes(query)
@@ -660,7 +669,7 @@ async RemoveRequisito(index: number, section: string = 'requisitos'): Promise<vo
     if (this.userBlurTimeout) {
       clearTimeout(this.userBlurTimeout);
     }
-    
+
     this.selectedUsers = [user];
     this.searchQuery = '';
     this.showUserDropdown = false;
@@ -673,7 +682,7 @@ async RemoveRequisito(index: number, section: string = 'requisitos'): Promise<vo
     this.cdr.detectChanges();
   }
 
-  OnUserInputFocus(): void {    
+  OnUserInputFocus(): void {
     if (this.searchQuery.length > 0) {
       this.showUserDropdown = true;
     }
@@ -681,55 +690,55 @@ async RemoveRequisito(index: number, section: string = 'requisitos'): Promise<vo
 
   OnUserInputBlur(): void {
     if (this.selectedUsers.length === 0) {
-      if (this.userBlurTimeout)  clearTimeout(this.userBlurTimeout);
-      
+      if (this.userBlurTimeout) clearTimeout(this.userBlurTimeout);
+
       this.userBlurTimeout = setTimeout(() => {
         if (this.filteredUsers.length === 0 || this.searchQuery.length < 2) {
           this.showUserDropdown = false;
           this.cdr.detectChanges();
         }
-      }, 300); 
+      }, 300);
     }
   }
 
   OnCaseSearch(event: any): void {
-  this.caseSearchQuery = event.target.value;
-  
-  if (this.caseSearchTimeout) clearTimeout(this.caseSearchTimeout);
-  
-  if (this.caseSearchQuery.length >= 2) {
-    this.showCaseDropdown = true;
+    this.caseSearchQuery = event.target.value;
+
+    if (this.caseSearchTimeout) clearTimeout(this.caseSearchTimeout);
+
+    if (this.caseSearchQuery.length >= 2) {
+      this.showCaseDropdown = true;
+      this.cdr.detectChanges();
+
+      this.caseSearchTimeout = setTimeout(() => {
+        this.SearchCasesDirect(this.caseSearchQuery);
+      }, 500);
+    } else {
+      this.filteredCases = [];
+      this.showCaseDropdown = false;
+    }
+
     this.cdr.detectChanges();
-    
-    this.caseSearchTimeout = setTimeout(() => {
-      this.SearchCasesDirect(this.caseSearchQuery);
-    }, 500); 
-  } else {
-    this.filteredCases = [];
-    this.showCaseDropdown = false;
   }
-  
-  this.cdr.detectChanges();
-}
 
 
   SelectCase(caseItem: any): void {
     if (this.caseBlurTimeout) clearTimeout(this.caseBlurTimeout);
-    
+
     this.selectedCase = caseItem;
     this.taskForm.get('caseId')?.setValue(caseItem.id);
     const normalizedCaseNumber = this.NormalizeCaseNumber(caseItem.caseNumber);
     this.caseSearchQuery = normalizedCaseNumber || (caseItem.id ? `ID: ${caseItem.id}` : '');
     this.showCaseDropdown = false;
     this.filteredCases = [];
-    
+
     // Limpiar usuarios seleccionados y filtrados cuando se cambia el expediente
     // para que solo se muestren usuarios del nuevo expediente
     this.selectedUsers = [];
     this.filteredUsers = [];
     this.searchQuery = '';
     this.showUserDropdown = false;
-    
+
     this.cdr.detectChanges();
   }
 
@@ -749,16 +758,16 @@ async RemoveRequisito(index: number, section: string = 'requisitos'): Promise<vo
   OnCaseInputBlur(): void {
     if (!this.selectedCase) {
       if (this.caseBlurTimeout) clearTimeout(this.caseBlurTimeout);
-      
+
       this.caseBlurTimeout = setTimeout(() => {
         if (this.filteredCases.length === 0 || this.caseSearchQuery.length < 2) {
           this.showCaseDropdown = false;
           this.cdr.detectChanges();
         }
-      }, 300); 
+      }, 300);
     }
   }
-  
+
   async OnSubmit(): Promise<void> {
     // If in template mode and on step 0, create template first
     if (this.mode === 'save-to-template' && this.currentStep === 0) {
@@ -767,7 +776,7 @@ async RemoveRequisito(index: number, section: string = 'requisitos'): Promise<vo
       const nameValid = nameValue && nameValue.trim().length > 0;
       const subjectValid = this.selectedSubjectId !== null && this.selectedSubjectId !== undefined;
       const authorityValid = this.selectedAuthorityId !== null && this.selectedAuthorityId !== undefined;
-      
+
       if (!nameValid || !subjectValid || !authorityValid) {
         this.templateForm.markAllAsTouched();
         if (!nameValid) {
@@ -782,7 +791,7 @@ async RemoveRequisito(index: number, section: string = 'requisitos'): Promise<vo
         this.toastService.ShowError('Por favor completa todos los campos requeridos');
         return;
       }
-      
+
       await this.CreateOrUpdateTemplate();
       if (this.templateData) {
         this.currentStep = 1; // Move to task details step
@@ -803,7 +812,7 @@ async RemoveRequisito(index: number, section: string = 'requisitos'): Promise<vo
     // En modo save-to-template: steps son 0 (datos plantilla), 1-4 (formulario de tarea), el último paso del formulario es 4
     // En modo normal: steps son 1-4 (formulario de tarea), el último paso es 4
     const lastTaskFormStep = 4;
-    
+
     // Si no estamos en el último paso del formulario de tarea, avanzar al siguiente
     if (this.currentStep < lastTaskFormStep) {
       this.NextStep();
@@ -817,7 +826,7 @@ async RemoveRequisito(index: number, section: string = 'requisitos'): Promise<vo
     }
 
     this.submitting = true;
-    
+
     try {
       const validationResult = this.ValidateSubmissionData();
       if (!validationResult.isValid) {
@@ -827,7 +836,7 @@ async RemoveRequisito(index: number, section: string = 'requisitos'): Promise<vo
 
       const taskData = await this.BuildTaskDataFromForm(validationResult.formData);
       await this.ProcessTaskSubmission(taskData, validationResult.caseId);
-      
+
     } catch (error) {
       this.HandleSubmissionError('Error al procesar los datos de la tarea');
     }
@@ -843,7 +852,7 @@ async RemoveRequisito(index: number, section: string = 'requisitos'): Promise<vo
     const priority = priorityId ? this.priorities.find(p => p.id === priorityId) : null;
     const currentUser = this.authService.GetCurrentUser();
     const caseId = this.ResolveCaseId(formValues);
-    
+
     if (!currentUser) {
       return { isValid: false, errorMessage: 'Usuario no autenticado' };
     }
@@ -854,41 +863,41 @@ async RemoveRequisito(index: number, section: string = 'requisitos'): Promise<vo
         return { isValid: false, errorMessage: 'Por favor selecciona una prioridad válida' };
       }
     }
-    
-    return { 
-      isValid: true, 
+
+    return {
+      isValid: true,
       formData: { formValues, priorityId, currentUser },
       caseId: caseId || undefined
     };
   }
 
-private async BuildTaskDataFromForm(formData: any): Promise<any> {
-  const { formValues, priorityId, currentUser } = formData;
-  const isUsingTemplate = this.mode === 'use-template' && this.templateData;
-  
-  const caseId = this.ResolveCaseId(formValues);
-  
-  const { taskData, documentosApoyoWithObservations } = await this.taskService.BuildTaskData(
-    formValues,
-    this.selectedUsers[0], 
-    this.politicasProcedimientos,
-    this.instrucciones,
-    this.documentosApoyo,
-    priorityId,
-    parseInt(currentUser.id, 10),
-    isUsingTemplate ? this.templateData!.id : undefined
-  );
+  private async BuildTaskDataFromForm(formData: any): Promise<any> {
+    const { formValues, priorityId, currentUser } = formData;
+    const isUsingTemplate = this.mode === 'use-template' && this.templateData;
 
-  
-  const enrichedTaskData = {
-    ...taskData,
-    caseId: caseId || null, 
-    politicasFileName: this.politicasProcedimientos?.fileName,
-    documentosApoyoWithObservations
-  };
+    const caseId = this.ResolveCaseId(formValues);
 
-  return enrichedTaskData;
-}
+    const { taskData, documentosApoyoWithObservations } = await this.taskService.BuildTaskData(
+      formValues,
+      this.selectedUsers[0],
+      this.politicasProcedimientos,
+      this.instrucciones,
+      this.documentosApoyo,
+      priorityId,
+      parseInt(currentUser.id, 10),
+      isUsingTemplate ? this.templateData!.id : undefined
+    );
+
+
+    const enrichedTaskData = {
+      ...taskData,
+      caseId: caseId || null,
+      politicasFileName: this.politicasProcedimientos?.fileName,
+      documentosApoyoWithObservations
+    };
+
+    return enrichedTaskData;
+  }
 
   private EnrichTaskData(taskData: any, caseId?: number): any {
     if (this.politicasProcedimientos?.fileName) {
@@ -901,23 +910,23 @@ private async BuildTaskDataFromForm(formData: any): Promise<any> {
   }
 
 
- private async ProcessTaskSubmission(taskData: any, caseId?: number): Promise<void> {
-  if (this.mode !== 'save-to-template') {
-    if (!this.taskService.ValidateTaskData(taskData)) {
-      this.HandleSubmissionError('Por favor completa todos los campos requeridos');
-      return;
+  private async ProcessTaskSubmission(taskData: any, caseId?: number): Promise<void> {
+    if (this.mode !== 'save-to-template') {
+      if (!this.taskService.ValidateTaskData(taskData)) {
+        this.HandleSubmissionError('Por favor completa todos los campos requeridos');
+        return;
+      }
+    }
+
+    const shouldSaveToTemplate = this.mode === 'save-to-template';
+    if (shouldSaveToTemplate) {
+      this.SaveTaskDataToTemplate(taskData);
+    } else {
+      await this.CreateTaskFromData(taskData, caseId);
     }
   }
-  
-  const shouldSaveToTemplate = this.mode === 'save-to-template';
-  if (shouldSaveToTemplate) {
-    this.SaveTaskDataToTemplate(taskData); 
-  } else {
-    await this.CreateTaskFromData(taskData, caseId);
-  }
-}
 
- 
+
   private async CreateTaskFromData(taskData: any, caseId?: number): Promise<void> {
     if (!caseId) {
       this.HandleSubmissionError('Debes asignar la tarea a un expediente');
@@ -945,150 +954,150 @@ private async BuildTaskDataFromForm(formData: any): Promise<any> {
     this.cdr.detectChanges();
   }
 
-private SaveTaskDataToTemplate(taskData: any): void {
-  if (!this.templateData?.id) {
-    this.toastService.ShowError('Error: No se encontró la plantilla');
-    this.submitting = false;
-    this.cdr.detectChanges();
-    return;
-  }
-  
-  // Limpiar taskData para la plantilla - solo guardar campos que el usuario agregó
-  // No guardar campos específicos de tarea como caseId, assignedToId, assignedById, etc.
-  const cleanTaskData: any = {};
-  
-  // Campos que SÍ deben guardarse en la plantilla (solo si existen y tienen valor)
-  if (taskData.title && taskData.title.trim()) {
-    cleanTaskData.title = taskData.title.trim();
-  }
-  if (taskData.description && taskData.description.trim()) {
-    cleanTaskData.description = taskData.description.trim();
-  }
-  if (taskData.priorityId) {
-    cleanTaskData.priorityId = taskData.priorityId;
-  }
-  if (taskData.dueDate) {
-    cleanTaskData.dueDate = taskData.dueDate;
-  }
-  if (taskData.politicasProcedimientos && taskData.politicasProcedimientos.trim()) {
-    cleanTaskData.politicasProcedimientos = taskData.politicasProcedimientos.trim();
-  }
-  if (taskData.instructions && Array.isArray(taskData.instructions) && taskData.instructions.length > 0) {
-    cleanTaskData.instructions = taskData.instructions;
-  }
-  
-  // NO guardar en la plantilla (campos que NO deben estar en el JSON):
-  // - caseId (específico de cada tarea)
-  // - assignedToId (específico de cada tarea)
-  // - assignedById (específico de cada tarea)
-  // - politicasFileName (metadata, no necesario)
-  // - documentosApoyoWithObservations (se guardan en documentLinks por separado)
-  // - documentosApoyo (se guardan en documentLinks por separado)
-  
-  const taskDataJson = JSON.stringify(cleanTaskData);
-  
-  // Asegurar que los labels originales estén inicializados si no lo están
-  if (this.originalDocumentLabels.size === 0) {
-    // Primero intentar desde templateData.documentLinks
-    if (this.templateData?.documentLinks?.length) {
-      this.templateData.documentLinks.forEach(docLink => {
-        this.originalDocumentLabels.set(docLink.fileName, docLink.label || docLink.fileName);
-      });
-    }
-    // Si aún no hay labels originales, inicializar desde los documentos actuales
-    // Esto puede pasar cuando se está creando una nueva plantilla
-    if (this.originalDocumentLabels.size === 0 && this.documentosApoyo.length > 0) {
-      this.documentosApoyo.forEach(doc => {
-        if (doc.fileName && !doc.file) {
-          this.originalDocumentLabels.set(doc.fileName, doc.label || doc.fileName);
-        }
-      });
-    }
-    console.log('[SaveTaskDataToTemplate] Labels originales inicializados:', Array.from(this.originalDocumentLabels.entries()));
-  }
-
-  const updatedLabels: Array<{ fileName: string; label: string }> = [];
-  
-  const existingDocLabels = this.documentosApoyo
-    .filter(doc => {
-      if (!doc.fileName || doc.file) return false;
-      
-      // Comparar con el label original para detectar cambios
-      const originalLabel = this.originalDocumentLabels.get(doc.fileName);
-      const currentLabel = doc.label || doc.fileName;
-      
-      // Si no hay label original guardado, usar el fileName como original
-      // Esto puede pasar cuando se carga una plantilla nueva
-      if (originalLabel === undefined) {
-        // Si no hay label original, inicializar con el label actual (no el fileName)
-        this.originalDocumentLabels.set(doc.fileName, currentLabel);
-        // No es un cambio si acabamos de inicializarlo
-        return false;
-      }
-      
-      // Incluir solo si el label cambió
-      const hasChanged = originalLabel !== currentLabel;
-      if (hasChanged) {
-        console.log(`[SaveTaskDataToTemplate] Label cambiado para ${doc.fileName}: "${originalLabel}" -> "${currentLabel}"`);
-      }
-      return hasChanged;
-    })
-    .map(doc => ({
-      fileName: doc.fileName!,
-      label: doc.label || doc.fileName!
-    }));
-  
-  // Labels de archivos nuevos (con archivo pendiente de subir)
-  const newDocLabels = this.documentosApoyo
-    .filter(doc => doc.file && doc.fileName)
-    .map(doc => ({
-      fileName: doc.fileName!, // Nombre del archivo original
-      label: doc.label || doc.fileName! // Label editado por el usuario
-    }));
-  
-  updatedLabels.push(...existingDocLabels, ...newDocLabels);
-  
-  console.log('[SaveTaskDataToTemplate] Labels actualizados a enviar:', updatedLabels);
-  
-  this.apiService.Put(`task-templates/${this.templateData.id}/taskdata`, { taskData: taskDataJson }).subscribe({
-    next: async (response: any) => {
-      if (response?.success) {
-        const hasFileChanges = this.documentosApoyo.some(doc => doc.file) || this.removedDocumentFileNames.length > 0;
-        const hasLabelChanges = updatedLabels.length > 0;
-        
-        // Sincronizar labels si hay cambios reales, incluso sin cambios de archivos
-        if (hasFileChanges || hasLabelChanges) {
-          await this.UploadTemplateDocuments(updatedLabels);
-          
-          // Actualizar los labels originales después de guardar exitosamente
-          if (hasLabelChanges) {
-            updatedLabels.forEach(updated => {
-              this.originalDocumentLabels.set(updated.fileName, updated.label);
-            });
-          }
-        }
-        
-        this.HandleTaskSubmitSuccess({ data: response.data, message: 'Tarea guardada en plantilla correctamente' });
-      }
-    },
-    error: (err) => {
-      this.toastService.ShowError(this.GetErrorMessage(err));
+  private SaveTaskDataToTemplate(taskData: any): void {
+    if (!this.templateData?.id) {
+      this.toastService.ShowError('Error: No se encontró la plantilla');
       this.submitting = false;
       this.cdr.detectChanges();
+      return;
     }
-  });
-}
+
+    // Limpiar taskData para la plantilla - solo guardar campos que el usuario agregó
+    // No guardar campos específicos de tarea como caseId, assignedToId, assignedById, etc.
+    const cleanTaskData: any = {};
+
+    // Campos que SÍ deben guardarse en la plantilla (solo si existen y tienen valor)
+    if (taskData.title && taskData.title.trim()) {
+      cleanTaskData.title = taskData.title.trim();
+    }
+    if (taskData.description && taskData.description.trim()) {
+      cleanTaskData.description = taskData.description.trim();
+    }
+    if (taskData.priorityId) {
+      cleanTaskData.priorityId = taskData.priorityId;
+    }
+    if (taskData.dueDate) {
+      cleanTaskData.dueDate = taskData.dueDate;
+    }
+    if (taskData.politicasProcedimientos && taskData.politicasProcedimientos.trim()) {
+      cleanTaskData.politicasProcedimientos = taskData.politicasProcedimientos.trim();
+    }
+    if (taskData.instructions && Array.isArray(taskData.instructions) && taskData.instructions.length > 0) {
+      cleanTaskData.instructions = taskData.instructions;
+    }
+
+    // NO guardar en la plantilla (campos que NO deben estar en el JSON):
+    // - caseId (específico de cada tarea)
+    // - assignedToId (específico de cada tarea)
+    // - assignedById (específico de cada tarea)
+    // - politicasFileName (metadata, no necesario)
+    // - documentosApoyoWithObservations (se guardan en documentLinks por separado)
+    // - documentosApoyo (se guardan en documentLinks por separado)
+
+    const taskDataJson = JSON.stringify(cleanTaskData);
+
+    // Asegurar que los labels originales estén inicializados si no lo están
+    if (this.originalDocumentLabels.size === 0) {
+      // Primero intentar desde templateData.documentLinks
+      if (this.templateData?.documentLinks?.length) {
+        this.templateData.documentLinks.forEach(docLink => {
+          this.originalDocumentLabels.set(docLink.fileName, docLink.label || docLink.fileName);
+        });
+      }
+      // Si aún no hay labels originales, inicializar desde los documentos actuales
+      // Esto puede pasar cuando se está creando una nueva plantilla
+      if (this.originalDocumentLabels.size === 0 && this.documentosApoyo.length > 0) {
+        this.documentosApoyo.forEach(doc => {
+          if (doc.fileName && !doc.file) {
+            this.originalDocumentLabels.set(doc.fileName, doc.label || doc.fileName);
+          }
+        });
+      }
+      console.log('[SaveTaskDataToTemplate] Labels originales inicializados:', Array.from(this.originalDocumentLabels.entries()));
+    }
+
+    const updatedLabels: Array<{ fileName: string; label: string }> = [];
+
+    const existingDocLabels = this.documentosApoyo
+      .filter(doc => {
+        if (!doc.fileName || doc.file) return false;
+
+        // Comparar con el label original para detectar cambios
+        const originalLabel = this.originalDocumentLabels.get(doc.fileName);
+        const currentLabel = doc.label || doc.fileName;
+
+        // Si no hay label original guardado, usar el fileName como original
+        // Esto puede pasar cuando se carga una plantilla nueva
+        if (originalLabel === undefined) {
+          // Si no hay label original, inicializar con el label actual (no el fileName)
+          this.originalDocumentLabels.set(doc.fileName, currentLabel);
+          // No es un cambio si acabamos de inicializarlo
+          return false;
+        }
+
+        // Incluir solo si el label cambió
+        const hasChanged = originalLabel !== currentLabel;
+        if (hasChanged) {
+          console.log(`[SaveTaskDataToTemplate] Label cambiado para ${doc.fileName}: "${originalLabel}" -> "${currentLabel}"`);
+        }
+        return hasChanged;
+      })
+      .map(doc => ({
+        fileName: doc.fileName!,
+        label: doc.label || doc.fileName!
+      }));
+
+    // Labels de archivos nuevos (con archivo pendiente de subir)
+    const newDocLabels = this.documentosApoyo
+      .filter(doc => doc.file && doc.fileName)
+      .map(doc => ({
+        fileName: doc.fileName!, // Nombre del archivo original
+        label: doc.label || doc.fileName! // Label editado por el usuario
+      }));
+
+    updatedLabels.push(...existingDocLabels, ...newDocLabels);
+
+    console.log('[SaveTaskDataToTemplate] Labels actualizados a enviar:', updatedLabels);
+
+    this.apiService.Put(`task-templates/${this.templateData.id}/taskdata`, { taskData: taskDataJson }).subscribe({
+      next: async (response: any) => {
+        if (response?.success) {
+          const hasFileChanges = this.documentosApoyo.some(doc => doc.file) || this.removedDocumentFileNames.length > 0;
+          const hasLabelChanges = updatedLabels.length > 0;
+
+          // Sincronizar labels si hay cambios reales, incluso sin cambios de archivos
+          if (hasFileChanges || hasLabelChanges) {
+            await this.UploadTemplateDocuments(updatedLabels);
+
+            // Actualizar los labels originales después de guardar exitosamente
+            if (hasLabelChanges) {
+              updatedLabels.forEach(updated => {
+                this.originalDocumentLabels.set(updated.fileName, updated.label);
+              });
+            }
+          }
+
+          this.HandleTaskSubmitSuccess({ data: response.data, message: 'Tarea guardada en plantilla correctamente' });
+        }
+      },
+      error: (err) => {
+        this.toastService.ShowError(this.GetErrorMessage(err));
+        this.submitting = false;
+        this.cdr.detectChanges();
+      }
+    });
+  }
   private HandleTaskSubmitSuccess(response: any): void {
     const message = response?.message || 'Tarea creada correctamente';
-    
+
     alert(message);
-    
+
     const defaultPriority = this.priorities.find(p => p.name === 'Baja') || this.priorities[0];
-    
+
     this.taskForm.reset({
       priority: defaultPriority?.id || null
     });
-    
+
     this.requisitos = [];
     this.documentosApoyo = [];
     this.instrucciones = [];
@@ -1100,7 +1109,7 @@ private SaveTaskDataToTemplate(taskData: any): void {
     this.caseSearchQuery = '';
     this.showCaseDropdown = false;
     this.filteredCases = [];
-    
+
     this.taskCreated.emit(response.data);
     this.cdr.detectChanges();
   }
@@ -1111,11 +1120,11 @@ private SaveTaskDataToTemplate(taskData: any): void {
     if (error?.error?.message) {
       return error.error.message;
     }
-    
+
     if (error?.message) {
       return error.message;
     }
-    
+
     if (error?.status) {
       switch (error.status) {
         case 400:
@@ -1136,11 +1145,11 @@ private SaveTaskDataToTemplate(taskData: any): void {
           return `Error del servidor (${error.status})`;
       }
     }
-    
+
     if (error?.name === 'TimeoutError') {
       return 'Tiempo de espera agotado. Verifica tu conexión';
     }
-    
+
     return 'Error inesperado. Por favor intenta nuevamente';
   }
 
@@ -1166,17 +1175,17 @@ private SaveTaskDataToTemplate(taskData: any): void {
     if (caseNumber === null || caseNumber === undefined) {
       return null;
     }
-    
+
     // Si es el string "null", retornar null
     if (typeof caseNumber === 'string' && caseNumber.trim().toLowerCase() === 'null') {
       return null;
     }
-    
+
     // Si es un string vacío después de trim, retornar null
     if (typeof caseNumber === 'string' && caseNumber.trim() === '') {
       return null;
     }
-    
+
     return caseNumber.trim();
   }
 
@@ -1185,49 +1194,49 @@ private SaveTaskDataToTemplate(taskData: any): void {
    * @param formValues - Valores del formulario
    * @returns number | null - ID del expediente o null si no se encuentra
    */
-    private ResolveCaseId(formValues: any): number | null {
+  private ResolveCaseId(formValues: any): number | null {
     if (this.caseFileId) return this.caseFileId;
-    if (formValues.caseId) return formValues.caseId; 
+    if (formValues.caseId) return formValues.caseId;
     if (this.selectedCase?.id) return this.selectedCase.id;
 
     return null;
   }
 
   private LoadFromSavedTaskData(savedData: any): void {
-  const priorityId = savedData.priorityId || null;
-  const finalPriorityId = priorityId || 
-      (this.priorities.find(p => p.name === 'Baja')?.id) || 
+    const priorityId = savedData.priorityId || null;
+    const finalPriorityId = priorityId ||
+      (this.priorities.find(p => p.name === 'Baja')?.id) ||
       (this.priorities[0]?.id);
 
-  this.taskForm.patchValue({
-    title: savedData.title || '',
-    description: savedData.description || '',
-    priority: finalPriorityId, 
-    dueDate: savedData.dueDate ? savedData.dueDate.split('T')[0] : null,
-  });
+    this.taskForm.patchValue({
+      title: savedData.title || '',
+      description: savedData.description || '',
+      priority: finalPriorityId,
+      dueDate: savedData.dueDate ? savedData.dueDate.split('T')[0] : null,
+    });
 
     if (savedData.caseId) {
-    this.taskForm.patchValue({ caseId: savedData.caseId });
-    
-    this.apiService.Get(`case-files/${savedData.caseId}`).subscribe({
-      next: (response: any) => {
-        if (response?.data) {
-          this.selectedCase = response.data;
-          // Normalizar caseNumber: convertir null, undefined, o string "null" a string vacío
-          this.caseSearchQuery = this.NormalizeCaseNumber(response.data.caseNumber) || '';
+      this.taskForm.patchValue({ caseId: savedData.caseId });
+
+      this.apiService.Get(`case-files/${savedData.caseId}`).subscribe({
+        next: (response: any) => {
+          if (response?.data) {
+            this.selectedCase = response.data;
+            // Normalizar caseNumber: convertir null, undefined, o string "null" a string vacío
+            this.caseSearchQuery = this.NormalizeCaseNumber(response.data.caseNumber) || '';
+            this.cdr.detectChanges();
+          }
+        },
+        error: (err) => {
+          this.selectedCase = {
+            id: savedData.caseId,
+            caseNumber: `Expediente ID: ${savedData.caseId}`
+          };
+          this.caseSearchQuery = `Expediente ID: ${savedData.caseId}`;
           this.cdr.detectChanges();
         }
-      },
-      error: (err) => {
-        this.selectedCase = {
-          id: savedData.caseId,
-          caseNumber: `Expediente ID: ${savedData.caseId}`
-        };
-        this.caseSearchQuery = `Expediente ID: ${savedData.caseId}`;
-        this.cdr.detectChanges();
-      }
-    });
-  }
+      });
+    }
 
     if (savedData.assignedToId) {
       this.apiService.Get(`users/${savedData.assignedToId}`).subscribe({
@@ -1263,260 +1272,298 @@ private SaveTaskDataToTemplate(taskData: any): void {
     }
 
     if (this.templateData?.documentLinks?.length) {
-  // Guardar labels originales de la plantilla para comparar cambios después
-  this.originalDocumentLabels.clear();
-  this.templateData.documentLinks.forEach(docLink => {
-    this.originalDocumentLabels.set(docLink.fileName, docLink.label || docLink.fileName);
-  });
-  
-  if (this.documentosApoyo.length === 0) {
-    // Cargar documentos desde la plantilla
-    this.documentosApoyo = this.templateData.documentLinks.map((docLink) => ({
-      id: docLink.fileName,
-      label: docLink.label || docLink.fileName,
-      checked: false,
-      editing: false,
-      file: null,
-      fileName: docLink.fileName,
-      isRequirement: false,
-      isFromTemplate: true,
-      observations: '',
-      url: docLink.url 
-    }));
-  } else {
-    // Sincronizar labels de documentos existentes con los de la plantilla
-    const docMap = new Map(this.templateData.documentLinks.map(doc => [doc.fileName, doc]));
-    this.documentosApoyo = this.documentosApoyo.map(doc => {
-      const templateDoc = docMap.get(doc.fileName);
-      if (templateDoc && !doc.file) {
-        // Solo actualizar si no hay un archivo nuevo y el label de la plantilla es diferente
-        return {
-          ...doc,
-          label: templateDoc.label || doc.label || doc.fileName,
-          url: templateDoc.url || doc.url
-        };
-      }
-      return doc;
-    });
-    
-    // Agregar nuevos documentos de la plantilla que no estén en la lista local
-    const existingFileNames = new Set(this.documentosApoyo.map(doc => doc.fileName));
-    const newDocs = this.templateData.documentLinks
-      .filter(docLink => !existingFileNames.has(docLink.fileName))
-      .map((docLink) => ({
-        id: docLink.fileName,
-        label: docLink.label || docLink.fileName,
-        checked: false,
-        editing: false,
-        file: null,
-        fileName: docLink.fileName,
-        isRequirement: false,
-        url: docLink.url 
-      }));
-    
-    if (newDocs.length > 0) {
-      this.documentosApoyo = [...this.documentosApoyo, ...newDocs];
-    }
-  }
-}
-
-  if (savedData.politicasProcedimientos) {
-    const politicas = savedData.politicasProcedimientos;
-    
-    if (typeof politicas === 'string') {
-      this.politicasProcedimientos = this.CreatePoliticasProcedimientos(
-        savedData.politicasFileName || 'Políticas y Procedimientos.txt',
-        politicas
-      );
-    } else if (typeof politicas === 'object') {
-      const fileName = politicas.fileName || 'Políticas y Procedimientos.txt';
-      const content = politicas.content || politicas.html || '';
-      const plain = politicas.plainText || politicas.text;
-
-      this.politicasProcedimientos = this.CreatePoliticasProcedimientos(
-        fileName,
-        content,
-        plain
-      );
-    }
-  }
-
-  this.cdr.detectChanges();
-}
-
-
-  private async UploadTemplateDocuments(updatedLabels?: Array<{ fileName: string; label: string }>): Promise<void> {
-  const newDocs = this.documentosApoyo.filter(d => d.file);
-  const removedFileNames = [...this.removedDocumentFileNames];
-  
-  // Usar updatedLabels si se proporciona explícitamente (incluso si es array vacío),
-  // de lo contrario, calcular desde documentosApoyo
-  let labelsToUpdate: Array<{ fileName: string; label: string }> = [];
-  
-  if (updatedLabels !== undefined) {
-    labelsToUpdate = updatedLabels;
-  } else {
-    const existingDocLabels = this.documentosApoyo
-      .filter(doc => doc.fileName && !doc.file) // Solo documentos existentes, no nuevos
-      .map(doc => ({
-        fileName: doc.fileName!,
-        label: doc.label || doc.fileName!
-      }));
-    
-    // Incluir labels de archivos nuevos (usando el fileName del archivo como clave)
-    const newDocLabels = newDocs
-      .filter(doc => doc.file && doc.fileName)
-      .map(doc => ({
-        fileName: doc.fileName!, // Este es el nombre del archivo original (file.name)
-        label: doc.label || doc.fileName! // El label editado por el usuario
-      }));
-    
-    labelsToUpdate = [...existingDocLabels, ...newDocLabels];
-  }
-  
-  console.log('[UploadTemplateDocuments] Labels a actualizar:', labelsToUpdate);
-
-  // Si no hay cambios en archivos pero sí en labels, enviar solo los labels
-  const hasFileChanges = newDocs.length > 0 || removedFileNames.length > 0;
-  const hasLabelChanges = labelsToUpdate.length > 0;
-
-  if (!hasFileChanges && !hasLabelChanges) return;
-
-  const formData = new FormData();
-  
-  newDocs.forEach(doc => {
-    if (doc.file) formData.append('files', doc.file, doc.fileName);
-  });
-
-  if (removedFileNames.length > 0) {
-    formData.append('removedIds', JSON.stringify(removedFileNames));
-  }
-
-  if (labelsToUpdate.length > 0) {
-    formData.append('updatedLabels', JSON.stringify(labelsToUpdate));
-  }
-
-  try {
-    const response: any = await firstValueFrom(
-      this.apiService.Post(`task-templates/${this.templateData!.id}/upload-documents`, formData)
-    );
-    
-    if (response?.success && response?.data?.documentLinks) {
-      // Preservar los labels editados localmente antes de actualizar
-      const labelMap = new Map<string, string>();
-      this.documentosApoyo.forEach(doc => {
-        if (doc.fileName && doc.label) {
-          labelMap.set(doc.fileName, doc.label);
-        }
+      // Guardar labels originales de la plantilla para comparar cambios después
+      this.originalDocumentLabels.clear();
+      this.templateData.documentLinks.forEach(docLink => {
+        this.originalDocumentLabels.set(docLink.fileName, docLink.label || docLink.fileName);
       });
 
-      this.documentosApoyo = response.data.documentLinks.map((docLink: any) => {
-        // Usar el label de la respuesta, pero preservar el editado si existe
-        const preservedLabel = labelMap.get(docLink.fileName);
-        const finalLabel = preservedLabel || docLink.label || docLink.fileName;
-        
-        // Actualizar los labels originales con los valores guardados
-        if (docLink.fileName) {
-          this.originalDocumentLabels.set(docLink.fileName, finalLabel);
-        }
-        
-        return {
+      if (this.documentosApoyo.length === 0) {
+        // Cargar documentos desde la plantilla
+        this.documentosApoyo = this.templateData.documentLinks.map((docLink) => ({
           id: docLink.fileName,
-          label: finalLabel,
+          label: docLink.label || docLink.fileName,
           checked: false,
           editing: false,
           file: null,
           fileName: docLink.fileName,
           isRequirement: false,
+          isFromTemplate: true,
+          observations: '',
           url: docLink.url
-        };
-      });
-      
-      this.removedDocumentFileNames = [];
-      this.cdr.detectChanges();
+        }));
+      } else {
+        // Sincronizar labels de documentos existentes con los de la plantilla
+        const docMap = new Map(this.templateData.documentLinks.map(doc => [doc.fileName, doc]));
+        this.documentosApoyo = this.documentosApoyo.map(doc => {
+          const templateDoc = docMap.get(doc.fileName);
+          if (templateDoc && !doc.file) {
+            // Solo actualizar si no hay un archivo nuevo y el label de la plantilla es diferente
+            return {
+              ...doc,
+              label: templateDoc.label || doc.label || doc.fileName,
+              url: templateDoc.url || doc.url
+            };
+          }
+          return doc;
+        });
+
+        // Agregar nuevos documentos de la plantilla que no estén en la lista local
+        const existingFileNames = new Set(this.documentosApoyo.map(doc => doc.fileName));
+        const newDocs = this.templateData.documentLinks
+          .filter(docLink => !existingFileNames.has(docLink.fileName))
+          .map((docLink) => ({
+            id: docLink.fileName,
+            label: docLink.label || docLink.fileName,
+            checked: false,
+            editing: false,
+            file: null,
+            fileName: docLink.fileName,
+            isRequirement: false,
+            url: docLink.url
+          }));
+
+        if (newDocs.length > 0) {
+          this.documentosApoyo = [...this.documentosApoyo, ...newDocs];
+        }
+      }
     }
-  } catch (error) {
-    this.toastService.ShowError('Error al actualizar documentos');
-  }
-}
 
-GetPoliticasPreview(): string {
-  if (!this.politicasProcedimientos?.plainText) return '';
+    if (this.templateData?.policyDocumentLink) {
+      this.politicasProcedimientos = {
+        fileName: this.templateData.policyDocumentLink.fileName,
+        content: '',
+        plainText: '',
+        contentLength: 0,
+        url: this.templateData.policyDocumentLink.url
+      };
+    } else if (savedData.politicasProcedimientos) {
+      const politicas = savedData.politicasProcedimientos;
 
-  const preview = this.politicasProcedimientos.plainText.substring(0, 100);
-  return preview + (this.politicasProcedimientos.plainText.length > 100 ? '...' : '');
-}
+      if (typeof politicas === 'string') {
+        this.politicasProcedimientos = this.CreatePoliticasProcedimientos(
+          savedData.politicasFileName || 'Políticas y Procedimientos.txt',
+          politicas
+        );
+      } else if (typeof politicas === 'object') {
+        const fileName = politicas.fileName || 'Políticas y Procedimientos.txt';
+        const content = politicas.content || politicas.html || '';
+        const plain = politicas.plainText || politicas.text;
 
-GetPoliticasPreviewHTML(): string {
-  if (!this.politicasProcedimientos?.content) return '';
-  
-  const plainText = this.politicasProcedimientos.plainText || '';
-  const previewText = plainText.substring(0, 500);
-  
-  // Si el contenido es HTML, usarlo, si no, convertirlo
-  if (this.politicasProcedimientos.content.includes('<')) {
-    return this.politicasProcedimientos.content.substring(0, 2000) + (this.politicasProcedimientos.content.length > 2000 ? '...' : '');
-  }
-  
-  // Convertir texto plano a HTML básico
-  const lines = previewText.split('\n').slice(0, 10); // Máximo 10 líneas
-  const html = lines.map(line => {
-    const trimmed = line.trim();
-    if (!trimmed) return '<br>';
-    return '<p>' + this.EscapeHtml(trimmed) + '</p>';
-  }).join('');
-  
-  return html + (plainText.length > 500 ? '<p class="text-muted">...</p>' : '');
-}
+        this.politicasProcedimientos = this.CreatePoliticasProcedimientos(
+          fileName,
+          content,
+          plain
+        );
+      }
+    }
 
-private CreatePoliticasProcedimientos(
-  fileName: string,
-  content: string,
-  plainTextOverride?: string
-): PoliticasProcedimientos {
-  const normalizedContent = content || '';
-  const isHtml = this.ContainsHtml(normalizedContent);
-  const htmlContent = this.NormalizeHtml(normalizedContent);
-  const plainText = plainTextOverride ?? (isHtml ? this.ExtractPlainText(normalizedContent) : normalizedContent);
-
-  return {
-    fileName,
-    content: htmlContent,
-    plainText,
-    contentLength: plainText.length
-  };
-}
-
-private NormalizeHtml(content: string): string {
-  const trimmed = content?.trim() || '';
-  if (!trimmed) {
-    return '';
+    this.cdr.detectChanges();
   }
 
-  if (this.ContainsHtml(trimmed)) {
-    return trimmed;
+
+  private async UploadTemplateDocuments(updatedLabels?: Array<{ fileName: string; label: string }>): Promise<void> {
+    const newDocs = this.documentosApoyo.filter(d => d.file);
+    const removedFileNames = [...this.removedDocumentFileNames];
+
+    // Usar updatedLabels si se proporciona explícitamente (incluso si es array vacío),
+    // de lo contrario, calcular desde documentosApoyo
+    let labelsToUpdate: Array<{ fileName: string; label: string }> = [];
+
+    if (updatedLabels !== undefined) {
+      labelsToUpdate = updatedLabels;
+    } else {
+      const existingDocLabels = this.documentosApoyo
+        .filter(doc => doc.fileName && !doc.file) // Solo documentos existentes, no nuevos
+        .map(doc => ({
+          fileName: doc.fileName!,
+          label: doc.label || doc.fileName!
+        }));
+
+      // Incluir labels de archivos nuevos (usando el fileName del archivo como clave)
+      const newDocLabels = newDocs
+        .filter(doc => doc.file && doc.fileName)
+        .map(doc => ({
+          fileName: doc.fileName!, // Este es el nombre del archivo original (file.name)
+          label: doc.label || doc.fileName! // El label editado por el usuario
+        }));
+
+      labelsToUpdate = [...existingDocLabels, ...newDocLabels];
+    }
+
+    console.log('[UploadTemplateDocuments] Labels a actualizar:', labelsToUpdate);
+
+    // Si no hay cambios en archivos pero sí en labels, enviar solo los labels
+    const hasPoliticaFile = !!this.politicasProcedimientos?.file;
+    const hasFileChanges = newDocs.length > 0 || removedFileNames.length > 0 || hasPoliticaFile;
+    const hasLabelChanges = labelsToUpdate.length > 0;
+
+    if (!hasFileChanges && !hasLabelChanges) return;
+
+    const formData = new FormData();
+
+    if (hasPoliticaFile) {
+      formData.append('politicaFile', this.politicasProcedimientos!.file!, this.politicasProcedimientos!.fileName);
+    }
+
+    newDocs.forEach(doc => {
+      if (doc.file) formData.append('files', doc.file, doc.fileName);
+    });
+
+    if (removedFileNames.length > 0) {
+      formData.append('removedIds', JSON.stringify(removedFileNames));
+    }
+
+    if (labelsToUpdate.length > 0) {
+      formData.append('updatedLabels', JSON.stringify(labelsToUpdate));
+    }
+
+    try {
+      const response: any = await firstValueFrom(
+        this.apiService.Post(`task-templates/${this.templateData!.id}/upload-documents`, formData)
+      );
+
+      if (response?.success && response?.data?.documentLinks) {
+        // Preservar los labels editados localmente antes de actualizar
+        const labelMap = new Map<string, string>();
+        this.documentosApoyo.forEach(doc => {
+          if (doc.fileName && doc.label) {
+            labelMap.set(doc.fileName, doc.label);
+          }
+        });
+
+        this.documentosApoyo = response.data.documentLinks.map((docLink: any) => {
+          // Usar el label de la respuesta, pero preservar el editado si existe
+          const preservedLabel = labelMap.get(docLink.fileName);
+          const finalLabel = preservedLabel || docLink.label || docLink.fileName;
+
+          // Actualizar los labels originales con los valores guardados
+          if (docLink.fileName) {
+            this.originalDocumentLabels.set(docLink.fileName, finalLabel);
+          }
+
+          return {
+            id: docLink.fileName,
+            label: finalLabel,
+            checked: false,
+            editing: false,
+            file: null,
+            fileName: docLink.fileName,
+            isRequirement: false,
+            url: docLink.url
+          };
+        });
+
+        this.removedDocumentFileNames = [];
+      }
+    } catch (error) {
+      this.toastService.ShowError('Error al actualizar documentos');
+    }
   }
 
-  return this.ConvertPlainTextToHtml(trimmed);
-}
+  GetPoliticasPreview(): string {
+    if (!this.politicasProcedimientos?.plainText) return '';
 
-private ContainsHtml(content: string): boolean {
-  return /<\/?[a-z][\s\S]*>/i.test(content);
-}
+    const preview = this.politicasProcedimientos.plainText.substring(0, 100);
+    return preview + (this.politicasProcedimientos.plainText.length > 100 ? '...' : '');
+  }
 
-private ConvertPlainTextToHtml(text: string): string {
-  const escaped = this.EscapeHtml(text);
-  return escaped.replace(/\r?\n/g, '<br>');
-}
+  GetPoliticasPreviewHTML(): SafeHtml {
+    if (!this.politicasProcedimientos) {
+      return this.sanitizer.bypassSecurityTrustHtml('<div class="empty-preview">Selecciona un archivo para ver la vista previa</div>');
+    }
 
-private EscapeHtml(text: string): string {
-  return text
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
+    // Si tiene un archivo local o una URL (archivo en el servidor)
+    if (this.politicasProcedimientos.file || this.politicasProcedimientos.url) {
+      const fileName = this.politicasProcedimientos.fileName;
+      const ext = fileName.split('.').pop()?.toLowerCase();
+
+      // Si es PDF o no tenemos contenido de texto (es un archivo en el servidor)
+      if (ext === 'pdf' || (this.politicasProcedimientos.url && !this.politicasProcedimientos.content)) {
+        const icon = ext === 'pdf' ? 'picture_as_pdf' : 'description';
+        const typeLabel = ext === 'pdf' ? 'Archivo PDF' : 'Documento';
+
+        return this.sanitizer.bypassSecurityTrustHtml(`
+            <div class="pdf-preview-placeholder">
+              <span class="material-symbols-outlined" style="font-size: 48px;">${icon}</span>
+              <p>${typeLabel}: <strong>${fileName}</strong></p>
+              <p class="text-muted">La vista previa se mostrará al consultar la tarea.</p>
+            </div>
+          `);
+      }
+    }
+
+    if (this.politicasProcedimientos.content) {
+      return this.sanitizer.bypassSecurityTrustHtml(this.politicasProcedimientos.content);
+    }
+
+    const plainText = this.politicasProcedimientos.plainText || '';
+    const previewText = plainText.substring(0, 500);
+
+    // Si el contenido es HTML (aunque no esté en .content parsed), usarlo, si no, convertirlo
+    if (plainText.includes('<')) {
+      return this.sanitizer.bypassSecurityTrustHtml(plainText.substring(0, 2000) + (plainText.length > 2000 ? '...' : ''));
+    }
+
+    // Convertir texto plano a HTML básico
+    const lines = previewText.split('\n').slice(0, 10); // Máximo 10 líneas
+    const html = lines.map(line => {
+      const trimmed = line.trim();
+      if (!trimmed) return '<br>';
+      return '<p>' + this.EscapeHtml(trimmed) + '</p>';
+    }).join('');
+
+    return this.sanitizer.bypassSecurityTrustHtml(html + (plainText.length > 500 ? '<p class="text-muted">...</p>' : ''));
+  }
+
+  private CreatePoliticasProcedimientos(
+    fileName: string,
+    content: string,
+    plainTextOverride?: string
+  ): PoliticasProcedimientos {
+    const normalizedContent = content || '';
+    const isHtml = this.ContainsHtml(normalizedContent);
+    const htmlContent = this.NormalizeHtml(normalizedContent);
+    const plainText = plainTextOverride ?? (isHtml ? this.ExtractPlainText(normalizedContent) : normalizedContent);
+
+    return {
+      fileName,
+      content: htmlContent,
+      plainText,
+      contentLength: plainText.length
+    };
+  }
+
+  private NormalizeHtml(content: string): string {
+    const trimmed = content?.trim() || '';
+    if (!trimmed) {
+      return '';
+    }
+
+    if (this.ContainsHtml(trimmed)) {
+      return trimmed;
+    }
+
+    return this.ConvertPlainTextToHtml(trimmed);
+  }
+
+  private ContainsHtml(content: string): boolean {
+    return /<\/?[a-z][\s\S]*>/i.test(content);
+  }
+
+  private ConvertPlainTextToHtml(text: string): string {
+    const escaped = this.EscapeHtml(text);
+    return escaped.replace(/\r?\n/g, '<br>');
+  }
+
+  private EscapeHtml(text: string): string {
+    return text
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
 
   // Stepper methods
   NextStep(): void {
@@ -1563,9 +1610,9 @@ private EscapeHtml(text: string): string {
         return !!(this.taskForm.get('title')?.valid && this.taskForm.get('priority')?.valid);
       case 2:
       case 3:
-        return true; 
+        return true;
       case 4:
-        return true; 
+        return true;
       default:
         return false;
     }
@@ -1617,15 +1664,15 @@ private EscapeHtml(text: string): string {
     this.cdr.detectChanges();
   }
 
-private ExtractPlainText(html: string): string {
-  if (typeof window === 'undefined') {
-    return html.replace(/<[^>]+>/g, '');
-  }
+  private ExtractPlainText(html: string): string {
+    if (typeof window === 'undefined') {
+      return html.replace(/<[^>]+>/g, '');
+    }
 
-  const div = window.document.createElement('div');
-  div.innerHTML = html;
-  return div.textContent || div.innerText || '';
-}
+    const div = window.document.createElement('div');
+    div.innerHTML = html;
+    return div.textContent || div.innerText || '';
+  }
 
   // ==================== MÉTODOS DE PLANTILLA ====================
 
@@ -1666,12 +1713,12 @@ private ExtractPlainText(html: string): string {
     // de lo contrario usar los de templateData
     const formSubject = this.templateForm.get('subject')?.value;
     const formAuthority = this.templateForm.get('authority')?.value;
-    
-    const subjectToUse = formSubject && formSubject !== this.templateData.subject 
-      ? formSubject 
+
+    const subjectToUse = formSubject && formSubject !== this.templateData.subject
+      ? formSubject
       : (this.templateData.subject || '');
-    const authorityToUse = formAuthority && formAuthority !== this.templateData.authority 
-      ? formAuthority 
+    const authorityToUse = formAuthority && formAuthority !== this.templateData.authority
+      ? formAuthority
       : (this.templateData.authority || '');
 
     // Sincronizar valores del formulario
@@ -1689,7 +1736,7 @@ private ExtractPlainText(html: string): string {
         this.selectedSubjectId = subject.id;
         // Cargar autoridades para este subject
         await this.LoadAuthoritiesForSubject(subject.id);
-        
+
         // Buscar y establecer selectedAuthorityId basado en el valor a usar
         if (authorityToUse) {
           const authority = this.authorities.find(a => a.name === authorityToUse);
@@ -1807,7 +1854,7 @@ private ExtractPlainText(html: string): string {
     const nameValid = nameValue && nameValue.trim().length > 0;
     const subjectValid = this.selectedSubjectId !== null && this.selectedSubjectId !== undefined;
     const authorityValid = this.selectedAuthorityId !== null && this.selectedAuthorityId !== undefined;
-    
+
     if (!nameValid || !subjectValid || !authorityValid) {
       this.toastService.ShowError('Por favor completa todos los campos requeridos de la plantilla');
       return;
@@ -1817,15 +1864,15 @@ private ExtractPlainText(html: string): string {
     // Esto asegura que los valores estén disponibles incluso si OnSubjectChange/OnAuthorityChange no se llamaron
     let subjectName = this.templateForm.get('subject')?.value;
     let authorityName = this.templateForm.get('authority')?.value;
-    
+
     // Convertir IDs a número para comparación robusta (los selects pueden devolver strings)
-    const subjectId = this.selectedSubjectId !== null && this.selectedSubjectId !== undefined 
-      ? Number(this.selectedSubjectId) 
+    const subjectId = this.selectedSubjectId !== null && this.selectedSubjectId !== undefined
+      ? Number(this.selectedSubjectId)
       : null;
-    const authorityId = this.selectedAuthorityId !== null && this.selectedAuthorityId !== undefined 
-      ? Number(this.selectedAuthorityId) 
+    const authorityId = this.selectedAuthorityId !== null && this.selectedAuthorityId !== undefined
+      ? Number(this.selectedAuthorityId)
       : null;
-    
+
     // Obtener los nombres desde los arrays si no están en el formulario
     if (!subjectName && subjectId !== null) {
       const subject = this.subjects.find(s => Number(s.id) === subjectId);
@@ -1835,7 +1882,7 @@ private ExtractPlainText(html: string): string {
         this.templateForm.patchValue({ subject: subject.name });
       }
     }
-    
+
     if (!authorityName && authorityId !== null) {
       const authority = this.authorities.find(a => Number(a.id) === authorityId);
       if (authority) {
@@ -1844,7 +1891,7 @@ private ExtractPlainText(html: string): string {
         this.templateForm.patchValue({ authority: authority.name });
       }
     }
-    
+
     // Validar que tengamos los nombres
     if (!subjectName || !authorityName) {
       console.error('Error al obtener nombres:', {
