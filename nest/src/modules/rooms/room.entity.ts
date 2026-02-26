@@ -7,6 +7,9 @@ export class Room {
   @PrimaryGeneratedColumn()
   id: number;
 
+  @Column({ nullable: true })
+  subjectId: number;
+
   @ManyToOne(() => Subject, subject => subject.rooms)
   @JoinColumn({ name: 'subjectId' })
   subject: Subject;
@@ -25,7 +28,7 @@ export class Room {
 
   @UpdateDateColumn()
   updatedAt: Date;
-  
+
   @DeleteDateColumn()
   deletedAt: Date;
 }

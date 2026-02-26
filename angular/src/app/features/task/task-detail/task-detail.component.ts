@@ -4,6 +4,7 @@ import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { TaskService } from '@app/core/services/task.service';
 import { ToastService } from '@app/core/services/toast.service';
+import { FileContentService } from '@app/core/services/file-content.service';
 import { Task, TaskDocument, TaskFile } from '@app/core/models/task.model';
 import { User } from '@app/core/models/user.model';
 import { PageHeaderComponent } from '@app/shared/components/page-header/page-header.component';
@@ -35,6 +36,7 @@ export class TaskDetailComponent implements OnInit {
   private readonly dialog = inject(MatDialog);
   private readonly sanitizer = inject(DomSanitizer);
   private readonly breadcrumbService = inject(BreadcrumbService);
+  private readonly fileContentService = inject(FileContentService);
 
   protected readonly task = signal<Task | null>(null);
   protected readonly isLoading = signal<boolean>(true);
@@ -45,6 +47,7 @@ export class TaskDetailComponent implements OnInit {
   protected readonly isSupportUploadMode = signal<boolean>(false);
   protected userRole: string | null = null;
   protected readonly authorityName = signal<string>('');
+  protected readonly policyDocHtml = signal<SafeHtml | null>(null);
 
   @ViewChild('supportFileInput') supportFileInputRef!: ElementRef<HTMLInputElement>;
   @ViewChild('policiesContent') policiesContentRef!: ElementRef<HTMLDivElement>;
@@ -69,11 +72,11 @@ export class TaskDetailComponent implements OnInit {
 
   ngOnInit(): void {
     this.userRole = this.authService.userRole();
-    
+
     const qp = this.route.snapshot.queryParamMap;
     const authorityNameQP = qp.get('authorityName');
     if (authorityNameQP) this.authorityName.set(authorityNameQP);
-    
+
     this.LoadTaskDetails();
   }
 
@@ -90,9 +93,13 @@ export class TaskDetailComponent implements OnInit {
       next: (task: Task) => {
         this.task.set(task);
         this.documents.set(task.documents || []);
-        this.currentInstructionIndex.set(0); 
+        this.currentInstructionIndex.set(0);
         this.isLoading.set(false);
         this.cdr.detectChanges();
+
+        // Cargar vista previa de política si es un documento
+        this.LoadPolicyPreview();
+
         // Verificar si el contenido de políticas excede el espacio después de que el DOM se haya actualizado
         setTimeout(() => {
           this.checkPoliciesContentOverflow();
@@ -108,23 +115,23 @@ export class TaskDetailComponent implements OnInit {
     });
   }
 
-   protected OpenReviewModal(): void {
+  protected OpenReviewModal(): void {
     const currentTask = this.task();
     if (!currentTask) {
-        this.toastService.ShowError('No se ha podido identificar la tarea actual.');
-        return;
+      this.toastService.ShowError('No se ha podido identificar la tarea actual.');
+      return;
     }
 
     const dialogRef = this.dialog.open<EvaluateTaskComponent, { taskId: number }, boolean>(EvaluateTaskComponent, {
-        width: '450px',
-        data: { taskId: currentTask.id }
+      width: '450px',
+      data: { taskId: currentTask.id }
     }) as any;
 
     (dialogRef.afterClosed() as any).subscribe((result: boolean | undefined) => {
-        if (result === true) {
-            this.toastService.ShowSuccess('Tarea actualizada. Recargando...');
-            this.LoadTaskDetails();
-        }
+      if (result === true) {
+        this.toastService.ShowSuccess('Tarea actualizada. Recargando...');
+        this.LoadTaskDetails();
+      }
     });
   }
 
@@ -214,7 +221,7 @@ export class TaskDetailComponent implements OnInit {
       return;
     }
 
-    this.isLoading.set(true); 
+    this.isLoading.set(true);
     this.taskService.UploadDocumentAndReview(currentTask.id, fileToUpload)
       .pipe(
         finalize(() => {
@@ -241,7 +248,7 @@ export class TaskDetailComponent implements OnInit {
     }
     this.isTimerRunning.set(true);
     this.startTime = new Date();
-    
+
     this.timerInterval = setInterval(() => {
       if (this.startTime) {
         const elapsed = new Date().getTime() - this.startTime.getTime();
@@ -426,13 +433,13 @@ export class TaskDetailComponent implements OnInit {
   }
 
   protected getTaskDocuments(documents: TaskDocument[] | undefined): TaskDocument[] {
-  if (!documents) {
-    return [];
+    if (!documents) {
+      return [];
+    }
+    return documents.filter(doc =>
+      (doc.documentType?.name === 'Tareas' || doc.documentType?.name === 'Correcciones Hechas Por Encargado/a') && doc.file
+    );
   }
-  return documents.filter(doc => 
-    (doc.documentType?.name === 'Tareas' || doc.documentType?.name === 'Correcciones Hechas Por Encargado/a') && doc.file
-  );
-}
 
   /**
    * Determina si el botón debe estar deshabilitado
@@ -441,10 +448,10 @@ export class TaskDetailComponent implements OnInit {
   protected IsButtonDisabled(): boolean {
     const currentTask = this.task();
     if (!currentTask?.statusTask?.name) return false;
-    
+
     const statusName = currentTask.statusTask.name;
-    return statusName === TaskDetailComponent.TASK_STATUS.ASIGNADA || 
-           statusName === TaskDetailComponent.TASK_STATUS.COMPLETADA;
+    return statusName === TaskDetailComponent.TASK_STATUS.ASIGNADA ||
+      statusName === TaskDetailComponent.TASK_STATUS.COMPLETADA;
   }
 
 
@@ -456,7 +463,7 @@ export class TaskDetailComponent implements OnInit {
     const isTaskActive = statusName !== 'Completada' && statusName !== 'Entregada';
     if (!isTaskActive) return false;
     const rolesConPermiso = ['Abogado', 'Gerente', 'Socio', 'Auxiliar Juridico'];
-    
+
     if (rolesConPermiso.includes(role) || this.IsCurrentUserAssignedToTask()) {
       return true;
     }
@@ -473,7 +480,7 @@ export class TaskDetailComponent implements OnInit {
     if (this.userRole !== 'Abogado') {
       return false;
     }
-    
+
     return !this.IsCurrentUserAssignedToTask();
   }
 
@@ -491,22 +498,76 @@ export class TaskDetailComponent implements OnInit {
   protected CanDeliverTask(): boolean {
     const currentTask = this.task();
     const statusName = currentTask?.statusTask?.name;
-    const role = this.userRole ?? ''; 
+    const role = this.userRole ?? '';
 
     if (statusName === 'Entregada' || statusName === 'Completada') return false;
 
     const rolesConPermiso = ['Abogado', 'Gerente', 'Socio', 'Auxiliar Juridico'];
-    
+
     return rolesConPermiso.includes(role) || this.IsCurrentUserAssignedToTask();
   }
 
+  protected GetPolicyDocument(): TaskDocument | null {
+    const currentTask = this.task();
+    if (!currentTask || !currentTask.documents) return null;
+    return currentTask.documents.find(doc =>
+      doc.documentType?.name === 'Políticas y Procedimientos'
+    ) || null;
+  }
 
   protected GetPoliciesHtml(content?: string | null): SafeHtml {
-    if (!content) {
+    const policyDoc = this.GetPolicyDocument();
+
+    if (!content && !policyDoc) {
       return this.sanitizer.bypassSecurityTrustHtml('<p class="text-muted">No hay políticas y procedimientos cargadas</p>');
     }
 
-    const normalized = this.NormalizePoliciesContent(content);
+    if (policyDoc && policyDoc.file) {
+      const fileName = this.DecodeName(policyDoc.file.name);
+      const isPdf = this.IsPdf(policyDoc.file);
+      const url = this.BuildFileUrl(policyDoc.file);
+
+      if (isPdf && url) {
+        // En lugar de solo confiar en el fragmento HTMl, usamos un src seguro
+        return this.sanitizer.bypassSecurityTrustHtml(`
+          <div class="policy-pdf-container">
+            <iframe src="${url}" class="policy-iframe" style="width: 100%; height: 500px; border: none;"></iframe>
+            <div class="mt-2 text-center">
+              <a href="${url}" target="_blank" class="btn btn-sm btn-outline-primary">
+                Abrir en nueva pestaña
+              </a>
+            </div>
+          </div>
+        `);
+      } else if (fileName.endsWith('.docx') || fileName.endsWith('.doc')) {
+        const renderedHtml = this.policyDocHtml();
+        if (renderedHtml) {
+          return renderedHtml;
+        }
+        return this.sanitizer.bypassSecurityTrustHtml(`
+          <div class="policy-file-preview">
+            <span class="material-symbols-outlined">description</span>
+            <p><strong>${fileName}</strong></p>
+            <p class="text-muted small">Cargando vista previa...</p>
+            <a href="${url}" target="_blank" class="btn btn-sm btn-outline-primary mt-2">
+              Descargar documento
+            </a>
+          </div>
+        `);
+      } else {
+        return this.sanitizer.bypassSecurityTrustHtml(`
+          <div class="policy-file-preview">
+            <span class="material-symbols-outlined">description</span>
+            <p><strong>${fileName}</strong></p>
+            <a href="${url}" target="_blank" class="btn btn-sm btn-outline-primary mt-2">
+              Ver documento
+            </a>
+          </div>
+        `);
+      }
+    }
+
+    const normalized = this.NormalizePoliciesContent(content || '');
     const sanitized = this.sanitizer.sanitize(SecurityContext.HTML, normalized);
 
     if (!sanitized) {
@@ -574,6 +635,36 @@ export class TaskDetailComponent implements OnInit {
     // Verificar si el contenido excede el espacio visible (hay scroll)
     const hasVerticalScroll = element.scrollHeight > element.clientHeight;
     this.showPoliciesButton.set(hasVerticalScroll);
+  }
+
+  protected GetSafeUrl(url: string | null): any {
+    if (!url) return '';
+    return this.sanitizer.bypassSecurityTrustResourceUrl(url);
+  }
+
+  private async LoadPolicyPreview(): Promise<void> {
+    const policyDoc = this.GetPolicyDocument();
+    if (!policyDoc || !policyDoc.file) return;
+
+    const fileName = this.DecodeName(policyDoc.file.name);
+    if (fileName.endsWith('.docx') || fileName.endsWith('.txt')) {
+      const url = this.BuildFileUrl(policyDoc.file);
+      if (!url) return;
+
+      try {
+        const parsed = await this.fileContentService.ReadRemoteFileContent(url);
+        if (parsed.html) {
+          const sanitized = this.sanitizer.sanitize(SecurityContext.HTML, parsed.html);
+          if (sanitized) {
+            this.policyDocHtml.set(this.sanitizer.bypassSecurityTrustHtml(sanitized));
+            this.cdr.detectChanges();
+            this.checkPoliciesContentOverflow();
+          }
+        }
+      } catch (error) {
+        console.error('Error cargando vista previa de política:', error);
+      }
+    }
   }
 
 }

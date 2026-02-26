@@ -2,296 +2,229 @@
   <app-breadcrumb></app-breadcrumb>
   <app-page-container>
     <app-page-header>
-    <div class="section-header">
-      <div>
-        <h2 class="section-title">Seguimiento de Expedientes</h2>
-        <p class="section-subtitle">
-          {{ isEditMode ? 'Modo edición activado' : 'Lista de casos activos y su progreso' }}
-        </p>
-      </div>
-      <div class="header-actions">
-        <button 
-          type="button"
-          class="btn-primary" 
-          [class.btn-edit-active]="isEditMode"
-          (click)="AddNewRecord($event)"
-          [disabled]="loading">
-          <span *ngIf="!isEditMode"> Comenzar registro</span>
-          <span *ngIf="isEditMode && GetPendingChangesCount() === 0"> Guardar cambios</span>
-          <span *ngIf="isEditMode && GetPendingChangesCount() > 0"> Guardar cambios ({{ GetPendingChangesCount() }})</span>
-        </button>
-      </div>
-    </div>
-
-    <section class="content-section">
-      <div class="search-bar">
-        <div class="search-input-wrapper">
-          <input 
-            type="text"
-            class="search-input" 
-            placeholder="Buscar expediente..."
-            [(ngModel)]="searchTerm"
-            (ngModelChange)="OnSearchInput()"
-            (keypress)="OnSearchKeyPress($event)"
-            [disabled]="loading"
-          />
-          <i class="bi bi-search search-icon"></i>
-          <button
-            type="button"
-            class="clear-input"
-            *ngIf="searchTerm"
-            (click)="ClearSearch()"
-            [disabled]="loading"
-            aria-label="Limpiar búsqueda"
-          >
-            ×
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">Seguimiento de Expedientes</h2>
+          <p class="section-subtitle">
+            {{ isEditMode ? 'Modo edición activado' : 'Lista de casos activos y su progreso' }}
+          </p>
+        </div>
+        <div class="header-actions">
+          <button type="button" class="btn-primary" [class.btn-edit-active]="isEditMode" (click)="AddNewRecord($event)"
+            [disabled]="loading">
+            <span *ngIf="!isEditMode"> Comenzar registro</span>
+            <span *ngIf="isEditMode && GetPendingChangesCount() === 0"> Guardar cambios</span>
+            <span *ngIf="isEditMode && GetPendingChangesCount() > 0"> Guardar cambios ({{ GetPendingChangesCount()
+              }})</span>
           </button>
         </div>
+      </div>
 
-      <select 
-        class="page-size-selector"
-        [(ngModel)]="itemsPerPage"
-        (change)="OnPageSizeChange($event)"
-        [disabled]="loading">
-        <option *ngFor="let size of pageSizeOptions" [value]="size">
-          {{ size }} por página
-        </option>
-      </select>
+      <section class="content-section">
+        <div class="search-bar">
+          <div class="search-input-wrapper">
+            <input type="text" class="search-input" placeholder="Buscar expediente..." [(ngModel)]="searchTerm"
+              (ngModelChange)="OnSearchInput()" (keypress)="OnSearchKeyPress($event)" [disabled]="loading" />
+            <i class="bi bi-search search-icon"></i>
+            <button type="button" class="clear-input" *ngIf="searchTerm" (click)="ClearSearch()" [disabled]="loading"
+              aria-label="Limpiar búsqueda">
+              ×
+            </button>
+          </div>
 
-            <ng-container *ngIf="subjectId === 7">
-              <select
-                class="page-size-selector"
-                [(ngModel)]="directFilter"
-                (change)="FilterCases()"
-                [disabled]="loading">
-                <option value="all">Todos</option>
-                <option value="direct">Directo</option>
-                <option value="indirect">Indirecto</option>
-              </select>
-            </ng-container>
+          <select class="page-size-selector" [(ngModel)]="itemsPerPage" (change)="OnPageSizeChange($event)"
+            [disabled]="loading">
+            <option *ngFor="let size of pageSizeOptions" [value]="size">
+              {{ size }} por página
+            </option>
+          </select>
 
-            <ng-container *ngIf="rooms.length > 0">
-              <select
-                class="page-size-selector"
-                [(ngModel)]="selectedRoomId"
-                (change)="OnRoomFilterChange()"
-                [disabled]="loading">
-                <option [ngValue]="null">Todas las salas</option>
-                <option *ngFor="let room of rooms" [value]="room.id">
-                  {{ room.roomName }}
-                </option>
-              </select>
-            </ng-container>
-
-            <select
-              class="page-size-selector"
-              [(ngModel)]="overdueFilter"
-              (change)="OnOverdueFilterChange()"
-              [disabled]="loading">
+          <ng-container *ngIf="subjectId === 7">
+            <select class="page-size-selector" [(ngModel)]="directFilter" (change)="FilterCases()" [disabled]="loading">
               <option value="all">Todos</option>
-              <option value="overdue">Rezagados</option>
-              <option value="not-overdue">No rezagados</option>
+              <option value="direct">Directo</option>
+              <option value="indirect">Indirecto</option>
             </select>
+          </ng-container>
 
-        <div class="results-count">
-          Mostrando {{ GetStartIndex() }}-{{ GetEndIndex() }} de {{ totalResults }} resultados
+          <ng-container *ngIf="rooms.length > 0">
+            <select class="page-size-selector" [(ngModel)]="selectedRoomId" (change)="OnRoomFilterChange()"
+              [disabled]="loading">
+              <option [ngValue]="null">Todas las salas</option>
+              <option *ngFor="let room of rooms" [value]="room.id">
+                {{ room.roomName }}
+              </option>
+            </select>
+          </ng-container>
+
+          <ng-container *ngIf="authorities.length > 1">
+            <select class="page-size-selector" [(ngModel)]="selectedFilterAuthorityId"
+              (change)="OnAuthorityFilterChange()" [disabled]="loading">
+              <option [ngValue]="null">Todas las autoridades</option>
+              <option *ngFor="let authority of authorities" [value]="authority.id">
+                {{ authority.name }}
+              </option>
+            </select>
+          </ng-container>
+
+          <select class="page-size-selector" [(ngModel)]="overdueFilter" (change)="OnOverdueFilterChange()"
+            [disabled]="loading">
+            <option value="all">Todos</option>
+            <option value="overdue">Rezagados</option>
+            <option value="not-overdue">No rezagados</option>
+          </select>
+
+          <div class="results-count">
+            Mostrando {{ GetStartIndex() }}-{{ GetEndIndex() }} de {{ totalResults }} resultados
+          </div>
         </div>
-      </div>
 
-      <div class="table-container" [class.is-loading]="loading">
-        <div *ngIf="loading" class="loading-indicator">
-          <div class="spinner"></div>
-          <span><i class="bi bi-hourglass-split"></i> Cargando datos...</span>
-        </div>
+        <div class="table-container" [class.is-loading]="loading">
+          <div *ngIf="loading" class="loading-indicator">
+            <div class="spinner"></div>
+            <span><i class="bi bi-hourglass-split"></i> Cargando datos...</span>
+          </div>
 
-        <table
-          class="tracking-table"
-          *ngIf="!loading && trackingData.length > 0; else emptyRowsState"
-        >
-        <thead>
-          <tr>
-            <th
-              *ngFor="let header of trackingHeaders"
-              [appColumnResize]="header.headerName"
-              appColumnResizeTableKey="tracking-board"
-            >
-              {{ header.headerName }}
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr *ngFor="let item of GetPaginatedData(); trackBy: TrackByExpediente" 
-              class="table-row" 
-              [class.overdue-case]="item.isOverdue">
-            <td *ngFor="let header of trackingHeaders">
-              @if (header.headerName === 'Expediente') {
-                <div class="case-number-cell" [class.edit-mode]="isEditMode">
-                  <ng-container *ngIf="isEditMode; else expedienteReadOnly">
-                    <input
-                      type="text"
-                      class="case-number-input"
-                      [class.changed]="HasCaseNumberChange(item)"
-                      [(ngModel)]="item._caseNumberInput"
-                      (ngModelChange)="OnCaseNumberInputChange(item, $event)"
-                      placeholder="Sin número asignado"
-                    />
-                    <button
-                      type="button"
-                      class="case-number-reset"
-                      (click)="ResetCaseNumberInput(item)"
-                      [disabled]="!HasCaseNumberChange(item)">
-                      <i class="bi bi-arrow-counterclockwise"></i>
-                      <span class="visually-hidden">Revertir</span>
-                    </button>
-                  </ng-container>
-                  <ng-template #expedienteReadOnly>
-                    <a 
-                      class="case-file-link"
-                      (click)="NavigateToRoute(header.headerName, item, $event)">
-                      {{ GetLinkableValue(item, header.headerName) }}
-                    </a>
-                  </ng-template>
-                </div>
-              }
-              @else if (IsLinkableHeader(header.headerName) && GetLinkableRoute(header.headerName, item).length > 0) {
-                <a 
-                  class="case-file-link"
-                  (click)="NavigateToRoute(header.headerName, item, $event)">
-                  {{ GetLinkableValue(item, header.headerName) }}
-                </a>
-              }
-              @else if (header.headerName === 'Nombre del cliente' && !item._clientId) {
-                <span>{{ item.nombreCliente }}</span>
-              }
-              @else if (IsRoomHeader(header.headerName)) {
-                <span>{{ GetRoomValue(item) }}</span>
-              }
-              @else if (header.headerName === 'Ubicación') {
-                <span>{{ item.ubicacion }}</span>
-              }
-              @else if (header.headerName === 'Observaciones') {
-                <span class="observaciones-cell">
-                  <span class="obs-text" [attr.data-tooltip]="item.observaciones">
-                    {{ item.observaciones }}
+          <table class="tracking-table" *ngIf="!loading && trackingData.length > 0; else emptyRowsState">
+            <thead>
+              <tr>
+                <th *ngFor="let header of trackingHeaders" [appColumnResize]="header.headerName"
+                  appColumnResizeTableKey="tracking-board">
+                  {{ header.headerName }}
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let item of GetPaginatedData(); trackBy: TrackByExpediente" class="table-row"
+                [class.overdue-case]="item.isOverdue">
+                <td *ngFor="let header of trackingHeaders">
+                  @if (header.headerName === 'Expediente') {
+                  <div class="case-number-cell" [class.edit-mode]="isEditMode">
+                    <ng-container *ngIf="isEditMode; else expedienteReadOnly">
+                      <input type="text" class="case-number-input" [class.changed]="HasCaseNumberChange(item)"
+                        [(ngModel)]="item._caseNumberInput" (ngModelChange)="OnCaseNumberInputChange(item, $event)"
+                        placeholder="Sin número asignado" />
+                      <button type="button" class="case-number-reset" (click)="ResetCaseNumberInput(item)"
+                        [disabled]="!HasCaseNumberChange(item)">
+                        <i class="bi bi-arrow-counterclockwise"></i>
+                        <span class="visually-hidden">Revertir</span>
+                      </button>
+                    </ng-container>
+                    <ng-template #expedienteReadOnly>
+                      <a class="case-file-link" (click)="NavigateToRoute(header.headerName, item, $event)">
+                        {{ GetLinkableValue(item, header.headerName) }}
+                      </a>
+                    </ng-template>
+                  </div>
+                  }
+                  @else if (IsLinkableHeader(header.headerName) && GetLinkableRoute(header.headerName, item).length > 0)
+                  {
+                  <a class="case-file-link" (click)="NavigateToRoute(header.headerName, item, $event)">
+                    {{ GetLinkableValue(item, header.headerName) }}
+                  </a>
+                  }
+                  @else if (header.headerName === 'Nombre del cliente' && !item._clientId) {
+                  <span>{{ item.nombreCliente }}</span>
+                  }
+                  @else if (IsRoomHeader(header.headerName)) {
+                  <span>{{ GetRoomValue(item) }}</span>
+                  }
+                  @else if (header.headerName === 'Ubicación') {
+                  <span>{{ item.ubicacion }}</span>
+                  }
+                  @else if (header.headerName === 'Observaciones') {
+                  <span class="observaciones-cell">
+                    <span class="obs-text" [attr.data-tooltip]="item.observaciones">
+                      {{ item.observaciones }}
+                    </span>
                   </span>
-                </span>
-              }
-              @else {
-                <div class="cell-multi-wrapper" [class.edit-mode]="isEditMode">
-                  <ng-container *ngIf="GetCellEntries(item, header.headerName).length > 0; else emptyCell">
-                    <div 
-                      class="cell-entry"
-                      *ngFor="let entry of GetCellEntries(item, header.headerName); trackBy: TrackEntry"
-                      [class.text-entry]="entry.valueType === 'TEXT'">
-                      <ng-container *ngIf="isEditMode; else entryReadOnly">
-                        <div class="entry-input-wrapper" [class.has-toggle]="CanChangeValueType(header)">
-                          <button
-                            *ngIf="CanChangeValueType(header)"
-                            type="button"
-                            class="type-toggle"
-                            (click)="ToggleEntryType(entry, header)"
-                            [title]="entry.valueType === 'DATE' ? 'Cambiar a texto' : 'Cambiar a fecha'">
-                            <i class="bi" [ngClass]="entry.valueType === 'DATE' ? 'bi-calendar-event' : 'bi-type'"></i>
-                          </button>
-                          <span
-                            *ngIf="!CanChangeValueType(header)"
-                            class="type-icon">
-                            <i class="bi" [ngClass]="entry.valueType === 'DATE' ? 'bi-calendar-event' : 'bi-type'"></i>
-                          </span>
-                          <input
-                            type="text"
-                            class="cell-input"
-                            [class.invalid-date]="entry.valueType === 'DATE' && entry.valueInput && !IsValidDateFormat(entry.valueInput)"
-                            [(ngModel)]="entry.valueInput"
-                            (ngModelChange)="OnEntryValueChange(entry)"
-                            [placeholder]="entry.valueType === 'DATE' ? 'dd/mm/aa' : 'Escribe un texto'"
-                          />
-                        </div>
-                      </ng-container>
-                      <ng-template #entryReadOnly>
-                        <div class="entry-display-simple entry-display-plain">
-                          <span class="entry-value">{{ entry.displayValue || '-' }}</span>
-                        </div>
-                      </ng-template>
-                    </div>
-                  </ng-container>
-                  <ng-template #emptyCell>
-                    <span class="cell-empty">-</span>
-                  </ng-template>
-                  <button
-                    *ngIf="isEditMode && IsEditableHeader(header.headerName)"
-                    type="button"
-                    class="cell-add-btn"
-                    (click)="AddEntry(item, header)">
-                    <i class="bi bi-plus-lg" aria-hidden="true"></i>
-                    <span class="visually-hidden">Añadir registro</span>
-                  </button>
-                </div>
-              }
-            </td>
-          </tr>
-        </tbody>
-        </table>
-      </div>
+                  }
+                  @else {
+                  <div class="cell-multi-wrapper" [class.edit-mode]="isEditMode">
+                    <ng-container *ngIf="GetCellEntries(item, header.headerName).length > 0; else emptyCell">
+                      <div class="cell-entry"
+                        *ngFor="let entry of GetCellEntries(item, header.headerName); trackBy: TrackEntry"
+                        [class.text-entry]="entry.valueType === 'TEXT'">
+                        <ng-container *ngIf="isEditMode; else entryReadOnly">
+                          <div class="entry-input-wrapper" [class.has-toggle]="CanChangeValueType(header)">
+                            <button *ngIf="CanChangeValueType(header)" type="button" class="type-toggle"
+                              (click)="ToggleEntryType(entry, header)"
+                              [title]="entry.valueType === 'DATE' ? 'Cambiar a texto' : 'Cambiar a fecha'">
+                              <i class="bi"
+                                [ngClass]="entry.valueType === 'DATE' ? 'bi-calendar-event' : 'bi-type'"></i>
+                            </button>
+                            <span *ngIf="!CanChangeValueType(header)" class="type-icon">
+                              <i class="bi"
+                                [ngClass]="entry.valueType === 'DATE' ? 'bi-calendar-event' : 'bi-type'"></i>
+                            </span>
+                            <input type="text" class="cell-input"
+                              [class.invalid-date]="entry.valueType === 'DATE' && entry.valueInput && !IsValidDateFormat(entry.valueInput)"
+                              [(ngModel)]="entry.valueInput" (ngModelChange)="OnEntryValueChange(entry)"
+                              [placeholder]="entry.valueType === 'DATE' ? 'dd/mm/aa' : 'Escribe un texto'" />
+                          </div>
+                        </ng-container>
+                        <ng-template #entryReadOnly>
+                          <div class="entry-display-simple entry-display-plain">
+                            <span class="entry-value">{{ entry.displayValue || '-' }}</span>
+                          </div>
+                        </ng-template>
+                      </div>
+                    </ng-container>
+                    <ng-template #emptyCell>
+                      <span class="cell-empty">-</span>
+                    </ng-template>
+                    <button *ngIf="isEditMode && IsEditableHeader(header.headerName)" type="button" class="cell-add-btn"
+                      (click)="AddEntry(item, header)">
+                      <i class="bi bi-plus-lg" aria-hidden="true"></i>
+                      <span class="visually-hidden">Añadir registro</span>
+                    </button>
+                  </div>
+                  }
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
 
-    <div class="pagination-container" *ngIf="!loading && trackingData.length > 0">
-      <div class="pagination-info">
-        Página {{ currentPage }} de {{ totalPages }}
-      </div>
+        <div class="pagination-container" *ngIf="!loading && trackingData.length > 0">
+          <div class="pagination-info">
+            Página {{ currentPage }} de {{ totalPages }}
+          </div>
 
-      <div class="pagination">
-        <button 
-          class="pagination-btn" 
-          [disabled]="currentPage === 1 || loading"
-          (click)="GoToFirstPage()"
-          title="Primera página">
-          <i class="bi bi-chevron-bar-left"></i>
-        </button>
+          <div class="pagination">
+            <button class="pagination-btn" [disabled]="currentPage === 1 || loading" (click)="GoToFirstPage()"
+              title="Primera página">
+              <i class="bi bi-chevron-bar-left"></i>
+            </button>
 
-        <button 
-          class="pagination-btn" 
-          [disabled]="currentPage === 1 || loading"
-          (click)="PreviousPage()"
-          title="Página anterior">
-          <i class="bi bi-chevron-left"></i>
-        </button>
-        
-        <button 
-          *ngFor="let page of GetPageNumbers()"
-          class="pagination-btn"
-          [class.active]="page === currentPage"
-          [disabled]="loading"
-          (click)="GoToPage(page)">
-          {{ page }}
-        </button>
+            <button class="pagination-btn" [disabled]="currentPage === 1 || loading" (click)="PreviousPage()"
+              title="Página anterior">
+              <i class="bi bi-chevron-left"></i>
+            </button>
 
-        <button 
-          class="pagination-btn" 
-          [disabled]="currentPage === totalPages || loading"
-          (click)="NextPage()"
-          title="Página siguiente">
-          <i class="bi bi-chevron-right"></i>
-        </button>
+            <button *ngFor="let page of GetPageNumbers()" class="pagination-btn" [class.active]="page === currentPage"
+              [disabled]="loading" (click)="GoToPage(page)">
+              {{ page }}
+            </button>
 
-        <button 
-          class="pagination-btn" 
-          [disabled]="currentPage === totalPages || loading"
-          (click)="GoToLastPage()"
-          title="Última página">
-          <i class="bi bi-chevron-bar-right"></i>
-        </button>
-      </div>
-    </div>
+            <button class="pagination-btn" [disabled]="currentPage === totalPages || loading" (click)="NextPage()"
+              title="Página siguiente">
+              <i class="bi bi-chevron-right"></i>
+            </button>
 
-    </section>
+            <button class="pagination-btn" [disabled]="currentPage === totalPages || loading" (click)="GoToLastPage()"
+              title="Última página">
+              <i class="bi bi-chevron-bar-right"></i>
+            </button>
+          </div>
+        </div>
 
-    <app-tracking-modal
-      *ngIf="showRegistroModal"
-      [editedCases]="editedCases"
-      [subWorkflowTables]="subWorkflowTables()"
-      (onFinalizar)="OnFinalizarRegistro()"
-      (onCancelar)="OnCancelarRegistro()">
-    </app-tracking-modal>
+      </section>
+
+      <app-tracking-modal *ngIf="showRegistroModal" [editedCases]="editedCases"
+        [subWorkflowTables]="subWorkflowTables()" (onFinalizar)="OnFinalizarRegistro()"
+        (onCancelar)="OnCancelarRegistro()">
+      </app-tracking-modal>
 
     </app-page-header>
   </app-page-container>

@@ -847,7 +847,8 @@ export class SeedService implements OnModuleInit {
             { name: 'Tareas', description: 'Documentos relacionados con tareas asignadas', category: 'Operacional', order: 2 },
             { name: 'Seguimiento', description: 'Seguimiento de expedientes', category: 'Legal', order: 3 },
             { name: 'Agregados al expediente', description: 'Documentos agregados directamente al expediente', category: 'General', order: 4 },
-            { name: 'Correcciones Hechas Por Encargado/a', description: 'Correcciones realizadas por quien asigno la tarea', category: 'Operacional', order: 5 }
+            { name: 'Correcciones Hechas Por Encargado/a', description: 'Correcciones realizadas por quien asigno la tarea', category: 'Operacional', order: 5 },
+            { name: 'Políticas y Procedimientos', description: 'Documentos de políticas y procedimientos asociados a la tarea', category: 'General', order: 6 }
         ];
 
         for (const documentTypeData of documentTypesData) {

@@ -1,46 +1,30 @@
 @if (isLoading()) {
-  <div class="loading-overlay">
-    <div class="loading-spinner"></div>
-    <p class="loading-text">Cargando información de la materia...</p>
-  </div>
+<div class="loading-overlay">
+  <div class="loading-spinner"></div>
+  <p class="loading-text">Cargando información de la materia...</p>
+</div>
 } @else {
-  <div class="subject-page-wrapper">
-    <app-breadcrumb></app-breadcrumb>
-    <app-page-container>
-      <app-page-header>
+<div class="subject-page-wrapper">
+  <app-breadcrumb></app-breadcrumb>
+  <app-page-container>
+    <app-page-header>
       <section class="subject-section">
 
-        <app-subject-header
-          [subjectName]="subjectData().name"
-          [totalCases]="subjectData().totalCases"
+        <app-subject-header [subjectName]="subjectData().name" [totalCases]="subjectData().totalCases"
           [delayedCases]="subjectData().overdueCases || 0">
         </app-subject-header>
 
-        @if (subjectData().name === 'ADMINISTRATIVO') {
-          <div class="authorities-grid">
-            @for (authority of subjectData().authorities; track authority.id) {
-              <app-authority-stats-card
-                [authorityName]="authority.name"
-                [authorityType]="authority.type"
-                [casesCount]="authority.casesCount"
-                [delayedCount]="authority.overdueCases || 0"
-                (cardClicked)="OnSelectAuthority(authority.id, authority.name)">
-              </app-authority-stats-card>
-            }
-          </div>
-        } @else {
-          <app-room-stats [subjectId]="subjectId"></app-room-stats>
-        } 
+        <app-room-stats [subjectId]="subjectId"></app-room-stats>
 
         <div class="cards-calendar">
           <div class="cards-grid">
             @for (card of combinedCards; track card.title) {
-              <div class="dashboard-card">
-                <div class="card-content">
-                  <h3 class="card-title">{{ card.title }}</h3>
-                  <p class="card-description">{{ card.description }}</p>
-                </div>
-                <a [routerLink]="card.route" [queryParams]="card.queryParams" class="card-button">
+            <div class="dashboard-card">
+              <div class="card-content">
+                <h3 class="card-title">{{ card.title }}</h3>
+                <p class="card-description">{{ card.description }}</p>
+              </div>
+              <a [routerLink]="card.route" [queryParams]="card.queryParams" class="card-button">
                 Acceder
               </a>
             </div>
@@ -52,7 +36,7 @@
           </div>
         </div>
       </section>
-      </app-page-header>
-    </app-page-container>
-  </div>
+    </app-page-header>
+  </app-page-container>
+</div>
 }

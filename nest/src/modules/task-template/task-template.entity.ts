@@ -25,4 +25,7 @@ export class TaskTemplate {
 
   @Column({ type: 'json', nullable: true })
   documentLinks: Array<{ url: string; fileName: string; label: string }>;
+
+  @Column({ type: 'json', nullable: true })
+  policyDocumentLink: { url: string; fileName: string; label: string } | null;
 }

@@ -46,15 +46,20 @@
   gap: 0.75rem;
   flex: 1;
   overflow-x: auto;
-  overflow-y: hidden;
+  overflow-y: visible;
   min-width: 0;
   scroll-behavior: smooth;
-  scrollbar-width: none; /* Firefox */
-  -ms-overflow-style: none; /* IE and Edge */
+  scrollbar-width: none;
+  /* Firefox */
+  -ms-overflow-style: none;
+  /* IE and Edge */
   width: 100%;
-  
+  padding: 4px 2px;
+  /* room for shadow/transform without clipping */
+
   &::-webkit-scrollbar {
-    display: none; /* Chrome, Safari, Opera */
+    display: none;
+    /* Chrome, Safari, Opera */
   }
 
   &:not(.with-navigation) {
@@ -104,7 +109,6 @@
   background: #ffffff;
   border: 2px solid #e9ecef;
   border-radius: 8px;
-  overflow: hidden;
   transition: all 0.2s ease;
   flex: 0 0 auto;
   flex-shrink: 0;
@@ -234,7 +238,7 @@
   .room-stat-main .stat-value {
     font-size: 1.875rem;
   }
-  
+
   .room-body {
     padding: 0.875rem 0.625rem;
   }

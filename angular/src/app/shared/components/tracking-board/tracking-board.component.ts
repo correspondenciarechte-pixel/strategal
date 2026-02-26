@@ -81,7 +81,7 @@ interface CaseNumberUpdate {
   styleUrls: ['./tracking-board.component.scss'],
 })
 export class TrackingBoardComponent implements OnInit, OnDestroy {
-  
+
   private readonly apiService = inject(ApiService);
   private readonly caseFileService = inject(CaseFileService);
   private readonly trackingService = inject(TrackingService);
@@ -102,10 +102,10 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
   protected trackingData: TrackingData[] = [];
   protected trackingHeaders: TrackingHeader[] = [];
   protected headerMap: Map<string, number> = new Map();
-  
+
   protected searchTerm: string = '';
   protected loading: boolean = false;
-  
+
   protected totalResults: number = 0;
   protected currentPage: number = 1;
   protected itemsPerPage: number = 10;
@@ -117,27 +117,29 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
   protected showRegistroModal: boolean = false;
   protected subWorkflowTables = signal<SubWorkflowTableSummary[]>([]);
   protected loadingSubWorkflowTables = signal<boolean>(false);
-  
+
   protected directFilter: string = 'all';
   protected overdueFilter: string = 'all';
   protected rooms: any[] = [];
   protected selectedRoomId: number | null = null;
+  protected authorities: { id: number; name: string }[] = [];
+  protected selectedFilterAuthorityId: number | null = null;
   private caseNumberUpdates: CaseNumberUpdate[] = [];
 
   ngOnInit(): void {
     this.SetupSearchDebounce();
-    
+
     this.route.paramMap
       .pipe(takeUntil(this.destroy$))
       .subscribe(params => {
         this.authorityId = params.get('authorityId') ? Number(params.get('authorityId')) : null;
         this.subjectId = params.get('subjectId') ? Number(params.get('subjectId')) : null;
-        
+
         const qp = this.route.snapshot.queryParamMap;
         const authorityIdQP = qp.get('authorityId');
         const authorityNameQP = qp.get('authorityName');
         const subjectNameQP = qp.get('subjectName');
-        
+
         if (authorityIdQP) this.authorityId = Number(authorityIdQP);
         if (authorityNameQP) this.authorityName.set(authorityNameQP);
         if (subjectNameQP) this.subjectName.set(subjectNameQP);
@@ -147,8 +149,10 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
         this.LoadInitialData();
         this.LoadSubWorkflowTables();
         this.LoadRooms();
+        this.LoadAuthorities();
       });
   }
+
 
   ngOnDestroy(): void {
     this.destroy$.next();
@@ -161,11 +165,11 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
     if (this.subjectId) {
       this.breadcrumbService.SetCustomLabel(`/subject/${this.subjectId}`, this.subjectName());
     }
-    
+
     if (this.authorityId && this.subjectId) {
       const trackingUrl = `/subject/${this.subjectId}/authority/${this.authorityId}/tracking`;
       this.breadcrumbService.SetCustomLabel(trackingUrl, `Seguimiento - ${this.authorityName()}`);
-      
+
       const casesUrl = `/subject/${this.subjectId}/authority/${this.authorityId}/cases`;
       this.breadcrumbService.SetCustomLabel(casesUrl, this.authorityName());
     }
@@ -189,37 +193,37 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
       ),
       cases: this.GetCasesObservable()
     })
-    .pipe(
-      takeUntil(this.destroy$),
-      finalize(() => { this.loading = false; this.cdr.detectChanges(); })
-    )
-    .subscribe({
-      next: (result) => {
-        if (result.headers.success && result.headers.data && result.headers.data.length > 0) {
-          this.trackingHeaders = result.headers.data;
-          this.headerMap = this.trackingService.BuildHeaderMap(this.trackingHeaders);
-        } else {
-          this.trackingHeaders = [];
-          this.headerMap = new Map();
-        }
+      .pipe(
+        takeUntil(this.destroy$),
+        finalize(() => { this.loading = false; this.cdr.detectChanges(); })
+      )
+      .subscribe({
+        next: (result) => {
+          if (result.headers.success && result.headers.data && result.headers.data.length > 0) {
+            this.trackingHeaders = result.headers.data;
+            this.headerMap = this.trackingService.BuildHeaderMap(this.trackingHeaders);
+          } else {
+            this.trackingHeaders = [];
+            this.headerMap = new Map();
+          }
 
-        if (result.cases.success && result.cases.data) {
-          this.ProcessCasesData(result.cases.data);
-        } else {
+          if (result.cases.success && result.cases.data) {
+            this.ProcessCasesData(result.cases.data);
+          } else {
+            this.ResetTableData();
+          }
+
+        },
+        error: (error) => {
+          console.error('Error cargando datos iniciales:', error);
           this.ResetTableData();
         }
-
-      },
-      error: (error) => {
-        console.error('Error cargando datos iniciales:', error);
-        this.ResetTableData();
-      }
-    });
+      });
   }
 
   private ProcessCasesData(paginatedData: PaginatedResponse): void {
     const caseIds = paginatedData.cases.map(c => c.id);
-    
+
     if (caseIds.length === 0) {
       this.ResetTableData();
       return;
@@ -230,8 +234,8 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
       .subscribe({
         next: (responses) => {
           this.trackingData = paginatedData.cases.map((caseFile, index) => {
-            const records = (responses[index].success && responses[index].data) 
-              ? responses[index].data 
+            const records = (responses[index].success && responses[index].data)
+              ? responses[index].data
               : [];
             return this.MapCaseToTrackingData(caseFile, records || []);
           });
@@ -239,7 +243,7 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
           this.totalResults = paginatedData.total;
           this.currentPage = paginatedData.page;
           this.totalPages = paginatedData.totalPages;
-          
+
           this.cdr.detectChanges();
         },
         error: (error) => {
@@ -257,18 +261,18 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
     this.trackingHeaders.forEach(header => {
       let entries = trackingMap[header.headerName] || [];
 
-    if (entries.length === 0) { 
+      if (entries.length === 0) {
         let val = '';
 
         if (header.headerName === 'Arrendador') {
-           if (caseFile.isLandlord === true) val = caseFile.client?.name || '';
-           else if (caseFile.isLandlord === false) val = 'Contraparte';
-           else val = '-'; 
-        } 
+          if (caseFile.isLandlord === true) val = caseFile.client?.name || '';
+          else if (caseFile.isLandlord === false) val = 'Contraparte';
+          else val = '-';
+        }
         else if (header.headerName === 'Arrendatario') {
-           if (caseFile.isLandlord === false) val = caseFile.client?.name || '';
-           else if (caseFile.isLandlord === true) val = 'Contraparte';
-           else val = '-';
+          if (caseFile.isLandlord === false) val = caseFile.client?.name || '';
+          else if (caseFile.isLandlord === true) val = 'Contraparte';
+          else val = '-';
         }
 
         if (val) entries = [this.CreateVirtualEntry(caseFile.id, header.id, val)];
@@ -293,15 +297,15 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
   }
 
   private CreateVirtualEntry(caseId: number, headerId: number, text: string): any {
-      return {
-          caseFileId: caseId,
-          trackingHeaderId: headerId,
-          valueType: 'TEXT',
-          valueText: text,
-          displayValue: text,
-          createdAt: new Date().toISOString(),
-          isNew: false 
-      };
+    return {
+      caseFileId: caseId,
+      trackingHeaderId: headerId,
+      valueType: 'TEXT',
+      valueText: text,
+      displayValue: text,
+      createdAt: new Date().toISOString(),
+      isNew: false
+    };
   }
 
   private ResetTableData(): void {
@@ -393,16 +397,18 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
   }
 
   private GetCasesObservable() {
-    const endpoint = this.searchTerm.trim() 
-      ? 'case-files/SearchCasesPaginated' 
+    const endpoint = this.searchTerm.trim()
+      ? 'case-files/SearchCasesPaginated'
       : 'case-files/GetAllCasesPaginated';
+
+    const effectiveAuthorityId = this.selectedFilterAuthorityId ?? this.authorityId;
 
     const params: any = {
       page: this.currentPage,
       limit: this.itemsPerPage,
       sortBy: 'caseNumber',
       sortOrder: 'DESC' as 'ASC' | 'DESC',
-      authorityId: this.authorityId?.toString(),
+      authorityId: effectiveAuthorityId?.toString(),
       ...(this.searchTerm.trim() && { search: this.searchTerm.trim() }),
       ...(this.overdueFilter === 'overdue' && { isOverdue: 'true' }),
       ...(this.overdueFilter === 'not-overdue' && { isOverdue: 'false' })
@@ -515,7 +521,7 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
   OnPageSizeChange(event: Event): void {
     const target = event.target as HTMLSelectElement;
     const newSize = parseInt(target.value, 10);
-    
+
     if (newSize !== this.itemsPerPage && !this.loading) {
       this.itemsPerPage = newSize;
       this.currentPage = 1;
@@ -591,24 +597,24 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
   }
 
   private FinishEditMode(): void {
-  if (!this.ValidateAllDates()) {
-    return; 
-  }
+    if (!this.ValidateAllDates()) {
+      return;
+    }
 
-  this.CaptureAllChanges();
-  this.CaptureCaseNumberChanges();
-  const hasTrackingChanges = this.editedCases.length > 0;
-  const hasCaseNumberChanges = this.caseNumberUpdates.length > 0;
- 
-  if (hasTrackingChanges) {
-    this.OpenRegistroModal();
-  } else if (hasCaseNumberChanges) {
-    this.SaveChanges();
-  } else {
-    alert('No se detectaron cambios.');
-    this.ResetEditMode();
+    this.CaptureAllChanges();
+    this.CaptureCaseNumberChanges();
+    const hasTrackingChanges = this.editedCases.length > 0;
+    const hasCaseNumberChanges = this.caseNumberUpdates.length > 0;
+
+    if (hasTrackingChanges) {
+      this.OpenRegistroModal();
+    } else if (hasCaseNumberChanges) {
+      this.SaveChanges();
+    } else {
+      alert('No se detectaron cambios.');
+      this.ResetEditMode();
+    }
   }
-}
 
   private CaptureAllChanges(): void {
     this.editedCases = [];
@@ -711,23 +717,23 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
         takeUntil(this.destroy$),
         switchMap(() => {
           const observables: Observable<unknown>[] = [];
-          
+
           if (hasTrackingChanges) {
             observables.push(this.trackingService.BulkSaveTrackingRecords(records, files));
           }
-          
+
           if (hasTableChanges) {
             observables.push(this.PersistTableChanges(tableChanges));
           }
-          
+
           if (subWorkflowStatuses.length > 0) {
             observables.push(this.PersistSubWorkflowStatuses(subWorkflowStatuses));
           }
-          
+
           if (observables.length === 0) {
             return of(null);
           }
-          
+
           return forkJoin(observables);
         }),
         finalize(() => {
@@ -751,20 +757,20 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
       });
   }
 
-  private BuildPayload(): { 
-    records: TrackingRecordPayload[], 
-    files: File[], 
+  private BuildPayload(): {
+    records: TrackingRecordPayload[],
+    files: File[],
     subWorkflowStatuses: SubWorkflowStatusPayload[],
     tableChanges: Array<{ caseFileId: number; toTrackingTableId: number; fromHeaderName?: string; toTableName: string; comments?: string }>
   } {
     const files: File[] = [];
     const subWorkflowStatusMap = new Map<string, SubWorkflowStatusPayload>();
     const tableChangesMap = new Map<string, { caseFileId: number; toTrackingTableId: number; fromHeaderName?: string; toTableName: string; comments?: string }>();
-    
+
     const records = this.editedCases
       .map(edit => {
         const trackingHeaderId = this.headerMap.get(edit.campo);
-        
+
         if (!trackingHeaderId) {
           return null;
         }
@@ -799,7 +805,7 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
           if (!tableChangesMap.has(tableKey)) {
             const table = this.subWorkflowTables().find(t => t.id === edit.subWorkflowTableId);
             const headerName = this.trackingHeaders.find(h => h.id === trackingHeaderId)?.headerName;
-            
+
             tableChangesMap.set(tableKey, {
               caseFileId: edit.caseFileId,
               toTrackingTableId: edit.subWorkflowTableId,
@@ -808,7 +814,7 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
               comments: edit.comentariosTexto || undefined,
             });
           }
-          
+
           // Solo agregar a subWorkflowStatuses si hay un valor de seguimiento válido
           // (no solo movimiento, sino registro de seguimiento en la tabla)
           // Por ahora, NO agregamos a subWorkflowStatuses cuando viene del tracking board
@@ -823,9 +829,9 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
       })
       .filter(r => r !== null) as TrackingRecordPayload[];
 
-    return { 
-      records, 
-      files, 
+    return {
+      records,
+      files,
       subWorkflowStatuses: Array.from(subWorkflowStatusMap.values()),
       tableChanges: Array.from(tableChangesMap.values())
     };
@@ -845,7 +851,7 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
       return of(null);
     }
 
-    const requests = changes.map(change => 
+    const requests = changes.map(change =>
       this.subWorkflowService.CreateTableChange({
         caseFileId: change.caseFileId,
         toTrackingTableId: change.toTrackingTableId,
@@ -870,7 +876,7 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
     return forkJoin(requests);
   }
 
- 
+
   private ValidateAllDates(): boolean {
     const invalidDates: string[] = [];
 
@@ -890,12 +896,12 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
     });
 
     if (invalidDates.length > 0) {
-      const errorMsg = 
+      const errorMsg =
         'Fechas inválidas detectadas:\n\n' +
         invalidDates.slice(0, 5).join('\n') +
         (invalidDates.length > 5 ? `\n... y ${invalidDates.length - 5} más` : '') +
         '\n\nFormato correcto: dd/mm/aa (ejemplo: 23/10/24)';
-      
+
       alert(errorMsg);
       return false;
     }
@@ -992,23 +998,23 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
   protected NavigateToRoute(headerName: string, item: TrackingData, event: Event): void {
     event.preventDefault();
     event.stopPropagation();
-    
+
     const route = this.GetLinkableRoute(headerName, item);
     if (route.length > 0) {
       const queryParams: any = {};
-      
+
       if (headerName === 'Nombre del cliente' && this.authorityId && this.authorityName()) {
         queryParams.authorityId = this.authorityId;
         queryParams.authorityName = this.authorityName();
         queryParams.subjectId = this.subjectId;
         queryParams.subjectName = this.subjectName();
       }
-      
-      const urlTree = Object.keys(queryParams).length > 0 
+
+      const urlTree = Object.keys(queryParams).length > 0
         ? this.router.createUrlTree(route, { queryParams })
         : this.router.createUrlTree(route);
       const url = this.router.serializeUrl(urlTree);
-      
+
       if (this.isEditMode) {
         window.open(url, '_blank');
       } else {
@@ -1137,14 +1143,43 @@ export class TrackingBoardComponent implements OnInit, OnDestroy {
     this.LoadCases();
   }
 
+  protected OnAuthorityFilterChange(): void {
+    this.currentPage = 1;
+    this.LoadCases();
+  }
+
+  private LoadAuthorities(): void {
+    if (!this.subjectId) {
+      this.authorities = [];
+      return;
+    }
+
+    this.apiService.Get<any>('case-files/SubjectsAndAuthoritiesSummaryAll').subscribe({
+      next: (response) => {
+        if (response.success && response.data) {
+          const subjectData = (response.data as any[]).find(
+            (s: any) => Number(s.id) === Number(this.subjectId)
+          );
+          this.authorities = subjectData?.authorities || [];
+        } else {
+          this.authorities = [];
+        }
+        this.cdr.detectChanges();
+      },
+      error: () => {
+        this.authorities = [];
+      }
+    });
+  }
+
   private LoadSubWorkflowTables(): void {
     if (this.loadingSubWorkflowTables()) {
       return;
     }
     this.loadingSubWorkflowTables.set(true);
-    const params = { 
-      authorityId: this.authorityId || undefined, 
-      subjectId: this.subjectId || undefined 
+    const params = {
+      authorityId: this.authorityId || undefined,
+      subjectId: this.subjectId || undefined
     };
     this.subWorkflowService.GetTables(params).subscribe({
       next: (response) => {

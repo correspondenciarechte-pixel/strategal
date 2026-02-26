@@ -51,7 +51,7 @@ export class TaskService {
     if (payload.comments) {
       formData.append('comments', payload.comments);
     }
-    
+
     if (files && files.length > 0) {
       for (const file of files) {
         formData.append('files', file, file.name);
@@ -72,8 +72,8 @@ export class TaskService {
   }
 
   GetMyTasks(): Observable<Task[]> {
-    return this.GetMyTasksFiltered({ 
-      excludeCompleted: true, 
+    return this.GetMyTasksFiltered({
+      excludeCompleted: true,
       limit: 10,
       sortBy: 'priority',
       sortOrder: 'DESC'
@@ -182,7 +182,7 @@ export class TaskService {
       .map(doc => doc.file as File);
   }
 
-  ProcessSupportDocumentsWithObservations(documentos: any[]): {file: File, observations: string}[] {
+  ProcessSupportDocumentsWithObservations(documentos: any[]): { file: File, observations: string }[] {
     return documentos
       .filter(doc => doc.file && doc.file instanceof File)
       .map(doc => ({
@@ -207,7 +207,7 @@ export class TaskService {
       if (!response.ok) {
         throw new Error(`Error al descargar archivo: ${response.statusText}`);
       }
-      
+
       const blob = await response.blob();
       const decodedFileName = decodeFileName(fileName);
       return new File([blob], decodedFileName, { type: blob.type });
@@ -226,7 +226,7 @@ export class TaskService {
   async ProcessTemplateDocuments(documentos: any[], templateId: number): Promise<File[]> {
     const files: File[] = [];
     const failedDownloads: string[] = [];
-    
+
     for (const doc of documentos) {
       if (doc.file && doc.file instanceof File) {
         if (doc.file.name && (doc.file.name.includes('Ã') || doc.file.name.includes('Â'))) {
@@ -238,13 +238,13 @@ export class TaskService {
         }
         continue;
       }
-      
+
       if (doc.fileName) {
         try {
           const decodedFileName = decodeFileName(doc.fileName);
           const fileName = decodedFileName.includes('.') ? decodedFileName : `${decodedFileName}.pdf`;
           const downloadUrl = `${environment.apiUrl}/task-templates/template/${templateId}/document/${encodeURIComponent(doc.fileName)}`;
-          
+
           const downloadedFile = await this.DownloadFileFromUrl(downloadUrl, fileName);
           files.push(downloadedFile);
         } catch (error) {
@@ -252,9 +252,9 @@ export class TaskService {
         }
       }
     }
-    
+
     if (failedDownloads.length > 0) throw new Error(`No se pudieron descargar los siguientes archivos: ${failedDownloads.join(', ')}`);
-    
+
     return files;
   }
 
@@ -263,7 +263,7 @@ export class TaskService {
     if (!taskData.title || taskData.title.trim() === '') {
       return false;
     }
-    
+
     if (!taskData.priorityId) {
       return false;
     }
@@ -279,8 +279,10 @@ export class TaskService {
       dueDate: formData.dueDate || undefined,
       assignedToId: formData.assignedToId ? parseInt(formData.assignedToId, 10) : undefined,
       politicasProcedimientos: formData.politicasProcedimientos || undefined,
+      politicaFile: formData.politicaFile || undefined,
       instructions: formData.instructions || undefined,
       assignedById: formData.assignedById ? parseInt(formData.assignedById, 10) : undefined,
+      templateId: formData.templateId ? parseInt(formData.templateId, 10) : undefined,
       documentosApoyo: files || undefined
     };
 
@@ -314,24 +316,24 @@ export class TaskService {
     priorityId: number,
     currentUserId: number,
     templateId?: number
-  ): Promise<{taskData: CreateTaskDto, documentosApoyoWithObservations?: {file: File, observations: string}[]}> {
+  ): Promise<{ taskData: CreateTaskDto, documentosApoyoWithObservations?: { file: File, observations: string }[] }> {
     const processedInstructions = this.ProcessInstructions(instrucciones);
-    
-    const processedDocuments = templateId 
+
+    const processedDocuments = templateId
       ? await this.ProcessTemplateDocuments(documentosApoyo, templateId)
       : this.ProcessSupportDocuments(documentosApoyo);
 
-    const documentosApoyoWithObservations = templateId 
+    const documentosApoyoWithObservations = templateId
       ? processedDocuments.map((file, index) => {
-          const originalDoc = documentosApoyo[index];
-          
-          const observations = originalDoc?.label || originalDoc?.fileName || '';
-          
-          return {
-            file,
-            observations: observations
-          };
-        })
+        const originalDoc = documentosApoyo[index];
+
+        const observations = originalDoc?.label || originalDoc?.fileName || '';
+
+        return {
+          file,
+          observations: observations
+        };
+      })
       : this.ProcessSupportDocumentsWithObservations(documentosApoyo);
 
     const formData: CreateTaskFormData = {
@@ -341,8 +343,10 @@ export class TaskService {
       assignedToId: selectedUser?.id?.toString(),
       dueDate: formValues.dueDate ? new Date(formValues.dueDate).toISOString() : undefined,
       politicasProcedimientos: politicasProcedimientos?.content || undefined,
+      politicaFile: politicasProcedimientos?.file || undefined,
       instructions: processedInstructions.length > 0 ? processedInstructions : undefined,
-      assignedById: currentUserId.toString()
+      assignedById: currentUserId.toString(),
+      templateId: templateId?.toString()
     };
 
     return {
@@ -353,15 +357,16 @@ export class TaskService {
 
 
 
-  CreateTaskForCaseFileWithFiles(caseFileId: number, taskData: CreateTaskDto, documentosApoyoWithObservations?: {file: File, observations: string}[]): Observable<any> {
+  CreateTaskForCaseFileWithFiles(caseFileId: number, taskData: CreateTaskDto, documentosApoyoWithObservations?: { file: File, observations: string }[]): Observable<any> {
     const formData = new FormData();
-    
+
     formData.append('title', taskData.title);
     if (taskData.description) formData.append('description', taskData.description);
     if (taskData.priorityId) formData.append('priorityId', taskData.priorityId.toString());
     if (taskData.dueDate) formData.append('dueDate', taskData.dueDate);
     if (taskData.assignedToId) formData.append('assignedToId', taskData.assignedToId.toString());
     if (taskData.politicasProcedimientos) formData.append('politicasProcedimientos', taskData.politicasProcedimientos);
+    if (taskData.politicaFile) formData.append('politicaFile', taskData.politicaFile, taskData.politicaFile.name);
     if (taskData.instructions && taskData.instructions.length > 0) {
       taskData.instructions.forEach((instruction, index) => {
         formData.append(`instructions[${index}][title]`, instruction.title);
@@ -370,7 +375,8 @@ export class TaskService {
       });
     }
     if (taskData.assignedById) formData.append('assignedById', taskData.assignedById.toString());
-    
+    if (taskData.templateId) formData.append('templateId', taskData.templateId.toString());
+
     if (documentosApoyoWithObservations && documentosApoyoWithObservations.length > 0) {
       const observations: string[] = [];
       documentosApoyoWithObservations.forEach((doc) => {
@@ -381,7 +387,7 @@ export class TaskService {
         formData.append(`documentosApoyoObservations[${index}]`, obs);
       });
     }
-    
+
     return this.ApiService.Post<any>(`${this.tasksEndpoint}/case-file/${caseFileId}`, formData).pipe(
       map((response: ApiResponse<any>) => {
         if (!response.data) {

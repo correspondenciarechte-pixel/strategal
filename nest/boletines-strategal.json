@@ -2023,14 +2023,20 @@
                   "valueType": "TEXTO"
                 },
                 {
-                  "headerName": "Nombre del cliente",
+                  "headerName": "Arrendador",
                   "displayOrder": 2,
                   "lagDays": null,
                   "valueType": "TEXTO"
                 },
                 {
-                  "headerName": "Expediente",
+                  "headerName": "Arrendatario",
                   "displayOrder": 3,
+                  "lagDays": null,
+                  "valueType": "TEXTO"
+                },
+                {
+                  "headerName": "Expediente",
+                  "displayOrder": 4,
                   "lagDays": null,
                   "valueType": "TEXTO"
                 }

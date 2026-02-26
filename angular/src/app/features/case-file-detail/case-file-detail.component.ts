@@ -21,7 +21,7 @@ import { decodeFileName } from '@app/core/utils/encoding.utils';
   selector: 'app-case-file-detail',
   standalone: true,
   imports: [
-    CommonModule, 
+    CommonModule,
     PageHeaderComponent,
     BreadcrumbComponent,
     PageContainerComponent,
@@ -62,7 +62,7 @@ export class CaseFileDetailComponent implements OnInit {
   protected clientId = signal<number | null>(null);
   protected caseNumber = signal<string>('');
   protected activeTab = signal<'history' | 'client'>('history');
-  
+
   protected selectedHistoryItem: HistoryDetailData | null = null;
   protected readonly showVersionsModal = signal<boolean>(false);
   protected readonly showHistoryDetailModal = signal<boolean>(false);
@@ -77,7 +77,7 @@ export class CaseFileDetailComponent implements OnInit {
   private searchDebounceTimer: any = null;
 
 
-   ngOnInit() {
+  ngOnInit() {
     const qp = this.route.snapshot.queryParamMap;
     const authorityIdQP = qp.get('authorityId');
     const authorityNameQP = qp.get('authorityName');
@@ -85,7 +85,7 @@ export class CaseFileDetailComponent implements OnInit {
     const clientName = qp.get('clientName');
     const clientIdParam = qp.get('clientId');
     const tab = qp.get('tab');
-    
+
     if (authorityIdQP) this.authorityId.set(Number(authorityIdQP));
     if (authorityNameQP) this.authorityName.set(authorityNameQP);
     if (subjectNameQP) this.subjectName.set(subjectNameQP);
@@ -121,14 +121,14 @@ export class CaseFileDetailComponent implements OnInit {
         this.totalPages.set(1);
         this.totalResults.set(response.data?.history?.length || 0);
       }
-      
+
       if (response.data?.caseFile?.caseNumber) {
         this.caseNumber.set(response.data.caseFile.caseNumber);
       }
-      
+
       const basic = await firstValueFrom(this.caseFileService.GetCaseFileById(+caseFileId));
       const cf = basic.data as any;
-      
+
       if (cf?.client?.name) this.clientName.set(cf.client.name);
       if (cf?.client?.id) this.clientId.set(cf.client.id);
       if (cf?.authority?.name) this.authorityName.set(cf.authority.name);
@@ -138,7 +138,7 @@ export class CaseFileDetailComponent implements OnInit {
       if (cf?.caseNumber) this.caseNumber.set(cf.caseNumber);
       if (cf?.room?.id) this.currentRoomId = cf.room.id;
       this.selectedRoomId = cf?.room?.id || null;
-      
+
       // ✅ Actualizar etiquetas de breadcrumbs con información del expediente
       const currentUrl = `/case-file/${caseFileId}`;
       if (this.caseNumber()) {
@@ -150,12 +150,12 @@ export class CaseFileDetailComponent implements OnInit {
       if (this.authorityName() && this.authorityId()) {
         this.breadcrumbService.SetCustomLabel(`/subject/${this.subjectId()}/authority/${this.authorityId()}/tracking`, this.authorityName());
       }
-      
+
       this.CheckCanChangeRoom();
       if (this.canChangeRoom() && cf?.subject?.id) {
         this.LoadRooms(cf.subject.id);
       }
-      
+
       this.cdr.detectChanges();
     } catch (error) {
       this.toastService.ShowError('Error al cargar el historial del expediente');
@@ -166,8 +166,8 @@ export class CaseFileDetailComponent implements OnInit {
   }
 
   protected OnVersionsModalFileDeleted(): void {
-    this.CloseVersionsModal();    
-    this.LoadCaseFileHistory(); 
+    this.CloseVersionsModal();
+    this.LoadCaseFileHistory();
   }
 
   protected OnSearchChange(event: Event): void {
@@ -229,16 +229,16 @@ export class CaseFileDetailComponent implements OnInit {
     }
   }
 
-  protected FilterHistoryItems() { 
+  protected FilterHistoryItems() {
     const data = this.historyData();
     console.log(data);
     return data?.history || [];
   }
-  
+
   protected GetItemId(item: any): string {
     return item.task?.id ? `task-${item.task.id}` : `no-task-${item.createdAt}`;
   }
-  
+
   protected GetAllFilesFromItem(item: any): any[] {
     const allFiles: any[] = [];
     if (item.documents) {
@@ -251,7 +251,7 @@ export class CaseFileDetailComponent implements OnInit {
         }
       });
     }
-    
+
     const seen = new Map<string, any>();
     allFiles.forEach(file => {
       const key = this.GetFileGroupKey(file);
@@ -267,7 +267,7 @@ export class CaseFileDetailComponent implements OnInit {
 
     return Array.from(seen.values());
   }
-  
+
   protected GetAllFilesRaw(item: any): any[] {
     const allFiles: any[] = [];
     if (item.documents) {
@@ -279,7 +279,7 @@ export class CaseFileDetailComponent implements OnInit {
     }
     return allFiles;
   }
-  
+
   protected GetFileKey(file: any): string {
     return (file?.originalFileName || file?.name || '').toString();
   }
@@ -293,7 +293,7 @@ export class CaseFileDetailComponent implements OnInit {
     const base = this.GetFileKey(file);
     return this.DecodeName(base);
   }
-  
+
   protected HasMultipleVersionsInItem(item: any, groupKey: string): boolean {
     const allFiles = this.GetAllFilesRaw(item);
     const versions = allFiles.filter(f => this.GetFileGroupKey(f) === groupKey);
@@ -304,19 +304,19 @@ export class CaseFileDetailComponent implements OnInit {
     const files = this.GetAllFilesRaw(item);
     return files.some(f => (f.documentType || '').toLowerCase() === 'seguimiento');
   }
-  
+
 
   protected async OpenVersionModal(fileName: string, caseFileId: number, documentId?: number): Promise<void> {
     this.selectedFileName = fileName;
     this.selectedCaseFileId = caseFileId;
-    
+
     if (this.versionsModal) {
       this.versionsModal.caseFileId = caseFileId;
       this.versionsModal.fileName = fileName;
       this.versionsModal.documentId = documentId;
       await this.versionsModal.LoadVersions();
     }
-    
+
     this.showVersionsModal.set(true);
   }
 
@@ -426,12 +426,23 @@ export class CaseFileDetailComponent implements OnInit {
     const input = event.target as HTMLInputElement;
     if (input.files && input.files.length > 0) {
       const files = Array.from(input.files);
-      this.UploadDocuments(files);
+
+      // Intentar extraer el nombre de la carpeta de la ruta relativa
+      let folderName: string | undefined;
+      const firstFile = files[0] as any;
+      if (firstFile.webkitRelativePath) {
+        const pathParts = firstFile.webkitRelativePath.split('/');
+        if (pathParts.length > 1) {
+          folderName = pathParts[0];
+        }
+      }
+
+      this.UploadDocuments(files, folderName);
     }
     input.value = '';
   }
 
-  private UploadDocuments(files: File[]): void {
+  private UploadDocuments(files: File[], folderName?: string): void {
     const caseFileId = this.route.snapshot.paramMap.get('id');
     if (!caseFileId) {
       this.toastService.ShowError('ID de expediente no válido');
@@ -444,12 +455,18 @@ export class CaseFileDetailComponent implements OnInit {
     }
 
     this.isUploading.set(true);
-    this.apiService.UploadFiles<any>(`case-files/${caseFileId}/upload-documents`, files)
+    const additionalData = folderName ? { folderName } : undefined;
+
+    this.apiService.UploadFiles<any>(`case-files/${caseFileId}/upload-documents`, files, additionalData)
       .subscribe({
         next: (response) => {
           if (response.success) {
             const count = files.length;
-            this.toastService.ShowSuccess(`${count} documento(s) agregado(s) al expediente exitosamente`);
+            const message = folderName
+              ? `Carpeta "${folderName}" (${count} archivos) agregada exitosamente`
+              : `${count} documento(s) agregado(s) al expediente exitosamente`;
+
+            this.toastService.ShowSuccess(message);
             this.LoadCaseFileHistory();
           } else {
             this.toastService.ShowError('Error al subir los documentos');
