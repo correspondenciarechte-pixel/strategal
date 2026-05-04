@@ -14,10 +14,14 @@ export class RoomService {
   async Create(
     roomName: string,
     roomNumber: number,
-    subjectParam: number | Subject,
+    subjectParam: any,
   ): Promise<Room> {
     const subjectId =
-      typeof subjectParam === 'number' ? subjectParam : subjectParam.id;
+      typeof subjectParam === 'object' ? subjectParam.id : Number(subjectParam);
+
+    if (!subjectId || isNaN(subjectId)) {
+      throw new BadRequestException('Materia (subjectId) es requerida y debe ser un número válido.');
+    }
 
     const existingRoom = await this.roomRepository
       .createQueryBuilder('room')
@@ -32,14 +36,15 @@ export class RoomService {
       );
     }
 
-    const subject = { id: subjectId } as Subject;
-
     const room = this.roomRepository.create({
       roomName,
       roomNumber,
-      subject,
+      subjectId,
+      subject: { id: subjectId } as Subject,
     });
-    return await this.roomRepository.save(room);
+    
+    const savedRoom = await this.roomRepository.save(room);
+    return savedRoom;
   }
 
   async Update(id: number, data: Partial<Room>): Promise<Room> {

@@ -340,29 +340,29 @@ export class TasksService {
     }
 
 
-    if (files && files.length > 0) {
-      for (let i = 0; i < files.length; i++) {
-        const file = files[i];
-
-        // Si el archivo es el de políticas (enviado con fieldname 'politicaFile')
-        if (file.fieldname === 'politicaFile') {
-          await this.documentsService.CreateWithType({
-            caseFile: caseFile,
-            task: savedTask,
-            documentTypeName: 'Políticas y Procedimientos',
-            observations: 'Archivo de Políticas y Procedimientos',
-          }, file, caseFile.id, creatorId);
-          continue;
-        }
-
-        const observation = observations && observations[i] ? observations[i] : null;
-        await this.documentsService.CreateWithType({
-          caseFile: caseFile,
-          task: savedTask,
-          documentTypeName: 'Documentos de Apoyo',
-          observations: observation,
-        }, file, caseFile.id, creatorId);
-      }
+    // 1. Procesar archivo de políticas si existe
+    const politicaFile = files?.find(f => f.fieldname === 'politicaFile');
+    if (politicaFile) {
+      await this.documentsService.CreateWithType({
+        caseFile: caseFile,
+        task: savedTask,
+        documentTypeName: 'Políticas y Procedimientos',
+        observations: 'Archivo de Políticas y Procedimientos',
+      }, politicaFile, caseFile.id, creatorId);
+    }
+    
+    // 2. Procesar documentos de apoyo
+    const supportFiles = files?.filter(f => f.fieldname === 'documentosApoyo') || [];
+    for (let i = 0; i < supportFiles.length; i++) {
+      const file = supportFiles[i];
+      const observation = observations && observations[i] ? observations[i] : null;
+      
+      await this.documentsService.CreateWithType({
+        caseFile: caseFile,
+        task: savedTask,
+        documentTypeName: 'Documentos de Apoyo',
+        observations: observation,
+      }, file, caseFile.id, creatorId);
     }
 
     return this.FindTaskById(savedTask.id);

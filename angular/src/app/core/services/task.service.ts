@@ -168,7 +168,7 @@ export class TaskService {
 
   ProcessInstructions(instrucciones: any[]): any[] {
     return instrucciones
-      .filter(inst => inst.titulo && inst.descripcion)
+      .filter(inst => inst.titulo && inst.titulo.trim() !== '')
       .map((inst, index) => ({
         title: inst.titulo,
         description: inst.descripcion,
@@ -185,14 +185,18 @@ export class TaskService {
   ProcessSupportDocumentsWithObservations(documentos: any[]): { file: File, observations: string }[] {
     return documentos
       .filter(doc => doc.file && doc.file instanceof File)
-      .map(doc => ({
-        file: doc.file as File,
-        // Si no hay observaciones explícitas, mandamos vacío.
-        // Nunca usamos label ni fileName como observación.
-        observations: typeof doc.observations === 'string'
-          ? doc.observations
-          : ''
-      }));
+      .map(doc => {
+        const file = doc.file as File;
+        // Prioridad: 1. Label editado, 2. Observaciones previas, 3. Nombre del archivo
+        const observations = (doc.label && doc.label.trim()) || 
+                           (doc.observations && doc.observations.trim()) || 
+                           file.name || '';
+        
+        return {
+          file,
+          observations: observations
+        };
+      });
   }
 
   /**
@@ -378,13 +382,11 @@ export class TaskService {
     if (taskData.templateId) formData.append('templateId', taskData.templateId.toString());
 
     if (documentosApoyoWithObservations && documentosApoyoWithObservations.length > 0) {
-      const observations: string[] = [];
       documentosApoyoWithObservations.forEach((doc) => {
         formData.append(`documentosApoyo`, doc.file);
-        observations.push(doc.observations || '');
-      });
-      observations.forEach((obs, index) => {
-        formData.append(`documentosApoyoObservations[${index}]`, obs);
+        // Enviamos cada observación con el mismo nombre de campo
+        // NestJS lo recolectará como un array en el DTO
+        formData.append('documentosApoyoObservations', doc.observations || '');
       });
     }
 

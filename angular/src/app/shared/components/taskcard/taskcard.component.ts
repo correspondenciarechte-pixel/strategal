@@ -337,6 +337,13 @@ export class TaskcardComponent implements OnInit, AfterViewInit, OnDestroy {
       if (requisito) {
         requisito.file = file;
         requisito.fileName = file.name;
+        
+        // Si el label es el valor por defecto o está vacío, poner el nombre del archivo como título
+        const defaultLabels = ['Nuevo documento de apoyo', 'Nuevo requisito', ''];
+        if (defaultLabels.includes(requisito.label?.trim() || '')) {
+          requisito.label = file.name;
+        }
+        
         this.cdr.detectChanges();
       }
     }
@@ -455,8 +462,8 @@ export class TaskcardComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   SaveInstruccion(index: number, titulo: string, descripcion: string): void {
-    this.instrucciones[index].titulo = titulo || this.instrucciones[index].titulo;
-    this.instrucciones[index].descripcion = descripcion || this.instrucciones[index].descripcion;
+    this.instrucciones[index].titulo = titulo;
+    this.instrucciones[index].descripcion = descripcion?.trim() || 'Sin descripción';
     this.instrucciones[index].editing = false;
     this.cdr.detectChanges();
   }
