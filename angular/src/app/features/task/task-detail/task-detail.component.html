@@ -118,14 +118,14 @@
                                 [attr.target]="IsPdf(document.file) ? null : '_blank'"
                                 [attr.download]="IsPdf(document.file) ? DecodeName(document.file.name) : null"
                                 style="display: block;">
-                               {{ DecodeName(document.file.name) }}
+                               {{ document.observations || DecodeName(document.file.name) }}
                              </a>
                              <button class="btn-download" (click)="DownloadFile(document.file)">
                                <span class="material-symbols-outlined">download</span>
                              </button>
                            </div>
-                           @if (document.observations) {
-                             <p class="text-muted small mb-0 mt-1 w-100">{{ document.observations }}</p>
+                           @if (document.observations && document.observations !== DecodeName(document.file.name)) {
+                             <p class="text-muted small mb-0 mt-1 w-100">{{ DecodeName(document.file.name) }}</p>
                            }
                          </div>
                        } @else {
