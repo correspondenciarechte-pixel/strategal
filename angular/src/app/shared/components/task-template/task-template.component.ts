@@ -92,8 +92,7 @@ export class TaskTemplateComponent implements OnInit {
 
     this.apiService.Get<TaskTemplate[]>('task-templates', params).subscribe({
       next: (res: any) => {
-        const innerResponse = res.data;
-        this.templates = (innerResponse && innerResponse.success) ? innerResponse.data || [] : [];
+        this.templates = (res && res.success) ? res.data || [] : [];
         this.ApplyFilters();
         this.loading = false;
         this.cdr.detectChanges();
@@ -173,13 +172,12 @@ export class TaskTemplateComponent implements OnInit {
 
     this.apiService.Delete<null>(`task-templates/${id}`).subscribe({
       next: (res: any) => {
-        const innerResponse = res.data;
-        if (innerResponse?.success) {
+        if (res?.success) {
           this.templates = this.templates.filter(t => t.id !== id);
           this.ApplyFilters();
           this.cdr.detectChanges();
         } else {
-          alert('Error al eliminar la plantilla: ' + (innerResponse?.message || 'Error desconocido'));
+          alert('Error al eliminar la plantilla: ' + (res?.message || 'Error desconocido'));
         }
       },
       error: () => {
@@ -276,13 +274,12 @@ export class TaskTemplateComponent implements OnInit {
   private CreateTemplate(): void {
     this.apiService.Post<TaskTemplate>('task-templates', this.formData).subscribe({
       next: (res: any) => {
-        const innerResponse = res.data;
-        if (innerResponse && innerResponse.success && innerResponse.data) {
-          this.templates.unshift(innerResponse.data);
+        if (res && res.success && res.data) {
+          this.templates.unshift(res.data);
           this.ApplyFilters();
           this.CloseForm();
         } else {
-          alert('Error al crear la plantilla: ' + (innerResponse?.message || 'Error desconocido'));
+          alert('Error al crear la plantilla: ' + (res?.message || 'Error desconocido'));
         }
       },
       error: () => {
@@ -294,14 +291,13 @@ export class TaskTemplateComponent implements OnInit {
   private UpdateTemplate(): void {
     this.apiService.Put<TaskTemplate>(`task-templates/${this.editingTemplateId}`, this.formData).subscribe({
       next: (res: any) => {
-        const innerResponse = res.data;
-        if (innerResponse && innerResponse.success && innerResponse.data) {
+        if (res && res.success && res.data) {
           const index = this.templates.findIndex(t => t.id === this.editingTemplateId);
-          if (index !== -1) this.templates[index] = innerResponse.data;
+          if (index !== -1) this.templates[index] = res.data;
           this.ApplyFilters();
           this.CloseForm();
         } else {
-          alert('Error al actualizar la plantilla: ' + (innerResponse?.message || 'Error desconocido'));
+          alert('Error al actualizar la plantilla: ' + (res?.message || 'Error desconocido'));
         }
       },
       error: () => {
@@ -370,17 +366,16 @@ export class TaskTemplateComponent implements OnInit {
     if (this.isEditing && this.editingTemplateId) {
       this.apiService.Put<TaskTemplate>(`task-templates/${this.editingTemplateId}`, this.formData).subscribe({
         next: (res: any) => {
-          const innerResponse = res.data;
-          if (innerResponse && innerResponse.success && innerResponse.data) {
+          if (res && res.success && res.data) {
             const index = this.templates.findIndex(t => t.id === this.editingTemplateId);
-            if (index !== -1) this.templates[index] = innerResponse.data;
+            if (index !== -1) this.templates[index] = res.data;
             this.ApplyFilters();
 
-            this.templateForTask = innerResponse.data;
+            this.templateForTask = res.data;
 
-            if (innerResponse.data.taskData) {
+            if (res.data.taskData) {
               try {
-                (this.templateForTask as any).parsedTaskData = JSON.parse(innerResponse.data.taskData);
+                (this.templateForTask as any).parsedTaskData = JSON.parse(res.data.taskData);
               } catch (e) {
                 console.error('Error parsing taskData:', e);
               }
@@ -396,13 +391,12 @@ export class TaskTemplateComponent implements OnInit {
     } else {
       this.apiService.Post<TaskTemplate>('task-templates', this.formData).subscribe({
         next: (res: any) => {
-          const innerResponse = res.data;
-          if (innerResponse && innerResponse.success && innerResponse.data) {
-            this.templates.unshift(innerResponse.data);
+          if (res && res.success && res.data) {
+            this.templates.unshift(res.data);
             this.ApplyFilters();
 
-            this.templateForTask = innerResponse.data;
-            this.pendingTemplateId = innerResponse.data.id;
+            this.templateForTask = res.data;
+            this.pendingTemplateId = res.data.id;
 
             this.showCreateForm = false;
             this.showTaskFormModal = true;

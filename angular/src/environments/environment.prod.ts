@@ -1,11 +1,11 @@
 // ✅ Jarabesoft Standard: PascalCase file naming, English comments
 export const environment = {
   production: true,
-  apiUrl: '${API_URL:-https://strategal.com/api}',
+  apiUrl: '${API_URL:-https://strategalsl.com/api}',
   appName: 'Strategal',
   version: '1.0.0',
   appDescription: 'Strategal - Sistema de gestión legal',
-  supportEmail: 'support@strategal.com',
+  supportEmail: 'support@strategalsl.com',
   privacyPolicyUrl: '/privacy-policy',
   termsOfServiceUrl: '/terms',
   features: {

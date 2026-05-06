@@ -371,8 +371,7 @@ private BuildCurrentFilters(): TaskFilters {
 
     this.apiService.Get<TaskTemplate[]>('task-templates', params).subscribe({
       next: (res: any) => {
-        const innerResponse = res.data;
-        this.templates = (innerResponse && innerResponse.success) ? innerResponse.data || [] : [];
+        this.templates = (res && res.success) ? res.data || [] : [];
         this.ApplyTemplateFilters();
         this.isLoadingTemplates = false;
         this.cdr.markForCheck();
@@ -604,9 +603,8 @@ private BuildCurrentFilters(): TaskFilters {
       // Si no está en el array local, cargar desde el API
       this.apiService.Get<TaskTemplate>(`task-templates/${templateId}`).subscribe({
         next: (response: any) => {
-          const innerResponse = response?.data;
-          if (innerResponse?.success && innerResponse.data) {
-            this.OpenEditModal(innerResponse.data);
+          if (response?.success && response.data) {
+            this.OpenEditModal(response.data);
           } else {
             this.toastService.ShowError('No se pudo cargar la plantilla para editar');
           }
@@ -621,9 +619,8 @@ private BuildCurrentFilters(): TaskFilters {
     // Si está en el array local, cargar datos completos desde el API
     this.apiService.Get<TaskTemplate>(`task-templates/${templateId}`).subscribe({
       next: (response: any) => {
-        const innerResponse = response?.data;
-        if (innerResponse?.success && innerResponse.data) {
-          this.OpenEditModal(innerResponse.data);
+        if (response?.success && response.data) {
+          this.OpenEditModal(response.data);
         } else {
           // Si falla, intentar con los datos locales
           this.OpenEditModal(template);
@@ -657,8 +654,7 @@ private BuildCurrentFilters(): TaskFilters {
 
     this.apiService.Delete<null>(`task-templates/${templateId}`).subscribe({
       next: (res: any) => {
-        const innerResponse = res.data;
-        if (innerResponse?.success) {
+        if (res?.success) {
           this.templates = this.templates.filter(t => t.id !== templateId);
           this.ApplyTemplateFilters();
           this.toastService.ShowSuccess('Plantilla eliminada exitosamente');
