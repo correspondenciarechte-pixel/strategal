@@ -1,821 +1,849 @@
 #!/bin/bash
 
 # Strategal Deployment Script
-# Usage: ./deploy.sh [dev|stg|prod|stop|help]
+# Equivalent to deploy.bat for Unix/Linux/macOS systems
 
-# Colors for output
-RED='\033[0;31m'
-GREEN='\033[0;32m'
-YELLOW='\033[1;33m'
-BLUE='\033[0;34m'
-NC='\033[0m' # No Color
+set -e  # Exit on any error
 
-# Function to print colored output
-print_status() {
-    echo -e "${GREEN}[INFO]${NC} $1"
-}
+echo "Strategal Deployment Script"
+echo "=========================="
+echo
 
-print_warning() {
-    echo -e "${YELLOW}[WARNING]${NC} $1"
-}
+# Resolve desired environment from (1) arg, (2) DEPLOY_ENV, (3) default dev
+ARG="${1:-${DEPLOY_ENV:-dev}}"
 
-print_error() {
-    echo -e "${RED}[ERROR]${NC} $1"
-}
+echo "Selected environment: $ARG"
 
-print_header() {
-    echo -e "${BLUE}========================================${NC}"
-    echo -e "${BLUE}$1${NC}"
-    echo -e "${BLUE}========================================${NC}"
-}
-
-# Check if Docker is running
-check_docker() {
-    if ! docker info > /dev/null 2>&1; then
-        print_error "Docker is not running. Please start Docker and try again."
-        exit 1
-    fi
-}
-
-# Check if Docker Compose is available
-check_docker_compose() {
-    if !  docker compose version &> /dev/null; then
-        print_error "Docker Compose is not installed or not in PATH."
-        exit 1
-    fi
-}
-
-# Function to check and free a port
-free_port() {
-    local port=$1
-    if [ -z "$port" ]; then
-        return
+# Function to ensure MySQL container exists and is healthy
+ensure_mysql_healthy() {
+    local PROJECT_NAME="$1"
+    local COMPOSE_FILES="$2"
+    local ENV_FILE="$3"
+    local MAX_ATTEMPTS=60
+    local ATTEMPT=0
+    
+    # Verificar si el contenedor existe (incluso si está detenido)
+    CONTAINER_EXISTS=$(docker compose -p "$PROJECT_NAME" $COMPOSE_FILES --env-file "$ENV_FILE" ps mysql_db --format json 2>/dev/null | grep -c "mysql_db" || echo "0")
+    CONTAINER_STATE=$(docker compose -p "$PROJECT_NAME" $COMPOSE_FILES --env-file "$ENV_FILE" ps mysql_db --format json 2>/dev/null | grep -o '"State":"[^"]*"' | cut -d'"' -f4 || echo "")
+    
+    if [ "$CONTAINER_EXISTS" = "0" ] || [ -z "$CONTAINER_STATE" ]; then
+        echo "El contenedor MySQL no existe. Creándolo..."
+        if ! docker compose -p "$PROJECT_NAME" $COMPOSE_FILES --env-file "$ENV_FILE" up -d mysql_db; then
+            echo "Error: No se pudo crear el contenedor MySQL"
+            return 1
+        fi
+        echo "Contenedor MySQL creado. Esperando a que inicie..."
+        sleep 5
+    elif [ "$CONTAINER_STATE" != "running" ]; then
+        echo "El contenedor MySQL existe pero no está corriendo. Iniciándolo..."
+        if ! docker compose -p "$PROJECT_NAME" $COMPOSE_FILES --env-file "$ENV_FILE" start mysql_db; then
+            echo "Error: No se pudo iniciar el contenedor MySQL"
+            return 1
+        fi
+        echo "Contenedor MySQL iniciado. Esperando a que esté saludable..."
+        sleep 5
+    else
+        echo "El contenedor MySQL ya existe y está corriendo."
     fi
     
-    print_warning "Checking port $port..."
-    
-    # First, find ALL containers that might be using this port (including Created/Exited)
-    local all_containers=$(docker ps -a --format "{{.ID}}\t{{.Names}}\t{{.Ports}}" | grep -E ":$port->|:$port/" | awk '{print $1}')
-    
-    if [ ! -z "$all_containers" ]; then
-        for container_id in $all_containers; do
-            if [ ! -z "$container_id" ]; then
-                local container_name=$(docker ps -a --filter "id=$container_id" --format "{{.Names}}")
-                print_warning "Found container $container_name ($container_id) using port $port, removing it..."
-                docker stop "$container_id" 2>/dev/null || true
-                docker rm -f "$container_id" 2>/dev/null || true
+    # Esperar a que MySQL esté saludable
+    echo "Esperando a que MySQL esté saludable..."
+    while [ $ATTEMPT -lt $MAX_ATTEMPTS ]; do
+        # Verificar el estado del healthcheck usando docker compose ps
+        # Buscar "healthy" en la salida del comando
+        if docker compose -p "$PROJECT_NAME" $COMPOSE_FILES --env-file "$ENV_FILE" ps mysql_db --format json 2>/dev/null | grep -q "healthy"; then
+            echo "MySQL está saludable y listo!"
+            # Configurar permisos de MySQL y crear la base de datos
+            ensure_mysql_permissions "$PROJECT_NAME" "$COMPOSE_FILES" "$ENV_FILE"
+            ensure_database_exists "$PROJECT_NAME" "$COMPOSE_FILES" "$ENV_FILE"
+            return 0
+        fi
+        
+        # Verificar si el contenedor está en estado unhealthy
+        if docker compose -p "$PROJECT_NAME" $COMPOSE_FILES --env-file "$ENV_FILE" ps mysql_db --format json 2>/dev/null | grep -q "unhealthy"; then
+            if [ $((ATTEMPT % 10)) -eq 0 ]; then
+                echo "ADVERTENCIA: MySQL está en estado 'unhealthy'. Verificando logs..."
+                docker compose -p "$PROJECT_NAME" $COMPOSE_FILES --env-file "$ENV_FILE" logs --tail=5 mysql_db 2>/dev/null || true
             fi
-        done
-    fi
-    
-    # Check for any frontend containers (Docker Compose may name them differently)
-    # This is critical because containers in "Created" state can reserve ports
-    local frontend_containers=$(docker ps -a --format "{{.ID}}\t{{.Names}}" | grep -i frontend | awk '{print $1}')
-    if [ ! -z "$frontend_containers" ]; then
-        print_warning "Found frontend container(s), force removing..."
-        for cid in $frontend_containers; do
-            if [ ! -z "$cid" ]; then
-                docker stop "$cid" 2>/dev/null || true
-                docker rm -f "$cid" 2>/dev/null || true
-            fi
-        done
-        # Extra wait to ensure Docker releases the port
+        fi
+        
+        # También verificar si el contenedor está corriendo
+        CURRENT_STATE=$(docker compose -p "$PROJECT_NAME" $COMPOSE_FILES --env-file "$ENV_FILE" ps mysql_db --format json 2>/dev/null | grep -o '"State":"[^"]*"' | cut -d'"' -f4 || echo "")
+        if [ -z "$CURRENT_STATE" ] || [ "$CURRENT_STATE" != "running" ]; then
+            echo "Advertencia: El contenedor MySQL no está corriendo. Estado: $CURRENT_STATE"
+        fi
+        
+        ATTEMPT=$((ATTEMPT + 1))
+        if [ $((ATTEMPT % 5)) -eq 0 ]; then
+            echo "Esperando... (intento $ATTEMPT/$MAX_ATTEMPTS)"
+        fi
         sleep 2
-    fi
-    
-    # Also check for containers by checking their port bindings using docker inspect
-    # This catches containers in "Created" state that might not show ports in docker ps
-    local all_containers_by_id=$(docker ps -aq)
-    if [ ! -z "$all_containers_by_id" ]; then
-        for cid in $all_containers_by_id; do
-            # Check HostPort bindings for this specific port
-            local host_port=$(docker inspect "$cid" 2>/dev/null | grep -o "\"HostPort\":\"$port\"" || true)
-            if [ ! -z "$host_port" ]; then
-                local container_name=$(docker ps -a --filter "id=$cid" --format "{{.Names}}")
-                print_warning "Found container $container_name ($cid) binding to host port $port, removing it..."
-                docker stop "$cid" 2>/dev/null || true
-                docker rm -f "$cid" 2>/dev/null || true
-            fi
-        done
-    fi
-    
-    # Also check for any other strategal containers regardless of port status
-    local strategal_containers=$(docker ps -a --filter "name=strategal" --format "{{.ID}}")
-    if [ ! -z "$strategal_containers" ]; then
-        for cid in $strategal_containers; do
-            if [ ! -z "$cid" ]; then
-                docker stop "$cid" 2>/dev/null || true
-                docker rm -f "$cid" 2>/dev/null || true
-            fi
-        done
-    fi
-    
-    # Check if port is in use by a system process (not Docker)
-    if command -v lsof > /dev/null 2>&1; then
-        local pid=$(sudo lsof -ti:$port 2>/dev/null | head -1)
-        if [ ! -z "$pid" ]; then
-            # Check if it's a Docker process (don't kill Docker itself)
-            local is_docker=$(ps -p $pid -o comm= 2>/dev/null | grep -i docker)
-            if [ -z "$is_docker" ]; then
-                print_warning "Port $port is in use by process $pid, killing it..."
-                sudo kill -9 "$pid" 2>/dev/null || true
-            fi
-        fi
-    elif command -v ss > /dev/null 2>&1; then
-        local pid=$(sudo ss -tlnp 2>/dev/null | grep ":$port " | awk '{print $6}' | cut -d= -f2 | cut -d, -f1 | head -1)
-        if [ ! -z "$pid" ] && [ "$pid" != "-" ]; then
-            local is_docker=$(ps -p $pid -o comm= 2>/dev/null | grep -i docker)
-            if [ -z "$is_docker" ]; then
-                print_warning "Port $port is in use by process $pid, killing it..."
-                sudo kill -9 "$pid" 2>/dev/null || true
-            fi
-        fi
-    fi
-    
-    # Clean up Docker networks that might be holding the port
-    docker network prune -f > /dev/null 2>&1
-    
-    # Small delay to ensure everything is released
-    sleep 3
-    
-    # Verify port is free
-    if command -v ss > /dev/null 2>&1; then
-        local still_in_use=$(sudo ss -tlnp 2>/dev/null | grep ":$port ")
-        if [ ! -z "$still_in_use" ]; then
-            print_warning "Port $port might still be in use. Details:"
-            echo "$still_in_use"
-        else
-            print_status "Port $port is now free"
-        fi
-    else
-        print_status "Port $port cleanup completed"
-    fi
-}
-
-# Function to clean up containers and prevent port conflicts
-cleanup_containers() {
-    local env_type=$1
-    local compose_file="docker-compose.${env_type}.yml"
-    
-    print_warning "Cleaning up existing containers..."
-    
-    # Stop and remove containers using the compose files (including created containers)
-    docker compose -f docker-compose.yml -f "$compose_file" down --remove-orphans 2>/dev/null || true
-    
-    # Stop ALL compose configurations to be safe (remove orphans and created containers)
-    docker compose -f docker-compose.yml down --remove-orphans 2>/dev/null || true
-    docker compose -f docker-compose.yml -f docker-compose.dev.yml down --remove-orphans 2>/dev/null || true
-    docker compose -f docker-compose.yml -f docker-compose.stg.yml down --remove-orphans 2>/dev/null || true
-    
-    # Remove any stray containers with strategal names
-    docker ps -aq --filter "name=strategal" | xargs -r docker stop 2>/dev/null
-    docker ps -aq --filter "name=strategal" | xargs -r docker rm -f 2>/dev/null
-    docker ps -aq --filter "name=mysql_db" | xargs -r docker stop 2>/dev/null
-    docker ps -aq --filter "name=mysql_db" | xargs -r docker rm -f 2>/dev/null
-    
-    # Read port from .env file if it exists
-    if [ -f ".env" ] || [ -f ".env.${env_type}" ]; then
-        local env_file=".env"
-        [ -f ".env.${env_type}" ] && env_file=".env.${env_type}"
-        
-        local frontend_port=$(grep "^FRONTEND_PORT=" "$env_file" 2>/dev/null | cut -d'=' -f2 | tr -d '"' | tr -d "'" | xargs)
-        if [ ! -z "$frontend_port" ]; then
-            free_port "$frontend_port"
-        fi
-    fi
-    
-    # Clean up stopped containers
-    docker container prune -f > /dev/null 2>&1
-    
-    # Small delay to ensure ports are released
-    sleep 2
-    
-    print_status "Cleanup completed"
-}
-
-# Function to start environment
-start_environment() {
-    local env_type=$1
-    local env_file=".env.${env_type}"
-    local compose_file="docker-compose.${env_type}.yml"
-    
-    print_header "Starting ${env_type} environment..."
-    
-    # Check if environment file exists
-    if [ ! -f "$env_file" ]; then
-        print_error "Environment file $env_file not found!"
-        exit 1
-    fi
-    
-    print_status "Environment variables loaded from $env_file"
-    
-    # Clean up existing containers first to avoid conflicts
-    cleanup_containers "$env_type"
-    
-    # Remove existing .env and copy selected environment
-    echo "Removing existing .env file..."
-    rm -f .env
-    echo "Copying $env_file to .env..."
-    cp "$env_file" .env
-    echo "Environment variables loaded from $env_file"
-    
-    # Read and free the frontend port before starting
-    local frontend_port=$(grep "^FRONTEND_PORT=" .env 2>/dev/null | cut -d'=' -f2 | tr -d '"' | tr -d "'" | xargs)
-    if [ -z "$frontend_port" ]; then
-        # Use default port based on environment
-        case $env_type in
-            "prod") frontend_port="4205" ;;
-            "stg") frontend_port="4000" ;;
-            *) frontend_port="4201" ;;
-        esac
-    fi
-    free_port "$frontend_port"
-    
-    # Do a down with the specific compose files to clean up any "Created" containers
-    # This ensures all containers (including frontend) are properly removed before starting
-    print_warning "Cleaning up compose project before start..."
-    docker compose -f docker-compose.yml -f "$compose_file" down --remove-orphans 2>/dev/null || true
-    sleep 2
-    
-    # Remove any frontend containers that might exist
-    # Docker Compose generates names based on project name, so we search for any container with "frontend" in name
-    local frontend_containers=$(docker ps -a --format "{{.ID}}\t{{.Names}}" | grep -i frontend | awk '{print $1}')
-    if [ ! -z "$frontend_containers" ]; then
-        print_warning "Removing existing frontend containers..."
-        for cid in $frontend_containers; do
-            docker rm -f "$cid" 2>/dev/null || true
-        done
-        sleep 1
-    fi
-    
-    # Verify port is still free
-    if command -v ss > /dev/null 2>&1; then
-        local port_check=$(sudo ss -tlnp 2>/dev/null | grep ":$frontend_port ")
-        if [ ! -z "$port_check" ]; then
-            print_error "Port $frontend_port is still in use! Details:"
-            echo "$port_check"
-            print_error "Please check manually: sudo ss -tlnp | grep $frontend_port"
-            
-            # Try to clean iptables rules that might be blocking the port
-            print_warning "Attempting to clean iptables rules for port $frontend_port..."
-            sudo iptables -t nat -L -n | grep ":$frontend_port" | awk '{print $7}' | cut -d: -f1 | xargs -r -I {} sudo iptables -t nat -D DOCKER {} 2>/dev/null || true
-            sleep 2
-        fi
-    fi
-    
-    # Clean up any Docker iptables rules that might be blocking the port
-    # This is a known issue where Docker leaves stale iptables rules after container failures
-    print_warning "Cleaning Docker iptables rules for port $frontend_port..."
-    if command -v iptables > /dev/null 2>&1; then
-        # Get line numbers in reverse order to delete from bottom to top
-        local lines=$(sudo iptables -t nat -L DOCKER -n --line-numbers 2>/dev/null | grep ":$frontend_port " | awk '{print $1}' | sort -rn)
-        if [ ! -z "$lines" ]; then
-            for line in $lines; do
-                sudo iptables -t nat -D DOCKER "$line" 2>/dev/null || true
-            done
-        fi
-    fi
-    
-    sleep 2
-    
-    # CRITICAL: Find and remove any containers in "Created" state that have this port mapped
-    # This happens when Docker creates the container but fails to start it due to port binding
-    print_warning "Checking for containers in 'Created' state blocking port $frontend_port..."
-    local created_containers=$(docker ps -a --filter "status=created" --format "{{.ID}}")
-    if [ ! -z "$created_containers" ]; then
-        for cid in $created_containers; do
-            # Check if this container has the port mapped
-            local port_inspect=$(docker inspect "$cid" 2>/dev/null | grep -o "\"HostPort\":\"$frontend_port\"" || true)
-            if [ ! -z "$port_inspect" ]; then
-                local container_name=$(docker ps -a --filter "id=$cid" --format "{{.Names}}")
-                print_warning "Found container $container_name ($cid) in 'Created' state with port $frontend_port, removing it..."
-                docker rm -f "$cid" 2>/dev/null || true
-                sleep 1
-            fi
-        done
-    fi
-    
-    # Double check: remove any frontend container that might exist
-    local remaining_frontend=$(docker ps -a --format "{{.ID}}\t{{.Names}}" | grep -i frontend | awk '{print $1}')
-    if [ ! -z "$remaining_frontend" ]; then
-        for cid in $remaining_frontend; do
-            docker rm -f "$cid" 2>/dev/null || true
-        done
-    fi
-    sleep 1
-    
-    # Rebuild frontend with --no-cache to ensure entrypoint.sh changes are applied
-    print_status "Rebuilding frontend container..."
-    docker compose -f docker-compose.yml -f "$compose_file" --env-file "$env_file" build frontend --no-cache
-    
-    if [ $? -ne 0 ]; then
-        print_error "Failed to build frontend container!"
-        exit 1
-    fi
-    
-    # Start services with --force-recreate to ensure clean start
-    print_warning "Starting all services..."
-    docker compose -f docker-compose.yml -f "$compose_file" --env-file "$env_file" up -d --force-recreate --remove-orphans
-    
-    if [ $? -eq 0 ]; then
-        # Wait a moment for containers to start
-        sleep 3
-        
-        # Restart frontend to ensure entrypoint.sh runs with new API_URL
-        print_status "Restarting frontend to apply configuration changes..."
-        docker compose -f docker-compose.yml -f "$compose_file" --env-file "$env_file" restart frontend
-        
-        # Also restart backend to ensure CORS_ORIGINS is updated
-        print_status "Restarting backend to apply CORS configuration..."
-        docker compose -f docker-compose.yml -f "$compose_file" --env-file "$env_file" restart backend
-        
-        sleep 2
-        print_status "${env_type} environment started successfully!"
-        
-        # Read URLs from environment
-        local server_name=$(grep "^SERVER_NAME=" .env 2>/dev/null | cut -d'=' -f2 | tr -d '"' | tr -d "'" | xargs)
-        local api_url=$(grep "^API_URL=" .env 2>/dev/null | cut -d'=' -f2 | tr -d '"' | tr -d "'" | xargs)
-        
-        # Show service URLs based on environment
-        case $env_type in
-            "dev")
-                echo -e "${GREEN}Frontend:${NC} http://localhost:4201"
-                echo -e "${GREEN}Backend:${NC}  http://localhost:3000/api"
-                echo -e "${GREEN}Database:${NC} localhost:3306"
-                echo -e "${GREEN}phpMyAdmin:${NC} http://localhost:8080"
-                ;;
-            "stg"|"prod")
-                if [ ! -z "$server_name" ]; then
-                    echo -e "${GREEN}Frontend:${NC} https://${server_name} (o http://localhost:${frontend_port})"
-                else
-                    echo -e "${GREEN}Frontend:${NC} http://localhost:${frontend_port}"
-                fi
-                if [ ! -z "$api_url" ]; then
-                    echo -e "${GREEN}Backend API:${NC} ${api_url}"
-                else
-                    echo -e "${GREEN}Backend:${NC} http://localhost:3000/api"
-                fi
-                echo -e "${GREEN}Database:${NC} localhost:3306"
-                echo -e "${GREEN}phpMyAdmin:${NC} http://localhost:8080"
-                ;;
-        esac
-        
-        echo
-        echo -e "${YELLOW}Presiona Enter para ver los logs...${NC}"
-        read
-        
-        echo
-        echo -e "${YELLOW}Mostrando logs en tiempo real...${NC}"
-        echo -e "${YELLOW}Presiona Ctrl+C para salir${NC}"
-        docker compose -f docker-compose.yml -f "$compose_file" logs -f
-    else
-        print_error "Failed to start ${env_type} environment!"
-        exit 1
-    fi
-}
-
-# Function to stop all services
-stop_services() {
-    print_header "Stopping all services..."
-    
-    # Stop using all possible compose files (remove orphans)
-    docker compose -f docker-compose.yml down --remove-orphans 2>/dev/null || true
-    docker compose -f docker-compose.yml -f docker-compose.dev.yml down --remove-orphans 2>/dev/null || true
-    docker compose -f docker-compose.yml -f docker-compose.stg.yml down --remove-orphans 2>/dev/null || true
-    docker compose -f docker-compose.yml -f docker-compose.prod.yml down --remove-orphans 2>/dev/null || true
-    
-    # Remove any remaining strategal containers
-    docker ps -aq --filter "name=strategal" | xargs -r docker rm -f 2>/dev/null
-    
-    print_status "All services stopped and cleaned up"
-}
-
-# Function to clean all containers aggressively
-clean_all() {
-    print_header "Cleaning all containers and resources..."
-    
-    print_warning "Stopping all compose configurations..."
-    # Stop all compose configurations (remove orphans, volumes, and created containers)
-    docker compose -f docker-compose.yml down -v --remove-orphans 2>/dev/null || true
-    docker compose -f docker-compose.yml -f docker-compose.dev.yml down -v --remove-orphans 2>/dev/null || true
-    docker compose -f docker-compose.yml -f docker-compose.stg.yml down -v --remove-orphans 2>/dev/null || true
-    docker compose -f docker-compose.yml -f docker-compose.prod.yml down -v --remove-orphans 2>/dev/null || true
-    
-    print_warning "Removing all strategal containers..."
-    # Force remove all strategal containers (both running and stopped)
-    local strategal_ids=$(docker ps -aq --filter "name=strategal")
-    if [ ! -z "$strategal_ids" ]; then
-        echo "$strategal_ids" | xargs -r docker stop 2>/dev/null || true
-        echo "$strategal_ids" | xargs -r docker rm -f 2>/dev/null || true
-    fi
-    
-    local mysql_ids=$(docker ps -aq --filter "name=mysql_db")
-    if [ ! -z "$mysql_ids" ]; then
-        echo "$mysql_ids" | xargs -r docker stop 2>/dev/null || true
-        echo "$mysql_ids" | xargs -r docker rm -f 2>/dev/null || true
-    fi
-    
-    print_warning "Freeing common ports..."
-    # Free common ports
-    free_port 4205  # prod frontend
-    free_port 4201  # dev frontend
-    free_port 4000  # stg frontend
-    free_port 3000  # backend
-    free_port 8080  # phpmyadmin
-    
-    print_warning "Cleaning up Docker resources..."
-    # Clean up stopped containers
-    docker container prune -f > /dev/null 2>&1 || true
-    
-    # Clean up networks
-    docker network prune -f > /dev/null 2>&1 || true
-    
-    print_status "All strategal containers and resources cleaned up"
-}
-
-# Function to show logs
-show_logs() {
-    local env_type=$1
-    local service=${2:-""}
-    local env_file=".env.${env_type}"
-    local compose_file="docker-compose.${env_type}.yml"
-    
-    if [ ! -f "$env_file" ]; then
-        print_error "Environment file $env_file not found!"
-        exit 1
-    fi
-    
-    if [ -z "$service" ]; then
-        print_header "Showing logs for all services (${env_type})..."
-        docker compose -f docker-compose.yml -f "$compose_file" --env-file "$env_file" logs -f
-    else
-        print_header "Showing logs for ${service} (${env_type})..."
-        docker compose -f docker-compose.yml -f "$compose_file" --env-file "$env_file" logs -f "$service"
-    fi
-}
-
-# Function to show status
-show_status() {
-    local env_type=$1
-    local env_file=".env.${env_type}"
-    local compose_file="docker-compose.${env_type}.yml"
-    
-    if [ ! -f "$env_file" ]; then
-        print_error "Environment file $env_file not found!"
-        exit 1
-    fi
-    
-    print_header "Container Status (${env_type})"
-    docker compose -f docker-compose.yml -f "$compose_file" --env-file "$env_file" ps
-    echo
-    print_status "Container Health:"
-    docker compose -f docker-compose.yml -f "$compose_file" --env-file "$env_file" ps --format "table {{.Name}}\t{{.Status}}\t{{.Ports}}"
-}
-
-# Function to restart a service
-restart_service() {
-    local env_type=$1
-    local service=$2
-    local env_file=".env.${env_type}"
-    local compose_file="docker-compose.${env_type}.yml"
-    
-    if [ -z "$service" ]; then
-        print_error "Service name required! Usage: ./deploy.sh restart [dev|stg|prod] [service]"
-        exit 1
-    fi
-    
-    if [ ! -f "$env_file" ]; then
-        print_error "Environment file $env_file not found!"
-        exit 1
-    fi
-    
-    print_header "Restarting ${service} (${env_type})..."
-    docker compose -f docker-compose.yml -f "$compose_file" --env-file "$env_file" restart "$service"
-    
-    if [ $? -eq 0 ]; then
-        print_status "${service} restarted successfully!"
-        print_status "Showing logs (Ctrl+C to exit)..."
-        sleep 2
-        docker compose -f docker-compose.yml -f "$compose_file" --env-file "$env_file" logs -f "$service"
-    else
-        print_error "Failed to restart ${service}!"
-        exit 1
-    fi
-}
-
-# Function to rebuild a service
-rebuild_service() {
-    local env_type=$1
-    local service=$2
-    local env_file=".env.${env_type}"
-    local compose_file="docker-compose.${env_type}.yml"
-    
-    if [ -z "$service" ]; then
-        print_error "Service name required! Usage: ./deploy.sh rebuild [dev|stg|prod] [service]"
-        exit 1
-    fi
-    
-    if [ ! -f "$env_file" ]; then
-        print_error "Environment file $env_file not found!"
-        exit 1
-    fi
-    
-    print_header "Rebuilding ${service} (${env_type})..."
-    docker compose -f docker-compose.yml -f "$compose_file" --env-file "$env_file" build --no-cache "$service"
-    
-    if [ $? -eq 0 ]; then
-        print_status "${service} rebuilt successfully!"
-        print_status "Restarting ${service}..."
-        docker compose -f docker-compose.yml -f "$compose_file" --env-file "$env_file" up -d --force-recreate "$service"
-        print_status "${service} restarted with new image!"
-    else
-        print_error "Failed to rebuild ${service}!"
-        exit 1
-    fi
-}
-
-# Function to execute a command in a container
-exec_service() {
-    local env_type=$1
-    local service=$2
-    local command=${3:-"sh"}
-    local env_file=".env.${env_type}"
-    local compose_file="docker-compose.${env_type}.yml"
-    
-    if [ -z "$service" ]; then
-        print_error "Service name required! Usage: ./deploy.sh exec [dev|stg|prod] [service] [command]"
-        exit 1
-    fi
-    
-    if [ ! -f "$env_file" ]; then
-        print_error "Environment file $env_file not found!"
-        exit 1
-    fi
-    
-    print_status "Executing command in ${service} (${env_type}): $command"
-    docker compose -f docker-compose.yml -f "$compose_file" --env-file "$env_file" exec "$service" $command
-}
-
-# Function to backup database
-backup_database() {
-    local env_type=$1
-    local env_file=".env.${env_type}"
-    
-    if [ ! -f "$env_file" ]; then
-        print_error "Environment file $env_file not found!"
-        exit 1
-    fi
-    
-    # Load environment variables
-    source "$env_file"
-    
-    local backup_dir="./backups"
-    local timestamp=$(date +%Y%m%d_%H%M%S)
-    local backup_file="${backup_dir}/strategal_${env_type}_${timestamp}.sql"
-    
-    mkdir -p "$backup_dir"
-    
-    print_header "Backing up database (${env_type})..."
-    
-    local db_host=${DB_HOST:-mysql_db}
-    local db_port=${DB_PORT:-3306}
-    local db_user=${DB_USERNAME:-root}
-    local db_pass=${DB_PASSWORD}
-    local db_name=${DB_NAME:-strategal}
-    
-    if [ -z "$db_pass" ]; then
-        print_error "DB_PASSWORD not found in $env_file!"
-        exit 1
-    fi
-    
-    # Try to get container name
-    local mysql_container=$(docker ps --filter "name=mysql_db" --format "{{.Names}}" | head -1)
-    
-    if [ -z "$mysql_container" ]; then
-        print_error "MySQL container not found! Is the database running?"
-        exit 1
-    fi
-    
-    print_status "Creating backup from container: $mysql_container"
-    docker exec "$mysql_container" mysqldump -u"$db_user" -p"$db_pass" "$db_name" > "$backup_file"
-    
-    if [ $? -eq 0 ]; then
-        local file_size=$(du -h "$backup_file" | cut -f1)
-        print_status "Backup created successfully: $backup_file (${file_size})"
-    else
-        print_error "Backup failed!"
-        rm -f "$backup_file"
-        exit 1
-    fi
-}
-
-# Function to show health check
-show_health() {
-    local env_type=$1
-    local env_file=".env.${env_type}"
-    local compose_file="docker-compose.${env_type}.yml"
-    
-    if [ ! -f "$env_file" ]; then
-        print_error "Environment file $env_file not found!"
-        exit 1
-    fi
-    
-    print_header "Health Check (${env_type})"
-    
-    # Check containers
-    local containers=$(docker compose -f docker-compose.yml -f "$compose_file" --env-file "$env_file" ps --services)
-    
-    for service in $containers; do
-        local status=$(docker compose -f docker-compose.yml -f "$compose_file" --env-file "$env_file" ps --format json "$service" 2>/dev/null | grep -o '"State":"[^"]*"' | cut -d'"' -f4)
-        local health=$(docker compose -f docker-compose.yml -f "$compose_file" --env-file "$env_file" ps --format json "$service" 2>/dev/null | grep -o '"Health":"[^"]*"' | cut -d'"' -f4 || echo "N/A")
-        
-        if [ "$status" = "running" ]; then
-            if [ "$health" = "healthy" ]; then
-                echo -e "${GREEN}✓${NC} $service: ${GREEN}Healthy${NC}"
-            elif [ "$health" = "N/A" ]; then
-                echo -e "${GREEN}✓${NC} $service: ${GREEN}Running${NC} (no healthcheck)"
-            else
-                echo -e "${YELLOW}⚠${NC} $service: ${YELLOW}$health${NC}"
-            fi
-        else
-            echo -e "${RED}✗${NC} $service: ${RED}$status${NC}"
-        fi
     done
     
-    echo
-    print_status "Testing endpoints..."
-    
-    # Test frontend
-    local frontend_port=$(grep "^FRONTEND_PORT=" "$env_file" 2>/dev/null | cut -d'=' -f2 | tr -d '"' | tr -d "'" | xargs)
-    if [ ! -z "$frontend_port" ]; then
-        if curl -s -o /dev/null -w "%{http_code}" "http://localhost:${frontend_port}" | grep -q "200\|301\|302"; then
-            echo -e "${GREEN}✓${NC} Frontend (http://localhost:${frontend_port}): ${GREEN}Accessible${NC}"
-        else
-            echo -e "${RED}✗${NC} Frontend (http://localhost:${frontend_port}): ${RED}Not accessible${NC}"
-        fi
-    fi
-    
-    # Test backend
-    local backend_port=$(grep "^BACKEND_PORT=" "$env_file" 2>/dev/null | cut -d'=' -f2 | tr -d '"' | tr -d "'" | xargs)
-    backend_port=${backend_port:-3000}
-    if curl -s -o /dev/null -w "%{http_code}" "http://localhost:${backend_port}/api/health" 2>/dev/null | grep -q "200"; then
-        echo -e "${GREEN}✓${NC} Backend (http://localhost:${backend_port}/api/health): ${GREEN}Healthy${NC}"
-    else
-        echo -e "${YELLOW}⚠${NC} Backend (http://localhost:${backend_port}/api/health): ${YELLOW}Check failed${NC}"
-    fi
+    echo "ERROR: MySQL no alcanzó el estado 'healthy' después de $MAX_ATTEMPTS intentos"
+    echo ""
+    echo "Verificando estado del contenedor MySQL..."
+    docker compose -p "$PROJECT_NAME" $COMPOSE_FILES --env-file "$ENV_FILE" ps mysql_db 2>/dev/null || true
+    echo ""
+    echo "Últimos logs de MySQL:"
+    docker compose -p "$PROJECT_NAME" $COMPOSE_FILES --env-file "$ENV_FILE" logs --tail=20 mysql_db 2>/dev/null || true
+    echo ""
+    echo "Posibles causas:"
+    echo "- Credenciales incorrectas en $ENV_FILE"
+    echo "- El contenedor MySQL está en estado inconsistente"
+    echo "- Problemas de permisos en el volumen de datos"
+    echo ""
+    echo "Solución sugerida:"
+    echo "1. Verifica las credenciales en $ENV_FILE"
+    echo "2. Intenta detener y eliminar el contenedor MySQL:"
+    echo "   docker compose -p \"$PROJECT_NAME\" $COMPOSE_FILES --env-file \"$ENV_FILE\" stop mysql_db"
+    echo "   docker compose -p \"$PROJECT_NAME\" $COMPOSE_FILES --env-file \"$ENV_FILE\" rm -f mysql_db"
+    echo "3. Vuelve a ejecutar el script de deploy"
+    return 1
 }
 
-# Function to show resource stats
-show_stats() {
-    local env_type=$1
-    local env_file=".env.${env_type}"
-    local compose_file="docker-compose.${env_type}.yml"
+# Function to wait for MySQL to be healthy (mantener para compatibilidad)
+wait_for_mysql_healthy() {
+    ensure_mysql_healthy "$@"
+}
+
+# Function to ensure MySQL user permissions
+ensure_mysql_permissions() {
+    local PROJECT_NAME="$1"
+    local COMPOSE_FILES="$2"
+    local ENV_FILE="$3"
     
-    if [ ! -f "$env_file" ]; then
-        print_error "Environment file $env_file not found!"
-        exit 1
+    # Cargar variables de entorno
+    set -a
+    source "$ENV_FILE"
+    set +a
+    
+    local DB_USER="${DB_USERNAME:-root}"
+    local DB_PASSWORD="${DB_PASSWORD:-${MYSQL_ROOT_PASSWORD}}"
+    
+    # Obtener el nombre del contenedor MySQL
+    local MYSQL_CONTAINER=$(docker compose -p "$PROJECT_NAME" $COMPOSE_FILES --env-file "$ENV_FILE" ps mysql_db --format json 2>/dev/null | grep -o '"Name":"[^"]*"' | head -1 | cut -d'"' -f4 || echo "")
+    
+    if [ -z "$MYSQL_CONTAINER" ]; then
+        echo "ADVERTENCIA: No se pudo encontrar el contenedor MySQL. Saltando configuración de permisos."
+        return 1
     fi
     
-    print_header "Resource Statistics (${env_type})"
+    echo "Configurando permisos de MySQL para permitir conexiones desde cualquier host..."
     
-    # Get container names
-    local containers=$(docker compose -f docker-compose.yml -f "$compose_file" --env-file "$env_file" ps --services)
-    local container_names=""
+    # Crear usuario root@% si no existe y darle todos los privilegios
+    if docker exec "$MYSQL_CONTAINER" mysql -u"$DB_USER" -p"$DB_PASSWORD" -e "CREATE USER IF NOT EXISTS 'root'@'%' IDENTIFIED BY '$DB_PASSWORD'; GRANT ALL PRIVILEGES ON *.* TO 'root'@'%' WITH GRANT OPTION; FLUSH PRIVILEGES;" 2>/dev/null; then
+        echo "Permisos de MySQL configurados correctamente."
+    else
+        echo "ADVERTENCIA: No se pudieron configurar los permisos de MySQL. Intentando solo GRANT..."
+        docker exec "$MYSQL_CONTAINER" mysql -u"$DB_USER" -p"$DB_PASSWORD" -e "GRANT ALL PRIVILEGES ON *.* TO 'root'@'%' WITH GRANT OPTION; FLUSH PRIVILEGES;" 2>/dev/null || true
+    fi
     
-    for service in $containers; do
-        local container_id=$(docker compose -f docker-compose.yml -f "$compose_file" --env-file "$env_file" ps -q "$service" 2>/dev/null)
-        if [ ! -z "$container_id" ]; then
-            container_names="$container_names $container_id"
+    return 0
+}
+
+# Function to ensure database exists
+ensure_database_exists() {
+    local PROJECT_NAME="$1"
+    local COMPOSE_FILES="$2"
+    local ENV_FILE="$3"
+    
+    # Cargar variables de entorno del archivo
+    set -a
+    source "$ENV_FILE"
+    set +a
+    
+    local DB_NAME="${DB_NAME:-${MYSQL_DATABASE:-strategal}}"
+    local DB_USER="${DB_USERNAME:-root}"
+    local DB_PASSWORD="${DB_PASSWORD:-${MYSQL_ROOT_PASSWORD}}"
+    
+    # Obtener el nombre del contenedor MySQL
+    local MYSQL_CONTAINER=$(docker compose -p "$PROJECT_NAME" $COMPOSE_FILES --env-file "$ENV_FILE" ps mysql_db --format json 2>/dev/null | grep -o '"Name":"[^"]*"' | head -1 | cut -d'"' -f4 || echo "")
+    
+    if [ -z "$MYSQL_CONTAINER" ]; then
+        echo "ADVERTENCIA: No se pudo encontrar el contenedor MySQL. Saltando creación de BD."
+        return 1
+    fi
+    
+    echo "Verificando si la base de datos '$DB_NAME' existe..."
+    
+    # Verificar si la BD existe
+    DB_EXISTS=$(docker exec "$MYSQL_CONTAINER" mysql -u"$DB_USER" -p"$DB_PASSWORD" -e "SHOW DATABASES LIKE '$DB_NAME';" 2>/dev/null | grep -c "$DB_NAME" || echo "0")
+    
+    if [ "$DB_EXISTS" = "0" ]; then
+        echo "La base de datos '$DB_NAME' no existe. Creándola..."
+        if docker exec "$MYSQL_CONTAINER" mysql -u"$DB_USER" -p"$DB_PASSWORD" -e "CREATE DATABASE IF NOT EXISTS \`$DB_NAME\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;" 2>/dev/null; then
+            echo "Base de datos '$DB_NAME' creada exitosamente."
+        else
+            echo "ERROR: No se pudo crear la base de datos '$DB_NAME'"
+            return 1
         fi
+    else
+        echo "La base de datos '$DB_NAME' ya existe."
+    fi
+    
+    return 0
+}
+
+# Function to ensure DB Manager (phpMyAdmin/Adminer) is healthy
+ensure_manager_healthy() {
+    local PROJECT_NAME="$1"
+    local COMPOSE_FILES="$2"
+    local ENV_FILE="$3"
+    local SERVICE_NAME="$4" # phpmyadmin or adminer
+    
+    echo "Verificando servicio $SERVICE_NAME..."
+    
+    # Verificar si el contenedor ya existe y está healthy
+    if docker compose -p "$PROJECT_NAME" $COMPOSE_FILES --env-file "$ENV_FILE" ps "$SERVICE_NAME" --format json 2>/dev/null | grep -q "healthy"; then
+        echo "Servicio $SERVICE_NAME ya está saludable."
+        return 0
+    fi
+
+    echo "Esperando a que $SERVICE_NAME esté saludable..."
+    local MAX_ATTEMPTS=30
+    local ATTEMPT=0
+    
+    while [ $ATTEMPT -lt $MAX_ATTEMPTS ]; do
+        if docker compose -p "$PROJECT_NAME" $COMPOSE_FILES --env-file "$ENV_FILE" ps "$SERVICE_NAME" --format json 2>/dev/null | grep -q "healthy"; then
+            echo "$SERVICE_NAME está saludable y listo!"
+            return 0
+        fi
+        
+        ATTEMPT=$((ATTEMPT + 1))
+        if [ $((ATTEMPT % 5)) -eq 0 ]; then
+            echo "Esperando $SERVICE_NAME... ($ATTEMPT/$MAX_ATTEMPTS)"
+        fi
+        sleep 2
     done
     
-    if [ -z "$container_names" ]; then
-        print_warning "No running containers found for ${env_type} environment"
-        return
+    echo "ADVERTENCIA: $SERVICE_NAME no alcanzó el estado 'healthy', pero continuaremos."
+    return 0
+}
+
+# Function to connect backend to MySQL network
+connect_backend_to_mysql_network() {
+    local PROJECT_NAME="${1:-strategal-db}"
+    
+    echo "Connecting backend to MySQL network..."
+    
+    # Detectar automáticamente el nombre de la red del proyecto MySQL
+    MYSQL_NETWORK=$(docker network ls --filter "name=${PROJECT_NAME}" --format "{{.Name}}" | grep -E "${PROJECT_NAME}.*strategal-network" | head -1)
+    
+    if [ -z "$MYSQL_NETWORK" ]; then
+        # Fallback al nombre esperado
+        MYSQL_NETWORK="${PROJECT_NAME}_alma-network"
     fi
     
-    docker stats --no-stream $container_names --format "table {{.Name}}\t{{.CPUPerc}}\t{{.MemUsage}}\t{{.NetIO}}\t{{.BlockIO}}"
+    if docker network connect "$MYSQL_NETWORK" strategal_backend 2>/dev/null; then
+        echo "Backend conectado a la red MySQL: $MYSQL_NETWORK"
+    else
+        # Verificar si ya está conectado
+        if docker inspect strategal_backend --format '{{ json .NetworkSettings.Networks }}' | grep -q "$MYSQL_NETWORK"; then
+            echo "Backend ya está conectado a la red MySQL: $MYSQL_NETWORK"
+        else
+            echo "ADVERTENCIA: No se pudo conectar el backend a la red MySQL. Verifica que el contenedor 'strategal_backend' exista."
+        fi
+    fi
 }
 
 # Function to show help
 show_help() {
-    print_header "Strategal Deployment Script"
-    echo "Usage: ./deploy.sh [command] [options]"
+    echo "Usage: ./deploy.sh [dev|stg|prod|restart|restart:env|stop|help]"
     echo
-    echo "Environment Commands:"
-    echo "  dev                          - Start development environment"
-    echo "  stg                          - Start staging environment"
-    echo "  prod                         - Start production environment"
-    echo "  stop                         - Stop all services"
-    echo "  clean                        - Aggressively clean all containers"
+    echo "Commands:"
+    echo "  dev         - Start development environment"
+    echo "  stg         - Start staging environment"
+    echo "  prod        - Start production environment"
+    echo "  restart     - Restart services with environment refresh (auto-detect)"
+    echo "  restart:dev - Restart services using development environment"
+    echo "  restart:stg - Restart services using staging environment"
+    echo "  restart:prod- Restart services using production environment"
+    echo "  stop        - Stop all services"
+    echo "  stopapp     - Stop only app (frontend/backend)"
+    echo "  stopdb      - Stop only DB stack (mysql/phpmyadmin)"
+    echo "  clean       - Remove all containers (mysql_db, phpmyadmin, backend, frontend)"
+    echo "  help        - Show this help message"
     echo
-    echo "Management Commands:"
-    echo "  logs [env] [service]         - Show logs (service optional)"
-    echo "  status [env]                 - Show container status"
-    echo "  restart [env] [service]      - Restart a service"
-    echo "  rebuild [env] [service]      - Rebuild a service (with --no-cache)"
-    echo "  exec [env] [service] [cmd]   - Execute command in container"
-    echo "  backup [env]                 - Backup database"
-    echo "  health [env]                 - Check service health"
-    echo "  stats [env]                  - Show resource statistics"
-    echo "  help                         - Show this help message"
+    echo "Note: Ports are configured via environment variables in .env files:"
+    echo "  FRONTEND_PORT, BACKEND_PORT, DB_PORT, PHPMYADMIN_PORT"
     echo
-    echo "Examples:"
-    echo "  ./deploy.sh prod                     # Start production"
-    echo "  ./deploy.sh logs prod frontend       # Show frontend logs"
-    echo "  ./deploy.sh restart prod backend     # Restart backend"
-    echo "  ./deploy.sh rebuild prod frontend    # Rebuild frontend"
-    echo "  ./deploy.sh exec prod backend sh     # Open shell in backend"
-    echo "  ./deploy.sh backup prod              # Backup production DB"
-    echo "  ./deploy.sh health prod              # Check service health"
-    echo "  ./deploy.sh status prod              # Show container status"
+    echo "Restart Commands:"
+    echo "  restart     - Auto-detects environment file (.env.dev, .env.stg, .env.prod, or .env)"
+    echo "  restart:env - Forces specific environment (dev, stg, prod)"
+    echo
+    echo "The restart commands will:"
+    echo "  1. Remove existing .env and copy the specified environment file"
+    echo "  2. Stop existing services"
+    echo "  3. Rebuild and start services with updated environment"
+}
+
+# Function to run development environment
+run_dev() {
+    echo "Starting development environment..."
+    if [ ! -f ".env.dev" ]; then
+        echo "Error: .env.dev file not found!"
+        echo "Please create .env.dev file with required environment variables."
+        exit 1
+    fi
+    
+    # Load environment variables
+    set -a
+    source .env.dev
+    set +a
+    
+    # Copiar .env.dev a .env para el build de Docker
+    cp .env.dev .env
+    
+    # Asegurar que DB_HOST esté configurado correctamente
+    export DB_HOST="${DB_HOST:-mysql_db}"
+    
+    # Levantar DB en stack separado y esperar a que MySQL esté saludable
+    echo "Asegurando stack DB separado: project 'strategal-db' (mysql_db, phpmyadmin)..."
+    ensure_mysql_healthy "strategal-db" "-f docker-compose.yml -f docker-compose.dev.yml" ".env.dev"
+    docker compose -p strategal-db -f docker-compose.yml -f docker-compose.dev.yml --env-file .env.dev up -d phpmyadmin
+    ensure_manager_healthy "strategal-db" "-f docker-compose.yml -f docker-compose.dev.yml" ".env.dev" "phpmyadmin"
+
+    # Levantar aplicación con rebuild
+    docker compose -f docker-compose.yml -f docker-compose.dev.yml --env-file .env.dev up -d --build backend frontend
+    
+    # Conectar backend a la red de MySQL para comunicación entre redes
+    connect_backend_to_mysql_network "strategal-db"
+    
+    # Reiniciar backend para que tome la nueva configuración de red
+    echo "Restarting backend to apply network configuration..."
+    docker restart strategal_backend 2>/dev/null || echo "Backend restart skipped"
+    
+    echo
+    echo "Development environment started!"
+    echo "Frontend: http://localhost:${FRONTEND_PORT:-4205}"
+    echo "Backend:  http://localhost:${BACKEND_PORT:-3000}/api"
+    echo "Database: localhost:${DB_PORT:-3306}"
+    echo "phpMyAdmin: http://localhost:${PHPMYADMIN_PORT:-8080}"
+    echo
+    echo "Press any key to view logs..."
+    read -n 1 -s
+    echo
+    echo "Showing real-time logs..."
+    echo "Press Ctrl+C to exit"
+    docker-compose -f docker-compose.yml -f docker-compose.dev.yml logs -f
+}
+
+# Function to run staging environment
+run_stg() {
+    echo "Starting staging environment..."
+    if [ ! -f ".env.stg" ]; then
+        echo "Error: .env.stg file not found!"
+        echo "Please create .env.stg file with required environment variables."
+        exit 1
+    fi
+    
+    # Load environment variables
+    set -a
+    source .env.stg
+    set +a
+    
+    # Copiar .env.stg a .env para el build de Docker
+    cp .env.stg .env
+    
+    # Asegurar que DB_HOST esté configurado correctamente
+    export DB_HOST="${DB_HOST:-mysql_db}"
+    
+    # Levantar DB en stack separado y esperar a que MySQL esté saludable
+    echo "Asegurando stack DB separado: project 'strategal-db-stg' (mysql_db, phpmyadmin)..."
+    ensure_mysql_healthy "strategal-db-stg" "-f docker-compose.yml -f docker-compose.stg.yml" ".env.stg"
+    docker compose -p strategal-db-stg -f docker-compose.yml -f docker-compose.stg.yml --env-file .env.stg up -d phpmyadmin
+    ensure_manager_healthy "strategal-db-stg" "-f docker-compose.yml -f docker-compose.stg.yml" ".env.stg" "phpmyadmin"
+    
+    # Levantar aplicación con rebuild
+    docker compose -f docker-compose.yml -f docker-compose.stg.yml --env-file .env.stg up -d --build backend frontend
+    
+    # Conectar backend a la red de MySQL para comunicación entre redes
+    connect_backend_to_mysql_network "strategal-db-stg"
+    
+    # Reiniciar backend para que tome la nueva configuración de red
+    echo "Restarting backend to apply network configuration..."
+    docker restart strategal_backend 2>/dev/null || echo "Backend restart skipped"
+    
+    echo
+    echo "Staging environment started!"
+    echo "Frontend: http://localhost:${FRONTEND_PORT:-4205}"
+    echo "Backend:  http://localhost:${BACKEND_PORT:-3000}/api"
+    echo "Database: localhost:${DB_PORT:-3306}"
+    echo "phpMyAdmin: http://localhost:${PHPMYADMIN_PORT:-8080}"
+    echo
+    echo "Press any key to view logs..."
+    read -n 1 -s
+    echo
+    echo "Showing real-time logs..."
+    echo "Press Ctrl+C to exit"
+    docker-compose -f docker-compose.yml -f docker-compose.stg.yml logs -f
+}
+
+# Function to run production environment
+run_prod() {
+    echo "Starting production environment..."
+    if [ ! -f ".env.prod" ]; then
+        echo "Error: .env.prod file not found!"
+        echo "Please create .env.prod file with required environment variables."
+        exit 1
+    fi
+    
+    # Load environment variables
+    set -a
+    source .env.prod
+    set +a
+    
+    # Copiar .env.prod a .env para el build de Docker
+    cp .env.prod .env
+    
+    # Asegurar que DB_HOST esté configurado correctamente
+    export DB_HOST="${DB_HOST:-mysql_db}"
+    export COMPOSE_PROFILES=production
+    
+    # Levantar DB en stack separado y esperar a que MySQL esté saludable
+    echo "Asegurando stack DB separado: project 'strategal-db-prod' (mysql_db, adminer)..."
+    # En producción, levantar MySQL y Adminer juntos porque Adminer depende de MySQL
+    echo "Levantando MySQL y Adminer..."
+    docker compose -p strategal-db-prod -f docker-compose.yml -f docker-compose.prod.yml --env-file .env.prod up -d mysql_db adminer
+    
+    # Esperar a que MySQL esté saludable
+    echo "Esperando a que MySQL esté saludable..."
+    MAX_ATTEMPTS=60
+    ATTEMPT=0
+    while [ $ATTEMPT -lt $MAX_ATTEMPTS ]; do
+        if docker compose -p strategal-db-prod -f docker-compose.yml -f docker-compose.prod.yml --env-file .env.prod ps mysql_db --format json 2>/dev/null | grep -q "healthy"; then
+            echo "MySQL está saludable y listo!"
+            break
+        fi
+        
+        # Verificar si el contenedor está en estado unhealthy
+        if docker compose -p strategal-db-prod -f docker-compose.yml -f docker-compose.prod.yml --env-file .env.prod ps mysql_db --format json 2>/dev/null | grep -q "unhealthy"; then
+            if [ $((ATTEMPT % 10)) -eq 0 ]; then
+                echo "ADVERTENCIA: MySQL está en estado 'unhealthy'. Verificando logs..."
+                docker compose -p strategal-db-prod -f docker-compose.yml -f docker-compose.prod.yml --env-file .env.prod logs --tail=5 mysql_db 2>/dev/null || true
+            fi
+        fi
+        
+        ATTEMPT=$((ATTEMPT + 1))
+        if [ $((ATTEMPT % 5)) -eq 0 ]; then
+            echo "Esperando... (intento $ATTEMPT/$MAX_ATTEMPTS)"
+        fi
+        sleep 2
+    done
+    
+    if [ $ATTEMPT -ge $MAX_ATTEMPTS ]; then
+        echo "ERROR: MySQL no alcanzó el estado 'healthy' después de $MAX_ATTEMPTS intentos"
+        docker compose -p strategal-db-prod -f docker-compose.yml -f docker-compose.prod.yml --env-file .env.prod logs --tail=20 mysql_db 2>/dev/null || true
+        exit 1
+    fi
+    
+    # Levantar aplicación con rebuild
+    docker compose -f docker-compose.yml -f docker-compose.prod.yml --env-file .env.prod up -d --build backend frontend
+    
+    # Conectar backend a la red de MySQL para comunicación entre redes
+    connect_backend_to_mysql_network "strategal-db-prod"
+    
+    # Reiniciar backend para que tome la nueva configuración de red
+    echo "Restarting backend to apply network configuration..."
+    docker restart strategal_backend 2>/dev/null || echo "Backend restart skipped"
+    
+    echo
+    echo "Production environment started!"
+    echo "Frontend: http://localhost:${FRONTEND_PORT:-4205}"
+    echo "Backend:  http://localhost:${BACKEND_PORT:-3000}/api"
+    echo "Database: localhost:${DB_PORT:-3306} (solo red Docker interna)"
+    echo "Adminer: http://localhost:${ADMINER_PORT:-8080} (solo localhost)"
+    echo ""
+    echo "IMPORTANTE: Adminer requiere credenciales de la base de datos para acceder."
+    echo "Usuario: ${DB_USERNAME:-root}"
+    echo "Base de datos: ${DB_NAME:-strategal}"
+    echo
+    echo "Press any key to view logs..."
+    read -n 1 -s
+    echo
+    echo "Showing real-time logs..."
+    echo "Press Ctrl+C to exit"
+    docker compose -f docker-compose.yml -f docker-compose.prod.yml logs -f
+}
+
+# Function to restart services with environment refresh
+run_restart() {
+    echo "Restarting services with environment refresh..."
+    
+    # Detectar archivo de environment a usar
+    if [ -f ".env.dev" ]; then
+        ENV_FILE=".env.dev"
+        ENV_NAME="development"
+    elif [ -f ".env.stg" ]; then
+        ENV_FILE=".env.stg"
+        ENV_NAME="staging"
+    elif [ -f ".env.prod" ]; then
+        ENV_FILE=".env.prod"
+        ENV_NAME="production"
+    elif [ -f ".env" ]; then
+        ENV_FILE=".env"
+        ENV_NAME="current"
+    else
+        echo "Error: No environment file found (.env, .env.dev, .env.stg, .env.prod)!"
+        exit 1
+    fi
+    
+    echo "Using environment file: $ENV_FILE ($ENV_NAME)"
+    
+    # Eliminar .env existente y copiar el archivo de environment
+    if [ -f ".env" ]; then
+    echo "Removing existing .env file..."
+        rm ".env"
+    fi
+    
+    if [ "$ENV_FILE" != ".env" ]; then
+        echo "Copying $ENV_FILE to .env..."
+        cp "$ENV_FILE" ".env"
+        echo "Environment variables loaded from $ENV_FILE"
+    else
+        echo "Using existing .env file..."
+    fi
+    
+    # Load environment variables
+    set -a
+    if [ "$ENV_FILE" != ".env" ]; then
+        source "$ENV_FILE"
+    else
+        source .env
+    fi
+    set +a
+    
+    # Determinar archivos de compose a usar basado en el environment ANTES de parar servicios
+    if [ "$ENV_FILE" = ".env.dev" ]; then
+        COMPOSE_FILES="-f docker-compose.yml -f docker-compose.dev.yml"
+        ENV_FILE_ARG=".env.dev"
+    elif [ "$ENV_FILE" = ".env.stg" ]; then
+        COMPOSE_FILES="-f docker-compose.yml -f docker-compose.stg.yml"
+        ENV_FILE_ARG=".env.stg"
+    elif [ "$ENV_FILE" = ".env.prod" ]; then
+        COMPOSE_FILES="-f docker-compose.yml -f docker-compose.prod.yml"
+        ENV_FILE_ARG=".env.prod"
+        export COMPOSE_PROFILES=production
+    else
+        COMPOSE_FILES="-f docker-compose.yml -f docker-compose.dev.yml"
+        ENV_FILE_ARG=".env"
+    fi
+    
+    # Parar SOLO servicios de la aplicación (frontend/backend), NO MySQL
+    echo "Stopping application services (frontend/backend) only..."
+    docker compose $COMPOSE_FILES --env-file "$ENV_FILE_ARG" stop frontend backend 2>/dev/null || true
+    docker compose $COMPOSE_FILES --env-file "$ENV_FILE_ARG" rm -f frontend backend 2>/dev/null || true
+    
+    # Asegurar que DB_HOST esté configurado correctamente
+    export DB_HOST="${DB_HOST:-mysql_db}"
+    
+    # Levantar DB primero si es necesario
+    if [ "$ENV_FILE" = ".env.dev" ]; then
+        echo "Asegurando stack DB separado..."
+        ensure_mysql_healthy "strategal-db" "-f docker-compose.yml -f docker-compose.dev.yml" "$ENV_FILE_ARG"
+        docker compose -p strategal-db -f docker-compose.yml -f docker-compose.dev.yml --env-file "$ENV_FILE_ARG" up -d phpmyadmin
+        ensure_manager_healthy "strategal-db" "-f docker-compose.yml -f docker-compose.dev.yml" "$ENV_FILE_ARG" "phpmyadmin"
+    elif [ "$ENV_FILE" = ".env.stg" ]; then
+        echo "Asegurando stack DB separado..."
+        ensure_mysql_healthy "strategal-db-stg" "-f docker-compose.yml -f docker-compose.stg.yml" "$ENV_FILE_ARG"
+        docker compose -p strategal-db-stg -f docker-compose.yml -f docker-compose.stg.yml --env-file "$ENV_FILE_ARG" up -d phpmyadmin
+        ensure_manager_healthy "strategal-db-stg" "-f docker-compose.yml -f docker-compose.stg.yml" "$ENV_FILE_ARG" "phpmyadmin"
+    elif [ "$ENV_FILE" = ".env.prod" ]; then
+        echo "Asegurando stack DB separado..."
+        # En producción, levantar MySQL y Adminer juntos
+        docker compose -p strategal-db-prod -f docker-compose.yml -f docker-compose.prod.yml --env-file "$ENV_FILE_ARG" up -d mysql_db adminer
+        ensure_manager_healthy "strategal-db-prod" "-f docker-compose.yml -f docker-compose.prod.yml" "$ENV_FILE_ARG" "adminer"
+        # Esperar a que MySQL esté saludable
+        echo "Esperando a que MySQL esté saludable..."
+        sleep 5
+        MAX_ATTEMPTS=60
+        ATTEMPT=0
+        while [ $ATTEMPT -lt $MAX_ATTEMPTS ]; do
+            if docker compose -p strategal-db -f docker-compose.yml -f docker-compose.prod.yml --env-file "$ENV_FILE_ARG" ps mysql_db --format json 2>/dev/null | grep -q "healthy"; then
+                echo "MySQL está saludable y listo!"
+                break
+            fi
+            ATTEMPT=$((ATTEMPT + 1))
+            if [ $((ATTEMPT % 5)) -eq 0 ]; then
+                echo "Esperando... (intento $ATTEMPT/$MAX_ATTEMPTS)"
+            fi
+            sleep 2
+        done
+    fi
+    
+    # Levantar servicios con rebuild usando --env-file
+    echo "Starting services with rebuild..."
+    docker compose $COMPOSE_FILES --env-file "$ENV_FILE_ARG" up -d --build backend frontend
+    
+    # Conectar backend a la red de MySQL para comunicación entre redes
+    if [ "$ENV_FILE" = ".env.prod" ]; then
+        connect_backend_to_mysql_network "strategal-db-prod"
+    elif [ "$ENV_FILE" = ".env.stg" ]; then
+        connect_backend_to_mysql_network "strategal-db-stg"
+    else
+        connect_backend_to_mysql_network "strategal-db"
+    fi
+    
+    # Reiniciar backend para que tome la nueva configuración de red
+    echo "Restarting backend to apply network configuration..."
+    docker restart strategal_backend 2>/dev/null || echo "Backend restart skipped"
+    
+    echo
+    echo "Services restarted successfully!"
+    echo "Environment: $ENV_NAME"
+    echo "Frontend: http://localhost:${FRONTEND_PORT:-4205}"
+    echo "Backend:  http://localhost:${BACKEND_PORT:-3000}/api"
+    echo "Database: localhost:${DB_PORT:-3306}"
+    if [ "$ENV_FILE" = ".env.prod" ]; then
+        echo "Adminer: http://localhost:${ADMINER_PORT:-8080}"
+        echo ""
+        echo "IMPORTANTE: Adminer requiere credenciales de la base de datos."
+    else
+        echo "phpMyAdmin: http://localhost:${PHPMYADMIN_PORT:-8080}"
+    fi
+    echo
+    echo "Press any key to view logs..."
+    read -n 1 -s
+    echo
+    echo "Showing real-time logs..."
+    echo "Press Ctrl+C to exit"
+    docker compose $COMPOSE_FILES logs -f
+}
+
+# Function to restart services with specific environment
+run_restart_env() {
+    # Extraer el environment del parámetro restart:env
+    RESTART_ENV="${ARG#restart:}"
+    echo "Restarting services with environment: $RESTART_ENV"
+    
+    # Validar que el environment sea válido
+    if [[ "$RESTART_ENV" != "dev" && "$RESTART_ENV" != "stg" && "$RESTART_ENV" != "prod" ]]; then
+        echo "Error: Invalid environment '$RESTART_ENV'. Valid options: dev, stg, prod"
+        exit 1
+    fi
+    
+    # Determinar archivo de environment y configuración
+    if [ "$RESTART_ENV" = "dev" ]; then
+        ENV_FILE=".env.dev"
+        ENV_NAME="development"
+        COMPOSE_FILES="-f docker-compose.yml -f docker-compose.dev.yml"
+    elif [ "$RESTART_ENV" = "stg" ]; then
+        ENV_FILE=".env.stg"
+        ENV_NAME="staging"
+        COMPOSE_FILES="-f docker-compose.yml -f docker-compose.stg.yml"
+    elif [ "$RESTART_ENV" = "prod" ]; then
+        ENV_FILE=".env.prod"
+        ENV_NAME="production"
+        COMPOSE_FILES="-f docker-compose.yml -f docker-compose.prod.yml"
+        export COMPOSE_PROFILES=production
+    fi
+    
+    # Verificar que el archivo de environment existe
+    if [ ! -f "$ENV_FILE" ]; then
+        echo "Error: Environment file '$ENV_FILE' not found!"
+        echo "Please create the file or use a different environment."
+        exit 1
+    fi
+    
+    echo "Using environment file: $ENV_FILE ($ENV_NAME)"
+    
+    # Eliminar .env existente y copiar el archivo de environment
+    if [ -f ".env" ]; then
+        echo "Removing existing .env file..."
+        rm ".env"
+    fi
+    
+    echo "Copying $ENV_FILE to .env..."
+    cp "$ENV_FILE" ".env"
+    echo "Environment variables loaded from $ENV_FILE"
+    
+    # Load environment variables
+    set -a
+    source "$ENV_FILE"
+    set +a
+    
+    # Parar SOLO servicios de la aplicación (frontend/backend), NO MySQL
+    echo "Stopping application services (frontend/backend) only..."
+    docker compose $COMPOSE_FILES --env-file "$ENV_FILE" stop frontend backend 2>/dev/null || true
+    docker compose $COMPOSE_FILES --env-file "$ENV_FILE" rm -f frontend backend 2>/dev/null || true
+    
+    # Asegurar que DB_HOST esté configurado correctamente
+    export DB_HOST="${DB_HOST:-mysql_db}"
+    
+    # Levantar DB primero
+    echo "Asegurando stack DB separado..."
+    if [ "$RESTART_ENV" = "prod" ]; then
+        # En producción, levantar MySQL y Adminer juntos
+        docker compose -p strategal-db-prod $COMPOSE_FILES --env-file "$ENV_FILE" up -d mysql_db adminer
+        ensure_manager_healthy "strategal-db-prod" "$COMPOSE_FILES" "$ENV_FILE" "adminer"
+        # Esperar a que MySQL esté saludable
+        echo "Esperando a que MySQL esté saludable..."
+        sleep 5
+        MAX_ATTEMPTS=60
+        ATTEMPT=0
+        while [ $ATTEMPT -lt $MAX_ATTEMPTS ]; do
+            if docker compose -p strategal-db-prod $COMPOSE_FILES --env-file "$ENV_FILE" ps mysql_db --format json 2>/dev/null | grep -q "healthy"; then
+                echo "MySQL está saludable y listo!"
+                break
+            fi
+            ATTEMPT=$((ATTEMPT + 1))
+            if [ $((ATTEMPT % 5)) -eq 0 ]; then
+                echo "Esperando... (intento $ATTEMPT/$MAX_ATTEMPTS)"
+            fi
+            sleep 2
+        done
+    elif [ "$RESTART_ENV" = "stg" ]; then
+        ensure_mysql_healthy "strategal-db-stg" "$COMPOSE_FILES" "$ENV_FILE"
+        docker compose -p strategal-db-stg $COMPOSE_FILES --env-file "$ENV_FILE" up -d phpmyadmin
+        ensure_manager_healthy "strategal-db-stg" "$COMPOSE_FILES" "$ENV_FILE" "phpmyadmin"
+    else
+        ensure_mysql_healthy "strategal-db" "$COMPOSE_FILES" "$ENV_FILE"
+        docker compose -p strategal-db $COMPOSE_FILES --env-file "$ENV_FILE" up -d phpmyadmin
+        ensure_manager_healthy "strategal-db" "$COMPOSE_FILES" "$ENV_FILE" "phpmyadmin"
+    fi
+    
+    # Levantar servicios con rebuild usando --env-file
+    echo "Starting services with rebuild..."
+    docker compose $COMPOSE_FILES --env-file "$ENV_FILE" up -d --build backend frontend
+    
+    # Conectar backend a la red de MySQL para comunicación entre redes
+    if [ "$RESTART_ENV" = "prod" ]; then
+        connect_backend_to_mysql_network "strategal-db-prod"
+    elif [ "$RESTART_ENV" = "stg" ]; then
+        connect_backend_to_mysql_network "strategal-db-stg"
+    else
+        connect_backend_to_mysql_network "strategal-db"
+    fi
+
+    
+    # Reiniciar backend para que tome la nueva configuración de red
+    echo "Restarting backend to apply network configuration..."
+    docker restart strategal_backend 2>/dev/null || echo "Backend restart skipped"
+    
+    echo
+    echo "Services restarted successfully!"
+    echo "Environment: $ENV_NAME"
+    echo "Frontend: http://localhost:${FRONTEND_PORT:-4205}"
+    echo "Backend:  http://localhost:${BACKEND_PORT:-3000}/api"
+    echo "Database: localhost:${DB_PORT:-3306}"
+    if [ "$RESTART_ENV" = "prod" ]; then
+        echo "Adminer: http://localhost:${ADMINER_PORT:-8080}"
+        echo ""
+        echo "IMPORTANTE: Adminer requiere credenciales de la base de datos."
+    else
+        echo "phpMyAdmin: http://localhost:${PHPMYADMIN_PORT:-8080}"
+    fi
+    echo
+    echo "Press any key to view logs..."
+    read -n 1 -s
+    echo
+    echo "Showing real-time logs..."
+    echo "Press Ctrl+C to exit"
+    docker compose $COMPOSE_FILES logs -f
+}
+
+# Function to stop all services
+run_stop() {
+    echo "Stopping all services..."
+    docker compose down
+    docker compose -p strategal-db down
+    echo "All services stopped"
+}
+
+# Function to stop only app services
+run_stopapp() {
+    echo "Stopping only app services (frontend/backend)..."
+    docker compose down
+    echo "App services stopped"
+}
+
+# Function to stop only DB stack
+run_stopdb() {
+    echo "Stopping only DB stack (mysql/phpmyadmin)..."
+    docker compose -p strategal-db down
+    echo "DB stack stopped"
+}
+
+# Function to clean all containers
+run_clean() {
+    echo "Limpiando todos los contenedores (mysql_db, phpmyadmin, backend, frontend)..."
+    echo ""
+    
+    # Detener contenedores principales
+    echo "Deteniendo contenedores del proyecto principal..."
+    docker stop strategal_backend strategal_frontend 2>/dev/null || true
+    docker rm -f strategal_backend strategal_frontend 2>/dev/null || true
+    
+    # Detener contenedores de base de datos (intentando ambos nombres de proyecto)
+    echo "Deteniendo contenedores de base de datos..."
+    
+    # Proyecto strategal-db
+    echo "Limpiando proyecto strategal-db..."
+    docker compose -p strategal-db down 2>/dev/null || true
+
+    echo "Limpiando proyecto strategal-db-stg..."
+    docker compose -p strategal-db-stg down 2>/dev/null || true
+
+    echo "Limpiando proyecto strategal-db-prod..."
+    docker compose -p strategal-db-prod down 2>/dev/null || true
+    
+    # Proyecto angulartemplate-db (legacy)
+    echo "Limpiando proyecto angulartemplate-db (legacy)..."
+    docker compose -p angulartemplate-db down 2>/dev/null || true
+    
+    # Limpieza agresiva por nombre de contenedor si algo quedó vivo
+    echo "Limpieza final por nombres de contenedor..."
+    for container in $(docker ps -a --filter "name=strategal" --format "{{.Names}}"); do
+        echo "Eliminando: $container"
+        docker rm -f "$container" 2>/dev/null || true
+    done
+    
+    for container in $(docker ps -a --filter "name=angulartemplate" --format "{{.Names}}"); do
+        echo "Eliminando: $container"
+        docker rm -f "$container" 2>/dev/null || true
+    done
+    
+    echo ""
+    echo "Limpieza completada. Todos los contenedores relacionados han sido eliminados."
+    echo "Ahora puedes ejecutar './deploy.sh dev|stg|prod' para recrearlos desde cero."
 }
 
 # Main script logic
-main() {
-    # Check prerequisites
-    check_docker
-    check_docker_compose
-    
-    # Parse command line arguments
-    case "${1:-help}" in
+case "$ARG" in
+    "help")
+        show_help
+        ;;
         "dev")
-            start_environment "dev"
+        run_dev
             ;;
         "stg")
-            start_environment "stg"
+        run_stg
             ;;
         "prod")
-            start_environment "prod"
+        run_prod
+        ;;
+    "restart")
+        run_restart
+        ;;
+    "restart:"*)
+        run_restart_env
             ;;
         "stop")
-            stop_services
-            ;;
-        "clean")
-            clean_all
-            ;;
-        "logs")
-            if [ -z "$2" ]; then
-                print_error "Environment required! Usage: ./deploy.sh logs [dev|stg|prod] [service]"
-                exit 1
-            fi
-            show_logs "$2" "$3"
-            ;;
-        "status")
-            if [ -z "$2" ]; then
-                print_error "Environment required! Usage: ./deploy.sh status [dev|stg|prod]"
-                exit 1
-            fi
-            show_status "$2"
-            ;;
-        "restart")
-            if [ -z "$2" ] || [ -z "$3" ]; then
-                print_error "Environment and service required! Usage: ./deploy.sh restart [dev|stg|prod] [service]"
-                exit 1
-            fi
-            restart_service "$2" "$3"
-            ;;
-        "rebuild")
-            if [ -z "$2" ] || [ -z "$3" ]; then
-                print_error "Environment and service required! Usage: ./deploy.sh rebuild [dev|stg|prod] [service]"
-                exit 1
-            fi
-            rebuild_service "$2" "$3"
-            ;;
-        "exec")
-            if [ -z "$2" ] || [ -z "$3" ]; then
-                print_error "Environment and service required! Usage: ./deploy.sh exec [dev|stg|prod] [service] [command]"
-                exit 1
-            fi
-            exec_service "$2" "$3" "$4"
-            ;;
-        "backup")
-            if [ -z "$2" ]; then
-                print_error "Environment required! Usage: ./deploy.sh backup [dev|stg|prod]"
-                exit 1
-            fi
-            backup_database "$2"
-            ;;
-        "health")
-            if [ -z "$2" ]; then
-                print_error "Environment required! Usage: ./deploy.sh health [dev|stg|prod]"
-                exit 1
-            fi
-            show_health "$2"
-            ;;
-        "stats")
-            if [ -z "$2" ]; then
-                print_error "Environment required! Usage: ./deploy.sh stats [dev|stg|prod]"
-                exit 1
-            fi
-            show_stats "$2"
-            ;;
-        "help"|*)
-            show_help
+        run_stop
+        ;;
+    "stopapp")
+        run_stopapp
+        ;;
+    "stopdb")
+        run_stopdb
+        ;;
+    "clean")
+        run_clean
+        ;;
+    *)
+        echo "Unknown command: $ARG"
+        echo "Use './deploy.sh help' for usage information"
+        exit 1
             ;;
     esac
-}
-
-# Run main function with all arguments
-main "$@"
-
