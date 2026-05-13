@@ -73,7 +73,7 @@ export class TrackingCaseFilesController {
   }
 
   @Post('bulk-save')
-  @UseInterceptors(FilesInterceptor('files', 50))
+  @UseInterceptors(FilesInterceptor('files', 250))
   @ApiOperation({ 
     summary: 'Guardar múltiples tracking records con archivos',
     description: 'Guarda o actualiza múltiples registros de tracking con sus respectivos archivos'

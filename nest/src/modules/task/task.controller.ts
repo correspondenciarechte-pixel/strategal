@@ -58,7 +58,7 @@ export class TasksController {
   @ApiResponse({ status: 403, description: 'Forbidden resource - Only reviewing lawyers can upload support documents' })
   @ApiResponse({ status: 404, description: 'Task not found' })
   @UseGuards(JwtAuthGuard, RoleGuard)
-  @Role('Gerente', 'Abogado')
+  @Role('Gerente', 'Abogado', 'Socio', 'Auxiliar Juridico')
   @UseInterceptors(FileInterceptor('file'))
   async UploadSupportDocument(
     @Param('id', ParseIntPipe) id: number,

@@ -164,7 +164,17 @@ export class NonWorkingCalendarComponent implements OnInit {
   }
 
   protected IsNonWorkingDay(date: Date): boolean {
-    return this.nonWorkingDays().some(d => this.IsSameDay(new Date(d.date), date));
+    return this.nonWorkingDays().some(d => {
+      const backendDate = this.ParseBackendDate(d.date);
+      return this.IsSameDay(backendDate, date);
+    });
+  }
+
+  private ParseBackendDate(dateStr: string): Date {
+    if (!dateStr) return new Date();
+    const datePart = dateStr.split('T')[0];
+    const [year, month, day] = datePart.split('-').map(Number);
+    return new Date(year, month - 1, day);
   }
 
   protected GetDayTooltip(day: any): string {
@@ -173,9 +183,10 @@ export class NonWorkingCalendarComponent implements OnInit {
     }
 
     // Buscar la información del día no laboral
-    const nonWorkingDayInfo = this.nonWorkingDays().find(d => 
-      this.IsSameDay(new Date(d.date), day.date)
-    );
+    const nonWorkingDayInfo = this.nonWorkingDays().find(d => {
+      const backendDate = this.ParseBackendDate(d.date);
+      return this.IsSameDay(backendDate, day.date);
+    });
 
     if (nonWorkingDayInfo && nonWorkingDayInfo.description) {
       return `Día no laboral: ${nonWorkingDayInfo.description}`;

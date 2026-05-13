@@ -33,7 +33,7 @@
   <div class="mb-3" style="display: flex; gap: 0.5rem; align-items: flex-start;">
     <div class="detail-section" style="flex:1;">
       <h6 class="text-muted small mb-1">Fecha de creación</h6>
-      <p class="mb-0">{{ historyItem.createdAt | date:'dd/MM/yyyy HH:mm' }}</p>
+      <p class="mb-0">{{ historyItem.createdAt | date:'dd/MM/yyyy HH:mm':'UTC' }}</p>
     </div>
 
     @if (historyItem.trackingValueType === 'TEXT') {
@@ -44,12 +44,12 @@
     } @else if (historyItem.trackingDate) {
       <div class="detail-section" style="flex:1;">
         <h6 class="text-muted small mb-1">Fecha de seguimiento</h6>
-        <p class="mb-0">{{ historyItem.trackingDate | date:'dd/MM/yyyy' }}</p>
+        <p class="mb-0">{{ historyItem.trackingDate | date:'dd/MM/yyyy':'UTC' }}</p>
       </div>
     } @else if (historyItem.dueDate || historyItem.task?.dueDate) {
       <div class="detail-section" style="flex:1;">
         <h6 class="text-muted small mb-1">Fecha de entrega</h6>
-        <p class="mb-0">{{ (historyItem.dueDate || historyItem.task?.dueDate) | date:'dd/MM/yyyy' }}</p>
+        <p class="mb-0">{{ (historyItem.dueDate || historyItem.task?.dueDate) | date:'dd/MM/yyyy':'UTC' }}</p>
       </div>
     }
   </div>
@@ -80,7 +80,7 @@
                 </div>
                 <div class="d-flex align-items-center gap-3 text-muted small">
                   @if (file.createdAt) {
-                    <span><i class="bi bi-calendar3 me-1"></i>{{ file.createdAt | date:'dd/MM/yyyy' }}</span>
+                    <span><i class="bi bi-calendar3 me-1"></i>{{ file.createdAt | date:'dd/MM/yyyy':'UTC' }}</span>
                   }
                   @if (file.uploadedBy) {
                     <span><i class="bi bi-person me-1"></i>{{ file.uploadedBy }}</span>

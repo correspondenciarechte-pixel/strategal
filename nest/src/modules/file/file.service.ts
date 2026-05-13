@@ -181,7 +181,7 @@ export class FilesService {
         cb(null, true);
       },
       limits: {
-        fileSize: 1024 * 1024 * 200,
+        fileSize: 1024 * 1024 * 500,
       },
     };
   }
