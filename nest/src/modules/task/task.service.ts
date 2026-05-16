@@ -748,9 +748,7 @@ export class TasksService {
       throw new BadRequestException(`La tarea ${taskId} no está asociada a ningún expediente.`);
     }
 
-    if (task.assignedTo && task.assignedTo.id === userPayload.id) {
-      throw new ForbiddenException('El abogado asignado no puede subir documentos de apoyo. Solo los abogados revisores pueden hacerlo.');
-    }
+
 
     const createdDocument = await this.documentsService.CreateWithType(
       {

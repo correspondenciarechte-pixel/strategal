@@ -473,15 +473,8 @@ export class TaskDetailComponent implements OnInit {
 
 
   protected CanUploadSupportDocuments(): boolean {
-    if (this.userRole === 'Gerente' || this.userRole === 'Socio') {
-      return true;
-    }
-
-    if (this.userRole !== 'Abogado') {
-      return false;
-    }
-
-    return !this.IsCurrentUserAssignedToTask();
+    const rolesConPermiso = ['Abogado', 'Gerente', 'Socio', 'Auxiliar Juridico'];
+    return rolesConPermiso.includes(this.userRole || '');
   }
 
   protected CanReviewTask(): boolean {

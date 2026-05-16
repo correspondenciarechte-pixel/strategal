@@ -759,7 +759,10 @@ export class CaseFilesService {
         const isNumeric = /^\d+$/.test(trimmedSearch);
 
         if (isNumeric) {
-          queryBuilder.where('caseFile.id = :id', { id: parseInt(trimmedSearch, 10) });
+          queryBuilder.where(
+            '(caseFile.id = :id OR LOWER(caseFile.caseNumber) LIKE LOWER(:search) OR LOWER(client.name) LIKE LOWER(:search))',
+            { id: parseInt(trimmedSearch, 10), search: `%${trimmedSearch}%` }
+          );
         } else {
           queryBuilder.where(
             '(LOWER(caseFile.caseNumber) LIKE LOWER(:search) OR LOWER(client.name) LIKE LOWER(:search))',
@@ -855,9 +858,12 @@ export class CaseFilesService {
           'extraInfo.signature'
         ]);
 
-      // Si es numérico, buscar por ID
+      // Si es numérico, buscar por ID, expediente o cliente
       if (isNumeric) {
-        queryBuilder.where('caseFile.id = :id', { id: parseInt(trimmedSearch, 10) });
+        queryBuilder.where(
+          '(caseFile.id = :id OR LOWER(caseFile.caseNumber) LIKE LOWER(:searchTerm) OR LOWER(client.name) LIKE LOWER(:searchTerm))',
+          { id: parseInt(trimmedSearch, 10), searchTerm: `%${trimmedSearch}%` }
+        );
       } else {
         // Buscar por caseNumber o nombre de cliente
         queryBuilder.where(

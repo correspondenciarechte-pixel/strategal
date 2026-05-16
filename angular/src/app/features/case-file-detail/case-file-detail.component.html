@@ -93,7 +93,7 @@
                       @if (item.task?.title) {
                         <span class="task-badge">{{ item.task?.title }}</span>
                       }
-                      <span class="item-date">{{ (item.displayDate || item.createdAt) | date:'dd MMM yyyy' }}</span>
+                      <span class="item-date">{{ (item.displayDate || item.createdAt) | date:'dd MMM yyyy':'UTC' }}</span>
                     </div>
                     <div class="item-files">
                       @if (GetAllFilesFromItem(item).length > 0) {

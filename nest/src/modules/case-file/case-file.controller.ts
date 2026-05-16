@@ -1,4 +1,4 @@
-﻿import {
+import {
   Controller,
   Get,
   Post,
@@ -62,7 +62,7 @@ export class CaseFilesController {
   @Post('CreateCaseFile')
   @UseGuards(AuthGuard)
   @UseInterceptors(
-    FilesInterceptor('files'),
+    FilesInterceptor('files', 250),
     FormDataTransformInterceptor
   )
   @UsePipes(new ValidationPipe({ transform: true, whitelist: true }))
@@ -568,7 +568,7 @@ export class CaseFilesController {
 
   @Post(':id/upload-documents')
   @UseGuards(AuthGuard)
-  @UseInterceptors(FilesInterceptor('files', 50))
+  @UseInterceptors(FilesInterceptor('files', 250))
   @UsePipes(new NoValidationPipe())
   @ApiBearerAuth()
   @ApiConsumes('multipart/form-data')
@@ -845,7 +845,7 @@ export class CaseFilesController {
 
   @Patch('UpdateBasicInfo/:id')
   @UseGuards(AuthGuard)
-  @UseInterceptors(FilesInterceptor('files'))
+  @UseInterceptors(FilesInterceptor('files', 250))
   @UsePipes(new ValidationPipe({ transform: true, whitelist: true }))
   @ApiConsumes('multipart/form-data')
   @ApiBearerAuth()
