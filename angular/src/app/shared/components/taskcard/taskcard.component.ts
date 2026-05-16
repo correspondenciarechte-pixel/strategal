@@ -1988,8 +1988,9 @@ export class TaskcardComponent implements OnInit, AfterViewInit, OnDestroy {
         // Update existing template
         this.apiService.Put(`task-templates/${this.templateData.id}`, templateData).subscribe({
           next: (res: any) => {
-            if (res?.success && res.data) {
-              this.templateData = res.data;
+            const innerResponse = res.data;
+            if (innerResponse?.success && innerResponse.data) {
+              this.templateData = innerResponse.data;
               this.toastService.ShowSuccess('Plantilla actualizada correctamente');
               this.cdr.markForCheck();
               resolve();
@@ -2009,9 +2010,10 @@ export class TaskcardComponent implements OnInit, AfterViewInit, OnDestroy {
         // Create new template
         this.apiService.Post('task-templates', templateData).subscribe({
           next: (res: any) => {
-            if (res?.success && res.data) {
-              this.templateData = res.data;
-              this.pendingTemplateId = res.data.id;
+            const innerResponse = res.data;
+            if (innerResponse?.success && innerResponse.data) {
+              this.templateData = innerResponse.data;
+              this.pendingTemplateId = innerResponse.data.id;
               this.toastService.ShowSuccess('Plantilla creada correctamente');
               this.cdr.markForCheck();
               resolve();

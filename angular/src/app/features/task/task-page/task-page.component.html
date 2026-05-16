@@ -55,7 +55,7 @@
         <div class="col-md-2">
           <select class="form-select filter-select" 
                   [value]="currentView === 'tareas' ? selectedStatus : selectedDays" 
-                  (change)="currentView === 'tareas' ? OnStatusChange($event) : OnTemplateFilterChange()">
+                  (change)="currentView === 'tareas' ? OnStatusChange($event) : OnTemplateFilterChange($event)">
             <option *ngIf="currentView === 'tareas'" value="all">Últimos 15 días</option>
             <option *ngIf="currentView === 'tareas'" value="week">Última semana</option>
             <option *ngIf="currentView === 'tareas'" value="month">Último mes</option>

@@ -52,7 +52,7 @@ export class TaskPageComponent implements OnInit, OnDestroy {
   protected isLoadingTemplates: boolean = false;
   protected templateSearchTerm: string = '';
   protected selectedFilter: string = 'Todos';
-  protected selectedDays: string = 'Últimos 15 días';
+  protected selectedDays: string = 'Todos';
   
   // Paginación de plantillas
   protected currentPageTemplates: number = 1;
@@ -371,7 +371,8 @@ private BuildCurrentFilters(): TaskFilters {
 
     this.apiService.Get<TaskTemplate[]>('task-templates', params).subscribe({
       next: (res: any) => {
-        this.templates = (res && res.success) ? res.data || [] : [];
+        const innerResponse = res.data;
+        this.templates = (innerResponse && innerResponse.success) ? innerResponse.data || [] : [];
         this.ApplyTemplateFilters();
         this.isLoadingTemplates = false;
         this.cdr.markForCheck();
@@ -603,8 +604,9 @@ private BuildCurrentFilters(): TaskFilters {
       // Si no está en el array local, cargar desde el API
       this.apiService.Get<TaskTemplate>(`task-templates/${templateId}`).subscribe({
         next: (response: any) => {
-          if (response?.success && response.data) {
-            this.OpenEditModal(response.data);
+          const innerResponse = response?.data;
+          if (innerResponse?.success && innerResponse.data) {
+            this.OpenEditModal(innerResponse.data);
           } else {
             this.toastService.ShowError('No se pudo cargar la plantilla para editar');
           }
@@ -619,8 +621,9 @@ private BuildCurrentFilters(): TaskFilters {
     // Si está en el array local, cargar datos completos desde el API
     this.apiService.Get<TaskTemplate>(`task-templates/${templateId}`).subscribe({
       next: (response: any) => {
-        if (response?.success && response.data) {
-          this.OpenEditModal(response.data);
+        const innerResponse = response?.data;
+        if (innerResponse?.success && innerResponse.data) {
+          this.OpenEditModal(innerResponse.data);
         } else {
           // Si falla, intentar con los datos locales
           this.OpenEditModal(template);
@@ -654,7 +657,8 @@ private BuildCurrentFilters(): TaskFilters {
 
     this.apiService.Delete<null>(`task-templates/${templateId}`).subscribe({
       next: (res: any) => {
-        if (res?.success) {
+        const innerResponse = res.data;
+        if (innerResponse?.success) {
           this.templates = this.templates.filter(t => t.id !== templateId);
           this.ApplyTemplateFilters();
           this.toastService.ShowSuccess('Plantilla eliminada exitosamente');
