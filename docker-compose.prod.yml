@@ -17,6 +17,10 @@ services:
         reservations:
           memory: 1G
 
+  adminer:
+    ports:
+      - "127.0.0.1:${ADMINER_PORT:-8080}:8080"
+
   backend:
     build:
       target: production
@@ -34,13 +38,14 @@ services:
       JWT_SECRET: ${JWT_SECRET}
       JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-24h}
       LOG_LEVEL: ${LOG_LEVEL:-warn}
-      CORS_ORIGINS: "${CORS_ORIGINS:-https://strategal.com,https://www.strategal.com,http://96.44.146.190:4205,https://96.44.146.190}"
+      CORS_ORIGINS: "${CORS_ORIGINS:-https://strategalsl.com,https://www.strategalsl.com,http://96.44.146.190:4205,https://96.44.146.190}"
       SENDGRID_API_KEY: "***REMOVED***"
       SENDGRID_EMAIL_FROM: "esteban.cardenas@jarabesoft.com"
     restart: always
     volumes:
       - ./nest/logs:/usr/src/app/logs
       - ./nest/uploadtemplates:/usr/src/app/uploadtemplates
+      - ./nest/uploads:/usr/src/app/uploads
       - ./nest/boletines-strategal.json:/usr/src/app/boletines-strategal.json:ro
     deploy:
       resources:
@@ -49,7 +54,7 @@ services:
         reservations:
           memory: 512M
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:3000/health"]
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:3000/api/health"]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -62,7 +67,7 @@ services:
     # Docker will auto-generate a unique name, avoiding conflicts with failed containers
     environment:
       NODE_ENV: production
-      SERVER_NAME: "${SERVER_NAME:-strategal.com}"
+      SERVER_NAME: "${SERVER_NAME:-strategalsl.com}"
       API_URL: "${API_URL:-http://96.44.146.190:3000/api}"
     restart: always
     ports:
