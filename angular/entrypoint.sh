@@ -10,7 +10,7 @@ if [ -n "$API_URL" ]; then
     FINAL_API_URL="$API_URL"
     echo "Using provided API_URL: $FINAL_API_URL"
 else
-    FINAL_API_URL="https://strategal.com/api"
+    FINAL_API_URL="https://strategalsl.com/api"
     echo "Using default API_URL: $FINAL_API_URL"
 fi
 
@@ -27,6 +27,7 @@ API_URL_NO_PROTO=$(echo "$FULL_API_URL" | sed 's|^https\?://||')
 echo "Replacing in JavaScript files..."
 for file in $(find /usr/share/nginx/html -type f \( -name "*.js" -o -name "*.mjs" \)); do
     # Replace placeholder
+    sed -i "s|\\\${API_URL:-https://strategalsl.com/api}|$FULL_API_URL|g" "$file" 2>/dev/null || true
     sed -i "s|\\\${API_URL:-https://strategal.com/api}|$FULL_API_URL|g" "$file" 2>/dev/null || true
     # Replace various localhost patterns (with escaping)
     sed -i "s|http://127\.0\.0\.1:3000/api|$FULL_API_URL|g" "$file" 2>/dev/null || true
@@ -41,6 +42,7 @@ done
 # Replace in HTML files
 echo "Replacing in HTML files..."
 for file in $(find /usr/share/nginx/html -type f -name "*.html"); do
+    sed -i "s|\\\${API_URL:-https://strategalsl.com/api}|$FULL_API_URL|g" "$file" 2>/dev/null || true
     sed -i "s|\\\${API_URL:-https://strategal.com/api}|$FULL_API_URL|g" "$file" 2>/dev/null || true
     sed -i "s|http://127\.0\.0\.1:3000/api|$FULL_API_URL|g" "$file" 2>/dev/null || true
     sed -i "s|http://localhost:3000/api|$FULL_API_URL|g" "$file" 2>/dev/null || true

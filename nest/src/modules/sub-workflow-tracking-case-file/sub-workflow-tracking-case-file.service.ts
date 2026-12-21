@@ -597,7 +597,7 @@ export class SubWorkflowTrackingCaseFileService {
       this.subWorkflowTableRepository.findOne({ where: { id: dto.trackingTableId } }),
       this.subWorkflowHeaderRepository.findOne({ 
         where: { id: dto.trackingHeaderId },
-       relations: ['subject', 'authority']
+        relations: ['subject', 'authority', 'trackingTable'],
       }),
     ]);
 

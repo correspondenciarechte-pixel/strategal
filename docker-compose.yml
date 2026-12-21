@@ -3,8 +3,7 @@ services:
     image: mysql:8.0.43
     container_name: mysql_db
     restart: unless-stopped
-    ports:
-      - "${DB_PORT:-3306}:3306"
+    # No se expone el puerto al host - MySQL solo es accesible internamente entre contenedores
     environment:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
       MYSQL_DATABASE: ${MYSQL_DATABASE}
@@ -22,18 +21,13 @@ services:
     networks:
       - strategal-network
 
-  phpmyadmin:
-    image: phpmyadmin/phpmyadmin:latest
-    container_name: strategal_phpmyadmin
+  adminer:
+    image: adminer:latest
+    container_name: strategal_adminer
     restart: unless-stopped
-    ports:
-      - "${PHPMYADMIN_PORT:-8080}:80"
+    # Puerto solo expuesto en desarrollo (ver docker-compose.dev.yml)
     environment:
-      PMA_HOST: mysql_db
-      PMA_PORT: ${DB_PORT:-3306}
-      PMA_USER: root
-      PMA_PASSWORD: ${MYSQL_ROOT_PASSWORD}
-      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      ADMINER_DEFAULT_SERVER: mysql_db
     depends_on:
       mysql_db:
         condition: service_healthy
@@ -68,9 +62,6 @@ services:
       SEED_LOG_LEVEL: ${SEED_LOG_LEVEL:-info}
       SENDGRID_API_KEY: ${SENDGRID_API_KEY}
       SENDGRID_EMAIL_FROM: ${SENDGRID_EMAIL_FROM}
-    depends_on:
-      mysql_db:
-        condition: service_healthy
     networks:
       - strategal-network
     volumes:
